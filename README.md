@@ -1,33 +1,42 @@
 # Nokstore
 
-Storefront sederhana untuk beli nomor virtual OTP menggunakan **Nokos Pusat API**.
+Storefront nomor virtual OTP memakai **Nokos Pusat API** (tema putih).
+
+## Masalah umum: CORS
+
+API Nokos Pusat **tidak dirancang** untuk dipanggil langsung dari browser.
+Kalau dibuka sebagai file HTML biasa, biasanya muncul error CORS / layanan kosong.
+
+### Solusi yang benar: Deploy ke Vercel
+
+1. Push repo ini ke GitHub (sudah).
+2. Import project di [vercel.com](https://vercel.com) → pilih repo `nokstore`.
+3. Di **Settings → Environment Variables** tambahkan:
+   - Name: `NOKOS_API_KEY`
+   - Value: API key Nokos Pusat kamu (`nkp_live_...`)
+4. Deploy.
+5. Buka URL Vercel. Mode akan jadi **Vercel Proxy** (lebih stabil).
+
+> API key di environment Vercel **tidak** terlihat di browser.
 
 ## Fitur
 
-- Input API Key (disimpan di localStorage browser)
-- Cek saldo real-time
-- Pilih layanan (fokus WhatsApp)
-- Cek harga dari beberapa provider
-- Beli nomor + polling OTP otomatis
+- Cek saldo
+- Daftar layanan
+- Cek harga multi-provider
+- Beli nomor + polling OTP
 - Batalkan / selesaikan order
+- Proxy serverless (`/api/proxy/*`) anti-CORS
 
-## Cara Pakai
+## Country code
 
-1. Buka `index.html` (bisa pakai Live Server / GitHub Pages / Vercel)
-2. Masukkan API Key Nokos Pusat kamu
-3. Pilih layanan → Cek Harga → Beli Nomor
-4. Tunggu OTP muncul
+Tergantung provider:
+- `provider_1` / `provider_3` / `provider_4` → angka, contoh `6` (Indonesia)
+- `provider_2` → slug, contoh `indonesia`
+- `provider_5` → ISO, contoh `ID`
 
 ## Keamanan
 
-API Key **tidak** di-hardcode. Setiap user memasukkan key sendiri. Jangan pernah commit API key ke repository.
-
-## Tech
-
-- Pure HTML + CSS + Vanilla JS
-- Tema putih bersih
-- Responsive
-
----
-
-Powered by [Nokos Pusat](https://nokospusat.com)
+- Jangan commit API key ke git
+- Pakai Environment Variable di Vercel
+- Key yang pernah bocor harus di-revoke di dashboard Nokos Pusat

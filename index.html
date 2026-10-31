@@ -12,221 +12,82 @@
       --text: #111827;
       --muted: #6b7280;
       --primary: #111827;
-      --primary-hover: #000000;
       --success: #059669;
       --danger: #dc2626;
       --radius: 12px;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
       min-height: 100vh;
     }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 24px 16px 80px;
-    }
-
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px 80px; }
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 32px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
     }
-
-    .logo {
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-
-    .balance {
-      font-size: 0.95rem;
-      color: var(--muted);
-    }
-
-    .balance strong {
-      color: var(--text);
-      font-weight: 600;
-    }
-
+    .logo { font-size: 1.5rem; font-weight: 700; }
+    .balance { font-size: 0.95rem; color: var(--muted); }
+    .balance strong { color: var(--text); }
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 20px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
     }
-
-    .card h2 {
-      font-size: 1.1rem;
-      margin-bottom: 16px;
-      font-weight: 600;
-    }
-
-    label {
-      display: block;
-      font-size: 0.875rem;
-      font-weight: 500;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-
+    .card h2 { font-size: 1.1rem; margin-bottom: 14px; font-weight: 600; }
+    label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 6px; }
     input, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      background: #fff;
-      color: var(--text);
-      outline: none;
-      transition: border-color 0.15s;
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem; background: #fff; outline: none;
     }
-
-    input:focus, select:focus {
-      border-color: #9ca3af;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 600px) {
-      .row { grid-template-columns: 1fr; }
-    }
-
+    input:focus, select:focus { border-color: #9ca3af; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 500;
-      border: none;
-      cursor: pointer;
-      transition: background 0.15s, opacity 0.15s;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 11px 18px; border-radius: 8px; font-size: 0.95rem; font-weight: 500;
+      border: none; cursor: pointer;
     }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-primary:hover { background: var(--primary-hover); }
-
-    .btn-outline {
-      background: #fff;
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .btn-outline:hover { background: #f3f4f6; }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-group {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-
-    .offers {
-      display: grid;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .offers { display: grid; gap: 10px; margin-top: 12px; }
     .offer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 14px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      cursor: pointer;
-      transition: border-color 0.15s;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: #fff; border: 1px solid var(--border);
+      border-radius: 8px; cursor: pointer;
     }
-
-    .offer:hover, .offer.selected {
-      border-color: #111827;
-    }
-
-    .offer-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .offer-price {
-      font-weight: 600;
-      font-size: 1rem;
-    }
-
-    .offer-meta {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
+    .offer:hover, .offer.selected { border-color: #111827; }
+    .offer-price { font-weight: 600; }
+    .offer-meta { font-size: 0.8rem; color: var(--muted); }
     .status-box {
-      margin-top: 16px;
-      padding: 14px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.9rem;
+      margin-top: 12px; padding: 14px; background: #fff;
+      border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;
     }
-
-    .status-box .otp {
-      font-size: 1.6rem;
-      font-weight: 700;
-      letter-spacing: 3px;
-      margin: 8px 0;
-      color: var(--success);
+    .otp {
+      font-size: 1.7rem; font-weight: 700; letter-spacing: 3px;
+      margin: 10px 0; color: var(--success);
     }
-
     .muted { color: var(--muted); font-size: 0.85rem; }
-
     .error {
-      color: var(--danger);
-      font-size: 0.875rem;
-      margin-top: 8px;
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 12px 14px; border-radius: 8px; font-size: 0.875rem; margin-top: 12px;
+      white-space: pre-wrap;
     }
-
+    .warn {
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+      padding: 12px 14px; border-radius: 8px; font-size: 0.875rem; margin-bottom: 16px;
+    }
     .hidden { display: none; }
-
-    .api-key-row {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
-    }
-
+    .api-key-row { display: flex; gap: 10px; align-items: flex-end; }
     .api-key-row > div { flex: 1; }
-
-    footer {
-      text-align: center;
-      margin-top: 40px;
-      color: var(--muted);
-      font-size: 0.8rem;
+    footer { text-align: center; margin-top: 40px; color: var(--muted); font-size: 0.8rem; }
+    .log {
+      margin-top: 12px; font-family: ui-monospace, monospace; font-size: 0.75rem;
+      color: var(--muted); max-height: 120px; overflow: auto;
     }
   </style>
 </head>
@@ -237,29 +98,35 @@
       <div class="balance">Saldo: <strong id="balance">—</strong></div>
     </header>
 
-    <!-- API Key -->
+    <div class="warn" id="corsWarn">
+      <strong>Catatan:</strong> API Nokos Pusat biasanya <em>tidak bisa</em> dipanggil langsung dari browser (CORS).
+      Kalau layanan/saldo gagal muncul, deploy ke <strong>Vercel</strong> (sudah ada proxy di folder <code>api/</code>)
+      dan set environment variable <code>NOKOS_API_KEY</code>.
+    </div>
+
     <div class="card">
-      <h2>API Key Nokos Pusat</h2>
+      <h2>API Key</h2>
       <div class="api-key-row">
         <div>
-          <label for="apiKey">API Key</label>
+          <label for="apiKey">API Key Nokos Pusat</label>
           <input type="password" id="apiKey" placeholder="nkp_live_..." autocomplete="off" />
         </div>
         <button class="btn btn-primary" onclick="saveKey()">Simpan</button>
         <button class="btn btn-outline" onclick="clearKey()">Hapus</button>
       </div>
-      <p class="muted" style="margin-top:10px">Key disimpan di browser (localStorage) saja. Jangan share ke orang lain.</p>
+      <p class="muted" style="margin-top:10px">
+        Mode: <strong id="modeLabel">Browser langsung</strong> ·
+        Key disimpan di localStorage (hanya di perangkat ini).
+      </p>
     </div>
 
-    <!-- Buy Section -->
     <div class="card">
-      <h2>Beli Nomor Virtual</h2>
-
+      <h2>Beli Nomor</h2>
       <div class="row">
         <div>
           <label>Layanan</label>
           <select id="serviceSelect">
-            <option value="">— Pilih layanan —</option>
+            <option value="">— Muat layanan dulu —</option>
           </select>
         </div>
         <div>
@@ -273,14 +140,14 @@
           </select>
         </div>
       </div>
-
       <div class="row">
         <div>
           <label>Country Code</label>
-          <input type="text" id="countryCode" value="6" placeholder="6 (Indonesia)" />
+          <input type="text" id="countryCode" value="6" placeholder="6 = Indonesia (provider_1)" />
         </div>
-        <div style="display:flex;align-items:flex-end">
-          <button class="btn btn-outline" style="width:100%" onclick="loadOffers()">Cek Harga</button>
+        <div style="display:flex;align-items:flex-end;gap:8px">
+          <button class="btn btn-outline" style="flex:1" onclick="loadServices()">Muat Layanan</button>
+          <button class="btn btn-outline" style="flex:1" onclick="loadOffers()">Cek Harga</button>
         </div>
       </div>
 
@@ -292,276 +159,349 @@
       </div>
 
       <div id="errorBox" class="error hidden"></div>
+      <div id="debugLog" class="log"></div>
     </div>
 
-    <!-- Active Order -->
-    <div class="card" id="orderCard">
+    <div class="card">
       <h2>Order Aktif</h2>
       <div id="orderStatus" class="status-box">
-        <p class="muted">Belum ada order aktif.</p>
+        <p class="muted">Belum ada order.</p>
       </div>
-      <div class="btn-group" style="margin-top:12px">
+      <div class="btn-group">
         <button class="btn btn-outline" id="pollBtn" disabled onclick="pollOrder()">Cek OTP</button>
         <button class="btn btn-outline" id="cancelBtn" disabled onclick="cancelOrder()">Batalkan</button>
         <button class="btn btn-outline" id="finishBtn" disabled onclick="finishOrder()">Selesai</button>
       </div>
     </div>
 
-    <footer>
-      Nokstore · Powered by Nokos Pusat API · White Theme
-    </footer>
+    <footer>Nokstore · Nokos Pusat API · White theme</footer>
   </div>
 
-  <script>
-    const BASE = "https://nokospusat.com/api/v1";
-    let selectedOffer = null;
-    let currentOrderId = null;
-    let pollTimer = null;
+<script>
+const DIRECT_BASE = "https://nokospusat.com/api/v1";
+// Kalau di-deploy di Vercel, proxy ada di /api/proxy
+const PROXY_BASE = "/api/proxy";
 
-    function getKey() {
-      return localStorage.getItem("nokos_api_key") || "";
+let selectedOffer = null;
+let currentOrderId = null;
+let pollTimer = null;
+let useProxy = false;
+
+function log(msg) {
+  const el = document.getElementById("debugLog");
+  const t = new Date().toLocaleTimeString();
+  el.textContent = `[${t}] ${msg}\n` + el.textContent.slice(0, 800);
+}
+
+function getKey() {
+  return localStorage.getItem("nokos_api_key") || "";
+}
+
+function apiBase() {
+  return useProxy ? PROXY_BASE : DIRECT_BASE;
+}
+
+function headers(extra = {}) {
+  const h = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    ...extra,
+  };
+  // Kalau pakai proxy, key dikirim lewat header X-Api-Key (proxy yang pasang Bearer)
+  // Kalau langsung, pakai Authorization Bearer
+  if (useProxy) {
+    h["X-Api-Key"] = getKey();
+  } else {
+    h["Authorization"] = `Bearer ${getKey()}`;
+  }
+  return h;
+}
+
+function showError(msg) {
+  const el = document.getElementById("errorBox");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  log("ERROR: " + msg);
+}
+
+function hideError() {
+  document.getElementById("errorBox").classList.add("hidden");
+}
+
+function saveKey() {
+  const key = document.getElementById("apiKey").value.trim();
+  if (!key) return alert("Masukkan API key");
+  localStorage.setItem("nokos_api_key", key);
+  refreshBalance();
+  loadServices();
+}
+
+function clearKey() {
+  localStorage.removeItem("nokos_api_key");
+  document.getElementById("apiKey").value = "";
+  document.getElementById("balance").textContent = "—";
+}
+
+async function apiFetch(path, options = {}) {
+  const url = apiBase() + path;
+  log(`${options.method || "GET"} ${url}`);
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: { ...headers(options.headers || {}), ...(options.headers || {}) },
+    });
+  } catch (err) {
+    // Typical CORS / network failure
+    const hint =
+      "Gagal koneksi ke API.\n" +
+      "Penyebab umum: CORS (browser memblokir request ke nokospusat.com).\n" +
+      "Solusi: deploy project ini ke Vercel agar memakai proxy /api/proxy.\n" +
+      "Detail: " + (err.message || err);
+    throw new Error(hint);
+  }
+
+  let json = null;
+  const text = await res.text();
+  try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
+
+  if (!res.ok) {
+    const msg =
+      json?.error?.message ||
+      json?.message ||
+      `HTTP ${res.status}: ${text.slice(0, 200)}`;
+    throw new Error(msg);
+  }
+  return json;
+}
+
+async function refreshBalance() {
+  if (!getKey()) return showError("Simpan API key dulu");
+  hideError();
+  try {
+    const json = await apiFetch("/wallet");
+    const bal = json?.data?.balance ?? json?.balance ?? json?.data;
+    document.getElementById("balance").textContent =
+      typeof bal === "number" ? "Rp " + bal.toLocaleString("id-ID") : (bal ?? "—");
+    log("Saldo OK");
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+async function loadServices() {
+  if (!getKey()) return showError("Simpan API key dulu");
+  hideError();
+  const select = document.getElementById("serviceSelect");
+  select.innerHTML = `<option value="">Memuat...</option>`;
+
+  try {
+    // Coba tanpa filter dulu, lalu filter WA di client
+    let json;
+    try {
+      json = await apiFetch("/services?limit=100");
+    } catch (e1) {
+      json = await apiFetch("/services?q=WA&limit=50");
     }
 
-    function headers() {
-      return {
-        Authorization: `Bearer ${getKey()}`,
-        Accept: "application/json",
-        "Content-Type": "application/json",
+    let list = json?.data || json || [];
+    if (!Array.isArray(list)) list = [];
+
+    // Prioritaskan yang mengandung whatsapp / wa
+    const scored = list.map(s => {
+      const name = (s.name || s.title || s.slug || "").toLowerCase();
+      const score = /whatsapp|\bwa\b/.test(name) ? 0 : 1;
+      return { s, score, name };
+    }).sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+
+    select.innerHTML = `<option value="">— Pilih layanan (${scored.length}) —</option>`;
+    if (!scored.length) {
+      select.innerHTML = `<option value="">Tidak ada layanan</option>`;
+      showError("Daftar layanan kosong. Cek API key / CORS / saldo akun.");
+      return;
+    }
+
+    scored.forEach(({ s }) => {
+      const id = s.id || s.service_id;
+      const name = s.name || s.title || s.slug || id;
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = name;
+      select.appendChild(opt);
+    });
+    log(`Layanan: ${scored.length} item`);
+  } catch (e) {
+    select.innerHTML = `<option value="">Gagal memuat</option>`;
+    showError(e.message);
+  }
+}
+
+async function loadOffers() {
+  hideError();
+  selectedOffer = null;
+  document.getElementById("buyBtn").disabled = true;
+
+  const serviceId = document.getElementById("serviceSelect").value;
+  const provider = document.getElementById("providerSelect").value;
+  const country = document.getElementById("countryCode").value.trim() || "6";
+
+  if (!serviceId) return showError("Pilih layanan dulu");
+  if (!getKey()) return showError("Simpan API key dulu");
+
+  try {
+    const json = await apiFetch(
+      `/services/${encodeURIComponent(serviceId)}/offers?provider=${encodeURIComponent(provider)}&country_code=${encodeURIComponent(country)}`
+    );
+    const offers = json?.data || [];
+    const box = document.getElementById("offersBox");
+    box.innerHTML = "";
+    box.classList.remove("hidden");
+
+    if (!offers.length) {
+      box.innerHTML = `<p class="muted">Tidak ada penawaran. Coba provider / country code lain.</p>`;
+      return;
+    }
+
+    offers.forEach(o => {
+      const el = document.createElement("div");
+      el.className = "offer";
+      el.innerHTML = `
+        <div>
+          <div class="offer-price">Rp ${(o.price || 0).toLocaleString("id-ID")}</div>
+          <div class="offer-meta">${o.server_label || o.provider_id || "-"} · Stok: ${o.stock ?? "-"}</div>
+        </div>
+        <div class="muted">${o.recommended ? "Recommended" : ""}</div>`;
+      el.onclick = () => {
+        document.querySelectorAll(".offer").forEach(x => x.classList.remove("selected"));
+        el.classList.add("selected");
+        selectedOffer = { ...o, serviceId, provider, country };
+        document.getElementById("buyBtn").disabled = false;
       };
+      box.appendChild(el);
+    });
+    log(`Offers: ${offers.length}`);
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+async function buyNumber() {
+  if (!selectedOffer || !getKey()) return;
+  hideError();
+  const body = {
+    service_id: selectedOffer.serviceId,
+    provider: selectedOffer.provider,
+    country_code: selectedOffer.country,
+    provider_id: selectedOffer.provider_id,
+    quoted_price: selectedOffer.price,
+  };
+  const idem = `wa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  try {
+    const json = await apiFetch("/orders", {
+      method: "POST",
+      headers: { "Idempotency-Key": idem },
+      body: JSON.stringify(body),
+    });
+    const order = json?.data || json;
+    currentOrderId = order.id || order.order_id;
+    updateOrderUI(order);
+    document.getElementById("pollBtn").disabled = false;
+    document.getElementById("cancelBtn").disabled = false;
+    document.getElementById("finishBtn").disabled = false;
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(pollOrder, 7000);
+    refreshBalance();
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+function extractOtp(order) {
+  if (!order) return null;
+  if (typeof order.otp === "string") return order.otp;
+  if (order.otp && typeof order.otp === "object") return order.otp.code || order.otp.message || null;
+  return null;
+}
+
+async function pollOrder() {
+  if (!currentOrderId || !getKey()) return;
+  hideError();
+  try {
+    const json = await apiFetch(`/orders/${encodeURIComponent(currentOrderId)}`);
+    const order = json?.data || json;
+    updateOrderUI(order);
+    if (order.status === "completed" || extractOtp(order)) {
+      if (pollTimer) clearInterval(pollTimer);
     }
+  } catch (e) {
+    showError(e.message);
+  }
+}
 
-    function saveKey() {
-      const key = document.getElementById("apiKey").value.trim();
-      if (!key) return alert("Masukkan API key dulu");
-      localStorage.setItem("nokos_api_key", key);
-      document.getElementById("apiKey").value = key;
-      refreshBalance();
-      loadServices();
-      alert("API Key tersimpan");
+async function cancelOrder() {
+  if (!currentOrderId || !getKey()) return;
+  if (!confirm("Batalkan order?")) return;
+  try {
+    const json = await apiFetch(`/orders/${encodeURIComponent(currentOrderId)}`, { method: "DELETE" });
+    updateOrderUI(json?.data || json);
+    if (pollTimer) clearInterval(pollTimer);
+    refreshBalance();
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+async function finishOrder() {
+  if (!currentOrderId || !getKey()) return;
+  try {
+    const json = await apiFetch(`/orders/${encodeURIComponent(currentOrderId)}/finish`, { method: "POST" });
+    updateOrderUI(json?.data || json);
+    if (pollTimer) clearInterval(pollTimer);
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+function updateOrderUI(order) {
+  const box = document.getElementById("orderStatus");
+  const number = order.number || order.phone || "—";
+  const status = order.status || "—";
+  const otp = extractOtp(order);
+  box.innerHTML = `
+    <div><strong>Order ID:</strong> ${order.id || currentOrderId || "—"}</div>
+    <div><strong>Nomor:</strong> ${number}</div>
+    <div><strong>Status:</strong> ${status}</div>
+    ${otp
+      ? `<div class="otp">${otp}</div><div class="muted">Kode OTP</div>`
+      : `<p class="muted" style="margin-top:8px">Menunggu OTP...</p>`}`;
+}
+
+// Deteksi apakah ada proxy Vercel
+(async function init() {
+  const saved = getKey();
+  if (saved) document.getElementById("apiKey").value = saved;
+
+  // Cek proxy hidup atau tidak
+  try {
+    const r = await fetch(PROXY_BASE + "/health");
+    if (r.ok) {
+      useProxy = true;
+      document.getElementById("modeLabel").textContent = "Vercel Proxy (disarankan)";
+      document.getElementById("corsWarn").classList.add("hidden");
+      log("Mode: proxy");
     }
+  } catch {
+    useProxy = false;
+    document.getElementById("modeLabel").textContent = "Browser langsung (bisa kena CORS)";
+    log("Mode: direct (mungkin CORS)");
+  }
 
-    function clearKey() {
-      localStorage.removeItem("nokos_api_key");
-      document.getElementById("apiKey").value = "";
-      document.getElementById("balance").textContent = "—";
-    }
-
-    function showError(msg) {
-      const el = document.getElementById("errorBox");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-    }
-
-    function hideError() {
-      document.getElementById("errorBox").classList.add("hidden");
-    }
-
-    async function refreshBalance() {
-      if (!getKey()) return;
-      try {
-        const res = await fetch(`${BASE}/wallet`, { headers: headers() });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal ambil saldo");
-        const bal = json.data?.balance ?? json.balance ?? json.data;
-        document.getElementById("balance").textContent = typeof bal === "number"
-          ? "Rp " + bal.toLocaleString("id-ID")
-          : bal;
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    async function loadServices() {
-      if (!getKey()) return;
-      try {
-        const res = await fetch(`${BASE}/services?q=WA&limit=50`, { headers: headers() });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal ambil layanan");
-
-        const list = json.data || json || [];
-        const select = document.getElementById("serviceSelect");
-        select.innerHTML = `<option value="">— Pilih layanan —</option>`;
-
-        list.forEach(s => {
-          const id = s.id || s.service_id;
-          const name = s.name || s.title || id;
-          const opt = document.createElement("option");
-          opt.value = id;
-          opt.textContent = name;
-          select.appendChild(opt);
-        });
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    async function loadOffers() {
-      hideError();
-      selectedOffer = null;
-      document.getElementById("buyBtn").disabled = true;
-
-      const serviceId = document.getElementById("serviceSelect").value;
-      const provider = document.getElementById("providerSelect").value;
-      const country = document.getElementById("countryCode").value.trim() || "6";
-
-      if (!serviceId) return showError("Pilih layanan dulu");
-      if (!getKey()) return showError("Simpan API key dulu");
-
-      try {
-        const res = await fetch(
-          `${BASE}/services/${serviceId}/offers?provider=${provider}&country_code=${encodeURIComponent(country)}`,
-          { headers: headers() }
-        );
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal ambil penawaran");
-
-        const offers = json.data || [];
-        const box = document.getElementById("offersBox");
-        box.innerHTML = "";
-        box.classList.remove("hidden");
-
-        if (!offers.length) {
-          box.innerHTML = `<p class="muted">Tidak ada penawaran tersedia.</p>`;
-          return;
-        }
-
-        offers.forEach((o, i) => {
-          const el = document.createElement("div");
-          el.className = "offer";
-          el.innerHTML = `
-            <div class="offer-info">
-              <div class="offer-price">Rp ${(o.price || 0).toLocaleString("id-ID")}</div>
-              <div class="offer-meta">${o.server_label || o.provider_id} · Stok: ${o.stock ?? "-"}</div>
-            </div>
-            <div class="muted">${o.recommended ? "Recommended" : ""}</div>
-          `;
-          el.onclick = () => {
-            document.querySelectorAll(".offer").forEach(x => x.classList.remove("selected"));
-            el.classList.add("selected");
-            selectedOffer = { ...o, serviceId, provider, country };
-            document.getElementById("buyBtn").disabled = false;
-          };
-          box.appendChild(el);
-        });
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    async function buyNumber() {
-      if (!selectedOffer || !getKey()) return;
-      hideError();
-
-      const body = {
-        service_id: selectedOffer.serviceId,
-        provider: selectedOffer.provider,
-        country_code: selectedOffer.country,
-        provider_id: selectedOffer.provider_id,
-        quoted_price: selectedOffer.price,
-      };
-
-      const idem = `wa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
-      try {
-        const res = await fetch(`${BASE}/orders`, {
-          method: "POST",
-          headers: { ...headers(), "Idempotency-Key": idem },
-          body: JSON.stringify(body),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal membeli nomor");
-
-        const order = json.data || json;
-        currentOrderId = order.id || order.order_id;
-        updateOrderUI(order);
-        document.getElementById("pollBtn").disabled = false;
-        document.getElementById("cancelBtn").disabled = false;
-        document.getElementById("finishBtn").disabled = false;
-
-        // auto poll
-        if (pollTimer) clearInterval(pollTimer);
-        pollTimer = setInterval(pollOrder, 8000);
-        refreshBalance();
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    async function pollOrder() {
-      if (!currentOrderId || !getKey()) return;
-      hideError();
-      try {
-        const res = await fetch(`${BASE}/orders/${currentOrderId}`, { headers: headers() });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal cek order");
-        const order = json.data || json;
-        updateOrderUI(order);
-
-        if (order.status === "completed" || order.otp) {
-          if (pollTimer) clearInterval(pollTimer);
-        }
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    async function cancelOrder() {
-      if (!currentOrderId || !getKey()) return;
-      if (!confirm("Batalkan order ini?")) return;
-      try {
-        const res = await fetch(`${BASE}/orders/${currentOrderId}`, {
-          method: "DELETE",
-          headers: headers(),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal batalkan");
-        updateOrderUI(json.data || json);
-        if (pollTimer) clearInterval(pollTimer);
-        refreshBalance();
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    async function finishOrder() {
-      if (!currentOrderId || !getKey()) return;
-      try {
-        const res = await fetch(`${BASE}/orders/${currentOrderId}/finish`, {
-          method: "POST",
-          headers: headers(),
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error?.message || "Gagal selesai");
-        updateOrderUI(json.data || json);
-        if (pollTimer) clearInterval(pollTimer);
-      } catch (e) {
-        showError(e.message);
-      }
-    }
-
-    function updateOrderUI(order) {
-      const box = document.getElementById("orderStatus");
-      const number = order.number || order.phone || "—";
-      const status = order.status || "—";
-      const otp = order.otp || null;
-
-      box.innerHTML = `
-        <div><strong>Order ID:</strong> ${order.id || currentOrderId}</div>
-        <div><strong>Nomor:</strong> ${number}</div>
-        <div><strong>Status:</strong> ${status}</div>
-        ${otp ? `<div class="otp">${otp}</div><div class="muted">Kode OTP</div>` : `<p class="muted" style="margin-top:8px">Menunggu OTP...</p>`}
-      `;
-    }
-
-    // Init
-    (function init() {
-      const saved = getKey();
-      if (saved) {
-        document.getElementById("apiKey").value = saved;
-        refreshBalance();
-        loadServices();
-      }
-    })();
-  </script>
+  if (saved) {
+    refreshBalance();
+    loadServices();
+  }
+})();
+</script>
 </body>
 </html>
