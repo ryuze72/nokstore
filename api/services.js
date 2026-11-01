@@ -1,6 +1,6 @@
 import { nokosFetch, sellPrice } from "../lib/nokos.js";
 import { verifyToken, getBearer } from "../lib/auth.js";
-import { db } from "../lib/store.js";
+import { getOrHydrateUser } from "../lib/store.js";
 import { ok, err, handleOptions } from "../lib/http.js";
 
 const MARKUP = Number(process.env.MARKUP_PCT || 25);
@@ -8,10 +8,10 @@ const MARKUP = Number(process.env.MARKUP_PCT || 25);
 function requireUser(req, res) {
   const payload = verifyToken(getBearer(req));
   if (!payload) {
-    err(res, 401, "Unauthorized");
+    err(res, 401, "Unauthorized — silakan login/daftar ulang");
     return null;
   }
-  const user = db().users.get(payload.sub);
+  const user = getOrHydrateUser(payload);
   if (!user || user.status === "blocked") {
     err(res, 401, "Unauthorized");
     return null;
@@ -32,7 +32,9 @@ export default async function handler(req, res) {
   try {
     if (action === "list") {
       const q = url.searchParams.get("q") || "";
-      const path = q ? `/services?q=${encodeURIComponent(q)}&limit=100` : `/services?limit=100`;
+      const path = q
+        ? `/services?q=${encodeURIComponent(q)}&limit=100`
+        : `/services?limit=100`;
       const json = await nokosFetch(path);
       const list = (json.data || []).map((s) => ({
         id: s.id,

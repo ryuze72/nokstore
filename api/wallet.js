@@ -1,14 +1,14 @@
-import { db, uid } from "../lib/store.js";
-import { verifyToken, getBearer } from "../lib/auth.js";
+import { db, uid, getOrHydrateUser, syncUser } from "../lib/store.js";
+import { verifyToken, getBearer, issueUserToken } from "../lib/auth.js";
 import { ok, err, readBody, handleOptions } from "../lib/http.js";
 
 function requireUser(req, res) {
   const payload = verifyToken(getBearer(req));
   if (!payload) {
-    err(res, 401, "Unauthorized");
+    err(res, 401, "Unauthorized — silakan login/daftar ulang");
     return null;
   }
-  const user = db().users.get(payload.sub);
+  const user = getOrHydrateUser(payload);
   if (!user || user.status === "blocked") {
     err(res, 401, "Unauthorized");
     return null;
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   if (!user) return;
 
   if (req.method === "GET" && action === "balance") {
-    return ok(res, { balance: user.balance || 0 });
+    return ok(res, { balance: user.balance || 0, token: issueUserToken(user) });
   }
 
   if (req.method === "GET" && action === "ledger") {
@@ -36,7 +36,6 @@ export default async function handler(req, res) {
     return ok(res, { items });
   }
 
-  // MVP: top-up simulasi (tanpa PG). Production: ganti callback Midtrans/Xendit.
   if (req.method === "POST" && action === "topup") {
     const body = await readBody(req);
     const amount = Number(body.amount) || 0;
@@ -44,7 +43,7 @@ export default async function handler(req, res) {
     if (amount > 2000000) return err(res, 400, "Maksimum top-up demo Rp 2.000.000");
 
     user.balance = (user.balance || 0) + amount;
-    db().users.set(user.id, user);
+    syncUser(user);
     const topupId = uid("top");
     db().topups.set(topupId, {
       id: topupId,
@@ -63,7 +62,7 @@ export default async function handler(req, res) {
       note: "Top-up demo (simulasi PG)",
       created_at: new Date().toISOString(),
     });
-    return ok(res, { balance: user.balance, topup_id: topupId });
+    return ok(res, { balance: user.balance, topup_id: topupId, token: issueUserToken(user) });
   }
 
   return err(res, 404, "Not found");

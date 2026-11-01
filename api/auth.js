@@ -1,5 +1,5 @@
-import { db, uid, publicUser } from "../lib/store.js";
-import { hashPassword, verifyPassword, signToken, verifyToken, getBearer } from "../lib/auth.js";
+import { db, uid, publicUser, getOrHydrateUser, syncUser } from "../lib/store.js";
+import { hashPassword, verifyPassword, verifyToken, getBearer, issueUserToken } from "../lib/auth.js";
 import { ok, err, readBody, handleOptions } from "../lib/http.js";
 
 export default async function handler(req, res) {
@@ -17,7 +17,9 @@ export default async function handler(req, res) {
     if (password.length < 8) return err(res, 400, "Password minimal 8 karakter");
 
     for (const u of db().users.values()) {
-      if (u.email === email) return err(res, 409, "Email sudah terdaftar");
+      if (u.email === email && u.password_hash) {
+        return err(res, 409, "Email sudah terdaftar di instance ini. Login atau daftar email lain.");
+      }
     }
 
     const user = {
@@ -27,12 +29,10 @@ export default async function handler(req, res) {
       password_hash: hashPassword(password),
       role: email.endsWith("@admin.local") ? "admin" : "user",
       status: "active",
-      balance: 0,
+      balance: 5000,
       created_at: new Date().toISOString(),
     };
-    // bonus demo agar bisa coba order
-    user.balance = 5000;
-    db().users.set(user.id, user);
+    syncUser(user);
     db().ledger.set(uid("led"), {
       id: uid("led"),
       user_id: user.id,
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
       created_at: new Date().toISOString(),
     });
 
-    const token = signToken({ sub: user.id, role: user.role });
+    const token = issueUserToken(user);
     return ok(res, { token, user: publicUser(user), balance: user.balance });
   }
 
@@ -53,25 +53,31 @@ export default async function handler(req, res) {
     const password = String(body.password || "");
     let found = null;
     for (const u of db().users.values()) {
-      if (u.email === email) {
+      if (u.email === email && u.password_hash) {
         found = u;
         break;
       }
     }
     if (!found || !verifyPassword(password, found.password_hash)) {
-      return err(res, 401, "Email atau password salah");
+      return err(
+        res,
+        401,
+        "Login gagal. Di MVP, data akun bisa hilang saat server restart — silakan DAFTAR ulang (email boleh sama setelah restart)."
+      );
     }
     if (found.status === "blocked") return err(res, 403, "Akun diblokir");
-    const token = signToken({ sub: found.id, role: found.role });
+    const token = issueUserToken(found);
     return ok(res, { token, user: publicUser(found), balance: found.balance });
   }
 
   if (req.method === "GET" && action === "me") {
     const payload = verifyToken(getBearer(req));
-    if (!payload) return err(res, 401, "Unauthorized");
-    const user = db().users.get(payload.sub);
-    if (!user) return err(res, 401, "Unauthorized");
-    return ok(res, { user: publicUser(user), balance: user.balance });
+    if (!payload) return err(res, 401, "Unauthorized — token invalid/expired. Daftar atau login lagi.");
+    const user = getOrHydrateUser(payload);
+    if (!user || user.status === "blocked") return err(res, 401, "Unauthorized");
+    // re-issue token so balance in JWT stays fresh
+    const token = issueUserToken(user);
+    return ok(res, { token, user: publicUser(user), balance: user.balance });
   }
 
   return err(res, 404, "Not found");

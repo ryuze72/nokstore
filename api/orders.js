@@ -1,5 +1,5 @@
-import { db, uid } from "../lib/store.js";
-import { verifyToken, getBearer } from "../lib/auth.js";
+import { db, uid, getOrHydrateUser, syncUser } from "../lib/store.js";
+import { verifyToken, getBearer, issueUserToken } from "../lib/auth.js";
 import { nokosFetch, sellPrice } from "../lib/nokos.js";
 import { ok, err, readBody, handleOptions } from "../lib/http.js";
 
@@ -10,10 +10,10 @@ const TIMEOUT_MS = Number(process.env.ORDER_TIMEOUT_MS || 20 * 60 * 1000);
 function requireUser(req, res) {
   const payload = verifyToken(getBearer(req));
   if (!payload) {
-    err(res, 401, "Unauthorized");
+    err(res, 401, "Unauthorized — silakan login/daftar ulang");
     return null;
   }
-  const user = db().users.get(payload.sub);
+  const user = getOrHydrateUser(payload);
   if (!user || user.status === "blocked") {
     err(res, 401, "Unauthorized");
     return null;
@@ -43,22 +43,19 @@ export default async function handler(req, res) {
   const user = requireUser(req, res);
   if (!user) return;
 
-  // LIST
   if (req.method === "GET" && action === "list") {
     const items = [...db().orders.values()]
       .filter((o) => o.user_id === user.id)
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
       .slice(0, 50);
-    return ok(res, { items });
+    return ok(res, { items, token: issueUserToken(user) });
   }
 
-  // GET ONE + sync OTP
   if (req.method === "GET" && action === "get") {
     const id = url.searchParams.get("id");
     const order = db().orders.get(id);
-    if (!order || order.user_id !== user.id) return err(res, 404, "Order tidak ditemukan");
+    if (!order || order.user_id !== user.id) return err(res, 404, "Order tidak ditemukan (mungkin hilang setelah restart server MVP)");
 
-    // timeout
     if (
       ["pending", "waiting_otp"].includes(order.status) &&
       Date.now() - new Date(order.created_at).getTime() > TIMEOUT_MS
@@ -67,7 +64,7 @@ export default async function handler(req, res) {
       if (!order.refunded) {
         user.balance = (user.balance || 0) + order.price;
         order.refunded = true;
-        db().users.set(user.id, user);
+        syncUser(user);
         db().ledger.set(uid("led"), {
           id: uid("led"),
           user_id: user.id,
@@ -82,7 +79,6 @@ export default async function handler(req, res) {
       db().orders.set(order.id, order);
     }
 
-    // poll upstream
     if (order.upstream_id && ["pending", "waiting_otp"].includes(order.status)) {
       try {
         const json = await nokosFetch(`/orders/${encodeURIComponent(order.upstream_id)}`);
@@ -101,7 +97,7 @@ export default async function handler(req, res) {
           if (!order.refunded) {
             user.balance = (user.balance || 0) + order.price;
             order.refunded = true;
-            db().users.set(user.id, user);
+            syncUser(user);
             db().ledger.set(uid("led"), {
               id: uid("led"),
               user_id: user.id,
@@ -115,15 +111,14 @@ export default async function handler(req, res) {
           }
         }
         db().orders.set(order.id, order);
-      } catch (e) {
-        // keep local state
+      } catch {
+        // keep local
       }
     }
 
-    return ok(res, { order, balance: user.balance });
+    return ok(res, { order, balance: user.balance, token: issueUserToken(user) });
   }
 
-  // CREATE
   if (req.method === "POST" && action === "create") {
     const body = await readBody(req);
     const { service_id, provider, country_code, provider_id, quoted_provider_price } = body;
@@ -135,11 +130,10 @@ export default async function handler(req, res) {
     }
 
     const price = sellPrice(quoted_provider_price, MARKUP);
-    if ((user.balance || 0) < price) return err(res, 402, "Saldo tidak cukup");
+    if ((user.balance || 0) < price) return err(res, 402, "Saldo tidak cukup — top-up dulu di menu Dompet");
 
-    // hold saldo
     user.balance -= price;
-    db().users.set(user.id, user);
+    syncUser(user);
 
     const orderId = uid("ord");
     const order = {
@@ -178,9 +172,8 @@ export default async function handler(req, res) {
       order.status = order.number ? "waiting_otp" : "pending";
       order.upstream_status = up.status;
     } catch (e) {
-      // refund hold
       user.balance += price;
-      db().users.set(user.id, user);
+      syncUser(user);
       order.status = "failed";
       order.refunded = true;
       db().orders.set(orderId, order);
@@ -199,10 +192,9 @@ export default async function handler(req, res) {
       created_at: new Date().toISOString(),
     });
 
-    return ok(res, { order, balance: user.balance });
+    return ok(res, { order, balance: user.balance, token: issueUserToken(user) });
   }
 
-  // CANCEL
   if (req.method === "POST" && action === "cancel") {
     const body = await readBody(req);
     const order = db().orders.get(body.id);
@@ -214,19 +206,17 @@ export default async function handler(req, res) {
 
     try {
       if (order.upstream_id) {
-        await nokosFetch(`/orders/${encodeURIComponent(order.upstream_id)}`, {
-          method: "DELETE",
-        });
+        await nokosFetch(`/orders/${encodeURIComponent(order.upstream_id)}`, { method: "DELETE" });
       }
     } catch {
-      // tetap lanjut refund lokal jika eligible
+      // continue
     }
 
     order.status = "cancelled";
     if (!order.refunded) {
       user.balance += order.price;
       order.refunded = true;
-      db().users.set(user.id, user);
+      syncUser(user);
       db().ledger.set(uid("led"), {
         id: uid("led"),
         user_id: user.id,
@@ -239,10 +229,9 @@ export default async function handler(req, res) {
       });
     }
     db().orders.set(order.id, order);
-    return ok(res, { order, balance: user.balance });
+    return ok(res, { order, balance: user.balance, token: issueUserToken(user) });
   }
 
-  // FINISH
   if (req.method === "POST" && action === "finish") {
     const body = await readBody(req);
     const order = db().orders.get(body.id);
@@ -261,7 +250,7 @@ export default async function handler(req, res) {
       order.completed_at = order.completed_at || new Date().toISOString();
       db().orders.set(order.id, order);
     }
-    return ok(res, { order });
+    return ok(res, { order, token: issueUserToken(user) });
   }
 
   return err(res, 404, "Not found");
