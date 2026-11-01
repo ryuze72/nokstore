@@ -3,127 +3,110 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nokstore — Nomor Virtual OTP</title>
+  <title>Nokstore — Marketplace Nokos</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --surface: #f8f9fa;
-      --border: #e5e7eb;
-      --text: #111827;
-      --muted: #6b7280;
-      --primary: #111827;
-      --success: #059669;
-      --danger: #dc2626;
+      --bg: #fff; --surface: #f8f9fa; --border: #e5e7eb; --text: #111827;
+      --muted: #6b7280; --primary: #111827; --ok: #059669; --bad: #dc2626;
       --radius: 12px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      min-height: 100vh;
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .app { max-width: 980px; margin: 0 auto; padding: 16px 14px 80px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px; flex-wrap: wrap; }
+    .logo { font-weight: 700; font-size: 1.35rem; cursor: pointer; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    nav button, .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;
     }
-    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px 80px; }
-    header {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
-    }
-    .logo { font-size: 1.5rem; font-weight: 700; }
-    .balance { font-size: 0.95rem; color: var(--muted); }
-    .balance strong { color: var(--text); }
-    .card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
-    }
-    .card h2 { font-size: 1.1rem; margin-bottom: 14px; font-weight: 600; }
-    label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 6px; }
-    input, select {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.95rem; background: #fff; outline: none;
-    }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 11px 18px; border-radius: 8px; font-size: 0.95rem; font-weight: 500;
-      border: none; cursor: pointer;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    nav button.active, .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
-    .offers { display: grid; gap: 10px; margin-top: 12px; }
-    .offer {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 14px; background: #fff; border: 1px solid var(--border);
-      border-radius: 8px; cursor: pointer;
+    .bal { font-size: 0.9rem; color: var(--muted); }
+    .bal strong { color: var(--text); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; background: #fff; margin-bottom: 10px;
     }
-    .offer:hover, .offer.selected { border-color: #111827; }
-    .offer-price { font-weight: 600; }
-    .offer-meta { font-size: 0.8rem; color: var(--muted); }
-    .status-box {
-      margin-top: 12px; padding: 14px; background: #fff;
-      border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;
-    }
-    .otp {
-      font-size: 1.7rem; font-weight: 700; letter-spacing: 3px;
-      margin: 10px 0; color: var(--success);
-    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
     .muted { color: var(--muted); font-size: 0.85rem; }
-    .error {
-      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
-      padding: 12px 14px; border-radius: 8px; font-size: 0.875rem; margin-top: 12px;
-      white-space: pre-wrap;
+    .error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 10px 12px; border-radius: 8px; margin: 10px 0; white-space: pre-wrap; font-size: 0.875rem; }
+    .ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 10px 12px; border-radius: 8px; margin: 10px 0; font-size: 0.875rem; }
+    .hidden { display: none !important; }
+    .list { display: grid; gap: 8px; }
+    .item {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      display: flex; justify-content: space-between; gap: 10px; align-items: center; cursor: pointer;
     }
-    .ok {
-      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
-      padding: 12px 14px; border-radius: 8px; font-size: 0.875rem; margin-bottom: 16px;
-    }
-    .hidden { display: none; }
-    .api-key-row { display: flex; gap: 10px; align-items: flex-end; }
-    .api-key-row > div { flex: 1; }
-    footer { text-align: center; margin-top: 40px; color: var(--muted); font-size: 0.8rem; }
-    .log {
-      margin-top: 12px; font-family: ui-monospace, monospace; font-size: 0.75rem;
-      color: var(--muted); max-height: 140px; overflow: auto;
-    }
+    .item:hover, .item.selected { border-color: #111; }
+    .price { font-weight: 700; }
+    .otp { font-size: 1.6rem; font-weight: 700; letter-spacing: 2px; color: var(--ok); margin: 8px 0; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; background: #e5e7eb; }
+    .badge.ok { background: #d1fae5; color: #065f46; }
+    .badge.wait { background: #fef3c7; color: #92400e; }
+    .badge.bad { background: #fee2e2; color: #991b1b; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 28px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="logo">Nokstore</div>
-      <div class="balance">Saldo: <strong id="balance">—</strong></div>
-    </header>
+<div class="app">
+  <header>
+    <div class="logo" onclick="show('home')">Nokstore</div>
+    <div class="bal">Saldo: <strong id="bal">—</strong></div>
+    <nav id="nav"></nav>
+  </header>
 
-    <div class="ok" id="modeBox">Mode: mengecek proxy...</div>
+  <div id="alert" class="hidden"></div>
 
+  <!-- AUTH -->
+  <section id="view-auth" class="hidden">
     <div class="card">
-      <h2>API Key (opsional jika sudah di Vercel env)</h2>
-      <div class="api-key-row">
-        <div>
-          <label for="apiKey">API Key</label>
-          <input type="password" id="apiKey" placeholder="nkp_live_... (opsional)" autocomplete="off" />
-        </div>
-        <button class="btn btn-primary" onclick="saveKey()">Simpan</button>
-        <button class="btn btn-outline" onclick="clearKey()">Hapus</button>
+      <h2 id="authTitle">Masuk</h2>
+      <label>Email</label>
+      <input id="email" type="email" placeholder="email@contoh.com" />
+      <label>Password</label>
+      <input id="password" type="password" placeholder="min 8 karakter" />
+      <div id="nameWrap" class="hidden">
+        <label>Nama</label>
+        <input id="name" type="text" placeholder="Nama" />
       </div>
-      <p class="muted" style="margin-top:10px">Kalau NOKOS_API_KEY sudah di Vercel, form ini boleh kosong.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-primary" onclick="submitAuth()">Lanjut</button>
+        <button class="btn" onclick="toggleAuth()">Ganti mode</button>
+      </div>
+      <p class="muted" style="margin-top:10px">Daftar baru dapat bonus saldo demo Rp 5.000. Admin: email berakhiran @admin.local</p>
+    </div>
+  </section>
+
+  <!-- HOME / CATALOG -->
+  <section id="view-home" class="hidden">
+    <div class="card">
+      <h2>Katalog layanan</h2>
+      <div class="row">
+        <div>
+          <label>Cari</label>
+          <input id="q" placeholder="WA, Telegram, ..." onkeydown="if(event.key==='Enter')loadServices()" />
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="btn" style="width:100%" onclick="loadServices()">Muat layanan</button>
+        </div>
+      </div>
+      <div id="svcList" class="list"></div>
     </div>
 
     <div class="card">
-      <h2>Beli Nomor</h2>
+      <h2>Beli nomor</h2>
       <div class="row">
         <div>
-          <label>Layanan</label>
-          <select id="serviceSelect">
-            <option value="">— Muat layanan dulu —</option>
-          </select>
-        </div>
-        <div>
           <label>Provider</label>
-          <select id="providerSelect">
+          <select id="provider">
             <option value="provider_1">Provider 1</option>
             <option value="provider_2">Provider 2</option>
             <option value="provider_3">Provider 3</option>
@@ -131,366 +114,408 @@
             <option value="provider_5">Provider 5</option>
           </select>
         </div>
-      </div>
-      <div class="row">
         <div>
-          <label>Country Code</label>
-          <input type="text" id="countryCode" value="6" placeholder="6 / indonesia / ID" />
-        </div>
-        <div style="display:flex;align-items:flex-end;gap:8px">
-          <button class="btn btn-outline" style="flex:1" onclick="loadServices()">Muat Layanan</button>
-          <button class="btn btn-outline" style="flex:1" onclick="loadOffers()">Cek Harga</button>
+          <label>Country code</label>
+          <input id="country" value="6" placeholder="6 / indonesia / ID" />
         </div>
       </div>
-
-      <div id="offersBox" class="offers hidden"></div>
-
-      <div class="btn-group">
-        <button class="btn btn-primary" id="buyBtn" disabled onclick="buyNumber()">Beli Nomor</button>
-        <button class="btn btn-outline" onclick="refreshBalance()">Refresh Saldo</button>
-      </div>
-
-      <div id="errorBox" class="error hidden"></div>
-      <div id="debugLog" class="log"></div>
+      <button class="btn" onclick="loadOffers()">Cek harga</button>
+      <div id="offerList" class="list" style="margin-top:10px"></div>
+      <button class="btn btn-primary" id="buyBtn" disabled onclick="buy()" style="margin-top:10px">Beli nomor</button>
     </div>
+  </section>
 
+  <!-- ORDERS -->
+  <section id="view-orders" class="hidden">
     <div class="card">
-      <h2>Order Aktif</h2>
-      <div id="orderStatus" class="status-box">
-        <p class="muted">Belum ada order.</p>
-      </div>
-      <div class="btn-group">
-        <button class="btn btn-outline" id="pollBtn" disabled onclick="pollOrder()">Cek OTP</button>
-        <button class="btn btn-outline" id="cancelBtn" disabled onclick="cancelOrder()">Batalkan</button>
-        <button class="btn btn-outline" id="finishBtn" disabled onclick="finishOrder()">Selesai</button>
+      <h2>Order aktif / riwayat</h2>
+      <button class="btn" onclick="loadOrders()">Refresh</button>
+      <div id="orderList" class="list" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="orderDetailCard">
+      <h2>Detail order</h2>
+      <div id="orderDetail" class="muted">Pilih order...</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn" onclick="pollSelected()">Cek OTP</button>
+        <button class="btn" onclick="cancelSelected()">Batalkan</button>
+        <button class="btn" onclick="finishSelected()">Selesai</button>
       </div>
     </div>
+  </section>
 
-    <footer>Nokstore · Nokos Pusat API</footer>
-  </div>
+  <!-- WALLET -->
+  <section id="view-wallet" class="hidden">
+    <div class="card">
+      <h2>Dompet</h2>
+      <p>Saldo: <strong id="bal2">—</strong></p>
+      <label style="margin-top:10px">Top-up (simulasi PG)</label>
+      <div class="row">
+        <input id="topupAmount" type="number" value="20000" min="10000" step="1000" />
+        <button class="btn btn-primary" onclick="topup()">Top-up sekarang</button>
+      </div>
+      <p class="muted">MVP: top-up langsung kredit tanpa payment gateway. Production: QRIS/VA.</p>
+    </div>
+    <div class="card">
+      <h2>Mutasi</h2>
+      <div id="ledger"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="view-admin" class="hidden">
+    <div class="card">
+      <h2>Admin</h2>
+      <p class="muted">Panel ringkas MVP. Role admin jika email daftar berakhiran <code>@admin.local</code>.</p>
+      <button class="btn" onclick="adminReload()">Reload data memori</button>
+      <div id="adminBox" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <footer>
+    Nokstore MVP · ToS: larangan penipuan/spam · OTP disimpan terbatas · Powered by Nokos Pusat
+  </footer>
+</div>
 
 <script>
-// SELALU pakai proxy di domain vercel.app — jangan hit nokospusat langsung
-const ON_VERCEL = /vercel\.app$/i.test(location.hostname) || location.hostname.includes("vercel");
-const PROXY = "/api/proxy";
+const state = {
+  token: localStorage.getItem("nk_token") || "",
+  user: null,
+  balance: 0,
+  services: [],
+  selectedService: null,
+  selectedOffer: null,
+  orders: [],
+  selectedOrderId: null,
+  authMode: "login",
+  pollTimer: null,
+};
 
-let selectedOffer = null;
-let currentOrderId = null;
-let pollTimer = null;
-
-function log(msg) {
-  const el = document.getElementById("debugLog");
-  const t = new Date().toLocaleTimeString();
-  el.textContent = `[${t}] ${msg}\n` + (el.textContent || "").slice(0, 900);
-}
-
-function getKey() {
-  return localStorage.getItem("nokos_api_key") || "";
-}
-
-function showError(msg) {
-  const el = document.getElementById("errorBox");
+function alertBox(msg, type = "error") {
+  const el = document.getElementById("alert");
+  if (!msg) { el.className = "hidden"; el.textContent = ""; return; }
+  el.className = type === "ok" ? "ok" : "error";
   el.textContent = msg;
-  el.classList.remove("hidden");
-  log("ERROR: " + msg);
 }
 
-function hideError() {
-  document.getElementById("errorBox").classList.add("hidden");
+async function api(path, { method = "GET", body } = {}) {
+  const headers = { Accept: "application/json", "Content-Type": "application/json" };
+  if (state.token) headers.Authorization = "Bearer " + state.token;
+  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error?.message || json?.message || "HTTP " + res.status);
+  return json.data !== undefined ? json.data : json;
 }
 
-function saveKey() {
-  const key = document.getElementById("apiKey").value.trim();
-  if (!key) return alert("Kosong — boleh, kalau env Vercel sudah di-set");
-  localStorage.setItem("nokos_api_key", key);
-  refreshBalance();
-  loadServices();
+function money(n) {
+  return "Rp " + Number(n || 0).toLocaleString("id-ID");
 }
 
-function clearKey() {
-  localStorage.removeItem("nokos_api_key");
-  document.getElementById("apiKey").value = "";
+function setBal(n) {
+  state.balance = n;
+  document.getElementById("bal").textContent = money(n);
+  const b2 = document.getElementById("bal2");
+  if (b2) b2.textContent = money(n);
 }
 
-// path contoh: /services  query: {limit:100}
-async function apiFetch(path, options = {}) {
-  if (!path.startsWith("/")) path = "/" + path;
-
-  const qs = new URLSearchParams();
-  qs.set("path", path);
-
-  // merge query from path if any
-  const [pOnly, rawQ] = path.split("?");
-  if (rawQ) {
-    qs.set("path", pOnly);
-    new URLSearchParams(rawQ).forEach((v, k) => qs.set(k, v));
+function renderNav() {
+  const nav = document.getElementById("nav");
+  if (!state.token) {
+    nav.innerHTML = `<button class="active" onclick="show('auth')">Masuk</button>`;
+    return;
   }
+  const adminBtn = state.user?.role === "admin" ? `<button onclick="show('admin')">Admin</button>` : "";
+  nav.innerHTML = `
+    <button onclick="show('home')">Katalog</button>
+    <button onclick="show('orders')">Order</button>
+    <button onclick="show('wallet')">Dompet</button>
+    ${adminBtn}
+    <button onclick="logout()">Keluar</button>`;
+}
 
-  // extra query in options.query
-  if (options.query) {
-    Object.entries(options.query).forEach(([k, v]) => qs.set(k, v));
-  }
+function show(name) {
+  alertBox("");
+  ["auth","home","orders","wallet","admin"].forEach((v) => {
+    document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+  });
+  renderNav();
+  if (name === "home" && state.token) loadServices();
+  if (name === "orders" && state.token) loadOrders();
+  if (name === "wallet" && state.token) { refreshMe(); loadLedger(); }
+  if (name === "admin" && state.token) adminReload();
+}
 
-  const url = PROXY + "?" + qs.toString();
-  log((options.method || "GET") + " " + url);
+function toggleAuth() {
+  state.authMode = state.authMode === "login" ? "register" : "login";
+  document.getElementById("authTitle").textContent = state.authMode === "login" ? "Masuk" : "Daftar";
+  document.getElementById("nameWrap").classList.toggle("hidden", state.authMode === "login");
+}
 
-  const headers = {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-    ...(options.headers || {}),
-  };
-  const key = getKey();
-  if (key) headers["X-Api-Key"] = key;
-
-  let res;
+async function submitAuth() {
+  alertBox("");
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const name = document.getElementById("name").value.trim();
   try {
-    res = await fetch(url, {
-      method: options.method || "GET",
-      headers,
-      body: options.body,
+    const action = state.authMode === "login" ? "login" : "register";
+    const data = await api("/api/auth?action=" + action, {
+      method: "POST",
+      body: { email, password, name },
     });
-  } catch (err) {
-    throw new Error("Gagal fetch proxy: " + (err.message || err));
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem("nk_token", state.token);
+    setBal(data.balance);
+    show("home");
+    alertBox("Berhasil masuk", "ok");
+  } catch (e) {
+    alertBox(e.message);
   }
-
-  const text = await res.text();
-  let json = null;
-  try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
-
-  if (!res.ok) {
-    const msg =
-      json?.error?.message ||
-      json?.message ||
-      `HTTP ${res.status}: ${text.slice(0, 240)}`;
-    throw new Error(msg);
-  }
-  return json;
 }
 
-async function refreshBalance() {
-  hideError();
+function logout() {
+  state.token = "";
+  state.user = null;
+  localStorage.removeItem("nk_token");
+  setBal(0);
+  show("auth");
+}
+
+async function refreshMe() {
   try {
-    const json = await apiFetch("/wallet");
-    const bal = json?.data?.balance ?? json?.balance ?? json?.data;
-    document.getElementById("balance").textContent =
-      typeof bal === "number" ? "Rp " + bal.toLocaleString("id-ID") : (bal ?? "—");
-    log("Saldo OK");
-  } catch (e) {
-    showError(e.message);
+    const data = await api("/api/auth?action=me");
+    state.user = data.user;
+    setBal(data.balance);
+    renderNav();
+  } catch {
+    logout();
   }
 }
 
 async function loadServices() {
-  hideError();
-  const select = document.getElementById("serviceSelect");
-  select.innerHTML = `<option value="">Memuat...</option>`;
+  alertBox("");
+  const q = document.getElementById("q").value.trim();
+  const box = document.getElementById("svcList");
+  box.innerHTML = `<p class="muted">Memuat...</p>`;
   try {
-    let json;
-    try {
-      json = await apiFetch("/services", { query: { limit: "100" } });
-    } catch {
-      json = await apiFetch("/services", { query: { q: "WA", limit: "50" } });
-    }
-    let list = json?.data || json || [];
-    if (!Array.isArray(list)) list = [];
-
-    const scored = list
-      .map((s) => {
-        const name = (s.name || s.title || s.slug || "").toLowerCase();
-        const score = /whatsapp|\bwa\b/.test(name) ? 0 : 1;
-        return { s, score, name };
-      })
-      .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
-
-    select.innerHTML = `<option value="">— Pilih layanan (${scored.length}) —</option>`;
-    if (!scored.length) {
-      select.innerHTML = `<option value="">Tidak ada layanan</option>`;
-      showError("Daftar layanan kosong. Cek API key / env Vercel.");
+    const data = await api("/api/services?action=list" + (q ? "&q=" + encodeURIComponent(q) : ""));
+    state.services = data.items || [];
+    if (!state.services.length) {
+      box.innerHTML = `<p class="muted">Tidak ada layanan</p>`;
       return;
     }
-    scored.forEach(({ s }) => {
-      const id = s.id || s.service_id;
-      const name = s.name || s.title || s.slug || id;
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = name;
-      select.appendChild(opt);
+    box.innerHTML = "";
+    state.services.forEach((s) => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `<div><strong>${s.name}</strong><div class="muted">${s.id}</div></div><span class="badge">pilih</span>`;
+      el.onclick = () => {
+        document.querySelectorAll("#svcList .item").forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected");
+        state.selectedService = s;
+        state.selectedOffer = null;
+        document.getElementById("buyBtn").disabled = true;
+      };
+      box.appendChild(el);
     });
-    log("Layanan: " + scored.length);
   } catch (e) {
-    select.innerHTML = `<option value="">Gagal memuat</option>`;
-    showError(e.message);
+    box.innerHTML = "";
+    alertBox(e.message);
   }
 }
 
 async function loadOffers() {
-  hideError();
-  selectedOffer = null;
-  document.getElementById("buyBtn").disabled = true;
-  const serviceId = document.getElementById("serviceSelect").value;
-  const provider = document.getElementById("providerSelect").value;
-  const country = document.getElementById("countryCode").value.trim() || "6";
-  if (!serviceId) return showError("Pilih layanan dulu");
-
+  alertBox("");
+  if (!state.selectedService) return alertBox("Pilih layanan dulu");
+  const provider = document.getElementById("provider").value;
+  const country = document.getElementById("country").value.trim() || "6";
+  const box = document.getElementById("offerList");
+  box.innerHTML = `<p class="muted">Cek harga...</p>`;
   try {
-    const json = await apiFetch(
-      `/services/${encodeURIComponent(serviceId)}/offers`,
-      { query: { provider, country_code: country } }
+    const data = await api(
+      `/api/services?action=offers&service_id=${encodeURIComponent(state.selectedService.id)}&provider=${encodeURIComponent(provider)}&country_code=${encodeURIComponent(country)}`
     );
-    const offers = json?.data || [];
-    const box = document.getElementById("offersBox");
-    box.innerHTML = "";
-    box.classList.remove("hidden");
-    if (!offers.length) {
-      box.innerHTML = `<p class="muted">Tidak ada penawaran. Coba provider/country lain. Untuk provider_1 pakai country 6, provider_2 pakai indonesia.</p>`;
+    const items = data.items || [];
+    if (!items.length) {
+      box.innerHTML = `<p class="muted">Tidak ada penawaran. Coba provider/country lain (P1: 6, P2: indonesia, P5: ID).</p>`;
       return;
     }
-    offers.forEach((o) => {
+    box.innerHTML = "";
+    items.forEach((o) => {
       const el = document.createElement("div");
-      el.className = "offer";
-      el.innerHTML = `
-        <div>
-          <div class="offer-price">Rp ${(o.price || 0).toLocaleString("id-ID")}</div>
-          <div class="offer-meta">${o.server_label || o.provider_id || "-"} · Stok: ${o.stock ?? "-"}</div>
-        </div>
-        <div class="muted">${o.recommended ? "Recommended" : ""}</div>`;
+      el.className = "item";
+      el.innerHTML = `<div><div class="price">${money(o.sell_price)}</div>
+        <div class="muted">Modal ${money(o.provider_price)} · stok ${o.stock ?? "-"} · ${o.server_label || o.provider_id}</div></div>
+        <span class="badge">${o.recommended ? "rekomen" : "pilih"}</span>`;
       el.onclick = () => {
-        document.querySelectorAll(".offer").forEach((x) => x.classList.remove("selected"));
+        document.querySelectorAll("#offerList .item").forEach((x) => x.classList.remove("selected"));
         el.classList.add("selected");
-        selectedOffer = { ...o, serviceId, provider, country };
+        state.selectedOffer = { ...o, provider, country };
         document.getElementById("buyBtn").disabled = false;
       };
       box.appendChild(el);
     });
-    log("Offers: " + offers.length);
   } catch (e) {
-    showError(e.message);
+    box.innerHTML = "";
+    alertBox(e.message);
   }
 }
 
-async function buyNumber() {
-  if (!selectedOffer) return;
-  hideError();
-  const body = {
-    service_id: selectedOffer.serviceId,
-    provider: selectedOffer.provider,
-    country_code: selectedOffer.country,
-    provider_id: selectedOffer.provider_id,
-    quoted_price: selectedOffer.price,
-  };
-  const idem = "wa-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+async function buy() {
+  alertBox("");
+  const o = state.selectedOffer;
+  if (!o || !state.selectedService) return;
   try {
-    const json = await apiFetch("/orders", {
+    const data = await api("/api/orders?action=create", {
       method: "POST",
-      headers: { "Idempotency-Key": idem },
-      body: JSON.stringify(body),
+      body: {
+        service_id: state.selectedService.id,
+        provider: o.provider,
+        country_code: o.country,
+        provider_id: o.provider_id,
+        quoted_provider_price: o.provider_price,
+      },
     });
-    const order = json?.data || json;
-    currentOrderId = order.id || order.order_id;
-    updateOrderUI(order);
-    document.getElementById("pollBtn").disabled = false;
-    document.getElementById("cancelBtn").disabled = false;
-    document.getElementById("finishBtn").disabled = false;
-    if (pollTimer) clearInterval(pollTimer);
-    pollTimer = setInterval(pollOrder, 7000);
-    refreshBalance();
+    setBal(data.balance);
+    state.selectedOrderId = data.order.id;
+    alertBox("Order dibuat: " + (data.order.number || data.order.id), "ok");
+    show("orders");
+    await loadOrders();
+    startPoll();
   } catch (e) {
-    showError(e.message);
+    alertBox(e.message);
   }
 }
 
-function extractOtp(order) {
-  if (!order) return null;
-  if (typeof order.otp === "string") return order.otp;
-  if (order.otp && typeof order.otp === "object")
-    return order.otp.code || order.otp.message || null;
-  return null;
+function badge(status) {
+  if (status === "completed") return "ok";
+  if (["pending", "waiting_otp"].includes(status)) return "wait";
+  return "bad";
 }
 
-async function pollOrder() {
-  if (!currentOrderId) return;
-  hideError();
+async function loadOrders() {
   try {
-    const json = await apiFetch("/orders/" + encodeURIComponent(currentOrderId));
-    const order = json?.data || json;
-    updateOrderUI(order);
-    if (order.status === "completed" || extractOtp(order)) {
-      if (pollTimer) clearInterval(pollTimer);
+    const data = await api("/api/orders?action=list");
+    state.orders = data.items || [];
+    const box = document.getElementById("orderList");
+    if (!state.orders.length) {
+      box.innerHTML = `<p class="muted">Belum ada order</p>`;
+      return;
+    }
+    box.innerHTML = "";
+    state.orders.forEach((o) => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `<div><strong>${o.number || "(menunggu nomor)"}</strong>
+        <div class="muted">${o.id} · ${money(o.price)}</div></div>
+        <span class="badge ${badge(o.status)}">${o.status}</span>`;
+      el.onclick = () => {
+        state.selectedOrderId = o.id;
+        renderOrderDetail(o);
+        pollSelected();
+      };
+      box.appendChild(el);
+    });
+    if (state.selectedOrderId) {
+      const cur = state.orders.find((x) => x.id === state.selectedOrderId);
+      if (cur) renderOrderDetail(cur);
     }
   } catch (e) {
-    showError(e.message);
+    alertBox(e.message);
   }
 }
 
-async function cancelOrder() {
-  if (!currentOrderId) return;
+function renderOrderDetail(o) {
+  const el = document.getElementById("orderDetail");
+  el.innerHTML = `
+    <div><strong>ID:</strong> ${o.id}</div>
+    <div><strong>Nomor:</strong> ${o.number || "—"}</div>
+    <div><strong>Status:</strong> ${o.status}</div>
+    <div><strong>Harga:</strong> ${money(o.price)}</div>
+    ${o.otp ? `<div class="otp">${o.otp}</div><div class="muted">OTP</div>` : `<p class="muted" style="margin-top:8px">Menunggu OTP...</p>`}`;
+}
+
+async function pollSelected() {
+  if (!state.selectedOrderId) return;
+  try {
+    const data = await api("/api/orders?action=get&id=" + encodeURIComponent(state.selectedOrderId));
+    if (data.balance != null) setBal(data.balance);
+    renderOrderDetail(data.order);
+    await loadOrders();
+  } catch (e) {
+    alertBox(e.message);
+  }
+}
+
+function startPoll() {
+  if (state.pollTimer) clearInterval(state.pollTimer);
+  state.pollTimer = setInterval(pollSelected, 7000);
+}
+
+async function cancelSelected() {
+  if (!state.selectedOrderId) return;
   if (!confirm("Batalkan order?")) return;
   try {
-    const json = await apiFetch("/orders/" + encodeURIComponent(currentOrderId), {
-      method: "DELETE",
-    });
-    updateOrderUI(json?.data || json);
-    if (pollTimer) clearInterval(pollTimer);
-    refreshBalance();
+    const data = await api("/api/orders?action=cancel", { method: "POST", body: { id: state.selectedOrderId } });
+    setBal(data.balance);
+    renderOrderDetail(data.order);
+    loadOrders();
   } catch (e) {
-    showError(e.message);
+    alertBox(e.message);
   }
 }
 
-async function finishOrder() {
-  if (!currentOrderId) return;
+async function finishSelected() {
+  if (!state.selectedOrderId) return;
   try {
-    const json = await apiFetch(
-      "/orders/" + encodeURIComponent(currentOrderId) + "/finish",
-      { method: "POST" }
-    );
-    updateOrderUI(json?.data || json);
-    if (pollTimer) clearInterval(pollTimer);
+    const data = await api("/api/orders?action=finish", { method: "POST", body: { id: state.selectedOrderId } });
+    renderOrderDetail(data.order);
+    loadOrders();
   } catch (e) {
-    showError(e.message);
+    alertBox(e.message);
   }
 }
 
-function updateOrderUI(order) {
-  const box = document.getElementById("orderStatus");
-  const number = order.number || order.phone || "—";
-  const status = order.status || "—";
-  const otp = extractOtp(order);
-  box.innerHTML = `
-    <div><strong>Order ID:</strong> ${order.id || currentOrderId || "—"}</div>
-    <div><strong>Nomor:</strong> ${number}</div>
-    <div><strong>Status:</strong> ${status}</div>
-    ${otp
-      ? `<div class="otp">${otp}</div><div class="muted">Kode OTP</div>`
-      : `<p class="muted" style="margin-top:8px">Menunggu OTP...</p>`}`;
+async function topup() {
+  const amount = Number(document.getElementById("topupAmount").value);
+  try {
+    const data = await api("/api/wallet?action=topup", { method: "POST", body: { amount } });
+    setBal(data.balance);
+    alertBox("Top-up berhasil " + money(amount), "ok");
+    loadLedger();
+  } catch (e) {
+    alertBox(e.message);
+  }
+}
+
+async function loadLedger() {
+  try {
+    const data = await api("/api/wallet?action=ledger");
+    const items = data.items || [];
+    const el = document.getElementById("ledger");
+    if (!items.length) { el.innerHTML = `<p class="muted">Belum ada mutasi</p>`; return; }
+    el.innerHTML = `<table><thead><tr><th>Waktu</th><th>Tipe</th><th>Jumlah</th><th>Saldo</th></tr></thead><tbody>
+      ${items.map((i) => `<tr><td>${new Date(i.created_at).toLocaleString("id-ID")}</td><td>${i.type}</td><td>${money(i.amount)}</td><td>${money(i.balance_after)}</td></tr>`).join("")}
+    </tbody></table>`;
+  } catch (e) {
+    alertBox(e.message);
+  }
+}
+
+async function adminReload() {
+  const box = document.getElementById("adminBox");
+  box.innerHTML = `<p class="muted">Admin MVP memakai data proses memori server. Untuk produksi wajib database.</p>
+    <p class="muted">Gunakan akun *@admin.local untuk role admin. Fitur blokir user & laporan penuh = fase berikutnya.</p>`;
 }
 
 (async function init() {
-  const saved = getKey();
-  if (saved) document.getElementById("apiKey").value = saved;
-
-  const modeBox = document.getElementById("modeBox");
+  renderNav();
+  if (!state.token) return show("auth");
   try {
-    const r = await fetch(PROXY + "?health=1");
-    const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) {
-      modeBox.textContent = "Mode: Vercel Proxy aktif ✓";
-      modeBox.className = "ok";
-      log("Proxy health OK");
-    } else {
-      modeBox.textContent = "Proxy merespons tapi tidak sehat: HTTP " + r.status;
-      modeBox.className = "error";
-      modeBox.classList.remove("hidden");
-    }
-  } catch (e) {
-    modeBox.textContent =
-      "Proxy tidak aktif di domain ini. Pastikan deploy terbaru & buka URL Vercel project nokstore.";
-    modeBox.className = "error";
+    await refreshMe();
+    show("home");
+  } catch {
+    show("auth");
   }
-
-  // Auto load
-  refreshBalance();
-  loadServices();
 })();
 </script>
 </body>

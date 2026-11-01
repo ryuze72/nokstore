@@ -1,42 +1,41 @@
-# Nokstore
+# Nokstore MVP
 
-Storefront nomor virtual OTP memakai **Nokos Pusat API** (tema putih).
+Marketplace jual-beli nomor virtual (nokos) sesuai PRD.
 
-## Masalah umum: CORS
+## Fitur MVP
 
-API Nokos Pusat **tidak dirancang** untuk dipanggil langsung dari browser.
-Kalau dibuka sebagai file HTML biasa, biasanya muncul error CORS / layanan kosong.
+- Auth daftar/login (JWT sederhana)
+- Dompet + top-up simulasi + ledger
+- Katalog & harga jual (markup dari harga provider)
+- Order nomor via Nokos Pusat (server-side key)
+- Poll OTP, cancel, finish, auto-refund timeout/gagal
+- Batas order aktif
+- UI mobile-first tema putih
 
-### Solusi yang benar: Deploy ke Vercel
+## Deploy Vercel
 
-1. Push repo ini ke GitHub (sudah).
-2. Import project di [vercel.com](https://vercel.com) → pilih repo `nokstore`.
-3. Di **Settings → Environment Variables** tambahkan:
-   - Name: `NOKOS_API_KEY`
-   - Value: API key Nokos Pusat kamu (`nkp_live_...`)
-4. Deploy.
-5. Buka URL Vercel. Mode akan jadi **Vercel Proxy** (lebih stabil).
+Environment variables:
 
-> API key di environment Vercel **tidak** terlihat di browser.
+- `NOKOS_API_KEY` (wajib) — key Nokos Pusat
+- `APP_SECRET` — rahasia JWT (ganti di production)
+- `MARKUP_PCT` — default `25`
+- `MAX_ACTIVE_ORDERS` — default `3`
+- `ORDER_TIMEOUT_MS` — default `1200000` (20 menit)
 
-## Fitur
+## Batasan MVP (penting)
 
-- Cek saldo
-- Daftar layanan
-- Cek harga multi-provider
-- Beli nomor + polling OTP
-- Batalkan / selesaikan order
-- Proxy serverless (`/api/proxy/*`) anti-CORS
+- Penyimpanan user/order/ledger **in-memory** (hilang saat cold start / instance baru).
+  Production: pindah ke Firestore/Postgres.
+- Top-up **simulasi** (belum payment gateway).
+- Admin panel masih ringkas.
 
-## Country code
+## Akun admin
 
-Tergantung provider:
-- `provider_1` / `provider_3` / `provider_4` → angka, contoh `6` (Indonesia)
-- `provider_2` → slug, contoh `indonesia`
-- `provider_5` → ISO, contoh `ID`
+Daftar dengan email berakhiran `@admin.local` untuk role admin.
 
-## Keamanan
+## Alur uji
 
-- Jangan commit API key ke git
-- Pakai Environment Variable di Vercel
-- Key yang pernah bocor harus di-revoke di dashboard Nokos Pusat
+1. Daftar → dapat bonus Rp 5.000
+2. Top-up demo di menu Dompet
+3. Katalog → pilih layanan → cek harga → beli
+4. Menu Order → cek OTP
