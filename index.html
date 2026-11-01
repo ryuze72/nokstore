@@ -42,7 +42,6 @@
       width: 100%; padding: 10px 12px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 0.95rem; background: #fff; outline: none;
     }
-    input:focus, select:focus { border-color: #9ca3af; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
     @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
     .btn {
@@ -77,8 +76,8 @@
       padding: 12px 14px; border-radius: 8px; font-size: 0.875rem; margin-top: 12px;
       white-space: pre-wrap;
     }
-    .warn {
-      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    .ok {
+      background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46;
       padding: 12px 14px; border-radius: 8px; font-size: 0.875rem; margin-bottom: 16px;
     }
     .hidden { display: none; }
@@ -87,7 +86,7 @@
     footer { text-align: center; margin-top: 40px; color: var(--muted); font-size: 0.8rem; }
     .log {
       margin-top: 12px; font-family: ui-monospace, monospace; font-size: 0.75rem;
-      color: var(--muted); max-height: 120px; overflow: auto;
+      color: var(--muted); max-height: 140px; overflow: auto;
     }
   </style>
 </head>
@@ -98,26 +97,19 @@
       <div class="balance">Saldo: <strong id="balance">—</strong></div>
     </header>
 
-    <div class="warn" id="corsWarn">
-      <strong>Catatan:</strong> API Nokos Pusat biasanya <em>tidak bisa</em> dipanggil langsung dari browser (CORS).
-      Kalau layanan/saldo gagal muncul, deploy ke <strong>Vercel</strong> (sudah ada proxy di folder <code>api/</code>)
-      dan set environment variable <code>NOKOS_API_KEY</code>.
-    </div>
+    <div class="ok" id="modeBox">Mode: mengecek proxy...</div>
 
     <div class="card">
-      <h2>API Key</h2>
+      <h2>API Key (opsional jika sudah di Vercel env)</h2>
       <div class="api-key-row">
         <div>
-          <label for="apiKey">API Key Nokos Pusat</label>
-          <input type="password" id="apiKey" placeholder="nkp_live_..." autocomplete="off" />
+          <label for="apiKey">API Key</label>
+          <input type="password" id="apiKey" placeholder="nkp_live_... (opsional)" autocomplete="off" />
         </div>
         <button class="btn btn-primary" onclick="saveKey()">Simpan</button>
         <button class="btn btn-outline" onclick="clearKey()">Hapus</button>
       </div>
-      <p class="muted" style="margin-top:10px">
-        Mode: <strong id="modeLabel">Browser langsung</strong> ·
-        Key disimpan di localStorage (hanya di perangkat ini).
-      </p>
+      <p class="muted" style="margin-top:10px">Kalau NOKOS_API_KEY sudah di Vercel, form ini boleh kosong.</p>
     </div>
 
     <div class="card">
@@ -143,7 +135,7 @@
       <div class="row">
         <div>
           <label>Country Code</label>
-          <input type="text" id="countryCode" value="6" placeholder="6 = Indonesia (provider_1)" />
+          <input type="text" id="countryCode" value="6" placeholder="6 / indonesia / ID" />
         </div>
         <div style="display:flex;align-items:flex-end;gap:8px">
           <button class="btn btn-outline" style="flex:1" onclick="loadServices()">Muat Layanan</button>
@@ -174,47 +166,26 @@
       </div>
     </div>
 
-    <footer>Nokstore · Nokos Pusat API · White theme</footer>
+    <footer>Nokstore · Nokos Pusat API</footer>
   </div>
 
 <script>
-const DIRECT_BASE = "https://nokospusat.com/api/v1";
-// Kalau di-deploy di Vercel, proxy ada di /api/proxy
-const PROXY_BASE = "/api/proxy";
+// SELALU pakai proxy di domain vercel.app — jangan hit nokospusat langsung
+const ON_VERCEL = /vercel\.app$/i.test(location.hostname) || location.hostname.includes("vercel");
+const PROXY = "/api/proxy";
 
 let selectedOffer = null;
 let currentOrderId = null;
 let pollTimer = null;
-let useProxy = false;
 
 function log(msg) {
   const el = document.getElementById("debugLog");
   const t = new Date().toLocaleTimeString();
-  el.textContent = `[${t}] ${msg}\n` + el.textContent.slice(0, 800);
+  el.textContent = `[${t}] ${msg}\n` + (el.textContent || "").slice(0, 900);
 }
 
 function getKey() {
   return localStorage.getItem("nokos_api_key") || "";
-}
-
-function apiBase() {
-  return useProxy ? PROXY_BASE : DIRECT_BASE;
-}
-
-function headers(extra = {}) {
-  const h = {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-    ...extra,
-  };
-  // Kalau pakai proxy, key dikirim lewat header X-Api-Key (proxy yang pasang Bearer)
-  // Kalau langsung, pakai Authorization Bearer
-  if (useProxy) {
-    h["X-Api-Key"] = getKey();
-  } else {
-    h["Authorization"] = `Bearer ${getKey()}`;
-  }
-  return h;
 }
 
 function showError(msg) {
@@ -230,7 +201,7 @@ function hideError() {
 
 function saveKey() {
   const key = document.getElementById("apiKey").value.trim();
-  if (!key) return alert("Masukkan API key");
+  if (!key) return alert("Kosong — boleh, kalau env Vercel sudah di-set");
   localStorage.setItem("nokos_api_key", key);
   refreshBalance();
   loadServices();
@@ -239,44 +210,64 @@ function saveKey() {
 function clearKey() {
   localStorage.removeItem("nokos_api_key");
   document.getElementById("apiKey").value = "";
-  document.getElementById("balance").textContent = "—";
 }
 
+// path contoh: /services  query: {limit:100}
 async function apiFetch(path, options = {}) {
-  const url = apiBase() + path;
-  log(`${options.method || "GET"} ${url}`);
+  if (!path.startsWith("/")) path = "/" + path;
+
+  const qs = new URLSearchParams();
+  qs.set("path", path);
+
+  // merge query from path if any
+  const [pOnly, rawQ] = path.split("?");
+  if (rawQ) {
+    qs.set("path", pOnly);
+    new URLSearchParams(rawQ).forEach((v, k) => qs.set(k, v));
+  }
+
+  // extra query in options.query
+  if (options.query) {
+    Object.entries(options.query).forEach(([k, v]) => qs.set(k, v));
+  }
+
+  const url = PROXY + "?" + qs.toString();
+  log((options.method || "GET") + " " + url);
+
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+  const key = getKey();
+  if (key) headers["X-Api-Key"] = key;
+
   let res;
   try {
     res = await fetch(url, {
-      ...options,
-      headers: { ...headers(options.headers || {}), ...(options.headers || {}) },
+      method: options.method || "GET",
+      headers,
+      body: options.body,
     });
   } catch (err) {
-    // Typical CORS / network failure
-    const hint =
-      "Gagal koneksi ke API.\n" +
-      "Penyebab umum: CORS (browser memblokir request ke nokospusat.com).\n" +
-      "Solusi: deploy project ini ke Vercel agar memakai proxy /api/proxy.\n" +
-      "Detail: " + (err.message || err);
-    throw new Error(hint);
+    throw new Error("Gagal fetch proxy: " + (err.message || err));
   }
 
-  let json = null;
   const text = await res.text();
+  let json = null;
   try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
 
   if (!res.ok) {
     const msg =
       json?.error?.message ||
       json?.message ||
-      `HTTP ${res.status}: ${text.slice(0, 200)}`;
+      `HTTP ${res.status}: ${text.slice(0, 240)}`;
     throw new Error(msg);
   }
   return json;
 }
 
 async function refreshBalance() {
-  if (!getKey()) return showError("Simpan API key dulu");
   hideError();
   try {
     const json = await apiFetch("/wallet");
@@ -290,37 +281,33 @@ async function refreshBalance() {
 }
 
 async function loadServices() {
-  if (!getKey()) return showError("Simpan API key dulu");
   hideError();
   const select = document.getElementById("serviceSelect");
   select.innerHTML = `<option value="">Memuat...</option>`;
-
   try {
-    // Coba tanpa filter dulu, lalu filter WA di client
     let json;
     try {
-      json = await apiFetch("/services?limit=100");
-    } catch (e1) {
-      json = await apiFetch("/services?q=WA&limit=50");
+      json = await apiFetch("/services", { query: { limit: "100" } });
+    } catch {
+      json = await apiFetch("/services", { query: { q: "WA", limit: "50" } });
     }
-
     let list = json?.data || json || [];
     if (!Array.isArray(list)) list = [];
 
-    // Prioritaskan yang mengandung whatsapp / wa
-    const scored = list.map(s => {
-      const name = (s.name || s.title || s.slug || "").toLowerCase();
-      const score = /whatsapp|\bwa\b/.test(name) ? 0 : 1;
-      return { s, score, name };
-    }).sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
+    const scored = list
+      .map((s) => {
+        const name = (s.name || s.title || s.slug || "").toLowerCase();
+        const score = /whatsapp|\bwa\b/.test(name) ? 0 : 1;
+        return { s, score, name };
+      })
+      .sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
 
     select.innerHTML = `<option value="">— Pilih layanan (${scored.length}) —</option>`;
     if (!scored.length) {
       select.innerHTML = `<option value="">Tidak ada layanan</option>`;
-      showError("Daftar layanan kosong. Cek API key / CORS / saldo akun.");
+      showError("Daftar layanan kosong. Cek API key / env Vercel.");
       return;
     }
-
     scored.forEach(({ s }) => {
       const id = s.id || s.service_id;
       const name = s.name || s.title || s.slug || id;
@@ -329,7 +316,7 @@ async function loadServices() {
       opt.textContent = name;
       select.appendChild(opt);
     });
-    log(`Layanan: ${scored.length} item`);
+    log("Layanan: " + scored.length);
   } catch (e) {
     select.innerHTML = `<option value="">Gagal memuat</option>`;
     showError(e.message);
@@ -340,29 +327,25 @@ async function loadOffers() {
   hideError();
   selectedOffer = null;
   document.getElementById("buyBtn").disabled = true;
-
   const serviceId = document.getElementById("serviceSelect").value;
   const provider = document.getElementById("providerSelect").value;
   const country = document.getElementById("countryCode").value.trim() || "6";
-
   if (!serviceId) return showError("Pilih layanan dulu");
-  if (!getKey()) return showError("Simpan API key dulu");
 
   try {
     const json = await apiFetch(
-      `/services/${encodeURIComponent(serviceId)}/offers?provider=${encodeURIComponent(provider)}&country_code=${encodeURIComponent(country)}`
+      `/services/${encodeURIComponent(serviceId)}/offers`,
+      { query: { provider, country_code: country } }
     );
     const offers = json?.data || [];
     const box = document.getElementById("offersBox");
     box.innerHTML = "";
     box.classList.remove("hidden");
-
     if (!offers.length) {
-      box.innerHTML = `<p class="muted">Tidak ada penawaran. Coba provider / country code lain.</p>`;
+      box.innerHTML = `<p class="muted">Tidak ada penawaran. Coba provider/country lain. Untuk provider_1 pakai country 6, provider_2 pakai indonesia.</p>`;
       return;
     }
-
-    offers.forEach(o => {
+    offers.forEach((o) => {
       const el = document.createElement("div");
       el.className = "offer";
       el.innerHTML = `
@@ -372,21 +355,21 @@ async function loadOffers() {
         </div>
         <div class="muted">${o.recommended ? "Recommended" : ""}</div>`;
       el.onclick = () => {
-        document.querySelectorAll(".offer").forEach(x => x.classList.remove("selected"));
+        document.querySelectorAll(".offer").forEach((x) => x.classList.remove("selected"));
         el.classList.add("selected");
         selectedOffer = { ...o, serviceId, provider, country };
         document.getElementById("buyBtn").disabled = false;
       };
       box.appendChild(el);
     });
-    log(`Offers: ${offers.length}`);
+    log("Offers: " + offers.length);
   } catch (e) {
     showError(e.message);
   }
 }
 
 async function buyNumber() {
-  if (!selectedOffer || !getKey()) return;
+  if (!selectedOffer) return;
   hideError();
   const body = {
     service_id: selectedOffer.serviceId,
@@ -395,8 +378,7 @@ async function buyNumber() {
     provider_id: selectedOffer.provider_id,
     quoted_price: selectedOffer.price,
   };
-  const idem = `wa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-
+  const idem = "wa-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
   try {
     const json = await apiFetch("/orders", {
       method: "POST",
@@ -420,15 +402,16 @@ async function buyNumber() {
 function extractOtp(order) {
   if (!order) return null;
   if (typeof order.otp === "string") return order.otp;
-  if (order.otp && typeof order.otp === "object") return order.otp.code || order.otp.message || null;
+  if (order.otp && typeof order.otp === "object")
+    return order.otp.code || order.otp.message || null;
   return null;
 }
 
 async function pollOrder() {
-  if (!currentOrderId || !getKey()) return;
+  if (!currentOrderId) return;
   hideError();
   try {
-    const json = await apiFetch(`/orders/${encodeURIComponent(currentOrderId)}`);
+    const json = await apiFetch("/orders/" + encodeURIComponent(currentOrderId));
     const order = json?.data || json;
     updateOrderUI(order);
     if (order.status === "completed" || extractOtp(order)) {
@@ -440,10 +423,12 @@ async function pollOrder() {
 }
 
 async function cancelOrder() {
-  if (!currentOrderId || !getKey()) return;
+  if (!currentOrderId) return;
   if (!confirm("Batalkan order?")) return;
   try {
-    const json = await apiFetch(`/orders/${encodeURIComponent(currentOrderId)}`, { method: "DELETE" });
+    const json = await apiFetch("/orders/" + encodeURIComponent(currentOrderId), {
+      method: "DELETE",
+    });
     updateOrderUI(json?.data || json);
     if (pollTimer) clearInterval(pollTimer);
     refreshBalance();
@@ -453,9 +438,12 @@ async function cancelOrder() {
 }
 
 async function finishOrder() {
-  if (!currentOrderId || !getKey()) return;
+  if (!currentOrderId) return;
   try {
-    const json = await apiFetch(`/orders/${encodeURIComponent(currentOrderId)}/finish`, { method: "POST" });
+    const json = await apiFetch(
+      "/orders/" + encodeURIComponent(currentOrderId) + "/finish",
+      { method: "POST" }
+    );
     updateOrderUI(json?.data || json);
     if (pollTimer) clearInterval(pollTimer);
   } catch (e) {
@@ -477,30 +465,32 @@ function updateOrderUI(order) {
       : `<p class="muted" style="margin-top:8px">Menunggu OTP...</p>`}`;
 }
 
-// Deteksi apakah ada proxy Vercel
 (async function init() {
   const saved = getKey();
   if (saved) document.getElementById("apiKey").value = saved;
 
-  // Cek proxy hidup atau tidak
+  const modeBox = document.getElementById("modeBox");
   try {
-    const r = await fetch(PROXY_BASE + "/health");
-    if (r.ok) {
-      useProxy = true;
-      document.getElementById("modeLabel").textContent = "Vercel Proxy (disarankan)";
-      document.getElementById("corsWarn").classList.add("hidden");
-      log("Mode: proxy");
+    const r = await fetch(PROXY + "?health=1");
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) {
+      modeBox.textContent = "Mode: Vercel Proxy aktif ✓";
+      modeBox.className = "ok";
+      log("Proxy health OK");
+    } else {
+      modeBox.textContent = "Proxy merespons tapi tidak sehat: HTTP " + r.status;
+      modeBox.className = "error";
+      modeBox.classList.remove("hidden");
     }
-  } catch {
-    useProxy = false;
-    document.getElementById("modeLabel").textContent = "Browser langsung (bisa kena CORS)";
-    log("Mode: direct (mungkin CORS)");
+  } catch (e) {
+    modeBox.textContent =
+      "Proxy tidak aktif di domain ini. Pastikan deploy terbaru & buka URL Vercel project nokstore.";
+    modeBox.className = "error";
   }
 
-  if (saved) {
-    refreshBalance();
-    loadServices();
-  }
+  // Auto load
+  refreshBalance();
+  loadServices();
 })();
 </script>
 </body>
