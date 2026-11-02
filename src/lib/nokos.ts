@@ -10,13 +10,9 @@ export type NokosResponse<T = unknown> = {
   success: boolean;
   data?: T;
   error?: string;
-  prices?: Record<string, Record<string, { cost: number; count: number }>>;
-  markup?: number;
-  usd_idr_rate?: number;
-  availability?: Record<string, number>;
 };
 
-async function request<T = unknown>(
+async function request(
   action: string,
   opts: {
     method?: "GET" | "POST";
@@ -24,7 +20,7 @@ async function request<T = unknown>(
     body?: Record<string, string | number>;
     idempotencyKey?: string;
   } = {}
-): Promise<NokosResponse<T>> {
+): Promise<Record<string, unknown>> {
   if (!API_KEY) {
     return { success: false, error: "NOKOS_API_KEY belum di-set di environment" };
   }
@@ -60,7 +56,7 @@ async function request<T = unknown>(
   }
 
   const res = await fetch(url.toString(), init);
-  let json: NokosResponse<T>;
+  let json: Record<string, unknown>;
   try {
     json = await res.json();
   } catch {
@@ -68,35 +64,92 @@ async function request<T = unknown>(
   }
 
   if (!res.ok && json.success !== false) {
-    return { success: false, error: json.error || `HTTP ${res.status}` };
+    return { success: false, error: (json.error as string) || `HTTP ${res.status}` };
   }
   return json;
 }
 
-// --- Endpoints ---
+// --- Endpoints (normalized to { success, data?, error? }) ---
 
-export async function getBalance() {
-  return request<{ balance: number }>("getBalance");
+export async function getBalance(): Promise<NokosResponse<{ balance: number }>> {
+  const r = await request("getBalance");
+  if (!r.success) return { success: false, error: r.error as string };
+  return { success: true, data: { balance: Number(r.balance ?? 0) } };
 }
 
-export async function getServices() {
-  return request<{ code: string; name: string }[]>("getServices");
+export async function getServices(): Promise<
+  NokosResponse<{ code: string; name: string }[]>
+> {
+  const r = await request("getServices");
+  if (!r.success) return { success: false, error: r.error as string };
+
+  // Nokos returns { services: { aa: { code, name }, ... } }
+  const raw = r.services;
+  let list: { code: string; name: string }[] = [];
+  if (Array.isArray(raw)) {
+    list = raw as { code: string; name: string }[];
+  } else if (raw && typeof raw === "object") {
+    list = Object.values(raw as Record<string, { code?: string; name?: string }>).map(
+      (s, i) => ({
+        code: s.code || Object.keys(raw as object)[i] || "",
+        name: s.name || s.code || "",
+      })
+    );
+  }
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  return { success: true, data: list };
 }
 
-export async function getCountries() {
-  return request<{ id: number; name: string; prefix: string }[]>("getCountries");
+export async function getCountries(): Promise<
+  NokosResponse<{ id: number; name: string; prefix: string }[]>
+> {
+  const r = await request("getCountries");
+  if (!r.success) return { success: false, error: r.error as string };
+
+  // Nokos returns { countries: { "6": "Indonesia", ... } }
+  const raw = r.countries;
+  let list: { id: number; name: string; prefix: string }[] = [];
+  if (Array.isArray(raw)) {
+    list = (raw as { id?: number; name?: string; prefix?: string }[]).map((c) => ({
+      id: Number(c.id),
+      name: c.name || "",
+      prefix: c.prefix || "",
+    }));
+  } else if (raw && typeof raw === "object") {
+    list = Object.entries(raw as Record<string, string>).map(([id, name]) => ({
+      id: Number(id),
+      name: String(name),
+      prefix: "",
+    }));
+  }
+  list.sort((a, b) => a.name.localeCompare(b.name));
+  // Put Indonesia first if present
+  const idx = list.findIndex((c) => c.id === 6 || /indonesia/i.test(c.name));
+  if (idx > 0) {
+    const [item] = list.splice(idx, 1);
+    list.unshift(item);
+  }
+  return { success: true, data: list };
 }
 
-export async function getPrices(service?: string, country?: number, server: "s1" | "s2" = "s2") {
-  return request("getPrices", {
+export async function getPrices(
+  service?: string,
+  country?: number,
+  server: "s1" | "s2" = "s2"
+) {
+  const r = await request("getPrices", {
     params: { service, country, server },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+  return { success: true, data: r.prices ?? r.data ?? r };
 }
 
 export async function getAvailability(country = 6, server: "s1" | "s2" = "s2") {
-  return request("getAvailability", {
+  const r = await request("getAvailability", {
     params: { country, server },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+  return { success: true, data: r.availability ?? r.data ?? r };
 }
 
 export async function getNumber(opts: {
@@ -106,12 +159,7 @@ export async function getNumber(opts: {
   server?: "s1" | "s2";
   idempotencyKey?: string;
 }) {
-  return request<{
-    activation_id: number;
-    phone: string;
-    price: number;
-    expires_at: string;
-  }>("getNumber", {
+  const r = await request("getNumber", {
     method: "POST",
     body: {
       service: opts.service,
@@ -121,64 +169,101 @@ export async function getNumber(opts: {
     },
     idempotencyKey: opts.idempotencyKey,
   });
+  if (!r.success) return { success: false, error: r.error as string };
+
+  const data = {
+    activation_id: Number(r.activation_id ?? r.id ?? r.activationId),
+    phone: String(r.phone ?? r.number ?? ""),
+    price: Number(r.price ?? r.cost ?? 0),
+    expires_at: String(r.expires_at ?? r.expires ?? ""),
+  };
+  return { success: true, data };
 }
 
 export async function getStatus(id: number | string) {
-  return request<{
-    status: string;
-    code?: string;
-    sms?: string;
-  }>("getStatus", {
+  const r = await request("getStatus", {
     params: { id },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+
+  return {
+    success: true,
+    data: {
+      status: String(r.status ?? "STATUS_WAIT_CODE"),
+      code: r.code ? String(r.code) : undefined,
+      sms: r.sms ? String(r.sms) : undefined,
+    },
+  };
 }
 
 export async function setStatus(id: number | string, status: number) {
-  return request("setStatus", {
+  const r = await request("setStatus", {
     method: "POST",
     body: { id, status },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+  return { success: true, data: r };
 }
 
 export async function cancelActivation(id: number | string) {
-  return request("cancelActivation", {
+  const r = await request("cancelActivation", {
     method: "POST",
     body: { id },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+  return { success: true, data: r };
 }
 
 export async function getHistory(limit = 20, offset = 0, status?: string) {
-  return request("getHistory", {
+  const r = await request("getHistory", {
     params: { limit, offset, status },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+  return { success: true, data: r.history ?? r.data ?? r };
 }
 
 export async function createDeposit(amount: number, idempotencyKey?: string) {
-  return request<{
-    transaction_id: string;
-    qris_url: string;
-    amount: number;
-    pay_amount: number;
-    expires_at: string;
-    bonus_percent?: number;
-    bonus_amount?: number;
-  }>("createDeposit", {
+  const r = await request("createDeposit", {
     method: "POST",
     body: { amount },
     idempotencyKey,
   });
+  if (!r.success) return { success: false, error: r.error as string };
+
+  return {
+    success: true,
+    data: {
+      transaction_id: String(r.transaction_id ?? r.id ?? ""),
+      qris_url: String(r.qris_url ?? r.qr_url ?? r.qr ?? ""),
+      amount: Number(r.amount ?? amount),
+      pay_amount: Number(r.pay_amount ?? r.amount ?? amount),
+      expires_at: String(r.expires_at ?? ""),
+      bonus_percent: r.bonus_percent ? Number(r.bonus_percent) : undefined,
+      bonus_amount: r.bonus_amount ? Number(r.bonus_amount) : undefined,
+    },
+  };
 }
 
 export async function checkDeposit(transaction_id: string) {
-  return request<{
-    transaction_id: string;
-    amount: number;
-    pay_amount: number;
-    status: "pending" | "paid" | "expired" | "failed";
-    expires_at: string;
-    paid_at?: string;
-    created_at: string;
-  }>("checkDeposit", {
+  const r = await request("checkDeposit", {
     params: { transaction_id },
   });
+  if (!r.success) return { success: false, error: r.error as string };
+
+  return {
+    success: true,
+    data: {
+      transaction_id: String(r.transaction_id ?? transaction_id),
+      amount: Number(r.amount ?? 0),
+      pay_amount: Number(r.pay_amount ?? r.amount ?? 0),
+      status: String(r.status ?? "pending") as
+        | "pending"
+        | "paid"
+        | "expired"
+        | "failed",
+      expires_at: String(r.expires_at ?? ""),
+      paid_at: r.paid_at ? String(r.paid_at) : undefined,
+      created_at: String(r.created_at ?? ""),
+    },
+  };
 }
