@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     const token = tokenOf(req, body);
-    const sessionUser = userFromToken(token);
+    const sessionUser = await userFromToken(token);
     let result: unknown;
 
     switch (action) {
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
           result = {
             success: false,
             error:
-              "Saldo provider Nokos = Rp0. Minta admin isi Nokos (Admin → tab Nokos).",
+              "Saldo provider Nokos = Rp0. Minta admin isi Nokos dulu.",
           };
           break;
         }
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
 
         if (order.data?.price != null) {
           const price = Number(order.data.price);
-          const deb = debitUser(sessionUser.id, price);
+          const deb = await debitUser(sessionUser.id, price, "order");
           if (!deb.success) {
             try {
               if (order.data.activation_id) {
@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
         result = await nokos.cancelActivation(body.id as string | number);
         const resObj = result as { success?: boolean };
         if (resObj.success && price > 0 && sessionUser) {
-          creditUser(sessionUser.id, price, `refund-${body.id}`);
+          await creditUser(sessionUser.id, price, "order_refund", String(body.id));
         }
         break;
       }
@@ -276,7 +276,7 @@ export async function POST(req: NextRequest) {
           );
           const uid = pending?.userId || sessionUser?.id;
           if (uid && creditAmt > 0) {
-            const r = creditUser(uid, creditAmt, trxId);
+            const r = await creditUser(uid, creditAmt, "deposit", trxId);
             if (r.success) {
               credited = r.already ? 0 : creditAmt;
               already = Boolean(r.already);
