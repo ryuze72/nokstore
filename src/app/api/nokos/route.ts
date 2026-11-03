@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
 import * as byfast from "@/lib/byfast";
 import { applyMarkup, markupAmount, storeMarkupPct } from "@/lib/markup";
+import { getSettings } from "@/lib/settings";
 
 export async function POST(req: NextRequest) {
   try {
@@ -90,36 +91,42 @@ export async function POST(req: NextRequest) {
         );
         break;
       case "getDepositConfig": {
-        const markup = storeMarkupPct();
+        const conf = getSettings();
+        const markup = conf.markup_pct;
         result = {
           success: true,
           data: {
             markup_pct: markup,
             min_markup_pct: 0,
-            min_amount: 10000,
+            min_amount: conf.min_deposit,
+            presets: conf.presets,
+            site_name: conf.site_name,
+            deposit_note: conf.deposit_note,
             gateway: "byfast",
-            example_credit: 50000,
-            example_pay: applyMarkup(50000, markup),
-            example_profit: markupAmount(50000, markup),
-            note:
-              markup > 0
-                ? "Markup toko aktif (MARKUP_PCT). Fee gateway diatur di dashboard ByFast."
-                : "Tanpa markup toko. Fee/admin mengikuti setting di dashboard ByFast.",
+            example_credit: conf.presets[0] || conf.min_deposit,
+            example_pay: applyMarkup(conf.presets[0] || conf.min_deposit, markup),
+            example_profit: markupAmount(
+              conf.presets[0] || conf.min_deposit,
+              markup
+            ),
+            note: conf.deposit_note,
           },
         };
         break;
       }
       case "createDeposit": {
+        const conf = getSettings();
         const credit = Number(params.amount);
-        if (!credit || credit < 10000) {
+        if (!credit || credit < conf.min_deposit) {
           return NextResponse.json(
-            { success: false, error: "amount minimal 10000" },
+            {
+              success: false,
+              error: `amount minimal ${conf.min_deposit}`,
+            },
             { status: 400 }
           );
         }
         const markup = storeMarkupPct();
-        // additional_amount = markup toko (0 jika MARKUP_PCT kosong)
-        // fee gateway (admin ByFast) diatur di panel ByFast, bukan di sini
         const fee = markupAmount(credit, markup);
         const dep = await byfast.createQris(credit, fee);
         if (!dep.success) {
@@ -138,7 +145,7 @@ export async function POST(req: NextRequest) {
             markup_amount: fee,
             expires_at: dep.data!.expires_at,
             gateway: "byfast",
-            note: "Pembayaran masuk akun ByFast. Fee gateway mengikuti setting dashboard.",
+            note: conf.deposit_note,
           },
         };
         break;
