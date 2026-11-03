@@ -92,15 +92,14 @@ export default function Home() {
   const [markupPct, setMarkupPct] = useState(0);
   const [presets, setPresets] = useState<number[]>([1000, 5000, 10000, 20000, 50000, 100000]);
   const [minDeposit, setMinDeposit] = useState(1000);
+  const [announcement, setAnnouncement] = useState("");
+  const [maintenance, setMaintenance] = useState(false);
   const [qris, setQris] = useState<{
     transaction_id: string;
     qris_url: string;
     qr_image?: string;
-    payment_url?: string;
     credit_amount?: number;
     pay_amount?: number;
-    markup_amount?: number;
-    markup_pct?: number;
   } | null>(null);
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const depositPollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,11 +108,6 @@ export default function Home() {
     setToast(msg);
     setTimeout(() => setToast(""), 2800);
   };
-
-  const payPreview = useMemo(
-    () => Math.ceil(depositAmount * (1 + markupPct / 100)),
-    [depositAmount, markupPct]
-  );
 
   const loadBalance = useCallback(async () => {
     const r = await api("getBalance");
@@ -131,21 +125,21 @@ export default function Home() {
       setServices(list);
       setService((prev) => {
         if (prev) return prev;
-        return (
-          list.find((s) => s.code === "wa") ||
-          list.find((s) => /whatsapp/i.test(s.name)) ||
-          null
-        );
+        return list.find((s) => s.code === "wa") || list[0] || null;
       });
     }
     if (cty.success) setCountries(cty.data || []);
     if (cfg.success && cfg.data) {
-      if (cfg.data.markup_pct != null) setMarkupPct(Number(cfg.data.markup_pct));
       if (cfg.data.markupPct != null) setMarkupPct(Number(cfg.data.markupPct));
+      if (cfg.data.markup_pct != null) setMarkupPct(Number(cfg.data.markup_pct));
       if (Array.isArray(cfg.data.presets) && cfg.data.presets.length)
         setPresets(cfg.data.presets.map(Number));
       const min = Number(cfg.data.min_amount ?? cfg.data.minDeposit ?? 1000);
       if (min > 0) setMinDeposit(min);
+      if (cfg.data.announcement) setAnnouncement(String(cfg.data.announcement));
+      if (cfg.data.maintenance != null) setMaintenance(Boolean(cfg.data.maintenance));
+      if (cfg.data.defaultServer === "s1" || cfg.data.defaultServer === "s2")
+        setServer(cfg.data.defaultServer);
     }
   }, []);
 
@@ -175,7 +169,7 @@ export default function Home() {
       if (r.success) {
         setOtp(r.data);
         if (r.data?.status === "STATUS_OK") {
-          showToast("OTP diterima!");
+          showToast("OTP diterima");
           loadBalance();
           return;
         }
@@ -202,10 +196,24 @@ export default function Home() {
         (countryName.get(r.countryId) || "").toLowerCase().includes(q)
       );
     }
-    if (sort === "price") rows = [...rows].sort((a, b) => a.priceIdr - b.priceIdr);
-    else rows = [...rows].sort((a, b) => b.count - a.count);
+    if (mode === "negara") {
+      rows = [...rows].sort((a, b) =>
+        (countryName.get(a.countryId) || "").localeCompare(
+          countryName.get(b.countryId) || ""
+        )
+      );
+    } else if (sort === "price") {
+      rows = [...rows].sort((a, b) => a.priceIdr - b.priceIdr);
+    } else {
+      rows = [...rows].sort((a, b) => b.count - a.count);
+    }
     return rows;
-  }, [priceRows, service, countrySearch, countryName, sort]);
+  }, [priceRows, service, countrySearch, countryName, sort, mode]);
+
+  const maxStock = useMemo(
+    () => Math.max(1, ...offers.map((o) => o.count), 1),
+    [offers]
+  );
 
   const filteredServices = useMemo(() => {
     const q = svcSearch.toLowerCase().trim();
@@ -216,7 +224,7 @@ export default function Home() {
   }, [services, svcSearch]);
 
   async function handleBuy(countryId: number) {
-    if (!service) return;
+    if (!service || maintenance) return;
     setBusy(true);
     setError("");
     try {
@@ -227,16 +235,16 @@ export default function Home() {
         idempotencyKey: `ord-${Date.now()}`,
       });
       if (!r.success) {
-        setError(r.error || "Gagal order nomor");
+        setError(r.error || "Gagal order");
         return;
       }
       setActivation(r.data);
       setOtp({ status: "STATUS_WAIT_CODE" });
       setTab("otp");
       loadBalance();
-      showToast(`Nomor: +${r.data.phone}`);
+      showToast(`Nomor +${r.data.phone}`);
     } catch {
-      setError("Network error");
+      setError("Koneksi gagal");
     } finally {
       setBusy(false);
     }
@@ -251,7 +259,7 @@ export default function Home() {
     });
     setBusy(false);
     if (r.success) {
-      showToast("Dibatalkan · saldo dikembalikan");
+      showToast("Dibatalkan · refund");
       setActivation(null);
       setOtp(null);
       setTab("beli");
@@ -271,13 +279,10 @@ export default function Home() {
   async function handleDeposit() {
     setBusy(true);
     setError("");
-    const r = await api("createDeposit", {
-      amount: depositAmount,
-      idempotencyKey: `dep-${Date.now()}`,
-    });
+    const r = await api("createDeposit", { amount: depositAmount });
     setBusy(false);
     if (!r.success) {
-      setError(r.error || "Gagal buat deposit");
+      setError(r.error || "Gagal buat QRIS");
       return;
     }
     setQris(r.data);
@@ -291,11 +296,10 @@ export default function Home() {
     });
     if (r.success && r.data?.status === "paid") {
       if (depositPollRef.current) clearTimeout(depositPollRef.current);
-      const got = r.data.credited ?? qris.credit_amount ?? depositAmount;
       showToast(
         r.data.already_credited
-          ? "Pembayaran sudah tercatat"
-          : `Top up berhasil +${formatRp(Number(got))}`
+          ? "Sudah tercatat"
+          : `Top up +${formatRp(Number(r.data.credited || qris.credit_amount || 0))}`
       );
       if (r.data.wallet != null) setBalance(Number(r.data.wallet));
       else loadBalance();
@@ -303,14 +307,11 @@ export default function Home() {
       setDepositOpen(false);
     } else if (r.data?.status === "expired" || r.data?.status === "canceled") {
       if (depositPollRef.current) clearTimeout(depositPollRef.current);
-      setError("QRIS kedaluwarsa / dibatalkan");
+      setError("QRIS kedaluwarsa");
       setQris(null);
-    } else if (!silent) {
-      showToast("Menunggu pembayaran...");
-    }
+    } else if (!silent) showToast("Menunggu pembayaran...");
   }
 
-  // Auto-cek status QRIS ByFast tiap 3 detik
   useEffect(() => {
     if (!qris?.transaction_id) return;
     let stopped = false;
@@ -332,7 +333,10 @@ export default function Home() {
       services.find((s) => s.code === code) ||
       services.find((s) => s.name.toLowerCase() === name.toLowerCase());
     if (found) setService(found);
-    else setSvcSearch(name);
+    else {
+      setSvcSearch(name);
+      setSvcOpen(true);
+    }
   }
 
   const icon = SERVICE_ICON[service?.code || ""] || "📱";
@@ -345,176 +349,209 @@ export default function Home() {
             <div className="brand-mark">N</div>
             Nok<span>Store</span>
           </div>
-          <div className="top-actions">
-            <div className="balance-chip">
-              {balance === null ? <span className="spinner" /> : formatRp(balance)}
-              <button
-                className="btn btn-primary"
-                style={{ padding: "5px 10px", fontSize: 11, borderRadius: 999 }}
-                onClick={() => setDepositOpen(true)}
-              >
-                + Top Up
-              </button>
-            </div>
-            <div className="avatar">NS</div>
+          <div className="balance-chip">
+            {balance === null ? <span className="spinner" /> : formatRp(balance)}
+            <button className="btn btn-primary btn-sm" onClick={() => setDepositOpen(true)}>
+              Top up
+            </button>
           </div>
         </div>
       </header>
 
-      <main className="container" style={{ paddingTop: 8 }}>
-        {error && <div className="error-box">{error}</div>}
+      <main className="container">
+        {error && (
+          <div className="error-box" role="alert">
+            {error}
+          </div>
+        )}
 
         {tab === "beli" && (
           <>
-            <div className="mode-tabs">
+            {maintenance && (
+              <div className="banner danger">Pembelian sementara nonaktif.</div>
+            )}
+            {announcement && !maintenance && (
+              <div className="banner">{announcement}</div>
+            )}
+
+            <section className="hero">
+              <h1>Nomor virtual & OTP</h1>
+              <p>Pilih layanan, bandingkan harga, kode masuk dalam hitungan detik.</p>
+            </section>
+
+            <div className="mode-tabs" data-active={mode}>
               <button
                 className={`mode-tab ${mode === "negara" ? "active" : ""}`}
                 onClick={() => setMode("negara")}
               >
-                🌐 Per Negara
+                🌐 Per negara
               </button>
               <button
                 className={`mode-tab ${mode === "termurah" ? "active" : ""}`}
                 onClick={() => setMode("termurah")}
               >
-                🏷️ Cari Termurah
+                🏷️ Termurah
               </button>
             </div>
 
             <div className="panel">
-              <button className="svc-row" onClick={() => setSvcOpen(true)}>
+              <button className="svc-row" type="button" onClick={() => setSvcOpen(true)}>
                 <div className="svc-icon">{icon}</div>
                 <div className="svc-meta">
                   <div className="svc-label">Layanan</div>
                   <div className="svc-name">{service?.name || "Pilih layanan"}</div>
                 </div>
-                <span className="chev">▾</span>
+                <span className="chev">Ganti ▾</span>
               </button>
 
               <div className="server-seg">
                 <button
-                  className={server === "s2" ? "active" : ""}
+                  type="button"
+                  className={`server-opt ${server === "s2" ? "active" : ""}`}
                   onClick={() => setServer("s2")}
                 >
-                  Server Plus · hemat
+                  <b>Server Plus</b>
+                  <small>Harga hemat</small>
                 </button>
                 <button
-                  className={server === "s1" ? "active" : ""}
+                  type="button"
+                  className={`server-opt ${server === "s1" ? "active" : ""}`}
                   onClick={() => setServer("s1")}
                 >
-                  Server Express
-                </button>
-              </div>
-
-              <div className="sort-row">
-                <button
-                  className="sort-btn"
-                  onClick={() => setSort((s) => (s === "price" ? "stock" : "price"))}
-                >
-                  {sort === "price" ? "Termurah dulu" : "Stok terbanyak"}
-                  <span>⇅</span>
+                  <b>Server Express</b>
+                  <small>Lebih cepat</small>
                 </button>
               </div>
             </div>
 
             <div className="quick">
-              <div className="quick-label">Cek cepat:</div>
               {QUICK.map((q) => (
                 <button
                   key={q.code}
+                  type="button"
                   className={`chip ${service?.code === q.code ? "active" : ""}`}
                   onClick={() => pickQuick(q.code, q.name)}
                 >
+                  <span>{q.icon}</span>
                   {q.name}
                 </button>
               ))}
             </div>
 
-            <input
-              className="input"
-              placeholder="Cari negara..."
-              value={countrySearch}
-              onChange={(e) => setCountrySearch(e.target.value)}
-              style={{ marginBottom: 12 }}
-            />
+            <div className="toolbar">
+              <input
+                className="input"
+                placeholder="Cari negara"
+                value={countrySearch}
+                onChange={(e) => setCountrySearch(e.target.value)}
+              />
+              {mode === "termurah" && (
+                <button
+                  type="button"
+                  className="sort-btn"
+                  onClick={() => setSort((s) => (s === "price" ? "stock" : "price"))}
+                >
+                  {sort === "price" ? "Harga ⇅" : "Stok ⇅"}
+                </button>
+              )}
+            </div>
 
             {pricesLoading ? (
-              <div className="empty">
-                <span className="spinner" style={{ marginBottom: 8 }} />
-                <div>Memuat harga & stok...</div>
-              </div>
+              <>
+                <div className="skeleton" />
+                <div className="skeleton" />
+                <div className="skeleton" />
+              </>
             ) : !service ? (
-              <div className="empty">Pilih layanan dulu</div>
+              <div className="empty">
+                <b>Pilih layanan</b>
+                Mulai dari WhatsApp atau Telegram.
+              </div>
             ) : offers.length === 0 ? (
-              <div className="empty">Tidak ada stok untuk layanan ini</div>
+              <div className="empty">
+                <b>Stok kosong</b>
+                Coba ganti server atau layanan.
+              </div>
             ) : (
-              offers.slice(0, 40).map((o, i) => {
-                const name = countryName.get(o.countryId) || `Country ${o.countryId}`;
-                const m = metaFor(o.countryId);
-                const best = sort === "price" && i === 0;
-                return (
-                  <div key={o.countryId} className={`offer ${best ? "best" : ""}`}>
-                    {best && <div className="offer-tag">TERMURAH</div>}
-                    <div className="offer-top" style={{ marginTop: best ? 8 : 0 }}>
+              <>
+                <div className="list-meta">{offers.length} negara tersedia</div>
+                {offers.slice(0, 40).map((o, i) => {
+                  const name = countryName.get(o.countryId) || `Negara ${o.countryId}`;
+                  const m = metaFor(o.countryId);
+                  const best = mode === "termurah" && sort === "price" && i === 0;
+                  return (
+                    <div key={o.countryId} className={`offer ${best ? "best" : ""}`}>
                       <div className="offer-flag">{m.flag}</div>
-                      <div className="offer-info">
+                      <div>
                         <div className="offer-name">
                           {name}
                           {m.dial && <span className="offer-dial">{m.dial}</span>}
+                          {best && <span className="offer-badge">Termurah</span>}
                         </div>
-                        <div className="offer-stock">{formatCount(o.count)} stok</div>
+                        <div className="stock">
+                          <div className="stock-bar">
+                            <i
+                              style={{
+                                width: `${Math.max(8, (o.count / maxStock) * 100)}%`,
+                              }}
+                            />
+                          </div>
+                          {formatCount(o.count)} stok
+                        </div>
                       </div>
-                    </div>
-                    <div className="offer-bottom">
-                      <div className="offer-price">{formatRp(o.priceIdr)}</div>
-                      <div className="offer-actions">
+                      <div className="offer-buy">
+                        <div className="offer-price">{formatRp(o.priceIdr)}</div>
                         <button
+                          type="button"
                           className="btn-buy"
-                          disabled={busy}
+                          disabled={busy || maintenance}
                           onClick={() => handleBuy(o.countryId)}
                         >
-                          {busy ? <span className="spinner" /> : "🚀 Beli"}
+                          {busy ? <span className="spinner" /> : "Beli"}
                         </button>
                       </div>
                     </div>
-                  </div>
-                );
-              })
+                  );
+                })}
+              </>
             )}
           </>
         )}
 
         {tab === "otp" && activation && (
-          <div style={{ paddingTop: 12 }}>
-            <div className="panel">
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12 }}>
-                <h2 style={{ fontSize: 17 }}>Nomor & OTP</h2>
-                <button
-                  className="btn btn-ghost"
-                  style={{ padding: "6px 10px", fontSize: 12 }}
-                  onClick={() => {
-                    setActivation(null);
-                    setOtp(null);
-                    setTab("beli");
-                  }}
-                >
-                  Kembali
-                </button>
-              </div>
-              <div className="phone-card">
-                <div className="label">Nomor virtual</div>
-                <div className="number">+{activation.phone}</div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <span className="badge badge-muted">{service?.name}</span>
-                  <span className="badge badge-muted">{formatRp(activation.price)}</span>
+          <>
+            <div className="page-head">
+              <h2>Nomor & OTP</h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setActivation(null);
+                  setOtp(null);
+                  setTab("beli");
+                }}
+              >
+                Kembali
+              </button>
+            </div>
+            <div className="ticket">
+              <div className="ticket-top">
+                <div className="ticket-label">Nomor virtual</div>
+                <div className="ticket-number">+{activation.phone}</div>
+                <div className="tags">
+                  <span className="tag">{service?.name}</span>
+                  <span className="tag">{formatRp(activation.price)}</span>
                 </div>
               </div>
-              <div className={`otp-box ${otp?.code ? "has-code" : ""}`}>
+              <div className="ticket-cut" />
+              <div className="ticket-bottom">
                 {otp?.status === "STATUS_OK" && otp.code ? (
                   <>
+                    <div className="ticket-label">Kode OTP</div>
                     <div className="otp-code">{otp.code}</div>
                     <button
-                      className="btn btn-success"
+                      type="button"
+                      className="btn btn-success btn-block"
                       onClick={() => {
                         navigator.clipboard.writeText(otp.code!);
                         showToast("OTP disalin");
@@ -525,77 +562,90 @@ export default function Home() {
                   </>
                 ) : (
                   <>
-                    <div className="spinner" style={{ width: 24, height: 24, marginBottom: 10 }} />
-                    <div style={{ fontSize: 14, color: "var(--text-muted)" }}>Menunggu OTP...</div>
+                    <div className="pulse" />
+                    <div className="wait-title">Menunggu OTP</div>
+                    <div className="wait-sub">Auto-refresh · biasanya 10–60 detik</div>
                   </>
                 )}
               </div>
-              <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-                {otp?.status === "STATUS_OK" ? (
-                  <button className="btn btn-primary" style={{ flex: 1 }} onClick={handleFinish}>
-                    Selesai
-                  </button>
-                ) : (
-                  <button
-                    className="btn btn-danger"
-                    style={{ flex: 1 }}
-                    disabled={busy}
-                    onClick={handleCancel}
-                  >
-                    Cancel & Refund
-                  </button>
-                )}
-              </div>
             </div>
-          </div>
+            <div className="row">
+              {otp?.status === "STATUS_OK" ? (
+                <button type="button" className="btn btn-primary btn-block" onClick={handleFinish}>
+                  Selesai
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-block"
+                  disabled={busy}
+                  onClick={handleCancel}
+                >
+                  Cancel & refund
+                </button>
+              )}
+            </div>
+          </>
         )}
 
         {tab === "riwayat" && (
-          <div className="panel" style={{ marginTop: 14 }}>
-            <h2 style={{ fontSize: 17 }}>Riwayat</h2>
-            <p className="empty">Segera hadir.</p>
+          <div className="panel" style={{ marginTop: 16 }}>
+            <h2 style={{ fontSize: 18, marginBottom: 8 }}>Riwayat</h2>
+            <div className="empty">Riwayat order segera hadir.</div>
           </div>
         )}
 
         {tab === "profil" && (
-          <div className="panel" style={{ marginTop: 14 }}>
-            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Profil</h2>
-            <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 12 }}>
+          <div className="panel" style={{ marginTop: 16 }}>
+            <h2 style={{ fontSize: 18, marginBottom: 12 }}>Profil</h2>
+            <div style={{ fontSize: 13, color: "var(--ink-3)", marginBottom: 4 }}>Saldo toko</div>
+            <div
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 28,
+                fontWeight: 800,
+                marginBottom: 16,
+              }}
+            >
               {balance === null ? "…" : formatRp(balance)}
             </div>
-            <button className="btn btn-primary" onClick={() => setDepositOpen(true)}>
-              Top Up via QRIS
+            <button type="button" className="btn btn-primary btn-block" onClick={() => setDepositOpen(true)}>
+              Top up QRIS
             </button>
           </div>
         )}
       </main>
 
+      {/* Service picker */}
       {svcOpen && (
-        <div className="modal-backdrop" onClick={() => setSvcOpen(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Pilih Layanan</h3>
+        <div className="sheet-backdrop" onClick={() => setSvcOpen(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <h3>Pilih layanan</h3>
             <input
               className="input"
               placeholder="Cari..."
               value={svcSearch}
               onChange={(e) => setSvcSearch(e.target.value)}
-              style={{ marginBottom: 12 }}
+              autoFocus
             />
-            <div style={{ maxHeight: 360, overflowY: "auto" }}>
+            <div className="svc-list">
               {filteredServices.map((s) => (
                 <button
                   key={s.code}
-                  className="svc-row"
-                  style={{ marginBottom: 6 }}
+                  type="button"
+                  className={`svc-pick ${service?.code === s.code ? "active" : ""}`}
                   onClick={() => {
                     setService(s);
                     setSvcOpen(false);
+                    setSvcSearch("");
                   }}
                 >
-                  <div className="svc-icon">{SERVICE_ICON[s.code] || "📱"}</div>
-                  <div className="svc-meta">
-                    <div className="svc-name">{s.name}</div>
-                  </div>
+                  <span className="em">{SERVICE_ICON[s.code] || "📱"}</span>
+                  <span>
+                    <b>{s.name}</b>
+                    <small>{s.code}</small>
+                  </span>
                 </button>
               ))}
             </div>
@@ -603,15 +653,15 @@ export default function Home() {
         </div>
       )}
 
+      {/* Deposit */}
       {depositOpen && (
-        <div className="modal-backdrop" onClick={() => !qris && setDepositOpen(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Top Up Saldo</h3>
+        <div className="sheet-backdrop" onClick={() => !qris && setDepositOpen(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <h3>Top up saldo</h3>
             {!qris ? (
               <>
-                <label style={{ fontSize: 12, color: "var(--text-muted)" }}>
-                  {`Nominal (min ${formatRp(minDeposit)})`}
-                </label>
+                <label className="field-label">Nominal (min {formatRp(minDeposit)})</label>
                 <input
                   className="input"
                   type="number"
@@ -619,26 +669,34 @@ export default function Home() {
                   step={1000}
                   value={depositAmount}
                   onChange={(e) => setDepositAmount(Number(e.target.value))}
-                  style={{ marginTop: 6, marginBottom: 10 }}
                 />
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+                <div className="amounts">
                   {presets.map((a) => (
                     <button
                       key={a}
-                      className="chip"
-                      style={{
-                        borderColor: depositAmount === a ? "var(--accent)" : undefined,
-                        background: depositAmount === a ? "var(--accent-soft)" : undefined,
-                      }}
+                      type="button"
+                      className={`amount-chip ${depositAmount === a ? "active" : ""}`}
                       onClick={() => setDepositAmount(a)}
                     >
                       {formatRp(a)}
                     </button>
                   ))}
                 </div>
+                {markupPct > 0 && (
+                  <div className="summary">
+                    <div className="summary-row">
+                      <span>Nominal</span>
+                      <span>{formatRp(depositAmount)}</span>
+                    </div>
+                    <div className="summary-row total">
+                      <span>Total bayar</span>
+                      <span>{formatRp(Math.ceil(depositAmount * (1 + markupPct / 100)))}</span>
+                    </div>
+                  </div>
+                )}
                 <button
-                  className="btn btn-primary"
-                  style={{ width: "100%" }}
+                  type="button"
+                  className="btn btn-primary btn-block"
                   disabled={busy || depositAmount < minDeposit}
                   onClick={handleDeposit}
                 >
@@ -647,43 +705,35 @@ export default function Home() {
               </>
             ) : (
               <>
-                <div
-                  className="panel"
-                  style={{ marginBottom: 12, padding: 12, textAlign: "center" }}
-                >
-                  Total bayar:{" "}
-                  <strong>{formatRp(qris.pay_amount ?? qris.credit_amount ?? 0)}</strong>
+                <div className="summary">
+                  <div className="summary-row total">
+                    <span>Total bayar</span>
+                    <span>{formatRp(qris.pay_amount ?? qris.credit_amount ?? 0)}</span>
+                  </div>
                 </div>
-                <p style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>
-                  Scan QRIS · status dicek otomatis
+                <p style={{ textAlign: "center", fontSize: 13, color: "var(--ink-3)" }}>
+                  Scan QRIS · dicek otomatis
                 </p>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+                  className="qris-img"
                   src={
                     qris.qr_image ||
                     qris.qris_url ||
                     `/api/qris-image?trx=${encodeURIComponent(qris.transaction_id)}`
                   }
                   alt="QRIS"
-                  style={{
-                    width: "100%",
-                    maxWidth: 280,
-                    margin: "12px auto",
-                    display: "block",
-                    borderRadius: 12,
-                    background: "#fff",
-                    padding: 12,
-                  }}
                 />
-                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <div className="row" style={{ marginTop: 12 }}>
                   <button
-                    className="btn btn-primary"
-                    style={{ flex: 1 }}
+                    type="button"
+                    className="btn btn-primary btn-block"
                     onClick={() => checkDepositStatus(false)}
                   >
-                    Cek Status
+                    Cek status
                   </button>
                   <button
+                    type="button"
                     className="btn btn-ghost"
                     onClick={() => {
                       if (depositPollRef.current) clearTimeout(depositPollRef.current);
@@ -702,26 +752,37 @@ export default function Home() {
 
       <nav className="bottom-nav">
         <div className="bottom-nav-inner">
-          <button className={`nav-item ${tab === "beli" ? "active" : ""}`} onClick={() => setTab("beli")}>
-            <span className="nav-ico">🛒</span>Beli
+          <button
+            type="button"
+            className={`nav-item ${tab === "beli" ? "active" : ""}`}
+            onClick={() => setTab("beli")}
+          >
+            <span className="ni">🛒</span>
+            Beli
           </button>
           <button
+            type="button"
             className={`nav-item ${tab === "otp" ? "active" : ""}`}
             onClick={() => setTab(activation ? "otp" : "beli")}
           >
-            <span className="nav-ico">📩</span>OTP
+            <span className="ni">📩</span>
+            OTP
           </button>
           <button
+            type="button"
             className={`nav-item ${tab === "riwayat" ? "active" : ""}`}
             onClick={() => setTab("riwayat")}
           >
-            <span className="nav-ico">📋</span>Riwayat
+            <span className="ni">📋</span>
+            Riwayat
           </button>
           <button
+            type="button"
             className={`nav-item ${tab === "profil" ? "active" : ""}`}
             onClick={() => setTab("profil")}
           >
-            <span className="nav-ico">👤</span>Profil
+            <span className="ni">👤</span>
+            Profil
           </button>
         </div>
       </nav>
