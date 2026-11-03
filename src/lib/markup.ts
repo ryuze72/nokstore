@@ -1,16 +1,8 @@
-/**
- * Markup toko opsional.
- * Default 0 — biarkan fee/admin diatur di dashboard ByFast,
- * jangan double charge di sisi web.
- *
- * Set env MARKUP_PCT kalau mau tambah margin di atas nominal user
- * (contoh: 5 = +5%). Tidak ada minimum paksa.
- */
+import { getSettings } from "./settings";
+
+/** Markup toko dari admin settings (default 0). */
 export function storeMarkupPct(): number {
-  const raw = Number(process.env.MARKUP_PCT ?? process.env.DEPOSIT_MARKUP_PCT ?? 0);
-  if (!Number.isFinite(raw) || raw < 0) return 0;
-  // cap biar tidak kelewatan (opsional)
-  return Math.min(raw, 100);
+  return getSettings().markup_pct;
 }
 
 export function applyMarkup(base: number, pct = storeMarkupPct()): number {
