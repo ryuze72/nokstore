@@ -77,8 +77,9 @@ export type PriceRow = {
   priceIdr: number;
 };
 
-function toIdr(costUsd: number, rate: number, markupPct: number) {
-  return Math.ceil(costUsd * rate * (1 + markupPct / 100));
+/** Harga etalase seperti nokos.co.id: cost USD × rate IDR (dibulatkan ke atas) */
+function toIdr(costUsd: number, rate: number) {
+  return Math.ceil(costUsd * rate);
 }
 
 export async function getBalance(): Promise<NokosResponse<{ balance: number }>> {
@@ -139,7 +140,6 @@ export async function getCountries(): Promise<
   return { success: true, data: list };
 }
 
-/** Prices for one service across countries (or one country) */
 export async function getPrices(
   service?: string,
   country?: number,
@@ -174,7 +174,7 @@ export async function getPrices(
         service: svc,
         costUsd: cost,
         count,
-        priceIdr: toIdr(cost, rate, markup),
+        priceIdr: toIdr(cost, rate),
       });
     }
   }
