@@ -12,44 +12,35 @@ import {
   userFromToken,
 } from "@/lib/users";
 
+export const runtime = "nodejs";
+
 function tokenOf(req: NextRequest, body: Record<string, unknown>) {
-  return (
-    String(body.token || "") ||
-    req.headers.get("x-auth-token") ||
-    ""
-  );
+  return String(body.token || req.headers.get("x-auth-token") || "");
 }
 
 function mapNokosError(err?: string): string {
   const e = String(err || "");
   if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
-    return (
-      "Saldo provider Nokos habis. Admin perlu isi saldo di nokos.co.id. " +
-      `(${e})`
-    );
+    return `Saldo provider Nokos habis. Admin isi Nokos dulu. (${e})`;
   }
   return e || "Gagal order nomor";
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const { action, ...params } = body;
-
-    if (!action || typeof action !== "string") {
-      return NextResponse.json(
-        { success: false, error: "action wajib diisi" },
-        { status: 400 }
-      );
+    const body = (await req.json()) as Record<string, unknown>;
+    const action = String(body.action || "");
+    if (!action) {
+      return NextResponse.json({ success: false, error: "action wajib" }, { status: 400 });
     }
 
     const token = tokenOf(req, body);
     const sessionUser = userFromToken(token);
-
-    let result;
+    let result: unknown;
 
     switch (action) {
       case "getBalance": {
+        const nok = await nokos.getBalance();
         if (sessionUser) {
           result = {
             success: true,
@@ -58,6 +49,7 @@ export async function POST(req: NextRequest) {
               wallet: sessionUser.balance,
               username: sessionUser.username,
               logged_in: true,
+              nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
             },
           };
         } else {
@@ -67,13 +59,10 @@ export async function POST(req: NextRequest) {
               balance: 0,
               wallet: 0,
               logged_in: false,
-              note: "Login dulu untuk lihat saldo akun",
+              nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
             },
           };
         }
-        // always expose nokos for admin awareness on profil
-        const nok = await nokos.getBalance();
-        result.data.nokos_balance = nok.success ? nok.data?.balance ?? 0 : 0;
         break;
       }
       case "getServices":
@@ -84,15 +73,15 @@ export async function POST(req: NextRequest) {
         break;
       case "getPrices":
         result = await nokos.getPrices(
-          params.service,
-          params.country ? Number(params.country) : undefined,
-          params.server || "s2"
+          body.service ? String(body.service) : undefined,
+          body.country ? Number(body.country) : undefined,
+          (body.server as "s1" | "s2") || "s2"
         );
         break;
       case "getAvailability":
         result = await nokos.getAvailability(
-          params.country ? Number(params.country) : 6,
-          params.server || "s2"
+          body.country ? Number(body.country) : 6,
+          (body.server as "s1" | "s2") || "s2"
         );
         break;
       case "getNumber": {
@@ -102,11 +91,8 @@ export async function POST(req: NextRequest) {
             { status: 401 }
           );
         }
-        if (!params.service) {
-          return NextResponse.json(
-            { success: false, error: "service wajib" },
-            { status: 400 }
-          );
+        if (!body.service) {
+          return NextResponse.json({ success: false, error: "service wajib" }, { status: 400 });
         }
 
         const nokBal = await nokos.getBalance();
@@ -115,97 +101,85 @@ export async function POST(req: NextRequest) {
           result = {
             success: false,
             error:
-              "Saldo provider Nokos = Rp0. Minta admin isi Nokos dulu (menu Admin → Top up Nokos).",
+              "Saldo provider Nokos = Rp0. Minta admin isi Nokos (Admin → tab Nokos).",
           };
           break;
         }
 
-        const est = Number(params.estimate_price || params.price || 0);
+        const est = Number(body.estimate_price || body.price || 0);
         if (est > 0 && sessionUser.balance < est) {
           result = {
             success: false,
-            error: `Saldo akun tidak cukup (Rp${sessionUser.balance.toLocaleString("id-ID")}). Top up dulu.`,
+            error: `Saldo akun tidak cukup (Rp${sessionUser.balance.toLocaleString("id-ID")}). Top up / minta admin kredit.`,
           };
           break;
         }
 
-        result = await nokos.getNumber({
-          service: params.service,
-          country: params.country ? Number(params.country) : 6,
-          operator: params.operator,
-          server: params.server || "s2",
-          idempotencyKey: params.idempotencyKey,
+        const order = await nokos.getNumber({
+          service: String(body.service),
+          country: body.country ? Number(body.country) : 6,
+          operator: body.operator ? String(body.operator) : undefined,
+          server: (body.server as "s1" | "s2") || "s2",
+          idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
         });
 
-        if (!result.success) {
-          result = { success: false, error: mapNokosError(result.error) };
+        if (!order.success) {
+          result = { success: false, error: mapNokosError(order.error) };
           break;
         }
 
-        if (result.data?.price != null) {
-          const price = Number(result.data.price);
+        if (order.data?.price != null) {
+          const price = Number(order.data.price);
           const deb = debitUser(sessionUser.id, price);
           if (!deb.success) {
             try {
-              if (result.data.activation_id) {
-                await nokos.cancelActivation(result.data.activation_id);
+              if (order.data.activation_id) {
+                await nokos.cancelActivation(order.data.activation_id);
               }
             } catch {
               /* ignore */
             }
-            result = {
-              success: false,
-              error: deb.error || "Saldo akun tidak cukup",
-            };
+            result = { success: false, error: deb.error || "Saldo akun tidak cukup" };
             break;
           }
           result = {
-            ...result,
-            data: {
-              ...result.data,
-              wallet_balance: deb.balance,
-            },
+            ...order,
+            data: { ...order.data, wallet_balance: deb.balance },
           };
+        } else {
+          result = order;
         }
         break;
       }
       case "getStatus":
-        if (!params.id) {
-          return NextResponse.json(
-            { success: false, error: "id wajib" },
-            { status: 400 }
-          );
+        if (!body.id) {
+          return NextResponse.json({ success: false, error: "id wajib" }, { status: 400 });
         }
-        result = await nokos.getStatus(params.id);
+        result = await nokos.getStatus(body.id as string | number);
         break;
       case "setStatus":
-        if (!params.id || params.status === undefined) {
-          return NextResponse.json(
-            { success: false, error: "id & status wajib" },
-            { status: 400 }
-          );
+        if (!body.id || body.status === undefined) {
+          return NextResponse.json({ success: false, error: "id & status wajib" }, { status: 400 });
         }
-        result = await nokos.setStatus(params.id, Number(params.status));
+        result = await nokos.setStatus(body.id as string | number, Number(body.status));
         break;
       case "cancelActivation": {
-        if (!params.id) {
-          return NextResponse.json(
-            { success: false, error: "id wajib" },
-            { status: 400 }
-          );
+        if (!body.id) {
+          return NextResponse.json({ success: false, error: "id wajib" }, { status: 400 });
         }
-        const price = Number(params.price || params.refund || 0);
-        result = await nokos.cancelActivation(params.id);
-        if (result.success && price > 0 && sessionUser) {
-          creditUser(sessionUser.id, price, `refund-${params.id}`);
+        const price = Number(body.price || body.refund || 0);
+        result = await nokos.cancelActivation(body.id as string | number);
+        const resObj = result as { success?: boolean };
+        if (resObj.success && price > 0 && sessionUser) {
+          creditUser(sessionUser.id, price, `refund-${body.id}`);
         }
         break;
       }
       case "getHistory":
         result = await nokos.getHistory(
-          params.limit ? Number(params.limit) : 20,
-          params.offset ? Number(params.offset) : 0,
-          params.status
+          body.limit ? Number(body.limit) : 20,
+          body.offset ? Number(body.offset) : 0,
+          body.status ? String(body.status) : undefined
         );
         break;
       case "getDepositConfig": {
@@ -232,7 +206,7 @@ export async function POST(req: NextRequest) {
           );
         }
         const conf = getSettings();
-        const credit = Number(params.amount);
+        const credit = Number(body.amount);
         if (!credit || credit < conf.minDeposit) {
           return NextResponse.json(
             { success: false, error: `amount minimal ${conf.minDeposit}` },
@@ -254,13 +228,11 @@ export async function POST(req: NextRequest) {
         }
         const trx = dep.data!.transaction_id;
         bindDeposit(trx, sessionUser.id, credit);
-
         const qrImage =
           dep.data!.qr_image?.includes("qrserver") ||
           dep.data!.qr_image?.startsWith("/api/")
             ? dep.data!.qr_image
             : `/api/qris-image?trx=${encodeURIComponent(trx)}`;
-
         result = {
           success: true,
           data: {
@@ -275,19 +247,18 @@ export async function POST(req: NextRequest) {
             expires_at: dep.data!.expires_at,
             gateway: "byfast",
             user: sessionUser.username,
-            note: conf.depositNote,
           },
         };
         break;
       }
       case "checkDeposit": {
-        if (!params.transaction_id) {
+        if (!body.transaction_id) {
           return NextResponse.json(
             { success: false, error: "transaction_id wajib" },
             { status: 400 }
           );
         }
-        const trxId = String(params.transaction_id);
+        const trxId = String(body.transaction_id);
         const st = await byfast.checkStatus(trxId);
         if (!st.success) {
           result = st;
@@ -299,28 +270,18 @@ export async function POST(req: NextRequest) {
         let userBalance: number | undefined;
 
         if (st.data?.status === "paid") {
-          const pending = peekDeposit(trxId);
+          const pending = peekDeposit(trxId) || claimDeposit(trxId);
           const creditAmt = Number(
-            pending?.amount ||
-              params.credit_amount ||
-              st.data.amount ||
-              0
+            pending?.amount || body.credit_amount || st.data.amount || 0
           );
-          const claimed = claimDeposit(trxId);
-          const uid = claimed?.userId || sessionUser?.id;
+          const uid = pending?.userId || sessionUser?.id;
           if (uid && creditAmt > 0) {
-            // anti double: claimDeposit already removed pending; use trx as note once
             const r = creditUser(uid, creditAmt, trxId);
             if (r.success) {
-              credited = creditAmt;
-              userBalance = r.balance;
-            } else {
-              already = true;
+              credited = r.already ? 0 : creditAmt;
+              already = Boolean(r.already);
               userBalance = r.balance;
             }
-          } else if (!uid) {
-            // paid tapi tidak ketemu user — admin harus kredit manual
-            already = false;
           }
         }
 
@@ -337,8 +298,6 @@ export async function POST(req: NextRequest) {
             credited,
             already_credited: already,
             wallet: userBalance ?? sessionUser?.balance,
-            needs_admin:
-              st.data?.status === "paid" && credited === 0 && !sessionUser,
           },
         };
         break;
@@ -354,9 +313,6 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
     console.error("[api/nokos]", message);
-    return NextResponse.json(
-      { success: false, error: message },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

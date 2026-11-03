@@ -1,9 +1,8 @@
 /**
- * User accounts + session (in-memory).
- * Bootstrap dari env STORE_USERS jika ada.
+ * User accounts + session (in-memory, Node runtime).
  */
 
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export type UserRecord = {
   id: string;
@@ -63,12 +62,12 @@ function bootstrap() {
   const raw = process.env.STORE_USERS;
   if (!raw) return;
   try {
-    const list = JSON.parse(raw) as {
+    const list = JSON.parse(raw) as Array<{
       username: string;
       password: string;
       balance?: number;
       role?: "user" | "admin";
-    }[];
+    }>;
     for (const u of list) {
       if (!u.username || !u.password) continue;
       const id = `u_${u.username.toLowerCase()}`;
@@ -118,8 +117,7 @@ export function register(
     createdAt: Date.now(),
   };
   usersMap().set(id, rec);
-  const token = createSession(id);
-  return { success: true, user: toPublic(rec), token };
+  return { success: true, user: toPublic(rec), token: createSession(id) };
 }
 
 export function login(
@@ -127,13 +125,11 @@ export function login(
   password: string
 ): { success: true; user: PublicUser; token: string } | { success: false; error: string } {
   const name = String(username || "").trim().toLowerCase();
-  const id = `u_${name}`;
-  const rec = usersMap().get(id);
+  const rec = usersMap().get(`u_${name}`);
   if (!rec || rec.passwordHash !== hash(password)) {
     return { success: false, error: "Username atau password salah" };
   }
-  const token = createSession(id);
-  return { success: true, user: toPublic(rec), token };
+  return { success: true, user: toPublic(rec), token: createSession(rec.id) };
 }
 
 function createSession(userId: string): string {
@@ -195,8 +191,7 @@ export function debitUser(
   if (!rec) return { success: false, error: "User tidak ditemukan" };
   const amt = Math.round(Number(amount) || 0);
   if (amt <= 0) return { success: false, error: "Nominal invalid" };
-  if (rec.balance < amt)
-    return { success: false, error: "Saldo user tidak cukup" };
+  if (rec.balance < amt) return { success: false, error: "Saldo user tidak cukup" };
   rec.balance -= amt;
   usersMap().set(userId, rec);
   return { success: true, balance: rec.balance };
@@ -209,10 +204,7 @@ export function bindDeposit(trxId: string, userId: string, amount: number) {
 export function claimDeposit(
   trxId: string
 ): { userId: string; amount: number } | null {
-  const p = pendingDeps().get(trxId);
-  if (!p) return null;
-  // keep binding until credited; don't delete here — creditUser uses trx key
-  return p;
+  return pendingDeps().get(trxId) || null;
 }
 
 export function peekDeposit(trxId: string) {
