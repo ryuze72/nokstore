@@ -1,30 +1,32 @@
 /**
  * Store settings (admin-editable).
- * Source of truth priority:
- *  1) runtime memory (set via /admin)
- *  2) env STORE_SETTINGS (JSON)
- *  3) defaults
- *
- * Catatan Vercel: memory hilang saat cold start.
- * Untuk permanen, set env STORE_SETTINGS di Vercel atau simpan lewat admin
- * lalu copy JSON ke env.
+ * Priority: runtime memory → env STORE_SETTINGS → defaults
  */
 
 export type StoreSettings = {
-  markup_pct: number;
-  min_deposit: number;
+  markupPct: number;
+  minDeposit: number;
+  maxDeposit: number;
+  depositStep: number;
   presets: number[];
-  site_name: string;
-  /** teks bantuan di modal top-up */
-  deposit_note: string;
+  defaultServer: "s1" | "s2";
+  announcement: string;
+  maintenance: boolean;
+  siteName: string;
+  depositNote: string;
 };
 
 const DEFAULTS: StoreSettings = {
-  markup_pct: 0,
-  min_deposit: 10000,
+  markupPct: 0,
+  minDeposit: 10000,
+  maxDeposit: 2000000,
+  depositStep: 1000,
   presets: [10000, 20000, 50000, 100000, 200000],
-  site_name: "NokStore",
-  deposit_note: "Pembayaran via ByFast · fee mengikuti setting gateway",
+  defaultServer: "s2",
+  announcement: "",
+  maintenance: false,
+  siteName: "NokStore",
+  depositNote: "Pembayaran via ByFast · fee mengikuti setting gateway",
 };
 
 declare global {
@@ -42,23 +44,41 @@ function fromEnv(): Partial<StoreSettings> | null {
   }
 }
 
-function normalize(s: Partial<StoreSettings>): StoreSettings {
-  const markup = Number(s.markup_pct ?? DEFAULTS.markup_pct);
-  const min = Number(s.min_deposit ?? DEFAULTS.min_deposit);
+function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
+  // accept snake_case from older saves
+  const markup = Number(
+    s.markupPct ?? (s as { markup_pct?: number }).markup_pct ?? DEFAULTS.markupPct
+  );
+  const min = Number(
+    s.minDeposit ?? (s as { min_deposit?: number }).min_deposit ?? DEFAULTS.minDeposit
+  );
+  const max = Number(s.maxDeposit ?? DEFAULTS.maxDeposit);
+  const step = Number(s.depositStep ?? DEFAULTS.depositStep);
   let presets = Array.isArray(s.presets)
     ? s.presets.map(Number).filter((n) => Number.isFinite(n) && n > 0)
     : DEFAULTS.presets;
   if (presets.length === 0) presets = DEFAULTS.presets;
   presets = [...new Set(presets)].sort((a, b) => a - b);
 
+  const server = s.defaultServer === "s1" ? "s1" : "s2";
+
   return {
-    markup_pct: Number.isFinite(markup)
+    markupPct: Number.isFinite(markup)
       ? Math.min(100, Math.max(0, markup))
       : 0,
-    min_deposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 10000,
+    minDeposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 10000,
+    maxDeposit: Number.isFinite(max) ? Math.max(min || 10000, Math.round(max)) : 2000000,
+    depositStep: Number.isFinite(step) ? Math.max(1, Math.round(step)) : 1000,
     presets,
-    site_name: String(s.site_name || DEFAULTS.site_name).slice(0, 40),
-    deposit_note: String(s.deposit_note || DEFAULTS.deposit_note).slice(0, 200),
+    defaultServer: server,
+    announcement: String(s.announcement ?? "").slice(0, 280),
+    maintenance: Boolean(s.maintenance),
+    siteName: String(
+      s.siteName ?? (s as { site_name?: string }).site_name ?? DEFAULTS.siteName
+    ).slice(0, 40),
+    depositNote: String(
+      s.depositNote ?? (s as { deposit_note?: string }).deposit_note ?? DEFAULTS.depositNote
+    ).slice(0, 200),
   };
 }
 
@@ -67,11 +87,10 @@ export function getSettings(): StoreSettings {
     return globalThis.__nokstore_settings;
   }
   const env = fromEnv();
-  // env MARKUP_PCT legacy override if STORE_SETTINGS absent
   if (!env && process.env.MARKUP_PCT != null) {
     const m = Number(process.env.MARKUP_PCT);
     if (Number.isFinite(m)) {
-      return normalize({ ...DEFAULTS, markup_pct: m });
+      return normalize({ ...DEFAULTS, markupPct: m });
     }
   }
   return normalize(env || DEFAULTS);

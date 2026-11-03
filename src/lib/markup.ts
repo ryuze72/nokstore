@@ -2,7 +2,7 @@ import { getSettings } from "./settings";
 
 /** Markup toko dari admin settings (default 0). */
 export function storeMarkupPct(): number {
-  return getSettings().markup_pct;
+  return getSettings().markupPct;
 }
 
 export function applyMarkup(base: number, pct = storeMarkupPct()): number {

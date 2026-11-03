@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 
 type Settings = {
-  markup_pct: number;
-  min_deposit: number;
+  markupPct: number;
+  minDeposit: number;
+  maxDeposit: number;
+  depositStep: number;
   presets: number[];
-  site_name: string;
-  deposit_note: string;
+  defaultServer: "s1" | "s2";
+  announcement: string;
+  maintenance: boolean;
+  siteName: string;
+  depositNote: string;
 };
 
 export default function AdminPage() {
@@ -21,8 +26,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const ok = sessionStorage.getItem("nok_admin") === "1";
-      if (ok) setAuthed(true);
+      if (sessionStorage.getItem("nok_admin") === "1") setAuthed(true);
     }
   }, []);
 
@@ -42,7 +46,6 @@ export default function AdminPage() {
     e.preventDefault();
     setErr("");
     setBusy(true);
-    // verify by attempting a no-op save with password
     const r = await fetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -76,11 +79,8 @@ export default function AdminPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         password: password || "arga",
-        markup_pct: Number(s.markup_pct),
-        min_deposit: Number(s.min_deposit),
+        ...s,
         presets,
-        site_name: s.site_name,
-        deposit_note: s.deposit_note,
       }),
     });
     const j = await r.json();
@@ -92,7 +92,7 @@ export default function AdminPage() {
     setS(j.data);
     setPresetsText((j.data.presets || []).join(", "));
     setMsg(
-      "Tersimpan. Salin JSON di bawah ke env STORE_SETTINGS di Vercel agar permanen setelah redeploy."
+      "Tersimpan. Agar permanen: copy JSON di bawah → Vercel env STORE_SETTINGS → Redeploy."
     );
   }
 
@@ -108,7 +108,7 @@ export default function AdminPage() {
         <form onSubmit={login} style={card}>
           <h1 style={{ margin: "0 0 8px", fontSize: 20 }}>Admin NokStore</h1>
           <p style={{ color: "#94a3b8", fontSize: 13, marginBottom: 16 }}>
-            Masukkan password admin
+            Password admin
           </p>
           <input
             type="password"
@@ -138,7 +138,14 @@ export default function AdminPage() {
   return (
     <div style={wrap}>
       <form onSubmit={save} style={{ ...card, maxWidth: 480 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 8,
+          }}
+        >
           <h1 style={{ margin: 0, fontSize: 20 }}>Pengaturan Toko</h1>
           <button type="button" onClick={logout} style={{ ...btn, background: "#334155" }}>
             Keluar
@@ -148,8 +155,8 @@ export default function AdminPage() {
         <label style={label}>Nama toko</label>
         <input
           style={input}
-          value={s.site_name}
-          onChange={(e) => setS({ ...s, site_name: e.target.value })}
+          value={s.siteName}
+          onChange={(e) => setS({ ...s, siteName: e.target.value })}
         />
 
         <label style={label}>Markup toko (%)</label>
@@ -158,38 +165,74 @@ export default function AdminPage() {
           type="number"
           min={0}
           max={100}
-          step={1}
-          value={s.markup_pct}
-          onChange={(e) => setS({ ...s, markup_pct: Number(e.target.value) })}
+          value={s.markupPct}
+          onChange={(e) => setS({ ...s, markupPct: Number(e.target.value) })}
         />
-        <p style={hint}>
-          0 = tanpa markup. Fee admin ByFast diatur di dashboard gateway, jangan double.
-        </p>
+        <p style={hint}>0 = tanpa markup ekstra. Fee ByFast diatur di dashboard gateway.</p>
 
-        <label style={label}>Minimal deposit (Rp)</label>
+        <label style={label}>Min deposit (Rp)</label>
         <input
           style={input}
           type="number"
           min={1000}
           step={1000}
-          value={s.min_deposit}
-          onChange={(e) => setS({ ...s, min_deposit: Number(e.target.value) })}
+          value={s.minDeposit}
+          onChange={(e) => setS({ ...s, minDeposit: Number(e.target.value) })}
         />
 
-        <label style={label}>Nominal cepat (pisahkan koma)</label>
+        <label style={label}>Max deposit (Rp)</label>
+        <input
+          style={input}
+          type="number"
+          min={1000}
+          step={1000}
+          value={s.maxDeposit}
+          onChange={(e) => setS({ ...s, maxDeposit: Number(e.target.value) })}
+        />
+
+        <label style={label}>Nominal cepat (pisah koma)</label>
         <input
           style={input}
           value={presetsText}
           onChange={(e) => setPresetsText(e.target.value)}
-          placeholder="10000, 20000, 50000"
+          placeholder="10000, 25000, 50000"
         />
-        <p style={hint}>Contoh: 10000, 25000, 50000, 100000</p>
+
+        <label style={label}>Server default</label>
+        <select
+          style={input}
+          value={s.defaultServer}
+          onChange={(e) =>
+            setS({ ...s, defaultServer: e.target.value === "s1" ? "s1" : "s2" })
+          }
+        >
+          <option value="s2">s2 · Plus (hemat)</option>
+          <option value="s1">s1 · Express</option>
+        </select>
+
+        <label style={label}>Pengumuman (banner)</label>
+        <input
+          style={input}
+          value={s.announcement}
+          onChange={(e) => setS({ ...s, announcement: e.target.value })}
+          placeholder="Opsional"
+        />
+
+        <label style={label}>
+          <input
+            type="checkbox"
+            checked={s.maintenance}
+            onChange={(e) => setS({ ...s, maintenance: e.target.checked })}
+            style={{ marginRight: 8 }}
+          />
+          Mode maintenance (nonaktifkan beli)
+        </label>
 
         <label style={label}>Catatan top-up</label>
         <input
           style={input}
-          value={s.deposit_note}
-          onChange={(e) => setS({ ...s, deposit_note: e.target.value })}
+          value={s.depositNote}
+          onChange={(e) => setS({ ...s, depositNote: e.target.value })}
         />
 
         {err && <p style={{ color: "#f87171", fontSize: 13 }}>{err}</p>}
@@ -200,7 +243,7 @@ export default function AdminPage() {
         </button>
 
         <div style={{ marginTop: 20 }}>
-          <p style={hint}>JSON untuk env STORE_SETTINGS (permanen):</p>
+          <p style={hint}>JSON permanen → env STORE_SETTINGS:</p>
           <textarea
             readOnly
             value={JSON.stringify(s)}
@@ -208,7 +251,7 @@ export default function AdminPage() {
               ...input,
               fontFamily: "monospace",
               fontSize: 11,
-              minHeight: 80,
+              minHeight: 90,
               resize: "vertical",
             }}
             onFocus={(e) => e.target.select()}

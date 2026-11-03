@@ -92,24 +92,14 @@ export async function POST(req: NextRequest) {
         break;
       case "getDepositConfig": {
         const conf = getSettings();
-        const markup = conf.markup_pct;
         result = {
           success: true,
           data: {
-            markup_pct: markup,
-            min_markup_pct: 0,
-            min_amount: conf.min_deposit,
-            presets: conf.presets,
-            site_name: conf.site_name,
-            deposit_note: conf.deposit_note,
+            ...conf,
+            markup_pct: conf.markupPct,
+            min_amount: conf.minDeposit,
             gateway: "byfast",
-            example_credit: conf.presets[0] || conf.min_deposit,
-            example_pay: applyMarkup(conf.presets[0] || conf.min_deposit, markup),
-            example_profit: markupAmount(
-              conf.presets[0] || conf.min_deposit,
-              markup
-            ),
-            note: conf.deposit_note,
+            note: conf.depositNote,
           },
         };
         break;
@@ -117,11 +107,20 @@ export async function POST(req: NextRequest) {
       case "createDeposit": {
         const conf = getSettings();
         const credit = Number(params.amount);
-        if (!credit || credit < conf.min_deposit) {
+        if (!credit || credit < conf.minDeposit) {
           return NextResponse.json(
             {
               success: false,
-              error: `amount minimal ${conf.min_deposit}`,
+              error: `amount minimal ${conf.minDeposit}`,
+            },
+            { status: 400 }
+          );
+        }
+        if (credit > conf.maxDeposit) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `amount maksimal ${conf.maxDeposit}`,
             },
             { status: 400 }
           );
@@ -145,7 +144,7 @@ export async function POST(req: NextRequest) {
             markup_amount: fee,
             expires_at: dep.data!.expires_at,
             gateway: "byfast",
-            note: conf.deposit_note,
+            note: conf.depositNote,
           },
         };
         break;
