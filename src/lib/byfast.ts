@@ -1,7 +1,5 @@
 /**
  * ByFast payment gateway (QRIS)
- * POST /api/create  { type, amount, additional_amount }
- * POST /api/status  { trx_id }
  */
 
 const BASE = process.env.BYFAST_API_BASE || "https://byfastt.biz.id";
@@ -13,7 +11,6 @@ export type ByfastCreateResult = {
   data?: {
     transaction_id: string;
     qris_url: string;
-    /** URL gambar QR langsung (proxy / qrserver) — tampil di modal, tanpa buka web ByFast */
     qr_image: string;
     payment_url?: string;
     amount: number;
@@ -39,6 +36,13 @@ export type ByfastStatusResult = {
   };
 };
 
+export type ByfastTx = {
+  trx_id: string;
+  amount: number;
+  status: string;
+  paid_at?: string;
+};
+
 function authHeaders(): Record<string, string> {
   return {
     Authorization: `Bearer ${TOKEN}`,
@@ -47,7 +51,6 @@ function authHeaders(): Record<string, string> {
   };
 }
 
-/** Resolve redirect ByFast /qris/ID → URL gambar akhir (biasanya api.qrserver.com) */
 export async function resolveQrImageUrl(trxId: string): Promise<string> {
   const pageUrl = `${BASE}/qris/${trxId}`;
   try {
@@ -58,15 +61,10 @@ export async function resolveQrImageUrl(trxId: string): Promise<string> {
     });
     const loc = res.headers.get("location");
     if (loc && /^https?:\/\//i.test(loc)) return loc;
-    // follow once if 302 relative
-    if (loc) {
-      const abs = new URL(loc, BASE).toString();
-      return abs;
-    }
+    if (loc) return new URL(loc, BASE).toString();
   } catch {
     /* ignore */
   }
-  // fallback: proxy path di app kita
   return `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
 }
 
@@ -111,9 +109,7 @@ export async function createQris(
     (trx ? `${BASE}/qris/${trx}` : "") ||
     String(d.payment_url || "");
 
-  // Ambil URL gambar final agar <img> langsung tampil di modal
   let qrImage = trx ? await resolveQrImageUrl(trx) : qrPath;
-  // selalu sediakan proxy lokal sebagai cadangan
   if (trx && !qrImage.includes("qrserver") && !qrImage.startsWith("/api/")) {
     qrImage = `/api/qris-image?trx=${encodeURIComponent(trx)}`;
   }
@@ -181,4 +177,41 @@ export async function checkStatus(trxId: string): Promise<ByfastStatusResult> {
       payment_method: d.payment_method ? String(d.payment_method) : undefined,
     },
   };
+}
+
+/** Ambil daftar transaksi ByFast (untuk sync saldo) */
+export async function listTransactions(): Promise<{
+  success: boolean;
+  error?: string;
+  data?: ByfastTx[];
+}> {
+  if (!TOKEN) {
+    return { success: false, error: "BYFAST_API_TOKEN belum di-set" };
+  }
+  try {
+    const res = await fetch(`${BASE}/api/transactions`, {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
+    const json = await res.json();
+    if (!json.success) {
+      return {
+        success: false,
+        error: String(json.message || json.error || "gagal ambil transaksi"),
+      };
+    }
+    const rows = (json.data || []) as Record<string, unknown>[];
+    const list: ByfastTx[] = rows.map((t) => ({
+      trx_id: String(t.trx_id || ""),
+      amount: Number(t.amount || t.total_payment || 0),
+      status: String(t.status || "").toLowerCase(),
+      paid_at: t.paid_at ? String(t.paid_at) : undefined,
+    }));
+    return { success: true, data: list };
+  } catch (e) {
+    return {
+      success: false,
+      error: e instanceof Error ? e.message : "network error",
+    };
+  }
 }

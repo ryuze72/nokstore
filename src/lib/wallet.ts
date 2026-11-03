@@ -1,16 +1,16 @@
 /**
- * Dompet toko (kredit dari top-up ByFast yang sudah paid).
- * Terpisah dari saldo Nokos (untuk bayar order nomor ke provider).
- *
- * Persist: memory + env STORE_WALLET (angka). Untuk multi-instance,
- * set STORE_WALLET di Vercel setelah ada perubahan besar, atau pakai DB nanti.
+ * Dompet toko — kredit dari ByFast paid, debit dari order nomor.
  */
+
+import * as byfast from "./byfast";
 
 declare global {
   // eslint-disable-next-line no-var
   var __nokstore_wallet: number | undefined;
   // eslint-disable-next-line no-var
   var __nokstore_credited: Set<string> | undefined;
+  // eslint-disable-next-line no-var
+  var __nokstore_debited: number | undefined;
 }
 
 function creditedSet(): Set<string> {
@@ -34,12 +34,10 @@ export function setWalletBalance(n: number): number {
   return globalThis.__nokstore_wallet;
 }
 
-/** Kredit sekali per trx_id (anti double). Return nominal yang dikredit, atau 0 jika sudah pernah. */
-export function creditWallet(trxId: string, amount: number): {
-  credited: number;
-  balance: number;
-  already: boolean;
-} {
+export function creditWallet(
+  trxId: string,
+  amount: number
+): { credited: number; balance: number; already: boolean } {
   const id = String(trxId || "").trim();
   const amt = Math.round(Number(amount) || 0);
   if (!id || amt <= 0) {
@@ -64,5 +62,37 @@ export function debitWallet(amount: number): {
   if (amt <= 0) return { ok: false, balance: bal, error: "nominal invalid" };
   if (bal < amt) return { ok: false, balance: bal, error: "Saldo toko tidak cukup" };
   setWalletBalance(bal - amt);
+  globalThis.__nokstore_debited = (globalThis.__nokstore_debited || 0) + amt;
   return { ok: true, balance: bal - amt };
+}
+
+/**
+ * Tarik semua transaksi ByFast yang paid/success, kredit yang belum masuk.
+ * Dipanggil saat getBalance supaya saldo selalu ikut ByFast.
+ */
+export async function syncWalletFromByfast(): Promise<{
+  balance: number;
+  newly_credited: number;
+  paid_count: number;
+}> {
+  const list = await byfast.listTransactions();
+  let newly = 0;
+  let paidCount = 0;
+  if (list.success && list.data) {
+    for (const t of list.data) {
+      const st = t.status;
+      if (st === "success" || st === "paid" || st === "settlement") {
+        // skip test 1 rupiah lama jika mau — tetap kredit semua paid
+        if (t.amount < 100) continue; // abaikan tes Rp1
+        paidCount++;
+        const r = creditWallet(t.trx_id, t.amount);
+        if (!r.already) newly += r.credited;
+      }
+    }
+  }
+  return {
+    balance: getWalletBalance(),
+    newly_credited: newly,
+    paid_count: paidCount,
+  };
 }

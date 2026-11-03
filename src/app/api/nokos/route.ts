@@ -7,6 +7,7 @@ import {
   creditWallet,
   debitWallet,
   getWalletBalance,
+  syncWalletFromByfast,
 } from "@/lib/wallet";
 
 export async function POST(req: NextRequest) {
@@ -25,15 +26,17 @@ export async function POST(req: NextRequest) {
 
     switch (action) {
       case "getBalance": {
-        // Saldo yang ditampilkan user = dompet toko (hasil top-up ByFast paid)
-        const wallet = getWalletBalance();
+        // Sinkron dari ByFast dulu — saldo mengikuti pembayaran yang sudah success
+        const synced = await syncWalletFromByfast();
         const nok = await nokos.getBalance();
         result = {
           success: true,
           data: {
-            balance: wallet,
-            wallet,
+            balance: synced.balance,
+            wallet: synced.balance,
             nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
+            newly_credited: synced.newly_credited,
+            paid_count: synced.paid_count,
           },
         };
         break;
@@ -64,8 +67,7 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        // Cek dompet toko dulu (estimasi min — harga pasti dari Nokos setelah order)
-        // Order tetap ke Nokos (butuh saldo Nokos di sisi provider)
+        await syncWalletFromByfast();
         result = await nokos.getNumber({
           service: params.service,
           country: params.country ? Number(params.country) : 6,
@@ -77,7 +79,6 @@ export async function POST(req: NextRequest) {
           const price = Number(result.data.price);
           const deb = debitWallet(price);
           if (!deb.ok) {
-            // refund activation di Nokos biar tidak nyangkut
             try {
               if (result.data.activation_id) {
                 await nokos.cancelActivation(result.data.activation_id);
@@ -89,16 +90,13 @@ export async function POST(req: NextRequest) {
               success: false,
               error:
                 deb.error ||
-                "Saldo toko tidak cukup. Top up dulu, dan pastikan saldo Nokos provider terisi.",
+                "Saldo toko tidak cukup. Top up dulu.",
             };
             break;
           }
           result = {
             ...result,
-            data: {
-              ...result.data,
-              wallet_balance: deb.balance,
-            },
+            data: { ...result.data, wallet_balance: deb.balance },
           };
         }
         break;
@@ -128,11 +126,10 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        // refund dompet jika client kirim price
         const price = Number(params.price || params.refund || 0);
         result = await nokos.cancelActivation(params.id);
         if (result.success && price > 0) {
-          creditWallet(`refund-${params.id}-${Date.now()}`, price);
+          creditWallet(`refund-${params.id}`, price);
         }
         break;
       }
@@ -145,6 +142,7 @@ export async function POST(req: NextRequest) {
         break;
       case "getDepositConfig": {
         const conf = getSettings();
+        await syncWalletFromByfast();
         result = {
           success: true,
           data: {
@@ -163,19 +161,13 @@ export async function POST(req: NextRequest) {
         const credit = Number(params.amount);
         if (!credit || credit < conf.minDeposit) {
           return NextResponse.json(
-            {
-              success: false,
-              error: `amount minimal ${conf.minDeposit}`,
-            },
+            { success: false, error: `amount minimal ${conf.minDeposit}` },
             { status: 400 }
           );
         }
         if (credit > conf.maxDeposit) {
           return NextResponse.json(
-            {
-              success: false,
-              error: `amount maksimal ${conf.maxDeposit}`,
-            },
+            { success: false, error: `amount maksimal ${conf.maxDeposit}` },
             { status: 400 }
           );
         }
@@ -229,10 +221,7 @@ export async function POST(req: NextRequest) {
         let credited = 0;
         let already = false;
 
-        // status paid/success → kredit dompet toko
         if (st.data?.status === "paid") {
-          // nominal kredit = yang user pilih (bukan total bayar jika ada markup)
-          // ByFast amount biasanya = total bayar; gunakan credit_amount dari client jika ada
           const creditAmt = Number(
             params.credit_amount || st.data.amount || 0
           );
@@ -241,6 +230,10 @@ export async function POST(req: NextRequest) {
           already = r.already;
           wallet = r.balance;
         }
+
+        // full sync biar akurat
+        const synced = await syncWalletFromByfast();
+        wallet = synced.balance;
 
         result = {
           success: true,
