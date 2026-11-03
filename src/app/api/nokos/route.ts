@@ -10,6 +10,21 @@ import {
   syncWalletFromByfast,
 } from "@/lib/wallet";
 
+function mapNokosError(err?: string): string {
+  const e = String(err || "");
+  if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
+    return (
+      "Saldo provider Nokos habis (bukan saldo toko). " +
+      "Isi saldo di nokos.co.id pakai API key yang sama, lalu coba lagi. " +
+      `(Detail: ${e})`
+    );
+  }
+  if (/api key|unauthorized|tidak valid/i.test(e)) {
+    return "API key Nokos tidak valid. Cek NOKOS_API_KEY di Vercel.";
+  }
+  return e || "Gagal order nomor";
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -26,7 +41,6 @@ export async function POST(req: NextRequest) {
 
     switch (action) {
       case "getBalance": {
-        // Sinkron dari ByFast dulu — saldo mengikuti pembayaran yang sudah success
         const synced = await syncWalletFromByfast();
         const nok = await nokos.getBalance();
         result = {
@@ -67,7 +81,35 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
+
         await syncWalletFromByfast();
+        const wallet = getWalletBalance();
+
+        // Cek saldo provider Nokos dulu biar error jelas
+        const nokBal = await nokos.getBalance();
+        const nokosAmt = nokBal.success ? Number(nokBal.data?.balance ?? 0) : 0;
+        if (nokBal.success && nokosAmt <= 0) {
+          result = {
+            success: false,
+            error:
+              "Saldo provider Nokos = Rp0. Saldo toko kamu (ByFast) tidak otomatis isi Nokos. " +
+              "Login nokos.co.id → top up saldo API, baru bisa order nomor.",
+            data: { wallet, nokos_balance: nokosAmt },
+          };
+          break;
+        }
+
+        // Estimasi harga dari client (opsional)
+        const est = Number(params.estimate_price || params.price || 0);
+        if (est > 0 && wallet < est) {
+          result = {
+            success: false,
+            error: `Saldo toko tidak cukup. Saldo ${wallet.toLocaleString("id-ID")}, harga ±${est.toLocaleString("id-ID")}. Top up dulu.`,
+            data: { wallet, nokos_balance: nokosAmt },
+          };
+          break;
+        }
+
         result = await nokos.getNumber({
           service: params.service,
           country: params.country ? Number(params.country) : 6,
@@ -75,8 +117,33 @@ export async function POST(req: NextRequest) {
           server: params.server || "s2",
           idempotencyKey: params.idempotencyKey,
         });
+
+        if (!result.success) {
+          result = {
+            success: false,
+            error: mapNokosError(result.error),
+            data: { wallet, nokos_balance: nokosAmt },
+          };
+          break;
+        }
+
         if (result.success && result.data?.price != null) {
           const price = Number(result.data.price);
+          if (wallet < price) {
+            try {
+              if (result.data.activation_id) {
+                await nokos.cancelActivation(result.data.activation_id);
+              }
+            } catch {
+              /* ignore */
+            }
+            result = {
+              success: false,
+              error: `Saldo toko tidak cukup untuk Rp${price.toLocaleString("id-ID")}. Top up dulu.`,
+              data: { wallet, nokos_balance: nokosAmt },
+            };
+            break;
+          }
           const deb = debitWallet(price);
           if (!deb.ok) {
             try {
@@ -88,15 +155,17 @@ export async function POST(req: NextRequest) {
             }
             result = {
               success: false,
-              error:
-                deb.error ||
-                "Saldo toko tidak cukup. Top up dulu.",
+              error: deb.error || "Saldo toko tidak cukup. Top up dulu.",
             };
             break;
           }
           result = {
             ...result,
-            data: { ...result.data, wallet_balance: deb.balance },
+            data: {
+              ...result.data,
+              wallet_balance: deb.balance,
+              nokos_balance: nokosAmt,
+            },
           };
         }
         break;
@@ -231,7 +300,6 @@ export async function POST(req: NextRequest) {
           wallet = r.balance;
         }
 
-        // full sync biar akurat
         const synced = await syncWalletFromByfast();
         wallet = synced.balance;
 
