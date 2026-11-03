@@ -23,8 +23,6 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    let query: FirebaseFirestore.Query = db.collection(col.orders);
-    // simple fetch then filter (hindari composite index dulu)
     const snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(200).get();
     let rows = snap.docs.map((d) => {
       const x = d.data();
