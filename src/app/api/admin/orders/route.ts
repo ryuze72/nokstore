@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, hasDatabase } from "@/lib/db";
 import * as nokos from "@/lib/nokos";
 import { creditUser } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
+import { col, getDb } from "@/lib/firebase";
+import { FieldValue } from "firebase-admin/firestore";
 
 export const runtime = "nodejs";
 
@@ -10,55 +11,68 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const status = sp.get("status") || "";
   const q = sp.get("q") || "";
-  const page = Math.max(1, Number(sp.get("page") || 1));
-  const limit = Math.min(100, Math.max(10, Number(sp.get("limit") || 20)));
+  const db = getDb();
 
-  if (!hasDatabase()) {
+  if (!db) {
     return NextResponse.json({
       success: true,
       data: [],
       total: 0,
-      page,
-      note: "DATABASE_URL belum di-set — order belum tersimpan permanen",
+      note: "Firebase belum di-set — order belum tersimpan permanen",
     });
   }
 
-  const where: Record<string, unknown> = {};
-  if (status) where.status = status;
-  if (q) {
-    where.OR = [
-      { phone: { contains: q } },
-      { service: { contains: q } },
-      { activationId: { contains: q } },
-    ];
+  try {
+    let query: FirebaseFirestore.Query = db.collection(col.orders);
+    // simple fetch then filter (hindari composite index dulu)
+    const snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(200).get();
+    let rows = snap.docs.map((d) => {
+      const x = d.data();
+      return {
+        id: d.id,
+        ...x,
+        createdAt: x.createdAt?.toDate?.()?.toISOString?.() || null,
+        user: x.username ? { username: x.username } : null,
+      };
+    });
+    if (status) rows = rows.filter((r) => String(r.status) === status);
+    if (q) {
+      const qq = q.toLowerCase();
+      rows = rows.filter(
+        (r) =>
+          String(r.phone || "").includes(qq) ||
+          String(r.service || "").toLowerCase().includes(qq) ||
+          String(r.activationId || "").includes(qq)
+      );
+    }
+    return NextResponse.json({ success: true, data: rows, total: rows.length });
+  } catch (e) {
+    console.error("[orders]", e);
+    return NextResponse.json({
+      success: true,
+      data: [],
+      total: 0,
+      note: "Gagal baca orders dari Firebase",
+    });
   }
-
-  const [total, rows] = await Promise.all([
-    prisma.order.count({ where }),
-    prisma.order.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
-      take: limit,
-      include: { user: { select: { username: true, id: true } } },
-    }),
-  ]);
-
-  return NextResponse.json({ success: true, data: rows, total, page, limit });
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const action = String(body.action || "");
+    const db = getDb();
 
     if (action === "cancel") {
       const id = String(body.id || "");
-      if (!hasDatabase()) {
-        return NextResponse.json({ success: false, error: "DB required" }, { status: 400 });
+      if (!db) {
+        return NextResponse.json({ success: false, error: "Firebase required" }, { status: 400 });
       }
-      const order = await prisma.order.findUnique({ where: { id } });
-      if (!order) return NextResponse.json({ success: false, error: "Order tidak ditemukan" }, { status: 404 });
+      const ref = db.collection(col.orders).doc(id);
+      const snap = await ref.get();
+      if (!snap.exists)
+        return NextResponse.json({ success: false, error: "Order tidak ditemukan" }, { status: 404 });
+      const order = snap.data()!;
 
       if (order.activationId) {
         try {
@@ -68,13 +82,13 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (order.status === "WAIT_CODE" && order.price > 0) {
-        await creditUser(order.userId, order.price, "order_refund", order.id, "admin");
+      if (order.status === "WAIT_CODE" && Number(order.price) > 0 && order.userId) {
+        await creditUser(order.userId, Number(order.price), "order_refund", id, "admin");
       }
 
-      const updated = await prisma.order.update({
-        where: { id },
-        data: { status: "REFUNDED" },
+      await ref.update({
+        status: "REFUNDED",
+        updatedAt: FieldValue.serverTimestamp(),
       });
 
       await writeAudit({
@@ -85,31 +99,27 @@ export async function POST(req: NextRequest) {
         after: { status: "REFUNDED" },
       });
 
-      return NextResponse.json({ success: true, data: updated });
+      return NextResponse.json({ success: true });
     }
 
     if (action === "exportCsv") {
-      if (!hasDatabase()) {
-        return NextResponse.json({ success: false, error: "DB required" }, { status: 400 });
+      if (!db) {
+        return NextResponse.json({ success: false, error: "Firebase required" }, { status: 400 });
       }
-      const rows = await prisma.order.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 1000,
-        include: { user: { select: { username: true } } },
-      });
-      const header = "id,username,service,phone,price,profit,status,createdAt\n";
-      const lines = rows.map((r) =>
-        [
-          r.id,
-          r.user?.username || "",
-          r.service,
+      const snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(1000).get();
+      const header = "id,username,service,phone,price,status,createdAt\n";
+      const lines = snap.docs.map((d) => {
+        const r = d.data();
+        return [
+          d.id,
+          r.username || "",
+          r.service || "",
           r.phone || "",
-          r.price,
-          r.profit,
-          r.status,
-          r.createdAt.toISOString(),
-        ].join(",")
-      );
+          r.price || 0,
+          r.status || "",
+          r.createdAt?.toDate?.()?.toISOString?.() || "",
+        ].join(",");
+      });
       return new NextResponse(header + lines.join("\n"), {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",

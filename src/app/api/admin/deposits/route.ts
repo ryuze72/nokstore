@@ -1,26 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma, hasDatabase } from "@/lib/db";
 import * as byfast from "@/lib/byfast";
 import { creditUser } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
+import { col, getDb } from "@/lib/firebase";
+import { FieldValue } from "firebase-admin/firestore";
 
 export const runtime = "nodejs";
 
-export async function GET(req: NextRequest) {
-  const status = req.nextUrl.searchParams.get("status") || "";
-
-  if (hasDatabase()) {
-    const where = status ? { status: status as "PENDING" | "PAID" | "EXPIRED" | "FAILED" | "MANUAL" } : {};
-    const rows = await prisma.deposit.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      include: { user: { select: { username: true, id: true } } },
-    });
-    return NextResponse.json({ success: true, data: rows, source: "db" });
+export async function GET() {
+  const db = getDb();
+  if (db) {
+    try {
+      const snap = await db
+        .collection(col.deposits)
+        .orderBy("createdAt", "desc")
+        .limit(100)
+        .get();
+      const data = snap.docs.map((d) => {
+        const x = d.data();
+        return {
+          id: d.id,
+          trxId: x.trxId,
+          userId: x.userId,
+          amount: x.amount,
+          payAmount: x.payAmount,
+          status: x.status,
+          gateway: x.gateway,
+          createdAt: x.createdAt?.toDate?.()?.toISOString?.() || null,
+          user: x.username ? { username: x.username } : null,
+        };
+      });
+      return NextResponse.json({ success: true, data, source: "firebase" });
+    } catch (e) {
+      console.error("[deposits]", e);
+    }
   }
 
-  // Fallback: list from ByFast gateway
   const list = await byfast.listTransactions();
   if (!list.success) return NextResponse.json(list);
   const data = (list.data || []).map((t) => ({
@@ -50,31 +65,31 @@ export async function POST(req: NextRequest) {
       const amount = Number(body.amount || 0);
       const trxId = String(body.trxId || `manual-${Date.now()}`);
       if (!userId || amount <= 0) {
-        return NextResponse.json({ success: false, error: "userId & amount wajib" }, { status: 400 });
+        return NextResponse.json(
+          { success: false, error: "userId & amount wajib" },
+          { status: 400 }
+        );
       }
       const r = await creditUser(userId, amount, "deposit_manual", trxId, "admin");
       if (!r.success) return NextResponse.json(r, { status: 400 });
 
-      if (hasDatabase()) {
-        await prisma.deposit.upsert({
-          where: { trxId },
-          create: {
+      const db = getDb();
+      if (db) {
+        await db.collection(col.deposits).doc(trxId).set(
+          {
             trxId,
             userId,
             amount,
             payAmount: amount,
             status: "MANUAL",
             gateway: "manual",
-            creditedAt: new Date(),
-            paidAt: new Date(),
             note: String(body.note || "manual confirm"),
+            creditedAt: FieldValue.serverTimestamp(),
+            paidAt: FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
           },
-          update: {
-            status: "MANUAL",
-            creditedAt: new Date(),
-            userId,
-          },
-        });
+          { merge: true }
+        );
       }
 
       await writeAudit({
@@ -88,8 +103,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "syncByfast") {
-      const list = await byfast.listTransactions();
-      return NextResponse.json(list);
+      return NextResponse.json(await byfast.listTransactions());
     }
 
     return NextResponse.json({ success: false, error: "action tidak dikenal" }, { status: 400 });
