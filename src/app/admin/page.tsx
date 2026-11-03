@@ -1,470 +1,160 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminShell } from "@/components/admin/AdminShell";
 
-type Settings = {
-  markupPct: number;
-  minDeposit: number;
-  maxDeposit: number;
-  depositStep: number;
-  presets: number[];
-  defaultServer: "s1" | "s2";
-  announcement: string;
-  maintenance: boolean;
-  siteName: string;
-  depositNote: string;
+type Dash = {
+  stats: {
+    ordersToday: number;
+    orders7: number;
+    revenueToday: number;
+    revenue7: number;
+    profitToday: number;
+    depositsToday: number;
+    depositsPaidToday: number;
+    usersToday: number;
+    users7: number;
+    usersTotal: number;
+    topServices: { service: string; count: number }[];
+    chart: { date: string; orders: number; revenue: number }[];
+  };
+  nokosBalance: number | null;
+  byfastPaidSum: number | null;
+  lowNokos: boolean;
+  db: boolean;
+  usersTotal: number;
 };
 
-type UserRow = {
-  id: string;
-  username: string;
-  balance: number;
-  role: string;
-};
+function rp(n: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
+}
 
-export default function AdminPage() {
-  const [password, setPassword] = useState("");
-  const [authed, setAuthed] = useState(false);
-  const [s, setS] = useState<Settings | null>(null);
-  const [presetsText, setPresetsText] = useState("");
-  const [msg, setMsg] = useState("");
+export default function AdminDashboard() {
+  const [data, setData] = useState<Dash | null>(null);
   const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"settings" | "users" | "nokos">("users");
-  const [userList, setUserList] = useState<UserRow[]>([]);
-  const [creditUserId, setCreditUserId] = useState("");
-  const [creditAmt, setCreditAmt] = useState(10000);
-  const [nokosBal, setNokosBal] = useState<number | null>(null);
-  const [nokosAmount, setNokosAmount] = useState(20000);
-  const [nokosQris, setNokosQris] = useState<{
-    transaction_id: string;
-    qris_url: string;
-  } | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const saved = sessionStorage.getItem("nok_admin_pw");
-    if (saved) {
-      setPassword(saved);
-      setAuthed(true);
-    }
+    (async () => {
+      const r = await fetch("/api/admin/dashboard");
+      const j = await r.json();
+      if (!j.success) setErr(j.error || "Gagal muat");
+      else setData(j.data);
+    })();
   }, []);
 
-  useEffect(() => {
-    if (!authed) return;
-    loadSettings();
-    loadUsers();
-    loadNokos();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authed]);
-
-  async function loadSettings() {
-    const r = await fetch("/api/settings", { cache: "no-store" });
-    const j = await r.json();
-    if (j.success) {
-      setS(j.data);
-      setPresetsText((j.data.presets || []).join(", "));
-    }
-  }
-
-  async function adminApi(action: string, extra: Record<string, unknown> = {}) {
-    const r = await fetch("/api/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, password, ...extra }),
-    });
-    return r.json();
-  }
-
-  async function loadUsers() {
-    const j = await adminApi("listUsers");
-    if (j.success) {
-      setUserList(j.data || []);
-      if (!creditUserId && j.data?.[0]) setCreditUserId(j.data[0].id);
-    }
-  }
-
-  async function loadNokos() {
-    const j = await adminApi("nokosBalance");
-    if (j.success) setNokosBal(Number(j.data?.balance ?? 0));
-  }
-
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
-    setErr("");
-    setBusy(true);
-    const r = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    const j = await r.json();
-    setBusy(false);
-    if (!j.success) {
-      setErr(j.error || "Password salah");
-      return;
-    }
-    sessionStorage.setItem("nok_admin_pw", password);
-    setAuthed(true);
-    setS(j.data);
-    setPresetsText((j.data.presets || []).join(", "));
-  }
-
-  async function saveSettings(e: React.FormEvent) {
-    e.preventDefault();
-    if (!s) return;
-    setBusy(true);
-    setMsg("");
-    setErr("");
-    const presets = presetsText
-      .split(/[,\s]+/)
-      .map((x) => Number(x.trim()))
-      .filter((n) => Number.isFinite(n) && n > 0);
-    const r = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password, ...s, presets }),
-    });
-    const j = await r.json();
-    setBusy(false);
-    if (!j.success) {
-      setErr(j.error || "Gagal simpan");
-      return;
-    }
-    setS(j.data);
-    setMsg("Pengaturan tersimpan");
-  }
-
-  async function doCredit() {
-    setBusy(true);
-    setErr("");
-    setMsg("");
-    const j = await adminApi("assignDeposit", {
-      userId: creditUserId,
-      amount: creditAmt,
-      trx_id: `admin-${Date.now()}`,
-    });
-    setBusy(false);
-    if (!j.success) {
-      setErr(j.error || "Gagal kredit");
-      return;
-    }
-    setUserList(j.data.users || []);
-    setMsg(`Kredit Rp${creditAmt.toLocaleString("id-ID")} berhasil`);
-  }
-
-  async function createNokosQris() {
-    setBusy(true);
-    setErr("");
-    setMsg("");
-    const j = await adminApi("createNokosDeposit", { amount: nokosAmount });
-    setBusy(false);
-    if (!j.success) {
-      setErr(j.error || "Gagal buat deposit Nokos");
-      return;
-    }
-    setNokosQris({
-      transaction_id: j.data.transaction_id,
-      qris_url: j.data.qris_url,
-    });
-    setMsg("Scan QRIS untuk isi saldo Nokos (provider)");
-  }
-
-  async function checkNokosQris() {
-    if (!nokosQris) return;
-    setBusy(true);
-    const j = await adminApi("checkNokosDeposit", {
-      transaction_id: nokosQris.transaction_id,
-    });
-    setBusy(false);
-    if (j.success && j.data?.status === "paid") {
-      setMsg("Nokos top-up berhasil");
-      setNokosQris(null);
-      loadNokos();
-    } else {
-      setMsg(`Status: ${j.data?.status || j.error || "pending"}`);
-    }
-  }
-
-  function logout() {
-    sessionStorage.removeItem("nok_admin_pw");
-    setAuthed(false);
-    setPassword("");
-  }
-
-  function formatRp(n: number) {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(n);
-  }
-
-  if (!authed) {
-    return (
-      <div className="admin-wrap">
-        <form className="admin-card" onSubmit={login}>
-          <div className="admin-brand">
-            <div className="brand-mark">N</div>
-            <div>
-              <h1>Admin</h1>
-              <p>NokStore console</p>
-            </div>
-          </div>
-          <label className="field-label">Password</label>
-          <input
-            className="input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password admin"
-            autoFocus
-          />
-          {err && <div className="error-box">{err}</div>}
-          <button className="btn btn-primary btn-block" disabled={busy} type="submit">
-            {busy ? <span className="spinner" /> : "Masuk"}
-          </button>
-          <a className="admin-back" href="/">
-            ← Kembali ke toko
-          </a>
-        </form>
-      </div>
-    );
-  }
-
   return (
-    <div className="admin-wrap">
-      <div className="admin-card admin-card-wide">
-        <div className="admin-head">
-          <div>
-            <h1>Admin console</h1>
-            <p className="admin-sub">User · Nokos · Setting</p>
+    <AdminShell title="Dashboard" subtitle="Ringkasan toko hari ini">
+      {err && <div className="ac-error">{err}</div>}
+      {!data ? (
+        <div className="ac-empty">Memuat…</div>
+      ) : (
+        <>
+          {!data.db && (
+            <div className="ac-card" style={{ borderColor: "rgba(251,191,36,.4)" }}>
+              <strong>DATABASE_URL belum di-set.</strong>
+              <p style={{ color: "var(--ac-muted)", fontSize: 13, marginTop: 6 }}>
+                User & order belum permanen di Postgres. Tambahkan Neon/Vercel Postgres lalu jalankan{" "}
+                <code>prisma db push</code>. Sementara data user pakai fallback memori.
+              </p>
+            </div>
+          )}
+
+          <div className="ac-grid">
+            <div className="ac-stat">
+              <div className="lbl">Order hari ini</div>
+              <div className="val">{data.stats.ordersToday}</div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">Omzet hari ini</div>
+              <div className="val">{rp(data.stats.revenueToday)}</div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">Profit hari ini</div>
+              <div className="val">{rp(data.stats.profitToday)}</div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">User total</div>
+              <div className="val">{data.usersTotal}</div>
+            </div>
+            <div className={`ac-stat ${data.lowNokos ? "warn" : ""}`}>
+              <div className="lbl">Saldo Nokos</div>
+              <div className="val">
+                {data.nokosBalance == null ? "—" : rp(data.nokosBalance)}
+              </div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">ByFast (paid sum)</div>
+              <div className="val">
+                {data.byfastPaidSum == null ? "—" : rp(data.byfastPaidSum)}
+              </div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">Deposit paid hari ini</div>
+              <div className="val">{data.stats.depositsPaidToday}</div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">User baru 7 hari</div>
+              <div className="val">{data.stats.users7}</div>
+            </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
-            Keluar
-          </button>
-        </div>
 
-        <div className="mode-tabs" data-active={tab === "nokos" ? "termurah" : "negara"} style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className={`mode-tab ${tab === "users" ? "active" : ""}`}
-            onClick={() => setTab("users")}
-          >
-            👥 User
-          </button>
-          <button
-            type="button"
-            className={`mode-tab ${tab === "nokos" ? "active" : ""}`}
-            onClick={() => setTab("nokos")}
-          >
-            ⚡ Nokos
-          </button>
-        </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          <button
-            type="button"
-            className={`chip ${tab === "settings" ? "active" : ""}`}
-            onClick={() => setTab("settings")}
-          >
-            ⚙️ Setting toko
-          </button>
-        </div>
-
-        {err && <div className="error-box">{err}</div>}
-        {msg && <div className="admin-ok">{msg}</div>}
-
-        {tab === "users" && (
-          <section className="admin-section" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
-            <h2>Akun user</h2>
-            <p className="hint" style={{ marginBottom: 12 }}>
-              Deposit user masuk ByFast. Setelah paid, saldo akun naik otomatis. Atau kredit manual di bawah.
-            </p>
-
-            {userList.length === 0 ? (
-              <div className="empty">Belum ada user. Suruh daftar di toko dulu.</div>
+          <div className="ac-card">
+            <h2>7 hari terakhir</h2>
+            {data.stats.chart.length === 0 ? (
+              <div className="ac-empty">Belum ada data chart</div>
             ) : (
-              <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
-                {userList.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    className={`hist-card ${creditUserId === u.id ? "active" : ""}`}
-                    style={{
-                      borderColor: creditUserId === u.id ? "var(--brand)" : undefined,
-                    }}
-                    onClick={() => setCreditUserId(u.id)}
-                  >
-                    <div className="hist-ico">👤</div>
-                    <div className="hist-body">
-                      <div className="hist-title">{u.username}</div>
-                      <div className="hist-sub">{formatRp(u.balance)}</div>
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-end", height: 120 }}>
+                {data.stats.chart.map((c) => {
+                  const max = Math.max(1, ...data.stats.chart.map((x) => x.orders));
+                  const h = Math.max(4, (c.orders / max) * 100);
+                  return (
+                    <div key={c.date} style={{ flex: 1, textAlign: "center" }}>
+                      <div
+                        style={{
+                          height: h,
+                          background: "linear-gradient(180deg, var(--ac-brand), var(--ac-brand2))",
+                          borderRadius: 6,
+                          marginBottom: 6,
+                        }}
+                        title={`${c.orders} order · ${rp(c.revenue)}`}
+                      />
+                      <div style={{ fontSize: 10, color: "var(--ac-muted)" }}>{c.date.slice(5)}</div>
                     </div>
-                  </button>
-                ))}
+                  );
+                })}
               </div>
             )}
+          </div>
 
-            <label className="field-label">Kredit manual ke akun terpilih</label>
-            <div className="admin-grid">
-              <input
-                className="input"
-                type="number"
-                min={1000}
-                step={1000}
-                value={creditAmt}
-                onChange={(e) => setCreditAmt(Number(e.target.value))}
-              />
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={busy || !creditUserId}
-                onClick={doCredit}
-              >
-                + Kredit
-              </button>
-            </div>
-            <button
-              type="button"
-              className="btn btn-ghost btn-block"
-              style={{ marginTop: 10 }}
-              onClick={loadUsers}
-            >
-              Refresh daftar
-            </button>
-          </section>
-        )}
-
-        {tab === "nokos" && (
-          <section className="admin-section" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
-            <h2>Provider Nokos</h2>
-            <div className="panel" style={{ marginBottom: 12 }}>
-              <div className="ticket-label">Saldo Nokos</div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 24, fontWeight: 800 }}>
-                {nokosBal === null ? "…" : formatRp(nokosBal)}
-              </div>
-              <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={loadNokos}>
-                Refresh
-              </button>
-            </div>
-
-            <p className="hint">
-              Uang ByFast tidak otomatis ke Nokos. Buat QRIS deposit Nokos, bayar dari withdraw ByFast / e-wallet.
-            </p>
-
-            {!nokosQris ? (
-              <>
-                <label className="field-label">Nominal top up Nokos</label>
-                <input
-                  className="input"
-                  type="number"
-                  min={10000}
-                  step={5000}
-                  value={nokosAmount}
-                  onChange={(e) => setNokosAmount(Number(e.target.value))}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary btn-block"
-                  style={{ marginTop: 10 }}
-                  disabled={busy}
-                  onClick={createNokosQris}
-                >
-                  {busy ? <span className="spinner" /> : "Buat QRIS Nokos"}
-                </button>
-              </>
+          <div className="ac-card">
+            <h2>Layanan terlaris</h2>
+            {data.stats.topServices.length === 0 ? (
+              <div className="ac-empty">Belum ada order</div>
             ) : (
-              <>
-                <p style={{ textAlign: "center", fontSize: 13, color: "var(--ink-3)" }}>
-                  Scan untuk isi Nokos · {nokosQris.transaction_id}
-                </p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="qris-img"
-                  src={nokosQris.qris_url}
-                  alt="QRIS Nokos"
-                />
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button type="button" className="btn btn-primary btn-block" onClick={checkNokosQris}>
-                    Cek status
-                  </button>
-                  <button type="button" className="btn btn-ghost" onClick={() => setNokosQris(null)}>
-                    Tutup
-                  </button>
-                </div>
-              </>
+              <table className="ac-table">
+                <thead>
+                  <tr>
+                    <th>Service</th>
+                    <th>Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.stats.topServices.map((s) => (
+                    <tr key={s.service}>
+                      <td>{s.service}</td>
+                      <td>{s.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
-          </section>
-        )}
-
-        {tab === "settings" && s && (
-          <form onSubmit={saveSettings}>
-            <section className="admin-section" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
-              <h2>Pengaturan toko</h2>
-              <label className="field-label">Nama toko</label>
-              <input
-                className="input"
-                value={s.siteName}
-                onChange={(e) => setS({ ...s, siteName: e.target.value })}
-              />
-              <div className="admin-grid">
-                <div>
-                  <label className="field-label">Markup %</label>
-                  <input
-                    className="input"
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={s.markupPct}
-                    onChange={(e) => setS({ ...s, markupPct: Number(e.target.value) })}
-                  />
-                </div>
-                <div>
-                  <label className="field-label">Min deposit</label>
-                  <input
-                    className="input"
-                    type="number"
-                    value={s.minDeposit}
-                    onChange={(e) => setS({ ...s, minDeposit: Number(e.target.value) })}
-                  />
-                </div>
-              </div>
-              <label className="field-label">Nominal cepat</label>
-              <input
-                className="input"
-                value={presetsText}
-                onChange={(e) => setPresetsText(e.target.value)}
-              />
-              <label className="field-label">Pengumuman</label>
-              <input
-                className="input"
-                value={s.announcement}
-                onChange={(e) => setS({ ...s, announcement: e.target.value })}
-              />
-              <div className="switch-row">
-                <div>
-                  <b>Maintenance</b>
-                  <small>Nonaktifkan beli</small>
-                </div>
-                <button
-                  type="button"
-                  className={`switch ${s.maintenance ? "on" : ""}`}
-                  onClick={() => setS({ ...s, maintenance: !s.maintenance })}
-                >
-                  <i />
-                </button>
-              </div>
-              <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: 14 }} disabled={busy}>
-                Simpan setting
-              </button>
-            </section>
-          </form>
-        )}
-
-        <a className="admin-back" href="/">
-          ← Lihat toko
-        </a>
-      </div>
-    </div>
+          </div>
+        </>
+      )}
+    </AdminShell>
   );
 }
