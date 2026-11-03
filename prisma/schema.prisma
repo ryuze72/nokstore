@@ -1,0 +1,142 @@
+// NokStore — PostgreSQL (Neon / Vercel Postgres / Supabase)
+// Set DATABASE_URL di Vercel env, lalu: npx prisma db push
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+}
+
+enum OrderStatus {
+  WAIT_CODE
+  OK
+  CANCELLED
+  REFUNDED
+  EXPIRED
+}
+
+enum DepositStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+  MANUAL
+}
+
+model User {
+  id           String     @id @default(cuid())
+  username     String     @unique
+  passwordHash String
+  balance      Int        @default(0)
+  status       UserStatus @default(ACTIVE)
+  role         String     @default("user")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  orders   Order[]
+  deposits Deposit[]
+  ledger   LedgerEntry[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  activationId  String?
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  service       String
+  serviceName   String?
+  countryId     Int?
+  countryName   String?
+  phone         String?
+  price         Int         @default(0)
+  costPrice     Int         @default(0)
+  profit        Int         @default(0)
+  server        String      @default("s2")
+  status        OrderStatus @default(WAIT_CODE)
+  otpCode       String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([createdAt])
+  @@index([service])
+}
+
+model Deposit {
+  id            String        @id @default(cuid())
+  userId        String?
+  user          User?         @relation(fields: [userId], references: [id])
+  trxId         String        @unique
+  amount        Int
+  payAmount     Int
+  markupAmount  Int           @default(0)
+  status        DepositStatus @default(PENDING)
+  gateway       String        @default("byfast")
+  qrisUrl       String?
+  paidAt        DateTime?
+  creditedAt    DateTime?
+  note          String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model LedgerEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  delta     Int
+  balance   Int
+  reason    String
+  refId     String?
+  adminId   String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@unique([userId, reason, refId])
+}
+
+model StoreSetting {
+  id    String @id @default("default")
+  data  Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  target    String?
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actor])
+}
+
+model WebhookLog {
+  id        String   @id @default(cuid())
+  gateway   String
+  event     String?
+  payload   Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
