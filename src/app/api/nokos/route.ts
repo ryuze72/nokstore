@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
 import * as byfast from "@/lib/byfast";
-import { applyMarkup, markupAmount, storeMarkupPct } from "@/lib/markup";
+import { markupAmount, storeMarkupPct } from "@/lib/markup";
 import { getSettings } from "@/lib/settings";
 
 export async function POST(req: NextRequest) {
@@ -132,11 +132,20 @@ export async function POST(req: NextRequest) {
           result = dep;
           break;
         }
+        const trx = dep.data!.transaction_id;
+        // selalu pakai proxy lokal supaya <img> pasti tampil di modal
+        const qrImage =
+          dep.data!.qr_image?.includes("qrserver") ||
+          dep.data!.qr_image?.startsWith("/api/")
+            ? dep.data!.qr_image
+            : `/api/qris-image?trx=${encodeURIComponent(trx)}`;
+
         result = {
           success: true,
           data: {
-            transaction_id: dep.data!.transaction_id,
-            qris_url: dep.data!.qris_url,
+            transaction_id: trx,
+            qris_url: qrImage,
+            qr_image: qrImage,
             payment_url: dep.data!.payment_url,
             credit_amount: credit,
             pay_amount: dep.data!.pay_amount,

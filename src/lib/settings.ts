@@ -18,15 +18,15 @@ export type StoreSettings = {
 
 const DEFAULTS: StoreSettings = {
   markupPct: 0,
-  minDeposit: 10000,
+  minDeposit: 1000,
   maxDeposit: 2000000,
   depositStep: 1000,
-  presets: [10000, 20000, 50000, 100000, 200000],
+  presets: [1000, 5000, 10000, 20000, 50000, 100000],
   defaultServer: "s2",
   announcement: "",
   maintenance: false,
   siteName: "NokStore",
-  depositNote: "Pembayaran via ByFast · fee mengikuti setting gateway",
+  depositNote: "Scan QRIS di bawah · pembayaran ByFast",
 };
 
 declare global {
@@ -45,7 +45,6 @@ function fromEnv(): Partial<StoreSettings> | null {
 }
 
 function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
-  // accept snake_case from older saves
   const markup = Number(
     s.markupPct ?? (s as { markup_pct?: number }).markup_pct ?? DEFAULTS.markupPct
   );
@@ -66,8 +65,8 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     markupPct: Number.isFinite(markup)
       ? Math.min(100, Math.max(0, markup))
       : 0,
-    minDeposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 10000,
-    maxDeposit: Number.isFinite(max) ? Math.max(min || 10000, Math.round(max)) : 2000000,
+    minDeposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 1000,
+    maxDeposit: Number.isFinite(max) ? Math.max(min || 1000, Math.round(max)) : 2000000,
     depositStep: Number.isFinite(step) ? Math.max(1, Math.round(step)) : 1000,
     presets,
     defaultServer: server,

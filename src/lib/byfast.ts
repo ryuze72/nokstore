@@ -13,6 +13,8 @@ export type ByfastCreateResult = {
   data?: {
     transaction_id: string;
     qris_url: string;
+    /** URL gambar QR langsung (proxy / qrserver) — tampil di modal, tanpa buka web ByFast */
+    qr_image: string;
     payment_url?: string;
     amount: number;
     pay_amount: number;
@@ -45,12 +47,29 @@ function authHeaders(): Record<string, string> {
   };
 }
 
-/**
- * Buat invoice QRIS.
- * @param creditAmount nominal pokok (saldo / yang ditampilkan)
- * @param feeAmount biaya tambahan (profit) → additional_amount
- * Total bayar = creditAmount + feeAmount
- */
+/** Resolve redirect ByFast /qris/ID → URL gambar akhir (biasanya api.qrserver.com) */
+export async function resolveQrImageUrl(trxId: string): Promise<string> {
+  const pageUrl = `${BASE}/qris/${trxId}`;
+  try {
+    const res = await fetch(pageUrl, {
+      method: "GET",
+      redirect: "manual",
+      cache: "no-store",
+    });
+    const loc = res.headers.get("location");
+    if (loc && /^https?:\/\//i.test(loc)) return loc;
+    // follow once if 302 relative
+    if (loc) {
+      const abs = new URL(loc, BASE).toString();
+      return abs;
+    }
+  } catch {
+    /* ignore */
+  }
+  // fallback: proxy path di app kita
+  return `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
+}
+
 export async function createQris(
   creditAmount: number,
   feeAmount: number
@@ -87,16 +106,24 @@ export async function createQris(
   const d = (json.data || {}) as Record<string, unknown>;
   const pay = Number(d.amount ?? creditAmount + feeAmount);
   const trx = String(d.trx_id ?? "");
-  const qr =
+  const qrPath =
     String(d.qr_image_url || "") ||
     (trx ? `${BASE}/qris/${trx}` : "") ||
     String(d.payment_url || "");
+
+  // Ambil URL gambar final agar <img> langsung tampil di modal
+  let qrImage = trx ? await resolveQrImageUrl(trx) : qrPath;
+  // selalu sediakan proxy lokal sebagai cadangan
+  if (trx && !qrImage.includes("qrserver") && !qrImage.startsWith("/api/")) {
+    qrImage = `/api/qris-image?trx=${encodeURIComponent(trx)}`;
+  }
 
   return {
     success: true,
     data: {
       transaction_id: trx,
-      qris_url: qr,
+      qris_url: qrPath,
+      qr_image: qrImage,
       payment_url: d.payment_url ? String(d.payment_url) : undefined,
       amount: pay,
       pay_amount: pay,

@@ -25,15 +25,18 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      if (sessionStorage.getItem("nok_admin") === "1") setAuthed(true);
+    if (typeof window === "undefined") return;
+    const saved = sessionStorage.getItem("nok_admin_pw");
+    if (saved) {
+      setPassword(saved);
+      setAuthed(true);
     }
   }, []);
 
   useEffect(() => {
     if (!authed) return;
     (async () => {
-      const r = await fetch("/api/settings");
+      const r = await fetch("/api/settings", { cache: "no-store" });
       const j = await r.json();
       if (j.success) {
         setS(j.data);
@@ -57,7 +60,7 @@ export default function AdminPage() {
       setErr(j.error || "Password salah");
       return;
     }
-    sessionStorage.setItem("nok_admin", "1");
+    sessionStorage.setItem("nok_admin_pw", password);
     setAuthed(true);
     setS(j.data);
     setPresetsText((j.data.presets || []).join(", "));
@@ -69,6 +72,7 @@ export default function AdminPage() {
     setBusy(true);
     setMsg("");
     setErr("");
+    const pw = password || sessionStorage.getItem("nok_admin_pw") || "";
     const presets = presetsText
       .split(/[,\s]+/)
       .map((x) => Number(x.trim()))
@@ -78,7 +82,7 @@ export default function AdminPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        password: password || "arga",
+        password: pw,
         ...s,
         presets,
       }),
@@ -87,17 +91,19 @@ export default function AdminPage() {
     setBusy(false);
     if (!j.success) {
       setErr(j.error || "Gagal simpan");
+      if (r.status === 401) {
+        sessionStorage.removeItem("nok_admin_pw");
+        setAuthed(false);
+      }
       return;
     }
     setS(j.data);
     setPresetsText((j.data.presets || []).join(", "));
-    setMsg(
-      "Tersimpan. Agar permanen: copy JSON di bawah → Vercel env STORE_SETTINGS → Redeploy."
-    );
+    setMsg("Tersimpan ✓ — refresh halaman toko untuk lihat perubahan.");
   }
 
   function logout() {
-    sessionStorage.removeItem("nok_admin");
+    sessionStorage.removeItem("nok_admin_pw");
     setAuthed(false);
     setPassword("");
   }
@@ -168,7 +174,7 @@ export default function AdminPage() {
           value={s.markupPct}
           onChange={(e) => setS({ ...s, markupPct: Number(e.target.value) })}
         />
-        <p style={hint}>0 = tanpa markup ekstra. Fee ByFast diatur di dashboard gateway.</p>
+        <p style={hint}>0 = tanpa markup. Fee ByFast dari dashboard gateway.</p>
 
         <label style={label}>Min deposit (Rp)</label>
         <input
@@ -195,7 +201,7 @@ export default function AdminPage() {
           style={input}
           value={presetsText}
           onChange={(e) => setPresetsText(e.target.value)}
-          placeholder="10000, 25000, 50000"
+          placeholder="1000, 5000, 10000, 50000"
         />
 
         <label style={label}>Server default</label>
@@ -241,22 +247,6 @@ export default function AdminPage() {
         <button type="submit" disabled={busy} style={{ ...btn, width: "100%", marginTop: 12 }}>
           {busy ? "Menyimpan..." : "Simpan"}
         </button>
-
-        <div style={{ marginTop: 20 }}>
-          <p style={hint}>JSON permanen → env STORE_SETTINGS:</p>
-          <textarea
-            readOnly
-            value={JSON.stringify(s)}
-            style={{
-              ...input,
-              fontFamily: "monospace",
-              fontSize: 11,
-              minHeight: 90,
-              resize: "vertical",
-            }}
-            onFocus={(e) => e.target.select()}
-          />
-        </div>
 
         <p style={{ ...hint, marginTop: 16 }}>
           <a href="/" style={{ color: "#60a5fa" }}>
