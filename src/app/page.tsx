@@ -89,9 +89,14 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const [depositOpen, setDepositOpen] = useState(false);
   const [depositAmount, setDepositAmount] = useState(50000);
+  const [markupPct, setMarkupPct] = useState(20);
   const [qris, setQris] = useState<{
     transaction_id: string;
     qris_url: string;
+    credit_amount?: number;
+    pay_amount?: number;
+    markup_amount?: number;
+    markup_pct?: number;
   } | null>(null);
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -100,32 +105,45 @@ export default function Home() {
     setTimeout(() => setToast(""), 2800);
   };
 
+  const payPreview = useMemo(
+    () => Math.ceil(depositAmount * (1 + markupPct / 100)),
+    [depositAmount, markupPct]
+  );
+  const feePreview = payPreview - depositAmount;
+
   const loadBalance = useCallback(async () => {
     const r = await api("getBalance");
     if (r.success) setBalance(r.data?.balance ?? 0);
   }, []);
 
   const loadCatalog = useCallback(async () => {
-    const [svc, cty] = await Promise.all([api("getServices"), api("getCountries")]);
+    const [svc, cty, cfg] = await Promise.all([
+      api("getServices"),
+      api("getCountries"),
+      api("getDepositConfig"),
+    ]);
     if (svc.success) {
       const list: Service[] = svc.data || [];
       setServices(list);
-      // default WhatsApp
-      if (!service) {
-        const wa =
+      setService((prev) => {
+        if (prev) return prev;
+        return (
           list.find((s) => s.code === "wa") ||
-          list.find((s) => /whatsapp/i.test(s.name));
-        if (wa) setService(wa);
-      }
+          list.find((s) => /whatsapp/i.test(s.name)) ||
+          null
+        );
+      });
     }
     if (cty.success) setCountries(cty.data || []);
-  }, [service]);
+    if (cfg.success && cfg.data?.markup_pct != null) {
+      setMarkupPct(Number(cfg.data.markup_pct));
+    }
+  }, []);
 
   useEffect(() => {
     loadBalance();
     loadCatalog();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadBalance, loadCatalog]);
 
   useEffect(() => {
     if (!service || tab !== "beli") return;
@@ -241,6 +259,7 @@ export default function Home() {
   async function handleDeposit() {
     setBusy(true);
     setError("");
+    // amount = nominal "kredit" yang dipilih user; server naikkan jadi pay_amount + markup
     const r = await api("createDeposit", {
       amount: depositAmount,
       idempotencyKey: `dep-${Date.now()}`,
@@ -257,7 +276,7 @@ export default function Home() {
     if (!qris) return;
     const r = await api("checkDeposit", { transaction_id: qris.transaction_id });
     if (r.success && r.data?.status === "paid") {
-      showToast("Deposit berhasil!");
+      showToast("Deposit berhasil · saldo masuk akun Nokos");
       setQris(null);
       setDepositOpen(false);
       loadBalance();
@@ -304,7 +323,6 @@ export default function Home() {
       <main className="container" style={{ paddingTop: 8 }}>
         {error && <div className="error-box">{error}</div>}
 
-        {/* ===== BELI ===== */}
         {tab === "beli" && (
           <>
             <div className="mode-tabs">
@@ -422,16 +440,9 @@ export default function Home() {
                 );
               })
             )}
-
-            {offers.length > 40 && (
-              <p className="empty" style={{ paddingTop: 4 }}>
-                Menampilkan 40 termurah · pakai pencarian untuk filter
-              </p>
-            )}
           </>
         )}
 
-        {/* ===== OTP ===== */}
         {tab === "otp" && activation && (
           <div style={{ paddingTop: 12 }}>
             <div className="panel">
@@ -525,7 +536,7 @@ export default function Home() {
         {tab === "riwayat" && (
           <div className="panel" style={{ marginTop: 14 }}>
             <h2 style={{ fontSize: 17, marginBottom: 8 }}>Riwayat</h2>
-            <p className="empty">Riwayat order segera hadir. Cek status aktif di tab OTP.</p>
+            <p className="empty">Riwayat order segera hadir.</p>
           </div>
         )}
 
@@ -533,16 +544,23 @@ export default function Home() {
           <div className="panel" style={{ marginTop: 14 }}>
             <h2 style={{ fontSize: 17, marginBottom: 8 }}>Profil</h2>
             <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>
-              Saldo: <strong style={{ color: "var(--text)" }}>{formatRp(balance ?? 0)}</strong>
+              Saldo Nokos:{" "}
+              <strong style={{ color: "var(--text)" }}>{formatRp(balance ?? 0)}</strong>
             </p>
-            <button className="btn btn-primary" style={{ width: "100%" }} onClick={() => setDepositOpen(true)}>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 12 }}>
+              Markup top-up: <strong style={{ color: "var(--text)" }}>{markupPct}%</strong>
+            </p>
+            <button
+              className="btn btn-primary"
+              style={{ width: "100%" }}
+              onClick={() => setDepositOpen(true)}
+            >
               Top Up QRIS
             </button>
           </div>
         )}
       </main>
 
-      {/* Service picker sheet */}
       {svcOpen && (
         <div className="sheet-backdrop" onClick={() => setSvcOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -579,7 +597,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* Deposit */}
       {depositOpen && (
         <div className="sheet-backdrop" onClick={() => !qris && setDepositOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -587,6 +604,9 @@ export default function Home() {
             <h3 style={{ fontSize: 16, marginBottom: 12 }}>Top Up Saldo</h3>
             {!qris ? (
               <>
+                <label style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  Nominal (min Rp 10.000)
+                </label>
                 <input
                   className="input"
                   type="number"
@@ -594,7 +614,7 @@ export default function Home() {
                   step={10000}
                   value={depositAmount}
                   onChange={(e) => setDepositAmount(Number(e.target.value))}
-                  style={{ marginBottom: 10 }}
+                  style={{ marginTop: 6, marginBottom: 10 }}
                 />
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
                   {[20000, 50000, 100000, 200000].map((a) => (
@@ -611,21 +631,85 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
+
+                <div
+                  className="panel"
+                  style={{ marginBottom: 14, padding: 12, background: "var(--bg)" }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 13,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span style={{ color: "var(--text-muted)" }}>Nominal</span>
+                    <span>{formatRp(depositAmount)}</span>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 13,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <span style={{ color: "var(--text-muted)" }}>
+                      Biaya layanan ({markupPct}%)
+                    </span>
+                    <span>{formatRp(feePreview)}</span>
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: 15,
+                      fontWeight: 800,
+                      borderTop: "1px solid var(--border)",
+                      paddingTop: 8,
+                      marginTop: 4,
+                    }}
+                  >
+                    <span>Total bayar</span>
+                    <span style={{ color: "var(--accent-2)" }}>{formatRp(payPreview)}</span>
+                  </div>
+                  <p style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 8 }}>
+                    Setelah bayar, <strong style={{ color: "var(--text)" }}>{formatRp(payPreview)}</strong>{" "}
+                    masuk ke saldo akun Nokos (API key toko).
+                  </p>
+                </div>
+
                 <button
                   className="btn btn-primary"
                   style={{ width: "100%" }}
                   disabled={busy || depositAmount < 10000}
                   onClick={handleDeposit}
                 >
-                  {busy ? <span className="spinner" /> : "Buat QRIS"}
+                  {busy ? <span className="spinner" /> : `Bayar ${formatRp(payPreview)}`}
                 </button>
               </>
             ) : (
               <>
+                <div
+                  className="panel"
+                  style={{ marginBottom: 12, padding: 12, background: "var(--bg)" }}
+                >
+                  <div style={{ fontSize: 13, marginBottom: 4 }}>
+                    Total bayar:{" "}
+                    <strong>{formatRp(qris.pay_amount ?? payPreview)}</strong>
+                  </div>
+                  {qris.markup_pct != null && (
+                    <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                      Termasuk biaya {qris.markup_pct}% (
+                      {formatRp(qris.markup_amount ?? 0)})
+                    </div>
+                  )}
+                </div>
                 <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12 }}>
-                  Scan QRIS · saldo masuk otomatis setelah bayar
+                  Scan QRIS · saldo masuk otomatis ke akun Nokos setelah bayar
                 </p>
-                {qris.qris_url.startsWith("data:") ? (
+                {qris.qris_url?.startsWith("data:") ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={qris.qris_url}
@@ -655,7 +739,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* Bottom nav */}
       <nav className="bottom-nav">
         <div className="bottom-nav-inner">
           <button
@@ -665,10 +748,7 @@ export default function Home() {
             <span className="ni">🏠</span>
             Beranda
           </button>
-          <button
-            className={`nav-item ${tab === "beli" ? "active" : ""}`}
-            onClick={() => setTab("beli")}
-          >
+          <button className={`nav-item ${tab === "beli" ? "active" : ""}`} onClick={() => setTab("beli")}>
             <span className="ni">📞</span>
             Beli
           </button>
