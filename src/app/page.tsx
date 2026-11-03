@@ -103,6 +103,7 @@ export default function Home() {
     markup_pct?: number;
   } | null>(null);
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const depositPollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -113,7 +114,6 @@ export default function Home() {
     () => Math.ceil(depositAmount * (1 + markupPct / 100)),
     [depositAmount, markupPct]
   );
-  const feePreview = payPreview - depositAmount;
 
   const loadBalance = useCallback(async () => {
     const r = await api("getBalance");
@@ -245,7 +245,10 @@ export default function Home() {
   async function handleCancel() {
     if (!activation) return;
     setBusy(true);
-    const r = await api("cancelActivation", { id: activation.activation_id });
+    const r = await api("cancelActivation", {
+      id: activation.activation_id,
+      price: activation.price,
+    });
     setBusy(false);
     if (r.success) {
       showToast("Dibatalkan · saldo dikembalikan");
@@ -280,19 +283,49 @@ export default function Home() {
     setQris(r.data);
   }
 
-  async function checkDepositStatus() {
+  async function checkDepositStatus(silent = false) {
     if (!qris) return;
-    const r = await api("checkDeposit", { transaction_id: qris.transaction_id });
+    const r = await api("checkDeposit", {
+      transaction_id: qris.transaction_id,
+      credit_amount: qris.credit_amount ?? depositAmount,
+    });
     if (r.success && r.data?.status === "paid") {
-      showToast("Pembayaran berhasil");
+      if (depositPollRef.current) clearTimeout(depositPollRef.current);
+      const got = r.data.credited ?? qris.credit_amount ?? depositAmount;
+      showToast(
+        r.data.already_credited
+          ? "Pembayaran sudah tercatat"
+          : `Top up berhasil +${formatRp(Number(got))}`
+      );
+      if (r.data.wallet != null) setBalance(Number(r.data.wallet));
+      else loadBalance();
       setQris(null);
       setDepositOpen(false);
-      loadBalance();
-    } else if (r.data?.status === "expired") {
-      setError("QRIS expired");
+    } else if (r.data?.status === "expired" || r.data?.status === "canceled") {
+      if (depositPollRef.current) clearTimeout(depositPollRef.current);
+      setError("QRIS kedaluwarsa / dibatalkan");
       setQris(null);
-    } else showToast("Menunggu pembayaran...");
+    } else if (!silent) {
+      showToast("Menunggu pembayaran...");
+    }
   }
+
+  // Auto-cek status QRIS ByFast tiap 3 detik
+  useEffect(() => {
+    if (!qris?.transaction_id) return;
+    let stopped = false;
+    const tick = async () => {
+      if (stopped) return;
+      await checkDepositStatus(true);
+      if (!stopped) depositPollRef.current = setTimeout(tick, 3000);
+    };
+    depositPollRef.current = setTimeout(tick, 2500);
+    return () => {
+      stopped = true;
+      if (depositPollRef.current) clearTimeout(depositPollRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qris?.transaction_id]);
 
   function pickQuick(code: string, name: string) {
     const found =
@@ -468,27 +501,18 @@ export default function Home() {
                   Kembali
                 </button>
               </div>
-
               <div className="phone-card">
                 <div className="label">Nomor virtual</div>
                 <div className="number">+{activation.phone}</div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   <span className="badge badge-muted">{service?.name}</span>
                   <span className="badge badge-muted">{formatRp(activation.price)}</span>
-                  <span className="badge badge-muted">ID {activation.activation_id}</span>
                 </div>
               </div>
-
               <div className={`otp-box ${otp?.code ? "has-code" : ""}`}>
                 {otp?.status === "STATUS_OK" && otp.code ? (
                   <>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Kode OTP</div>
                     <div className="otp-code">{otp.code}</div>
-                    {otp.sms && (
-                      <div style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 8 }}>
-                        {otp.sms}
-                      </div>
-                    )}
                     <button
                       className="btn btn-success"
                       onClick={() => {
@@ -502,16 +526,10 @@ export default function Home() {
                 ) : (
                   <>
                     <div className="spinner" style={{ width: 24, height: 24, marginBottom: 10 }} />
-                    <div style={{ fontSize: 14, color: "var(--text-muted)" }}>
-                      Menunggu OTP...
-                    </div>
-                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
-                      Auto-refresh · biasanya 10–60 detik
-                    </div>
+                    <div style={{ fontSize: 14, color: "var(--text-muted)" }}>Menunggu OTP...</div>
                   </>
                 )}
               </div>
-
               <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
                 {otp?.status === "STATUS_OK" ? (
                   <button className="btn btn-primary" style={{ flex: 1 }} onClick={handleFinish}>
@@ -524,18 +542,9 @@ export default function Home() {
                     disabled={busy}
                     onClick={handleCancel}
                   >
-                    {busy ? <span className="spinner" /> : "Cancel & Refund"}
+                    Cancel & Refund
                   </button>
                 )}
-                <button
-                  className="btn btn-ghost"
-                  onClick={() => {
-                    navigator.clipboard.writeText("+" + activation.phone);
-                    showToast("Nomor disalin");
-                  }}
-                >
-                  Salin
-                </button>
               </div>
             </div>
           </div>
@@ -543,17 +552,14 @@ export default function Home() {
 
         {tab === "riwayat" && (
           <div className="panel" style={{ marginTop: 14 }}>
-            <h2 style={{ fontSize: 17, marginBottom: 8 }}>Riwayat</h2>
-            <p className="empty">Riwayat order segera hadir.</p>
+            <h2 style={{ fontSize: 17 }}>Riwayat</h2>
+            <p className="empty">Segera hadir.</p>
           </div>
         )}
 
         {tab === "profil" && (
           <div className="panel" style={{ marginTop: 14 }}>
             <h2 style={{ fontSize: 17, marginBottom: 8 }}>Profil</h2>
-            <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 8 }}>
-              Saldo Nokos (untuk order nomor)
-            </p>
             <div style={{ fontSize: 22, fontWeight: 700, marginBottom: 12 }}>
               {balance === null ? "…" : formatRp(balance)}
             </div>
@@ -570,11 +576,10 @@ export default function Home() {
             <h3>Pilih Layanan</h3>
             <input
               className="input"
-              placeholder="Cari layanan..."
+              placeholder="Cari..."
               value={svcSearch}
               onChange={(e) => setSvcSearch(e.target.value)}
               style={{ marginBottom: 12 }}
-              autoFocus
             />
             <div style={{ maxHeight: 360, overflowY: "auto" }}>
               {filteredServices.map((s) => (
@@ -585,24 +590,15 @@ export default function Home() {
                   onClick={() => {
                     setService(s);
                     setSvcOpen(false);
-                    setSvcSearch("");
                   }}
                 >
                   <div className="svc-icon">{SERVICE_ICON[s.code] || "📱"}</div>
                   <div className="svc-meta">
                     <div className="svc-name">{s.name}</div>
-                    <div className="svc-label">{s.code}</div>
                   </div>
                 </button>
               ))}
             </div>
-            <button
-              className="btn btn-ghost"
-              style={{ width: "100%", marginTop: 10 }}
-              onClick={() => setSvcOpen(false)}
-            >
-              Tutup
-            </button>
           </div>
         </div>
       )}
@@ -640,19 +636,6 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-
-                {markupPct > 0 && (
-                  <div
-                    className="panel"
-                    style={{ marginBottom: 14, padding: 12, background: "var(--bg)" }}
-                  >
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                      <span style={{ color: "var(--text-muted)" }}>Total bayar</span>
-                      <strong>{formatRp(payPreview)}</strong>
-                    </div>
-                  </div>
-                )}
-
                 <button
                   className="btn btn-primary"
                   style={{ width: "100%" }}
@@ -666,15 +649,13 @@ export default function Home() {
               <>
                 <div
                   className="panel"
-                  style={{ marginBottom: 12, padding: 12, background: "var(--bg)", textAlign: "center" }}
+                  style={{ marginBottom: 12, padding: 12, textAlign: "center" }}
                 >
-                  <div style={{ fontSize: 14 }}>
-                    Total bayar:{" "}
-                    <strong>{formatRp(qris.pay_amount ?? qris.credit_amount ?? 0)}</strong>
-                  </div>
+                  Total bayar:{" "}
+                  <strong>{formatRp(qris.pay_amount ?? qris.credit_amount ?? 0)}</strong>
                 </div>
-                <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 12, textAlign: "center" }}>
-                  Scan QRIS di bawah
+                <p style={{ fontSize: 13, color: "var(--text-muted)", textAlign: "center" }}>
+                  Scan QRIS · status dicek otomatis
                 </p>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -687,24 +668,25 @@ export default function Home() {
                   style={{
                     width: "100%",
                     maxWidth: 280,
-                    margin: "0 auto",
+                    margin: "12px auto",
                     display: "block",
                     borderRadius: 12,
                     background: "#fff",
                     padding: 12,
                   }}
                 />
-                <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                   <button
                     className="btn btn-primary"
                     style={{ flex: 1 }}
-                    onClick={checkDepositStatus}
+                    onClick={() => checkDepositStatus(false)}
                   >
                     Cek Status
                   </button>
                   <button
                     className="btn btn-ghost"
                     onClick={() => {
+                      if (depositPollRef.current) clearTimeout(depositPollRef.current);
                       setQris(null);
                       setDepositOpen(false);
                     }}
@@ -720,33 +702,26 @@ export default function Home() {
 
       <nav className="bottom-nav">
         <div className="bottom-nav-inner">
-          <button
-            className={`nav-item ${tab === "beli" ? "active" : ""}`}
-            onClick={() => setTab("beli")}
-          >
-            <span className="nav-ico">🛒</span>
-            Beli
+          <button className={`nav-item ${tab === "beli" ? "active" : ""}`} onClick={() => setTab("beli")}>
+            <span className="nav-ico">🛒</span>Beli
           </button>
           <button
             className={`nav-item ${tab === "otp" ? "active" : ""}`}
             onClick={() => setTab(activation ? "otp" : "beli")}
           >
-            <span className="nav-ico">📩</span>
-            OTP
+            <span className="nav-ico">📩</span>OTP
           </button>
           <button
             className={`nav-item ${tab === "riwayat" ? "active" : ""}`}
             onClick={() => setTab("riwayat")}
           >
-            <span className="nav-ico">📋</span>
-            Riwayat
+            <span className="nav-ico">📋</span>Riwayat
           </button>
           <button
             className={`nav-item ${tab === "profil" ? "active" : ""}`}
             onClick={() => setTab("profil")}
           >
-            <span className="nav-ico">👤</span>
-            Profil
+            <span className="nav-ico">👤</span>Profil
           </button>
         </div>
       </nav>
