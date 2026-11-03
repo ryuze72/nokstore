@@ -76,9 +76,7 @@ export type PriceRow = {
   service: string;
   costUsd: number;
   count: number;
-  /** Harga modal (Nokos) IDR */
   costIdr: number;
-  /** Harga jual = modal + markup toko */
   priceIdr: number;
 };
 
@@ -182,8 +180,8 @@ export async function getPrices(
         costUsd: cost,
         count,
         costIdr,
-        // Harga jual ke pembeli = modal + profit toko (min 15%)
-        priceIdr: applyMarkup(costIdr, storePct),
+        // harga etalase: modal + markup toko (0 = sama dengan modal)
+        priceIdr: storePct > 0 ? applyMarkup(costIdr, storePct) : costIdr,
       });
     }
   }
@@ -231,12 +229,10 @@ export async function getNumber(opts: {
   const data = {
     activation_id: Number(r.activation_id ?? r.id ?? r.activationId),
     phone: String(r.phone ?? r.number ?? ""),
-    /** Potongan aktual di Nokos (modal) */
     price: costPrice,
     cost_price: costPrice,
-    /** Harga jual (untuk laporan profit) */
-    sell_price: applyMarkup(costPrice, storePct),
-    profit: applyMarkup(costPrice, storePct) - costPrice,
+    sell_price: storePct > 0 ? applyMarkup(costPrice, storePct) : costPrice,
+    profit: storePct > 0 ? applyMarkup(costPrice, storePct) - costPrice : 0,
     expires_at: String(r.expires_at ?? r.expires ?? ""),
   };
   return { success: true, data };

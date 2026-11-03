@@ -95,12 +95,16 @@ export async function POST(req: NextRequest) {
           success: true,
           data: {
             markup_pct: markup,
-            min_markup_pct: 15,
+            min_markup_pct: 0,
             min_amount: 10000,
             gateway: "byfast",
             example_credit: 50000,
             example_pay: applyMarkup(50000, markup),
             example_profit: markupAmount(50000, markup),
+            note:
+              markup > 0
+                ? "Markup toko aktif (MARKUP_PCT). Fee gateway diatur di dashboard ByFast."
+                : "Tanpa markup toko. Fee/admin mengikuti setting di dashboard ByFast.",
           },
         };
         break;
@@ -114,8 +118,9 @@ export async function POST(req: NextRequest) {
           );
         }
         const markup = storeMarkupPct();
+        // additional_amount = markup toko (0 jika MARKUP_PCT kosong)
+        // fee gateway (admin ByFast) diatur di panel ByFast, bukan di sini
         const fee = markupAmount(credit, markup);
-        // ByFast: amount = pokok, additional_amount = profit
         const dep = await byfast.createQris(credit, fee);
         if (!dep.success) {
           result = dep;
@@ -133,7 +138,7 @@ export async function POST(req: NextRequest) {
             markup_amount: fee,
             expires_at: dep.data!.expires_at,
             gateway: "byfast",
-            note: "Pembayaran masuk akun ByFast merchant kamu",
+            note: "Pembayaran masuk akun ByFast. Fee gateway mengikuti setting dashboard.",
           },
         };
         break;
