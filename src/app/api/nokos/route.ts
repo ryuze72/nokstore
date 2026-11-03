@@ -3,6 +3,11 @@ import * as nokos from "@/lib/nokos";
 import * as byfast from "@/lib/byfast";
 import { markupAmount, storeMarkupPct } from "@/lib/markup";
 import { getSettings } from "@/lib/settings";
+import {
+  creditWallet,
+  debitWallet,
+  getWalletBalance,
+} from "@/lib/wallet";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,9 +24,20 @@ export async function POST(req: NextRequest) {
     let result;
 
     switch (action) {
-      case "getBalance":
-        result = await nokos.getBalance();
+      case "getBalance": {
+        // Saldo yang ditampilkan user = dompet toko (hasil top-up ByFast paid)
+        const wallet = getWalletBalance();
+        const nok = await nokos.getBalance();
+        result = {
+          success: true,
+          data: {
+            balance: wallet,
+            wallet,
+            nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
+          },
+        };
         break;
+      }
       case "getServices":
         result = await nokos.getServices();
         break;
@@ -41,13 +57,15 @@ export async function POST(req: NextRequest) {
           params.server || "s2"
         );
         break;
-      case "getNumber":
+      case "getNumber": {
         if (!params.service) {
           return NextResponse.json(
             { success: false, error: "service wajib" },
             { status: 400 }
           );
         }
+        // Cek dompet toko dulu (estimasi min — harga pasti dari Nokos setelah order)
+        // Order tetap ke Nokos (butuh saldo Nokos di sisi provider)
         result = await nokos.getNumber({
           service: params.service,
           country: params.country ? Number(params.country) : 6,
@@ -55,7 +73,36 @@ export async function POST(req: NextRequest) {
           server: params.server || "s2",
           idempotencyKey: params.idempotencyKey,
         });
+        if (result.success && result.data?.price != null) {
+          const price = Number(result.data.price);
+          const deb = debitWallet(price);
+          if (!deb.ok) {
+            // refund activation di Nokos biar tidak nyangkut
+            try {
+              if (result.data.activation_id) {
+                await nokos.cancelActivation(result.data.activation_id);
+              }
+            } catch {
+              /* ignore */
+            }
+            result = {
+              success: false,
+              error:
+                deb.error ||
+                "Saldo toko tidak cukup. Top up dulu, dan pastikan saldo Nokos provider terisi.",
+            };
+            break;
+          }
+          result = {
+            ...result,
+            data: {
+              ...result.data,
+              wallet_balance: deb.balance,
+            },
+          };
+        }
         break;
+      }
       case "getStatus":
         if (!params.id) {
           return NextResponse.json(
@@ -74,15 +121,21 @@ export async function POST(req: NextRequest) {
         }
         result = await nokos.setStatus(params.id, Number(params.status));
         break;
-      case "cancelActivation":
+      case "cancelActivation": {
         if (!params.id) {
           return NextResponse.json(
             { success: false, error: "id wajib" },
             { status: 400 }
           );
         }
+        // refund dompet jika client kirim price
+        const price = Number(params.price || params.refund || 0);
         result = await nokos.cancelActivation(params.id);
+        if (result.success && price > 0) {
+          creditWallet(`refund-${params.id}-${Date.now()}`, price);
+        }
         break;
+      }
       case "getHistory":
         result = await nokos.getHistory(
           params.limit ? Number(params.limit) : 20,
@@ -100,6 +153,7 @@ export async function POST(req: NextRequest) {
             min_amount: conf.minDeposit,
             gateway: "byfast",
             note: conf.depositNote,
+            wallet: getWalletBalance(),
           },
         };
         break;
@@ -133,7 +187,6 @@ export async function POST(req: NextRequest) {
           break;
         }
         const trx = dep.data!.transaction_id;
-        // selalu pakai proxy lokal supaya <img> pasti tampil di modal
         const qrImage =
           dep.data!.qr_image?.includes("qrserver") ||
           dep.data!.qr_image?.startsWith("/api/")
@@ -165,11 +218,30 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        const st = await byfast.checkStatus(String(params.transaction_id));
+        const trxId = String(params.transaction_id);
+        const st = await byfast.checkStatus(trxId);
         if (!st.success) {
           result = st;
           break;
         }
+
+        let wallet = getWalletBalance();
+        let credited = 0;
+        let already = false;
+
+        // status paid/success → kredit dompet toko
+        if (st.data?.status === "paid") {
+          // nominal kredit = yang user pilih (bukan total bayar jika ada markup)
+          // ByFast amount biasanya = total bayar; gunakan credit_amount dari client jika ada
+          const creditAmt = Number(
+            params.credit_amount || st.data.amount || 0
+          );
+          const r = creditWallet(trxId, creditAmt);
+          credited = r.credited;
+          already = r.already;
+          wallet = r.balance;
+        }
+
         result = {
           success: true,
           data: {
@@ -180,6 +252,9 @@ export async function POST(req: NextRequest) {
             expires_at: st.data!.expires_at,
             paid_at: st.data!.paid_at,
             gateway: "byfast",
+            wallet,
+            credited,
+            already_credited: already,
           },
         };
         break;
