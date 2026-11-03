@@ -69,7 +69,17 @@ async function request(
   return json;
 }
 
-// --- Endpoints (normalized to { success, data?, error? }) ---
+export type PriceRow = {
+  countryId: number;
+  service: string;
+  costUsd: number;
+  count: number;
+  priceIdr: number;
+};
+
+function toIdr(costUsd: number, rate: number, markupPct: number) {
+  return Math.ceil(costUsd * rate * (1 + markupPct / 100));
+}
 
 export async function getBalance(): Promise<NokosResponse<{ balance: number }>> {
   const r = await request("getBalance");
@@ -83,7 +93,6 @@ export async function getServices(): Promise<
   const r = await request("getServices");
   if (!r.success) return { success: false, error: r.error as string };
 
-  // Nokos returns { services: { aa: { code, name }, ... } }
   const raw = r.services;
   let list: { code: string; name: string }[] = [];
   if (Array.isArray(raw)) {
@@ -106,7 +115,6 @@ export async function getCountries(): Promise<
   const r = await request("getCountries");
   if (!r.success) return { success: false, error: r.error as string };
 
-  // Nokos returns { countries: { "6": "Indonesia", ... } }
   const raw = r.countries;
   let list: { id: number; name: string; prefix: string }[] = [];
   if (Array.isArray(raw)) {
@@ -123,7 +131,6 @@ export async function getCountries(): Promise<
     }));
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
-  // Put Indonesia first if present
   const idx = list.findIndex((c) => c.id === 6 || /indonesia/i.test(c.name));
   if (idx > 0) {
     const [item] = list.splice(idx, 1);
@@ -132,16 +139,50 @@ export async function getCountries(): Promise<
   return { success: true, data: list };
 }
 
+/** Prices for one service across countries (or one country) */
 export async function getPrices(
   service?: string,
   country?: number,
   server: "s1" | "s2" = "s2"
-) {
+): Promise<
+  NokosResponse<{
+    rows: PriceRow[];
+    markup: number;
+    usd_idr_rate: number;
+  }>
+> {
   const r = await request("getPrices", {
     params: { service, country, server },
   });
   if (!r.success) return { success: false, error: r.error as string };
-  return { success: true, data: r.prices ?? r.data ?? r };
+
+  const markup = Number(r.markup ?? 0);
+  const rate = Number(r.usd_idr_rate ?? 16000);
+  const prices = (r.prices || {}) as Record<
+    string,
+    Record<string, { cost?: number; count?: number }>
+  >;
+
+  const rows: PriceRow[] = [];
+  for (const [cid, services] of Object.entries(prices)) {
+    for (const [svc, info] of Object.entries(services || {})) {
+      if (service && svc !== service) continue;
+      const cost = Number(info?.cost ?? 0);
+      const count = Number(info?.count ?? 0);
+      rows.push({
+        countryId: Number(cid),
+        service: svc,
+        costUsd: cost,
+        count,
+        priceIdr: toIdr(cost, rate, markup),
+      });
+    }
+  }
+
+  return {
+    success: true,
+    data: { rows, markup, usd_idr_rate: rate },
+  };
 }
 
 export async function getAvailability(country = 6, server: "s1" | "s2" = "s2") {
