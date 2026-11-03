@@ -4,23 +4,29 @@ import * as byfast from "@/lib/byfast";
 import { markupAmount, storeMarkupPct } from "@/lib/markup";
 import { getSettings } from "@/lib/settings";
 import {
-  creditWallet,
-  debitWallet,
-  getWalletBalance,
-  syncWalletFromByfast,
-} from "@/lib/wallet";
+  bindDeposit,
+  claimDeposit,
+  creditUser,
+  debitUser,
+  peekDeposit,
+  userFromToken,
+} from "@/lib/users";
+
+function tokenOf(req: NextRequest, body: Record<string, unknown>) {
+  return (
+    String(body.token || "") ||
+    req.headers.get("x-auth-token") ||
+    ""
+  );
+}
 
 function mapNokosError(err?: string): string {
   const e = String(err || "");
   if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
     return (
-      "Saldo provider Nokos habis (bukan saldo toko). " +
-      "Isi saldo di nokos.co.id pakai API key yang sama, lalu coba lagi. " +
-      `(Detail: ${e})`
+      "Saldo provider Nokos habis. Admin perlu isi saldo di nokos.co.id. " +
+      `(${e})`
     );
-  }
-  if (/api key|unauthorized|tidak valid/i.test(e)) {
-    return "API key Nokos tidak valid. Cek NOKOS_API_KEY di Vercel.";
   }
   return e || "Gagal order nomor";
 }
@@ -37,22 +43,37 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const token = tokenOf(req, body);
+    const sessionUser = userFromToken(token);
+
     let result;
 
     switch (action) {
       case "getBalance": {
-        const synced = await syncWalletFromByfast();
+        if (sessionUser) {
+          result = {
+            success: true,
+            data: {
+              balance: sessionUser.balance,
+              wallet: sessionUser.balance,
+              username: sessionUser.username,
+              logged_in: true,
+            },
+          };
+        } else {
+          result = {
+            success: true,
+            data: {
+              balance: 0,
+              wallet: 0,
+              logged_in: false,
+              note: "Login dulu untuk lihat saldo akun",
+            },
+          };
+        }
+        // always expose nokos for admin awareness on profil
         const nok = await nokos.getBalance();
-        result = {
-          success: true,
-          data: {
-            balance: synced.balance,
-            wallet: synced.balance,
-            nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
-            newly_credited: synced.newly_credited,
-            paid_count: synced.paid_count,
-          },
-        };
+        result.data.nokos_balance = nok.success ? nok.data?.balance ?? 0 : 0;
         break;
       }
       case "getServices":
@@ -75,6 +96,12 @@ export async function POST(req: NextRequest) {
         );
         break;
       case "getNumber": {
+        if (!sessionUser) {
+          return NextResponse.json(
+            { success: false, error: "Login dulu sebelum beli nomor" },
+            { status: 401 }
+          );
+        }
         if (!params.service) {
           return NextResponse.json(
             { success: false, error: "service wajib" },
@@ -82,30 +109,22 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        await syncWalletFromByfast();
-        const wallet = getWalletBalance();
-
-        // Cek saldo provider Nokos dulu biar error jelas
         const nokBal = await nokos.getBalance();
         const nokosAmt = nokBal.success ? Number(nokBal.data?.balance ?? 0) : 0;
         if (nokBal.success && nokosAmt <= 0) {
           result = {
             success: false,
             error:
-              "Saldo provider Nokos = Rp0. Saldo toko kamu (ByFast) tidak otomatis isi Nokos. " +
-              "Login nokos.co.id → top up saldo API, baru bisa order nomor.",
-            data: { wallet, nokos_balance: nokosAmt },
+              "Saldo provider Nokos = Rp0. Minta admin isi Nokos dulu (menu Admin → Top up Nokos).",
           };
           break;
         }
 
-        // Estimasi harga dari client (opsional)
         const est = Number(params.estimate_price || params.price || 0);
-        if (est > 0 && wallet < est) {
+        if (est > 0 && sessionUser.balance < est) {
           result = {
             success: false,
-            error: `Saldo toko tidak cukup. Saldo ${wallet.toLocaleString("id-ID")}, harga ±${est.toLocaleString("id-ID")}. Top up dulu.`,
-            data: { wallet, nokos_balance: nokosAmt },
+            error: `Saldo akun tidak cukup (Rp${sessionUser.balance.toLocaleString("id-ID")}). Top up dulu.`,
           };
           break;
         }
@@ -119,17 +138,14 @@ export async function POST(req: NextRequest) {
         });
 
         if (!result.success) {
-          result = {
-            success: false,
-            error: mapNokosError(result.error),
-            data: { wallet, nokos_balance: nokosAmt },
-          };
+          result = { success: false, error: mapNokosError(result.error) };
           break;
         }
 
-        if (result.success && result.data?.price != null) {
+        if (result.data?.price != null) {
           const price = Number(result.data.price);
-          if (wallet < price) {
+          const deb = debitUser(sessionUser.id, price);
+          if (!deb.success) {
             try {
               if (result.data.activation_id) {
                 await nokos.cancelActivation(result.data.activation_id);
@@ -139,23 +155,7 @@ export async function POST(req: NextRequest) {
             }
             result = {
               success: false,
-              error: `Saldo toko tidak cukup untuk Rp${price.toLocaleString("id-ID")}. Top up dulu.`,
-              data: { wallet, nokos_balance: nokosAmt },
-            };
-            break;
-          }
-          const deb = debitWallet(price);
-          if (!deb.ok) {
-            try {
-              if (result.data.activation_id) {
-                await nokos.cancelActivation(result.data.activation_id);
-              }
-            } catch {
-              /* ignore */
-            }
-            result = {
-              success: false,
-              error: deb.error || "Saldo toko tidak cukup. Top up dulu.",
+              error: deb.error || "Saldo akun tidak cukup",
             };
             break;
           }
@@ -164,7 +164,6 @@ export async function POST(req: NextRequest) {
             data: {
               ...result.data,
               wallet_balance: deb.balance,
-              nokos_balance: nokosAmt,
             },
           };
         }
@@ -197,8 +196,8 @@ export async function POST(req: NextRequest) {
         }
         const price = Number(params.price || params.refund || 0);
         result = await nokos.cancelActivation(params.id);
-        if (result.success && price > 0) {
-          creditWallet(`refund-${params.id}`, price);
+        if (result.success && price > 0 && sessionUser) {
+          creditUser(sessionUser.id, price, `refund-${params.id}`);
         }
         break;
       }
@@ -211,7 +210,6 @@ export async function POST(req: NextRequest) {
         break;
       case "getDepositConfig": {
         const conf = getSettings();
-        await syncWalletFromByfast();
         result = {
           success: true,
           data: {
@@ -220,12 +218,19 @@ export async function POST(req: NextRequest) {
             min_amount: conf.minDeposit,
             gateway: "byfast",
             note: conf.depositNote,
-            wallet: getWalletBalance(),
+            logged_in: Boolean(sessionUser),
+            wallet: sessionUser?.balance ?? 0,
           },
         };
         break;
       }
       case "createDeposit": {
+        if (!sessionUser) {
+          return NextResponse.json(
+            { success: false, error: "Login dulu sebelum top up" },
+            { status: 401 }
+          );
+        }
         const conf = getSettings();
         const credit = Number(params.amount);
         if (!credit || credit < conf.minDeposit) {
@@ -248,6 +253,8 @@ export async function POST(req: NextRequest) {
           break;
         }
         const trx = dep.data!.transaction_id;
+        bindDeposit(trx, sessionUser.id, credit);
+
         const qrImage =
           dep.data!.qr_image?.includes("qrserver") ||
           dep.data!.qr_image?.startsWith("/api/")
@@ -267,6 +274,7 @@ export async function POST(req: NextRequest) {
             markup_amount: fee,
             expires_at: dep.data!.expires_at,
             gateway: "byfast",
+            user: sessionUser.username,
             note: conf.depositNote,
           },
         };
@@ -286,22 +294,35 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        let wallet = getWalletBalance();
         let credited = 0;
         let already = false;
+        let userBalance: number | undefined;
 
         if (st.data?.status === "paid") {
+          const pending = peekDeposit(trxId);
           const creditAmt = Number(
-            params.credit_amount || st.data.amount || 0
+            pending?.amount ||
+              params.credit_amount ||
+              st.data.amount ||
+              0
           );
-          const r = creditWallet(trxId, creditAmt);
-          credited = r.credited;
-          already = r.already;
-          wallet = r.balance;
+          const claimed = claimDeposit(trxId);
+          const uid = claimed?.userId || sessionUser?.id;
+          if (uid && creditAmt > 0) {
+            // anti double: claimDeposit already removed pending; use trx as note once
+            const r = creditUser(uid, creditAmt, trxId);
+            if (r.success) {
+              credited = creditAmt;
+              userBalance = r.balance;
+            } else {
+              already = true;
+              userBalance = r.balance;
+            }
+          } else if (!uid) {
+            // paid tapi tidak ketemu user — admin harus kredit manual
+            already = false;
+          }
         }
-
-        const synced = await syncWalletFromByfast();
-        wallet = synced.balance;
 
         result = {
           success: true,
@@ -313,9 +334,11 @@ export async function POST(req: NextRequest) {
             expires_at: st.data!.expires_at,
             paid_at: st.data!.paid_at,
             gateway: "byfast",
-            wallet,
             credited,
             already_credited: already,
+            wallet: userBalance ?? sessionUser?.balance,
+            needs_admin:
+              st.data?.status === "paid" && credited === 0 && !sessionUser,
           },
         };
         break;
