@@ -1,4 +1,5 @@
-import { prisma, hasDatabase } from "./db";
+import { FieldValue } from "firebase-admin/firestore";
+import { col, getDb, hasFirebase } from "./firebase";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -27,21 +28,21 @@ export async function writeAudit(opts: {
   after?: unknown;
   ip?: string;
 }) {
-  if (hasDatabase()) {
+  const db = getDb();
+  if (db) {
     try {
-      await prisma.auditLog.create({
-        data: {
-          actor: opts.actor,
-          action: opts.action,
-          target: opts.target,
-          before: opts.before as object | undefined,
-          after: opts.after as object | undefined,
-          ip: opts.ip,
-        },
+      await db.collection(col.audit).add({
+        actor: opts.actor,
+        action: opts.action,
+        target: opts.target || null,
+        before: opts.before ?? null,
+        after: opts.after ?? null,
+        ip: opts.ip || null,
+        createdAt: FieldValue.serverTimestamp(),
       });
       return;
     } catch (e) {
-      console.error("[audit]", e);
+      console.error("[audit firebase]", e);
     }
   }
   mem().unshift({
@@ -58,15 +59,28 @@ export async function writeAudit(opts: {
 }
 
 export async function listAudit(limit = 50) {
-  if (hasDatabase()) {
+  const db = getDb();
+  if (db) {
     try {
-      return await prisma.auditLog.findMany({
-        orderBy: { createdAt: "desc" },
-        take: limit,
+      const snap = await db
+        .collection(col.audit)
+        .orderBy("createdAt", "desc")
+        .limit(limit)
+        .get();
+      return snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          actor: data.actor,
+          action: data.action,
+          target: data.target,
+          createdAt: data.createdAt?.toDate?.()?.toISOString?.() || "",
+        };
       });
-    } catch {
-      /* fallthrough */
+    } catch (e) {
+      console.error("[listAudit]", e);
     }
   }
+  void hasFirebase;
   return mem().slice(0, limit);
 }

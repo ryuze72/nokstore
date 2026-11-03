@@ -1,15 +1,9 @@
-import { PrismaClient } from "@prisma/client";
-
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
-
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  });
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+/** Compatibility shim — primary store is Firebase (see firebase.ts / user-store.ts) */
+import { hasFirebase } from "./firebase";
 
 export function hasDatabase() {
-  return Boolean(process.env.DATABASE_URL);
+  return hasFirebase();
 }
+
+/** Prisma removed — keep export so old imports don't break at type level */
+export const prisma = null as never;

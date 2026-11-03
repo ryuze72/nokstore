@@ -1,9 +1,10 @@
 /**
- * Permanent user store (Prisma) with in-memory fallback when DATABASE_URL absent.
- * Balance updates are serialized per-user to avoid race conditions.
+ * Permanent user store via Firebase Firestore.
+ * Fallback in-memory jika Firebase env belum di-set.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { prisma, hasDatabase } from "./db";
+import { FieldValue } from "firebase-admin/firestore";
+import { col, getDb, hasFirebase } from "./firebase";
 
 export type PublicUser = {
   id: string;
@@ -81,20 +82,23 @@ function toPublic(u: {
   balance: number;
   role: string;
   status?: string;
-  createdAt?: Date | number;
+  createdAt?: Date | number | string | { toDate?: () => Date };
 }): PublicUser {
+  let createdAt: string | undefined;
+  if (u.createdAt) {
+    if (typeof u.createdAt === "string") createdAt = u.createdAt;
+    else if (typeof u.createdAt === "number") createdAt = new Date(u.createdAt).toISOString();
+    else if (u.createdAt instanceof Date) createdAt = u.createdAt.toISOString();
+    else if (typeof u.createdAt === "object" && u.createdAt.toDate)
+      createdAt = u.createdAt.toDate().toISOString();
+  }
   return {
     id: u.id,
     username: u.username,
-    balance: u.balance,
-    role: u.role,
+    balance: Number(u.balance || 0),
+    role: u.role || "user",
     status: u.status || "ACTIVE",
-    createdAt:
-      u.createdAt instanceof Date
-        ? u.createdAt.toISOString()
-        : u.createdAt
-          ? new Date(u.createdAt).toISOString()
-          : undefined,
+    createdAt,
   };
 }
 
@@ -109,26 +113,39 @@ export async function register(
   if (!/^[a-z0-9_]+$/.test(name))
     return { success: false, error: "Username hanya huruf, angka, underscore" };
 
-  if (hasDatabase()) {
+  const db = getDb();
+  if (db) {
     try {
-      const exists = await prisma.user.findUnique({ where: { username: name } });
-      if (exists) return { success: false, error: "Username sudah dipakai" };
-      const user = await prisma.user.create({
-        data: {
-          username: name,
-          passwordHash: hash(pw),
-          balance: 0,
-          role: "user",
-        },
+      const q = await db.collection(col.users).where("username", "==", name).limit(1).get();
+      if (!q.empty) return { success: false, error: "Username sudah dipakai" };
+
+      const ref = db.collection(col.users).doc();
+      const data = {
+        username: name,
+        passwordHash: hash(pw),
+        balance: 0,
+        role: "user",
+        status: "ACTIVE",
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      };
+      await ref.set(data);
+      const user = toPublic({
+        id: ref.id,
+        username: name,
+        balance: 0,
+        role: "user",
+        status: "ACTIVE",
+        createdAt: Date.now(),
       });
-      const token = createSession(user.id);
-      return { success: true, user: toPublic(user), token };
+      return { success: true, user, token: createSession(ref.id) };
     } catch (e) {
-      console.error("[register]", e);
-      return { success: false, error: "Gagal daftar (database)" };
+      console.error("[register firebase]", e);
+      return { success: false, error: "Gagal daftar (Firebase)" };
     }
   }
 
+  // memory fallback
   const id = `u_${name}`;
   if (usersMap().has(id) || [...usersMap().values()].some((u) => u.username === name))
     return { success: false, error: "Username sudah dipakai" };
@@ -150,18 +167,26 @@ export async function login(
   password: string
 ): Promise<{ success: true; user: PublicUser; token: string } | { success: false; error: string }> {
   const name = String(username || "").trim().toLowerCase();
+  const db = getDb();
 
-  if (hasDatabase()) {
+  if (db) {
     try {
-      const user = await prisma.user.findUnique({ where: { username: name } });
-      if (!user || user.passwordHash !== hash(password))
+      const q = await db.collection(col.users).where("username", "==", name).limit(1).get();
+      if (q.empty) return { success: false, error: "Username atau password salah" };
+      const doc = q.docs[0]!;
+      const data = doc.data();
+      if (data.passwordHash !== hash(password))
         return { success: false, error: "Username atau password salah" };
-      if (user.status === "BANNED" || user.status === "SUSPENDED")
+      if (data.status === "BANNED" || data.status === "SUSPENDED")
         return { success: false, error: "Akun ditangguhkan" };
-      return { success: true, user: toPublic(user), token: createSession(user.id) };
+      return {
+        success: true,
+        user: toPublic({ id: doc.id, ...data } as Parameters<typeof toPublic>[0]),
+        token: createSession(doc.id),
+      };
     } catch (e) {
-      console.error("[login]", e);
-      return { success: false, error: "Gagal login (database)" };
+      console.error("[login firebase]", e);
+      return { success: false, error: "Gagal login (Firebase)" };
     }
   }
 
@@ -193,10 +218,12 @@ export async function userFromToken(token?: string | null): Promise<PublicUser |
 }
 
 export async function getUserPublic(id: string): Promise<PublicUser | null> {
-  if (hasDatabase()) {
+  const db = getDb();
+  if (db) {
     try {
-      const u = await prisma.user.findUnique({ where: { id } });
-      return u ? toPublic(u) : null;
+      const doc = await db.collection(col.users).doc(id).get();
+      if (!doc.exists) return null;
+      return toPublic({ id: doc.id, ...doc.data() } as Parameters<typeof toPublic>[0]);
     } catch {
       return null;
     }
@@ -206,11 +233,15 @@ export async function getUserPublic(id: string): Promise<PublicUser | null> {
 }
 
 export async function listUsers(): Promise<PublicUser[]> {
-  if (hasDatabase()) {
+  const db = getDb();
+  if (db) {
     try {
-      const list = await prisma.user.findMany({ orderBy: { createdAt: "desc" } });
-      return list.map(toPublic);
-    } catch {
+      const snap = await db.collection(col.users).orderBy("username").limit(500).get();
+      return snap.docs.map((d) =>
+        toPublic({ id: d.id, ...d.data() } as Parameters<typeof toPublic>[0])
+      );
+    } catch (e) {
+      console.error("[listUsers]", e);
       return [];
     }
   }
@@ -228,38 +259,55 @@ export async function creditUser(
   if (amt === 0) return { success: false, error: "Nominal invalid" };
 
   return withUserLock(userId, async () => {
-    if (hasDatabase()) {
+    const db = getDb();
+    if (db) {
       try {
         if (refId) {
-          const exists = await prisma.ledgerEntry.findFirst({
-            where: { userId, reason, refId },
-          });
-          if (exists)
-            return { success: true, balance: (await prisma.user.findUnique({ where: { id: userId } }))?.balance, already: true };
+          const ledId = `${userId}_${reason}_${refId}`;
+          const led = await db.collection(col.ledger).doc(ledId).get();
+          if (led.exists) {
+            const u = await db.collection(col.users).doc(userId).get();
+            return { success: true, balance: Number(u.data()?.balance || 0), already: true };
+          }
         }
-        const result = await prisma.$transaction(async (tx) => {
-          const u = await tx.user.findUnique({ where: { id: userId } });
-          if (!u) throw new Error("User tidak ditemukan");
-          const balance = u.balance + amt;
-          await tx.user.update({ where: { id: userId }, data: { balance } });
-          await tx.ledgerEntry.create({
-            data: {
+
+        const balance = await db.runTransaction(async (tx) => {
+          const ref = db.collection(col.users).doc(userId);
+          const snap = await tx.get(ref);
+          if (!snap.exists) throw new Error("User tidak ditemukan");
+          const cur = Number(snap.data()?.balance || 0);
+          const next = cur + amt;
+          tx.update(ref, {
+            balance: next,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+          if (refId) {
+            const ledId = `${userId}_${reason}_${refId}`;
+            tx.set(db.collection(col.ledger).doc(ledId), {
               userId,
               delta: amt,
-              balance,
+              balance: next,
               reason,
-              refId: refId || null,
+              refId,
               adminId: adminId || null,
-            },
-          });
-          return balance;
+              createdAt: FieldValue.serverTimestamp(),
+            });
+          } else {
+            tx.set(db.collection(col.ledger).doc(), {
+              userId,
+              delta: amt,
+              balance: next,
+              reason,
+              adminId: adminId || null,
+              createdAt: FieldValue.serverTimestamp(),
+            });
+          }
+          return next;
         });
-        return { success: true, balance: result, already: false };
+
+        return { success: true, balance, already: false };
       } catch (e) {
-        const msg = e instanceof Error ? e.message : "Gagal kredit";
-        if (/unique/i.test(msg))
-          return { success: true, already: true };
-        return { success: false, error: msg };
+        return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
       }
     }
 
@@ -285,20 +333,30 @@ export async function debitUser(
   if (amt <= 0) return { success: false, error: "Nominal invalid" };
 
   return withUserLock(userId, async () => {
-    if (hasDatabase()) {
+    const db = getDb();
+    if (db) {
       try {
-        const result = await prisma.$transaction(async (tx) => {
-          const u = await tx.user.findUnique({ where: { id: userId } });
-          if (!u) throw new Error("User tidak ditemukan");
-          if (u.balance < amt) throw new Error("Saldo user tidak cukup");
-          const balance = u.balance - amt;
-          await tx.user.update({ where: { id: userId }, data: { balance } });
-          await tx.ledgerEntry.create({
-            data: { userId, delta: -amt, balance, reason },
+        const balance = await db.runTransaction(async (tx) => {
+          const ref = db.collection(col.users).doc(userId);
+          const snap = await tx.get(ref);
+          if (!snap.exists) throw new Error("User tidak ditemukan");
+          const cur = Number(snap.data()?.balance || 0);
+          if (cur < amt) throw new Error("Saldo user tidak cukup");
+          const next = cur - amt;
+          tx.update(ref, {
+            balance: next,
+            updatedAt: FieldValue.serverTimestamp(),
           });
-          return balance;
+          tx.set(db.collection(col.ledger).doc(), {
+            userId,
+            delta: -amt,
+            balance: next,
+            reason,
+            createdAt: FieldValue.serverTimestamp(),
+          });
+          return next;
         });
-        return { success: true, balance: result };
+        return { success: true, balance };
       } catch (e) {
         return { success: false, error: e instanceof Error ? e.message : "Gagal debit" };
       }
@@ -314,8 +372,12 @@ export async function debitUser(
 }
 
 export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDED" | "BANNED") {
-  if (hasDatabase()) {
-    await prisma.user.update({ where: { id: userId }, data: { status } });
+  const db = getDb();
+  if (db) {
+    await db.collection(col.users).doc(userId).update({
+      status,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
     return getUserPublic(userId);
   }
   const rec = usersMap().get(userId);
@@ -323,4 +385,8 @@ export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDE
   rec.status = status;
   usersMap().set(userId, rec);
   return toPublic(rec);
+}
+
+export function isPermanentStore() {
+  return hasFirebase();
 }
