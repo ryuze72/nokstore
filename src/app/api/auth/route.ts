@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as users from "@/lib/users";
+import * as users from "@/lib/user-store";
 
 export const runtime = "nodejs";
 
@@ -14,13 +14,13 @@ export async function POST(req: NextRequest) {
     const { action } = body;
 
     if (action === "register") {
-      const r = users.register(String(body.username || ""), String(body.password || ""));
+      const r = await users.register(String(body.username || ""), String(body.password || ""));
       if (!r.success) return NextResponse.json(r, { status: 400 });
       return NextResponse.json(r);
     }
 
     if (action === "login") {
-      const r = users.login(String(body.username || ""), String(body.password || ""));
+      const r = await users.login(String(body.username || ""), String(body.password || ""));
       if (!r.success) return NextResponse.json(r, { status: 401 });
       return NextResponse.json(r);
     }
@@ -32,22 +32,11 @@ export async function POST(req: NextRequest) {
 
     if (action === "me") {
       const token = String(body.token || req.headers.get("x-auth-token") || "");
-      const user = users.userFromToken(token);
+      const user = await users.userFromToken(token);
       if (!user) {
         return NextResponse.json({ success: false, error: "Belum login" }, { status: 401 });
       }
-      const full = users.getUser(user.id);
-      return NextResponse.json({
-        success: true,
-        data: full
-          ? {
-              id: full.id,
-              username: full.username,
-              balance: full.balance,
-              role: full.role,
-            }
-          : user,
-      });
+      return NextResponse.json({ success: true, data: user });
     }
 
     return NextResponse.json({ success: false, error: "action invalid" }, { status: 400 });

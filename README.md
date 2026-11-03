@@ -1,76 +1,75 @@
 # NokStore
 
-Storefront nomor virtual & OTP powered by **Nokos.co.id** API.
+Toko nomor virtual & OTP (Nokos API + ByFast QRIS) + Admin Console.
 
-## Fitur
+## Struktur admin
 
-- Katalog service & negara (real-time dari API)
-- Dual server (Server Plus `s2` / Server Express `s1`)
-- Order nomor → polling OTP otomatis
-- Cancel + auto refund
-- Top up saldo via QRIS
-- API key **hanya di server** (tidak bocor ke client)
+```
+src/app/admin/
+  login/page.tsx          # Login admin (cookie httpOnly)
+  page.tsx                # Dashboard
+  orders/page.tsx
+  deposits/page.tsx
+  users/page.tsx
+  pricing/page.tsx
+  settings/page.tsx
+  audit/page.tsx
+  layout.tsx
+  admin.css
+src/app/api/admin/
+  auth/login|logout
+  dashboard|users|deposits|orders|audit
+src/lib/
+  db.ts user-store.ts admin-auth.ts admin-session.ts audit.ts
+src/middleware.ts
+prisma/schema.prisma
+```
 
-## Setup
+## Env (Vercel)
 
-1. Clone repo
-2. Copy env:
+| Key | Wajib | Keterangan |
+|-----|-------|------------|
+| `DATABASE_URL` | untuk user permanent | Postgres Neon/Supabase |
+| `ADMIN_PASSWORD` | ya | fallback login admin |
+| `ADMIN_PASSWORD_HASH` | disarankan | bcrypt hash |
+| `ADMIN_SESSION_SECRET` | ya | min 32 karakter acak |
+| `NOKOS_API_KEY` | ya | supplier |
+| `BYFAST_API_TOKEN` | ya | payment |
+
+Generate hash:
+```bash
+node -e "console.log(require('bcryptjs').hashSync('arga',12))"
+```
+
+## Database (user permanent)
+
+1. Buat DB gratis di [Neon](https://console.neon.tech)
+2. Set `DATABASE_URL` di Vercel
+3. Lokal: `npm i && npx prisma db push`
+4. Redeploy
+
+Tanpa `DATABASE_URL`, user masih jalan di memori (hilang saat cold start).
+
+## Deploy
 
 ```bash
-cp .env.example .env.local
+npm i
+npx prisma generate
+npx prisma db push   # jika DATABASE_URL ada
+npm run build
 ```
 
-3. Isi API key di `.env.local`:
+Vercel: Framework Next.js, Root `.`, install `npm install`.
 
-```
-NOKOS_API_KEY=your_key_here
-```
+## Admin
 
-4. Install & run:
+- URL: `/admin/login`
+- Password: `ADMIN_PASSWORD` (default dev: `arga`)
+- Setelah login: dashboard, order, deposit ByFast, kredit user, settings, audit
 
-```bash
-npm install
-npm run dev
-```
+## Alur deposit
 
-Buka [http://localhost:3000](http://localhost:3000)
-
-## Deploy (Vercel)
-
-1. Push ke GitHub
-2. Import project di Vercel
-3. Set Environment Variable:
-   - `NOKOS_API_KEY` = API key kamu (scope full)
-4. Deploy
-
-## API Proxy
-
-Semua request ke Nokos lewat `/api/nokos` (POST JSON):
-
-```json
-{ "action": "getBalance" }
-{ "action": "getNumber", "service": "wa", "country": 6, "server": "s2" }
-{ "action": "getStatus", "id": 12345 }
-{ "action": "createDeposit", "amount": 50000 }
-```
-
-Key tidak pernah dikirim ke browser.
-
-## Struktur
-
-```
-src/
-  app/
-    api/nokos/route.ts   ← proxy ke nokos.co.id
-    page.tsx             ← UI storefront
-    layout.tsx
-    globals.css
-  lib/
-    nokos.ts             ← client library (server only)
-```
-
-## Catatan
-
-- Jangan commit file `.env` / `.env.local`
-- Rate limit Nokos: ~60 req/menit (read), cooldown 3 detik antar `getNumber`
-- Minimal deposit Rp 10.000
+1. User daftar/login di toko → Top up QRIS ByFast
+2. Admin cek **Deposit** (ByFast paid)
+3. Admin **User** → pilih akun → Kredit manual
+4. Isi saldo **Nokos** (provider) terpisah agar order nomor jalan

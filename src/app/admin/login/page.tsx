@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import "../admin.css";
 
-export default function AdminLoginPage() {
+function LoginForm() {
   const router = useRouter();
   const sp = useSearchParams();
   const [password, setPassword] = useState("");
@@ -36,36 +36,44 @@ export default function AdminLoginPage() {
   }
 
   return (
+    <form className="ac-login-card" onSubmit={onSubmit}>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 8 }}>
+        <div className="ac-brand-mark">N</div>
+        <div>
+          <h1>Admin Console</h1>
+          <p style={{ margin: 0 }}>NokStore · akses terbatas</p>
+        </div>
+      </div>
+      <label className="ac-label">Password</label>
+      <input
+        className="ac-input"
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="Password admin"
+        autoFocus
+        autoComplete="current-password"
+      />
+      {err && <div className="ac-error">{err}</div>}
+      <button className="ac-btn ac-btn-primary" type="submit" disabled={busy}>
+        {busy ? "Memverifikasi…" : "Masuk"}
+      </button>
+      <p style={{ textAlign: "center", marginTop: 16, fontSize: 12, color: "var(--ac-muted)" }}>
+        <a href="/" style={{ color: "var(--ac-muted)" }}>
+          ← Kembali ke toko
+        </a>
+      </p>
+    </form>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
     <div className="ac-root">
       <div className="ac-login-wrap">
-        <form className="ac-login-card" onSubmit={onSubmit}>
-          <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 8 }}>
-            <div className="ac-brand-mark">N</div>
-            <div>
-              <h1>Admin Console</h1>
-              <p style={{ margin: 0 }}>NokStore · akses terbatas</p>
-            </div>
-          </div>
-          <label className="ac-label">Password</label>
-          <input
-            className="ac-input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password admin"
-            autoFocus
-            autoComplete="current-password"
-          />
-          {err && <div className="ac-error">{err}</div>}
-          <button className="ac-btn ac-btn-primary" type="submit" disabled={busy}>
-            {busy ? "Memverifikasi…" : "Masuk"}
-          </button>
-          <p style={{ textAlign: "center", marginTop: 16, fontSize: 12, color: "var(--ac-muted)" }}>
-            <a href="/" style={{ color: "var(--ac-muted)" }}>
-              ← Kembali ke toko
-            </a>
-          </p>
-        </form>
+        <Suspense fallback={<div className="ac-login-card">Memuat…</div>}>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
   );
