@@ -1,7 +1,6 @@
 /**
  * User accounts + session (in-memory).
- * Bootstrap dari env STORE_USERS (JSON array) jika ada.
- * Format env: [{"username":"demo","password":"demo","balance":0,"role":"user"}]
+ * Bootstrap dari env STORE_USERS jika ada.
  */
 
 import { createHash, randomBytes } from "crypto";
@@ -26,9 +25,11 @@ declare global {
   // eslint-disable-next-line no-var
   var __nok_users: Map<string, UserRecord> | undefined;
   // eslint-disable-next-line no-var
-  var __nok_sessions: Map<string, string> | undefined; // token -> userId
+  var __nok_sessions: Map<string, string> | undefined;
   // eslint-disable-next-line no-var
   var __nok_pending_dep: Map<string, { userId: string; amount: number }> | undefined;
+  // eslint-disable-next-line no-var
+  var __nok_credited_trx: Set<string> | undefined;
 }
 
 function usersMap(): Map<string, UserRecord> {
@@ -47,6 +48,11 @@ function sessions(): Map<string, string> {
 export function pendingDeps(): Map<string, { userId: string; amount: number }> {
   if (!globalThis.__nok_pending_dep) globalThis.__nok_pending_dep = new Map();
   return globalThis.__nok_pending_dep;
+}
+
+function creditedTrx(): Set<string> {
+  if (!globalThis.__nok_credited_trx) globalThis.__nok_credited_trx = new Set();
+  return globalThis.__nok_credited_trx;
 }
 
 function hash(pw: string): string {
@@ -68,7 +74,7 @@ function bootstrap() {
       const id = `u_${u.username.toLowerCase()}`;
       usersMap().set(id, {
         id,
-        username: u.username,
+        username: u.username.toLowerCase(),
         passwordHash: hash(u.password),
         balance: Math.max(0, Number(u.balance || 0)),
         role: u.role === "admin" ? "admin" : "user",
@@ -76,7 +82,7 @@ function bootstrap() {
       });
     }
   } catch {
-    /* ignore bad env */
+    /* ignore */
   }
 }
 
@@ -161,16 +167,24 @@ export function listUsers(): PublicUser[] {
 export function creditUser(
   userId: string,
   amount: number,
-  note?: string
-): { success: boolean; balance?: number; error?: string } {
+  trxKey?: string
+): { success: boolean; balance?: number; error?: string; already?: boolean } {
   const rec = usersMap().get(userId);
   if (!rec) return { success: false, error: "User tidak ditemukan" };
   const amt = Math.round(Number(amount) || 0);
   if (amt === 0) return { success: false, error: "Nominal invalid" };
+
+  if (trxKey) {
+    const key = `${userId}:${trxKey}`;
+    if (creditedTrx().has(key)) {
+      return { success: true, balance: rec.balance, already: true };
+    }
+    creditedTrx().add(key);
+  }
+
   rec.balance = Math.max(0, rec.balance + amt);
   usersMap().set(userId, rec);
-  void note;
-  return { success: true, balance: rec.balance };
+  return { success: true, balance: rec.balance, already: false };
 }
 
 export function debitUser(
@@ -197,7 +211,7 @@ export function claimDeposit(
 ): { userId: string; amount: number } | null {
   const p = pendingDeps().get(trxId);
   if (!p) return null;
-  pendingDeps().delete(trxId);
+  // keep binding until credited; don't delete here — creditUser uses trx key
   return p;
 }
 
