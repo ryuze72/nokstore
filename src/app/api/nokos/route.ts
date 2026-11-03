@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
+import * as byfast from "@/lib/byfast";
 import { applyMarkup, markupAmount, storeMarkupPct } from "@/lib/markup";
 
 export async function POST(req: NextRequest) {
@@ -96,6 +97,7 @@ export async function POST(req: NextRequest) {
             markup_pct: markup,
             min_markup_pct: 15,
             min_amount: 10000,
+            gateway: "byfast",
             example_credit: 50000,
             example_pay: applyMarkup(50000, markup),
             example_profit: markupAmount(50000, markup),
@@ -112,37 +114,56 @@ export async function POST(req: NextRequest) {
           );
         }
         const markup = storeMarkupPct();
-        // Selalu bayar > nominal → profit ke saldo akun Nokos kamu
-        const payAmount = applyMarkup(credit, markup);
-        const dep = await nokos.createDeposit(payAmount, params.idempotencyKey);
+        const fee = markupAmount(credit, markup);
+        // ByFast: amount = pokok, additional_amount = profit
+        const dep = await byfast.createQris(credit, fee);
         if (!dep.success) {
           result = dep;
           break;
         }
-        const paid = dep.data?.pay_amount ?? payAmount;
         result = {
           success: true,
           data: {
-            ...dep.data,
+            transaction_id: dep.data!.transaction_id,
+            qris_url: dep.data!.qris_url,
+            payment_url: dep.data!.payment_url,
             credit_amount: credit,
-            pay_amount: paid,
+            pay_amount: dep.data!.pay_amount,
             markup_pct: markup,
-            markup_amount: paid - credit,
-            // seluruh nominal QRIS masuk akun Nokos (API key toko)
-            note: "Pembayaran penuh masuk saldo akun Nokos toko",
+            markup_amount: fee,
+            expires_at: dep.data!.expires_at,
+            gateway: "byfast",
+            note: "Pembayaran masuk akun ByFast merchant kamu",
           },
         };
         break;
       }
-      case "checkDeposit":
+      case "checkDeposit": {
         if (!params.transaction_id) {
           return NextResponse.json(
             { success: false, error: "transaction_id wajib" },
             { status: 400 }
           );
         }
-        result = await nokos.checkDeposit(params.transaction_id);
+        const st = await byfast.checkStatus(String(params.transaction_id));
+        if (!st.success) {
+          result = st;
+          break;
+        }
+        result = {
+          success: true,
+          data: {
+            transaction_id: st.data!.transaction_id,
+            amount: st.data!.amount,
+            pay_amount: st.data!.pay_amount,
+            status: st.data!.status,
+            expires_at: st.data!.expires_at,
+            paid_at: st.data!.paid_at,
+            gateway: "byfast",
+          },
+        };
         break;
+      }
       default:
         return NextResponse.json(
           { success: false, error: `Action tidak dikenal: ${action}` },
