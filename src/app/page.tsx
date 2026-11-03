@@ -109,7 +109,7 @@ export default function Home() {
   const [balance, setBalance] = useState<number | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   const [loggedIn, setLoggedIn] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [authUser, setAuthUser] = useState("");
   const [authPass, setAuthPass] = useState("");
@@ -154,6 +154,7 @@ export default function Home() {
       setLoggedIn(false);
       setUsername(null);
       setBalance(0);
+      setAuthReady(true);
       return;
     }
     const r = await authApi("me");
@@ -167,6 +168,7 @@ export default function Home() {
       setUsername(null);
       setBalance(0);
     }
+    setAuthReady(true);
   }, []);
 
   const loadCatalog = useCallback(async () => {
@@ -201,7 +203,7 @@ export default function Home() {
   }, [loadMe, loadCatalog]);
 
   useEffect(() => {
-    if (!service || tab !== "beli") return;
+    if (!service || tab !== "beli" || !loggedIn) return;
     let cancelled = false;
     (async () => {
       setPricesLoading(true);
@@ -212,7 +214,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [service, server, tab]);
+  }, [service, server, tab, loggedIn]);
 
   useEffect(() => {
     if (!activation || otp?.status === "STATUS_OK") return;
@@ -274,7 +276,6 @@ export default function Home() {
     setLoggedIn(true);
     setUsername(r.user.username);
     setBalance(r.user.balance);
-    setAuthOpen(false);
     setAuthPass("");
     showToast(authMode === "login" ? "Berhasil masuk" : "Akun dibuat");
   }
@@ -285,18 +286,11 @@ export default function Home() {
     setLoggedIn(false);
     setUsername(null);
     setBalance(0);
+    setAuthMode("login");
     showToast("Keluar");
   }
 
-  function needLogin() {
-    if (loggedIn) return false;
-    setAuthOpen(true);
-    setAuthMode("login");
-    return true;
-  }
-
   async function handleBuy(countryId: number, price: number) {
-    if (needLogin()) return;
     setBusy(true);
     setError("");
     const r = await api("getNumber", {
@@ -311,11 +305,7 @@ export default function Home() {
       setError(r.error || "Gagal order");
       return;
     }
-    const act = {
-      ...r.data,
-      service: service!.code,
-      serviceName: service!.name,
-    };
+    const act = { ...r.data, service: service!.code, serviceName: service!.name };
     setActivation(act);
     setOtp({ status: "STATUS_WAIT_CODE" });
     setTab("otp");
@@ -357,7 +347,6 @@ export default function Home() {
   }
 
   async function handleDeposit() {
-    if (needLogin()) return;
     setBusy(true);
     setError("");
     const r = await api("createDeposit", { amount: depositAmount });
@@ -410,6 +399,95 @@ export default function Home() {
 
   const icon = SERVICE_ICON[service?.code || ""] || "📱";
 
+  if (!authReady) {
+    return (
+      <div className="auth-page">
+        <span className="spinner" style={{ width: 28, height: 28 }} />
+      </div>
+    );
+  }
+
+  if (!loggedIn) {
+    return (
+      <div className="auth-page">
+        <div className="auth-logo">
+          <div className="auth-logo-mark">N</div>
+          <h1>
+            Nok<span>Store</span>
+          </h1>
+          <p>Nomor virtual & OTP</p>
+        </div>
+        <div className="auth-card">
+          <h2>{authMode === "login" ? "Masuk akun" : "Daftar akun"}</h2>
+          <p className="auth-desc">
+            {authMode === "login"
+              ? "Masuk untuk top up, beli nomor, dan cek OTP."
+              : "Buat akun baru untuk mulai memakai NokStore."}
+          </p>
+          <form onSubmit={handleAuth}>
+            <label className="field-label">Username</label>
+            <input
+              className="input"
+              value={authUser}
+              onChange={(e) => setAuthUser(e.target.value)}
+              placeholder="username"
+              autoComplete="username"
+              autoFocus
+            />
+            <label className="field-label">Password</label>
+            <input
+              className="input"
+              type="password"
+              value={authPass}
+              onChange={(e) => setAuthPass(e.target.value)}
+              placeholder="Password"
+              autoComplete={authMode === "login" ? "current-password" : "new-password"}
+            />
+            {error && <div className="auth-error">{error}</div>}
+            <button type="submit" className="auth-submit" disabled={busy}>
+              {busy ? (
+                <span className="spinner" />
+              ) : authMode === "login" ? (
+                "Masuk sekarang"
+              ) : (
+                "Daftar sekarang"
+              )}
+            </button>
+          </form>
+          <div className="auth-switch">
+            {authMode === "login" ? (
+              <>
+                Belum punya akun?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("register");
+                    setError("");
+                  }}
+                >
+                  Daftar
+                </button>
+              </>
+            ) : (
+              <>
+                Sudah punya akun?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setError("");
+                  }}
+                >
+                  Masuk
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <header className="topbar">
@@ -419,32 +497,11 @@ export default function Home() {
             Nok<span>Store</span>
           </div>
           <div className="balance-chip">
-            {loggedIn ? (
-              <>
-                <span style={{ opacity: 0.7, fontWeight: 600, fontSize: 11 }}>
-                  {username}
-                </span>
-                {balance === null ? <span className="spinner" /> : formatRp(balance)}
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => setDepositOpen(true)}
-                >
-                  Top up
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  setAuthMode("login");
-                  setAuthOpen(true);
-                }}
-              >
-                Login
-              </button>
-            )}
+            <span style={{ opacity: 0.65, fontWeight: 600, fontSize: 11 }}>{username}</span>
+            {balance === null ? <span className="spinner" /> : formatRp(balance)}
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setDepositOpen(true)}>
+              Top up
+            </button>
           </div>
         </div>
       </header>
@@ -463,25 +520,8 @@ export default function Home() {
           <>
             <section className="hero">
               <h1>Nomor virtual & OTP</h1>
-              <p>
-                {loggedIn
-                  ? "Pilih layanan dan negara, lalu beli."
-                  : "Login / daftar dulu untuk top up dan beli nomor."}
-              </p>
+              <p>Pilih layanan dan negara, lalu beli.</p>
             </section>
-
-            {!loggedIn && (
-              <div className="banner">
-                Belum masuk —{" "}
-                <button
-                  type="button"
-                  style={{ textDecoration: "underline", fontWeight: 800 }}
-                  onClick={() => setAuthOpen(true)}
-                >
-                  Login / Daftar
-                </button>
-              </div>
-            )}
 
             <div className="mode-tabs" data-active={mode}>
               <button
@@ -563,6 +603,11 @@ export default function Home() {
 
             {pricesLoading ? (
               <div className="skeleton" />
+            ) : offers.length === 0 ? (
+              <div className="empty">
+                <b>Stok kosong</b>
+                Coba ganti server atau layanan.
+              </div>
             ) : (
               offers.slice(0, 40).map((o, i) => {
                 const name = countryName.get(o.countryId) || `Negara ${o.countryId}`;
@@ -692,98 +737,36 @@ export default function Home() {
               <h2>Profil</h2>
             </div>
             <div className="panel">
-              {loggedIn ? (
-                <>
-                  <div className="ticket-label">@{username}</div>
-                  <div
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: 28,
-                      fontWeight: 800,
-                      margin: "6px 0 14px",
-                    }}
-                  >
-                    {formatRp(balance || 0)}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-block"
-                    onClick={() => setDepositOpen(true)}
-                  >
-                    Top up
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-block"
-                    style={{ marginTop: 8 }}
-                    onClick={handleLogout}
-                  >
-                    Keluar
-                  </button>
-                </>
-              ) : (
-                <div className="empty">
-                  <b>Belum login</b>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ marginTop: 12 }}
-                    onClick={() => setAuthOpen(true)}
-                  >
-                    Login / Daftar
-                  </button>
-                </div>
-              )}
+              <div className="ticket-label">@{username}</div>
+              <div
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: 28,
+                  fontWeight: 800,
+                  margin: "6px 0 14px",
+                }}
+              >
+                {formatRp(balance || 0)}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={() => setDepositOpen(true)}
+              >
+                Top up
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                style={{ marginTop: 8 }}
+                onClick={handleLogout}
+              >
+                Keluar
+              </button>
             </div>
           </>
         )}
       </main>
-
-      {/* Auth sheet */}
-      {authOpen && (
-        <div className="sheet-backdrop" onClick={() => setAuthOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-handle" />
-            <h3>{authMode === "login" ? "Masuk" : "Daftar"}</h3>
-            <form onSubmit={handleAuth}>
-              <label className="field-label">Username</label>
-              <input
-                className="input"
-                value={authUser}
-                onChange={(e) => setAuthUser(e.target.value)}
-                placeholder="contoh: budi01"
-                autoFocus
-              />
-              <label className="field-label">Password</label>
-              <input
-                className="input"
-                type="password"
-                value={authPass}
-                onChange={(e) => setAuthPass(e.target.value)}
-                placeholder="min 4 karakter"
-              />
-              <button
-                type="submit"
-                className="btn btn-primary btn-block"
-                style={{ marginTop: 14 }}
-                disabled={busy}
-              >
-                {busy ? <span className="spinner" /> : authMode === "login" ? "Masuk" : "Buat akun"}
-              </button>
-            </form>
-            <button
-              type="button"
-              className="btn btn-ghost btn-block"
-              style={{ marginTop: 8 }}
-              onClick={() =>
-                setAuthMode((m) => (m === "login" ? "register" : "login"))
-              }
-            >
-              {authMode === "login" ? "Belum punya akun? Daftar" : "Sudah punya akun? Login"}
-            </button>
-          </div>
-        </div>
-      )}
 
       {svcOpen && (
         <div className="sheet-backdrop" onClick={() => setSvcOpen(false)}>
@@ -864,11 +847,7 @@ export default function Home() {
                   </div>
                 </div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className="qris-img"
-                  src={qris.qr_image || qris.qris_url}
-                  alt="QRIS"
-                />
+                <img className="qris-img" src={qris.qr_image || qris.qris_url} alt="QRIS" />
                 <button
                   type="button"
                   className="btn btn-primary btn-block"
