@@ -17,6 +17,23 @@ type Activation = {
   phone: string;
   price: number;
   expires_at: string;
+  service?: string;
+  serviceName?: string;
+  countryId?: number;
+  createdAt?: number;
+};
+
+type HistoryItem = {
+  id: string;
+  activation_id: number;
+  phone: string;
+  price: number;
+  service: string;
+  serviceName: string;
+  status: string;
+  code?: string;
+  createdAt: number;
+  countryId?: number;
 };
 
 const QUICK = [
@@ -45,6 +62,44 @@ const SERVICE_ICON: Record<string, string> = {
   sp: "🛒",
 };
 
+const FAQ = [
+  {
+    q: "Bagaimana cara top up?",
+    a: "Tekan Top up → pilih nominal → scan QRIS. Setelah bayar, saldo masuk otomatis.",
+  },
+  {
+    q: "OTP tidak masuk?",
+    a: "Tunggu 1–2 menit. Jika masih kosong, cancel & refund, lalu coba negara/server lain.",
+  },
+  {
+    q: "Bisa refund?",
+    a: "Ya, selama OTP belum diterima. Tekan Cancel & refund di halaman OTP.",
+  },
+  {
+    q: "Bedanya Server Plus & Express?",
+    a: "Plus lebih hemat. Express biasanya stok/kecepatan lebih baik untuk layanan tertentu.",
+  },
+];
+
+const LOCAL_KEY = "nokstore_orders_v1";
+
+function loadLocalHistory(): HistoryItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw) as HistoryItem[];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalHistory(items: HistoryItem[]) {
+  if (typeof window === "undefined") return;
+  localStorage.setItem(LOCAL_KEY, JSON.stringify(items.slice(0, 50)));
+}
+
 async function api(action: string, params: Record<string, unknown> = {}) {
   const res = await fetch("/api/nokos", {
     method: "POST",
@@ -66,12 +121,34 @@ function formatCount(n: number) {
   return n.toLocaleString("id-ID");
 }
 
+function formatTime(ts: number) {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(ts));
+  } catch {
+    return "";
+  }
+}
+
+function statusLabel(s: string) {
+  const u = (s || "").toUpperCase();
+  if (u.includes("OK") || u === "COMPLETED" || u === "DONE") return { text: "Selesai", cls: "ok" };
+  if (u.includes("CANCEL") || u.includes("REFUND")) return { text: "Refund", cls: "bad" };
+  if (u.includes("WAIT") || u.includes("PENDING")) return { text: "Menunggu OTP", cls: "wait" };
+  return { text: s || "—", cls: "" };
+}
+
 type Tab = "beli" | "riwayat" | "profil" | "otp";
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("beli");
   const [mode, setMode] = useState<"termurah" | "negara">("termurah");
   const [balance, setBalance] = useState<number | null>(null);
+  const [nokosBalance, setNokosBalance] = useState<number | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [service, setService] = useState<Service | null>(null);
@@ -94,6 +171,9 @@ export default function Home() {
   const [minDeposit, setMinDeposit] = useState(1000);
   const [announcement, setAnnouncement] = useState("");
   const [maintenance, setMaintenance] = useState(false);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [faqOpen, setFaqOpen] = useState<number | null>(0);
   const [qris, setQris] = useState<{
     transaction_id: string;
     qris_url: string;
@@ -109,9 +189,77 @@ export default function Home() {
     setTimeout(() => setToast(""), 2800);
   };
 
+  const pushHistory = useCallback((item: HistoryItem) => {
+    setHistory((prev) => {
+      const next = [item, ...prev.filter((x) => x.activation_id !== item.activation_id)].slice(
+        0,
+        50
+      );
+      saveLocalHistory(next);
+      return next;
+    });
+  }, []);
+
+  const updateHistoryStatus = useCallback(
+    (activationId: number, status: string, code?: string) => {
+      setHistory((prev) => {
+        const next = prev.map((h) =>
+          h.activation_id === activationId
+            ? { ...h, status, code: code || h.code }
+            : h
+        );
+        saveLocalHistory(next);
+        return next;
+      });
+    },
+    []
+  );
+
   const loadBalance = useCallback(async () => {
     const r = await api("getBalance");
-    if (r.success) setBalance(r.data?.balance ?? 0);
+    if (r.success) {
+      setBalance(r.data?.balance ?? 0);
+      setNokosBalance(r.data?.nokos_balance ?? null);
+    }
+  }, []);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    const local = loadLocalHistory();
+    setHistory(local);
+
+    try {
+      const r = await api("getHistory", { limit: 30 });
+      if (r.success && Array.isArray(r.data) && r.data.length > 0) {
+        const mapped: HistoryItem[] = r.data.map(
+          (row: Record<string, unknown>, i: number) => ({
+            id: String(row.id ?? row.activation_id ?? i),
+            activation_id: Number(row.activation_id ?? row.id ?? 0),
+            phone: String(row.phone ?? row.number ?? ""),
+            price: Number(row.price ?? row.cost ?? 0),
+            service: String(row.service ?? ""),
+            serviceName: String(row.service_name ?? row.service ?? ""),
+            status: String(row.status ?? ""),
+            code: row.code ? String(row.code) : undefined,
+            createdAt: row.created_at
+              ? Date.parse(String(row.created_at))
+              : Date.now(),
+            countryId: row.country ? Number(row.country) : undefined,
+          })
+        );
+        // merge: API first, then local missing
+        const ids = new Set(mapped.map((m) => m.activation_id));
+        const merged = [
+          ...mapped,
+          ...local.filter((l) => !ids.has(l.activation_id)),
+        ].slice(0, 50);
+        setHistory(merged);
+        saveLocalHistory(merged);
+      }
+    } catch {
+      /* keep local */
+    }
+    setHistoryLoading(false);
   }, []);
 
   const loadCatalog = useCallback(async () => {
@@ -146,7 +294,12 @@ export default function Home() {
   useEffect(() => {
     loadBalance();
     loadCatalog();
+    setHistory(loadLocalHistory());
   }, [loadBalance, loadCatalog]);
+
+  useEffect(() => {
+    if (tab === "riwayat") loadHistory();
+  }, [tab, loadHistory]);
 
   useEffect(() => {
     if (!service || tab !== "beli") return;
@@ -170,6 +323,7 @@ export default function Home() {
         setOtp(r.data);
         if (r.data?.status === "STATUS_OK") {
           showToast("OTP diterima");
+          updateHistoryStatus(activation.activation_id, "STATUS_OK", r.data.code);
           loadBalance();
           return;
         }
@@ -180,7 +334,7 @@ export default function Home() {
     return () => {
       if (pollRef.current) clearTimeout(pollRef.current);
     };
-  }, [activation, otp?.status, loadBalance]);
+  }, [activation, otp?.status, loadBalance, updateHistoryStatus]);
 
   const countryName = useMemo(() => {
     const m = new Map<number, string>();
@@ -238,9 +392,27 @@ export default function Home() {
         setError(r.error || "Gagal order");
         return;
       }
-      setActivation(r.data);
+      const act: Activation = {
+        ...r.data,
+        service: service.code,
+        serviceName: service.name,
+        countryId,
+        createdAt: Date.now(),
+      };
+      setActivation(act);
       setOtp({ status: "STATUS_WAIT_CODE" });
       setTab("otp");
+      pushHistory({
+        id: String(act.activation_id),
+        activation_id: act.activation_id,
+        phone: act.phone,
+        price: act.price,
+        service: service.code,
+        serviceName: service.name,
+        status: "STATUS_WAIT_CODE",
+        createdAt: Date.now(),
+        countryId,
+      });
       loadBalance();
       showToast(`Nomor +${r.data.phone}`);
     } catch {
@@ -260,6 +432,7 @@ export default function Home() {
     setBusy(false);
     if (r.success) {
       showToast("Dibatalkan · refund");
+      updateHistoryStatus(activation.activation_id, "CANCELLED");
       setActivation(null);
       setOtp(null);
       setTab("beli");
@@ -270,6 +443,7 @@ export default function Home() {
   async function handleFinish() {
     if (!activation) return;
     await api("setStatus", { id: activation.activation_id, status: 6 });
+    updateHistoryStatus(activation.activation_id, "STATUS_OK", otp?.code);
     showToast("Selesai");
     setActivation(null);
     setOtp(null);
@@ -339,7 +513,34 @@ export default function Home() {
     }
   }
 
+  function openHistoryItem(h: HistoryItem) {
+    if (h.status === "STATUS_WAIT_CODE" || (h.status || "").includes("WAIT")) {
+      setActivation({
+        activation_id: h.activation_id,
+        phone: h.phone,
+        price: h.price,
+        expires_at: "",
+        service: h.service,
+        serviceName: h.serviceName,
+        countryId: h.countryId,
+      });
+      setOtp({ status: "STATUS_WAIT_CODE", code: h.code });
+      setTab("otp");
+      return;
+    }
+    if (h.code) {
+      navigator.clipboard?.writeText(h.code);
+      showToast("OTP disalin");
+    } else if (h.phone) {
+      navigator.clipboard?.writeText("+" + h.phone.replace(/^\+/, ""));
+      showToast("Nomor disalin");
+    }
+  }
+
   const icon = SERVICE_ICON[service?.code || ""] || "📱";
+  const waitingCount = history.filter(
+    (h) => (h.status || "").includes("WAIT") || h.status === "STATUS_WAIT_CODE"
+  ).length;
 
   return (
     <>
@@ -351,7 +552,11 @@ export default function Home() {
           </div>
           <div className="balance-chip">
             {balance === null ? <span className="spinner" /> : formatRp(balance)}
-            <button className="btn btn-primary btn-sm" onClick={() => setDepositOpen(true)}>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setDepositOpen(true)}
+            >
               Top up
             </button>
           </div>
@@ -362,9 +567,17 @@ export default function Home() {
         {error && (
           <div className="error-box" role="alert">
             {error}
+            <button
+              type="button"
+              style={{ marginLeft: 8, opacity: 0.8 }}
+              onClick={() => setError("")}
+            >
+              ✕
+            </button>
           </div>
         )}
 
+        {/* ───── BELI ───── */}
         {tab === "beli" && (
           <>
             {maintenance && (
@@ -381,12 +594,14 @@ export default function Home() {
 
             <div className="mode-tabs" data-active={mode}>
               <button
+                type="button"
                 className={`mode-tab ${mode === "negara" ? "active" : ""}`}
                 onClick={() => setMode("negara")}
               >
                 🌐 Per negara
               </button>
               <button
+                type="button"
                 className={`mode-tab ${mode === "termurah" ? "active" : ""}`}
                 onClick={() => setMode("termurah")}
               >
@@ -395,7 +610,7 @@ export default function Home() {
             </div>
 
             <div className="panel">
-              <button className="svc-row" type="button" onClick={() => setSvcOpen(true)}>
+              <button type="button" className="svc-row" onClick={() => setSvcOpen(true)}>
                 <div className="svc-icon">{icon}</div>
                 <div className="svc-meta">
                   <div className="svc-label">Layanan</div>
@@ -518,105 +733,264 @@ export default function Home() {
           </>
         )}
 
-        {tab === "otp" && activation && (
+        {/* ───── OTP ───── */}
+        {tab === "otp" && (
           <>
-            <div className="page-head">
-              <h2>Nomor & OTP</h2>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => {
-                  setActivation(null);
-                  setOtp(null);
-                  setTab("beli");
-                }}
-              >
-                Kembali
-              </button>
-            </div>
-            <div className="ticket">
-              <div className="ticket-top">
-                <div className="ticket-label">Nomor virtual</div>
-                <div className="ticket-number">+{activation.phone}</div>
-                <div className="tags">
-                  <span className="tag">{service?.name}</span>
-                  <span className="tag">{formatRp(activation.price)}</span>
-                </div>
-              </div>
-              <div className="ticket-cut" />
-              <div className="ticket-bottom">
-                {otp?.status === "STATUS_OK" && otp.code ? (
-                  <>
-                    <div className="ticket-label">Kode OTP</div>
-                    <div className="otp-code">{otp.code}</div>
+            {!activation ? (
+              <div className="panel" style={{ marginTop: 16 }}>
+                <div className="empty">
+                  <b>Belum ada OTP aktif</b>
+                  Beli nomor dulu di tab Beli.
+                  <div style={{ marginTop: 14 }}>
                     <button
                       type="button"
-                      className="btn btn-success btn-block"
-                      onClick={() => {
-                        navigator.clipboard.writeText(otp.code!);
-                        showToast("OTP disalin");
-                      }}
+                      className="btn btn-primary"
+                      onClick={() => setTab("beli")}
                     >
-                      Salin OTP
+                      Ke tab Beli
                     </button>
-                  </>
-                ) : (
-                  <>
-                    <div className="pulse" />
-                    <div className="wait-title">Menunggu OTP</div>
-                    <div className="wait-sub">Auto-refresh · biasanya 10–60 detik</div>
-                  </>
-                )}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="row">
-              {otp?.status === "STATUS_OK" ? (
-                <button type="button" className="btn btn-primary btn-block" onClick={handleFinish}>
-                  Selesai
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-danger btn-block"
-                  disabled={busy}
-                  onClick={handleCancel}
-                >
-                  Cancel & refund
-                </button>
-              )}
-            </div>
+            ) : (
+              <>
+                <div className="page-head">
+                  <h2>Nomor & OTP</h2>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => setTab("beli")}
+                  >
+                    Kembali
+                  </button>
+                </div>
+                <div className="ticket">
+                  <div className="ticket-top">
+                    <div className="ticket-label">Nomor virtual</div>
+                    <div className="ticket-number">+{activation.phone}</div>
+                    <div className="tags">
+                      <span className="tag">
+                        {activation.serviceName || service?.name || "Layanan"}
+                      </span>
+                      <span className="tag">{formatRp(activation.price)}</span>
+                      <button
+                        type="button"
+                        className="tag"
+                        onClick={() => {
+                          navigator.clipboard.writeText(
+                            "+" + String(activation.phone).replace(/^\+/, "")
+                          );
+                          showToast("Nomor disalin");
+                        }}
+                      >
+                        Salin nomor
+                      </button>
+                    </div>
+                  </div>
+                  <div className="ticket-cut" />
+                  <div className="ticket-bottom">
+                    {otp?.status === "STATUS_OK" && otp.code ? (
+                      <>
+                        <div className="ticket-label">Kode OTP</div>
+                        <div className="otp-code">{otp.code}</div>
+                        {otp.sms && (
+                          <p style={{ fontSize: 12, color: "var(--ink-3)", marginBottom: 10 }}>
+                            {otp.sms}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-success btn-block"
+                          onClick={() => {
+                            navigator.clipboard.writeText(otp.code!);
+                            showToast("OTP disalin");
+                          }}
+                        >
+                          Salin OTP
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="pulse" />
+                        <div className="wait-title">Menunggu OTP</div>
+                        <div className="wait-sub">Auto-refresh · biasanya 10–60 detik</div>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="row">
+                  {otp?.status === "STATUS_OK" ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-block"
+                      onClick={handleFinish}
+                    >
+                      Selesai
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-block"
+                      disabled={busy}
+                      onClick={handleCancel}
+                    >
+                      Cancel & refund
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </>
         )}
 
+        {/* ───── RIWAYAT ───── */}
         {tab === "riwayat" && (
-          <div className="panel" style={{ marginTop: 16 }}>
-            <h2 style={{ fontSize: 18, marginBottom: 8 }}>Riwayat</h2>
-            <div className="empty">Riwayat order segera hadir.</div>
-          </div>
+          <>
+            <div className="page-head">
+              <h2>Riwayat</h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => loadHistory()}
+                disabled={historyLoading}
+              >
+                {historyLoading ? <span className="spinner" /> : "Refresh"}
+              </button>
+            </div>
+
+            {historyLoading && history.length === 0 ? (
+              <div className="skeleton" />
+            ) : history.length === 0 ? (
+              <div className="panel">
+                <div className="empty">
+                  <b>Belum ada order</b>
+                  Riwayat muncul setelah kamu beli nomor.
+                </div>
+              </div>
+            ) : (
+              history.map((h) => {
+                const st = statusLabel(h.status);
+                return (
+                  <button
+                    key={h.id + String(h.activation_id)}
+                    type="button"
+                    className="hist-card"
+                    onClick={() => openHistoryItem(h)}
+                  >
+                    <div className="hist-ico">
+                      {SERVICE_ICON[h.service] || "📱"}
+                    </div>
+                    <div className="hist-body">
+                      <div className="hist-title">
+                        {h.serviceName || h.service || "Order"}
+                        <span className={`hist-st ${st.cls}`}>{st.text}</span>
+                      </div>
+                      <div className="hist-sub">
+                        +{h.phone}
+                        {h.code ? ` · OTP ${h.code}` : ""}
+                      </div>
+                      <div className="hist-meta">
+                        {formatTime(h.createdAt)}
+                        {h.price ? ` · ${formatRp(h.price)}` : ""}
+                      </div>
+                    </div>
+                    <span className="chev">›</span>
+                  </button>
+                );
+              })
+            )}
+          </>
         )}
 
+        {/* ───── PROFIL ───── */}
         {tab === "profil" && (
-          <div className="panel" style={{ marginTop: 16 }}>
-            <h2 style={{ fontSize: 18, marginBottom: 12 }}>Profil</h2>
-            <div style={{ fontSize: 13, color: "var(--ink-3)", marginBottom: 4 }}>Saldo toko</div>
-            <div
+          <>
+            <div className="page-head">
+              <h2>Profil</h2>
+            </div>
+
+            <div className="panel">
+              <div className="ticket-label">Saldo toko</div>
+              <div
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: 28,
+                  fontWeight: 800,
+                  margin: "4px 0 14px",
+                }}
+              >
+                {balance === null ? "…" : formatRp(balance)}
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={() => setDepositOpen(true)}
+              >
+                Top up QRIS
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-block"
+                style={{ marginTop: 8 }}
+                onClick={() => loadBalance()}
+              >
+                Refresh saldo
+              </button>
+            </div>
+
+            <div className="panel">
+              <div className="stat">
+                <span>Saldo toko (ByFast)</span>
+                <strong>{balance === null ? "—" : formatRp(balance)}</strong>
+              </div>
+              <div className="stat">
+                <span>Saldo provider (Nokos)</span>
+                <strong>
+                  {nokosBalance === null ? "—" : formatRp(nokosBalance)}
+                </strong>
+              </div>
+              <div className="stat">
+                <span>Order tersimpan</span>
+                <strong>{history.length}</strong>
+              </div>
+              <div className="stat">
+                <span>Menunggu OTP</span>
+                <strong>{waitingCount}</strong>
+              </div>
+            </div>
+
+            <div className="panel">
+              <h3 style={{ fontSize: 15, marginBottom: 10 }}>Bantuan</h3>
+              {FAQ.map((f, i) => (
+                <div key={f.q} className="faq-item">
+                  <button
+                    type="button"
+                    className="faq-q"
+                    onClick={() => setFaqOpen(faqOpen === i ? null : i)}
+                  >
+                    {f.q}
+                    <span>{faqOpen === i ? "−" : "+"}</span>
+                  </button>
+                  {faqOpen === i && <div className="faq-a">{f.a}</div>}
+                </div>
+              ))}
+            </div>
+
+            <p
               style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 28,
-                fontWeight: 800,
-                marginBottom: 16,
+                textAlign: "center",
+                fontSize: 12,
+                color: "var(--ink-3)",
+                marginTop: 8,
               }}
             >
-              {balance === null ? "…" : formatRp(balance)}
-            </div>
-            <button type="button" className="btn btn-primary btn-block" onClick={() => setDepositOpen(true)}>
-              Top up QRIS
-            </button>
-          </div>
+              NokStore · nomor virtual & OTP
+            </p>
+          </>
         )}
       </main>
 
-      {/* Service picker */}
+      {/* Service sheet */}
       {svcOpen && (
         <div className="sheet-backdrop" onClick={() => setSvcOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -653,7 +1027,7 @@ export default function Home() {
         </div>
       )}
 
-      {/* Deposit */}
+      {/* Deposit sheet */}
       {depositOpen && (
         <div className="sheet-backdrop" onClick={() => !qris && setDepositOpen(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -661,7 +1035,9 @@ export default function Home() {
             <h3>Top up saldo</h3>
             {!qris ? (
               <>
-                <label className="field-label">Nominal (min {formatRp(minDeposit)})</label>
+                <label className="field-label">
+                  Nominal (min {formatRp(minDeposit)})
+                </label>
                 <input
                   className="input"
                   type="number"
@@ -690,7 +1066,9 @@ export default function Home() {
                     </div>
                     <div className="summary-row total">
                       <span>Total bayar</span>
-                      <span>{formatRp(Math.ceil(depositAmount * (1 + markupPct / 100)))}</span>
+                      <span>
+                        {formatRp(Math.ceil(depositAmount * (1 + markupPct / 100)))}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -708,7 +1086,9 @@ export default function Home() {
                 <div className="summary">
                   <div className="summary-row total">
                     <span>Total bayar</span>
-                    <span>{formatRp(qris.pay_amount ?? qris.credit_amount ?? 0)}</span>
+                    <span>
+                      {formatRp(qris.pay_amount ?? qris.credit_amount ?? 0)}
+                    </span>
                   </div>
                 </div>
                 <p style={{ textAlign: "center", fontSize: 13, color: "var(--ink-3)" }}>
@@ -763,7 +1143,7 @@ export default function Home() {
           <button
             type="button"
             className={`nav-item ${tab === "otp" ? "active" : ""}`}
-            onClick={() => setTab(activation ? "otp" : "beli")}
+            onClick={() => setTab("otp")}
           >
             <span className="ni">📩</span>
             OTP
