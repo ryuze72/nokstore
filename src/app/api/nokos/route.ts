@@ -1,22 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
+import { applyMarkup, markupAmount, storeMarkupPct } from "@/lib/markup";
 
-/** Markup % saat top-up (env MARKUP_PCT, default 20) */
-function depositMarkupPct() {
-  const n = Number(process.env.MARKUP_PCT ?? process.env.DEPOSIT_MARKUP_PCT ?? 20);
-  return Number.isFinite(n) && n >= 0 ? n : 20;
-}
-
-function payFromCredit(credit: number, markupPct: number) {
-  return Math.ceil(credit * (1 + markupPct / 100));
-}
-
-/**
- * Unified proxy ke Nokos.co.id API
- * POST /api/nokos  { action, ...params }
- *
- * API key hanya ada di server (env NOKOS_API_KEY)
- */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -104,15 +89,16 @@ export async function POST(req: NextRequest) {
         );
         break;
       case "getDepositConfig": {
-        const markup = depositMarkupPct();
+        const markup = storeMarkupPct();
         result = {
           success: true,
           data: {
             markup_pct: markup,
+            min_markup_pct: 15,
             min_amount: 10000,
-            // contoh: kredit 50rb → bayar berapa
             example_credit: 50000,
-            example_pay: payFromCredit(50000, markup),
+            example_pay: applyMarkup(50000, markup),
+            example_profit: markupAmount(50000, markup),
           },
         };
         break;
@@ -125,24 +111,25 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
-        const markup = depositMarkupPct();
-        // User bayar lebih (markup); seluruh nominal QRIS masuk saldo akun Nokos (API key)
-        const payAmount = payFromCredit(credit, markup);
+        const markup = storeMarkupPct();
+        // Selalu bayar > nominal → profit ke saldo akun Nokos kamu
+        const payAmount = applyMarkup(credit, markup);
         const dep = await nokos.createDeposit(payAmount, params.idempotencyKey);
         if (!dep.success) {
           result = dep;
           break;
         }
+        const paid = dep.data?.pay_amount ?? payAmount;
         result = {
           success: true,
           data: {
             ...dep.data,
-            // nominal yang user pilih (untuk tampilan)
             credit_amount: credit,
-            // yang harus dibayar / yang akan masuk ke akun Nokos
-            pay_amount: dep.data?.pay_amount ?? payAmount,
+            pay_amount: paid,
             markup_pct: markup,
-            markup_amount: (dep.data?.pay_amount ?? payAmount) - credit,
+            markup_amount: paid - credit,
+            // seluruh nominal QRIS masuk akun Nokos (API key toko)
+            note: "Pembayaran penuh masuk saldo akun Nokos toko",
           },
         };
         break;

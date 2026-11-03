@@ -3,6 +3,8 @@
  * Docs: https://nokos.co.id/api-docs
  */
 
+import { applyMarkup, storeMarkupPct } from "./markup";
+
 const BASE = process.env.NOKOS_API_BASE || "https://nokos.co.id/api/";
 const API_KEY = process.env.NOKOS_API_KEY || "";
 
@@ -74,10 +76,12 @@ export type PriceRow = {
   service: string;
   costUsd: number;
   count: number;
+  /** Harga modal (Nokos) IDR */
+  costIdr: number;
+  /** Harga jual = modal + markup toko */
   priceIdr: number;
 };
 
-/** Harga etalase seperti nokos.co.id: cost USD × rate IDR (dibulatkan ke atas) */
 function toIdr(costUsd: number, rate: number) {
   return Math.ceil(costUsd * rate);
 }
@@ -148,6 +152,7 @@ export async function getPrices(
   NokosResponse<{
     rows: PriceRow[];
     markup: number;
+    store_markup_pct: number;
     usd_idr_rate: number;
   }>
 > {
@@ -156,8 +161,9 @@ export async function getPrices(
   });
   if (!r.success) return { success: false, error: r.error as string };
 
-  const markup = Number(r.markup ?? 0);
+  const nokosMarkup = Number(r.markup ?? 0);
   const rate = Number(r.usd_idr_rate ?? 16000);
+  const storePct = storeMarkupPct();
   const prices = (r.prices || {}) as Record<
     string,
     Record<string, { cost?: number; count?: number }>
@@ -169,19 +175,27 @@ export async function getPrices(
       if (service && svc !== service) continue;
       const cost = Number(info?.cost ?? 0);
       const count = Number(info?.count ?? 0);
+      const costIdr = toIdr(cost, rate);
       rows.push({
         countryId: Number(cid),
         service: svc,
         costUsd: cost,
         count,
-        priceIdr: toIdr(cost, rate),
+        costIdr,
+        // Harga jual ke pembeli = modal + profit toko (min 15%)
+        priceIdr: applyMarkup(costIdr, storePct),
       });
     }
   }
 
   return {
     success: true,
-    data: { rows, markup, usd_idr_rate: rate },
+    data: {
+      rows,
+      markup: nokosMarkup,
+      store_markup_pct: storePct,
+      usd_idr_rate: rate,
+    },
   };
 }
 
@@ -212,10 +226,17 @@ export async function getNumber(opts: {
   });
   if (!r.success) return { success: false, error: r.error as string };
 
+  const costPrice = Number(r.price ?? r.cost ?? 0);
+  const storePct = storeMarkupPct();
   const data = {
     activation_id: Number(r.activation_id ?? r.id ?? r.activationId),
     phone: String(r.phone ?? r.number ?? ""),
-    price: Number(r.price ?? r.cost ?? 0),
+    /** Potongan aktual di Nokos (modal) */
+    price: costPrice,
+    cost_price: costPrice,
+    /** Harga jual (untuk laporan profit) */
+    sell_price: applyMarkup(costPrice, storePct),
+    profit: applyMarkup(costPrice, storePct) - costPrice,
     expires_at: String(r.expires_at ?? r.expires ?? ""),
   };
   return { success: true, data };
