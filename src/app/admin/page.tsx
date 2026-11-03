@@ -81,11 +81,7 @@ export default function AdminPage() {
     const r = await fetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        password: pw,
-        ...s,
-        presets,
-      }),
+      body: JSON.stringify({ password: pw, ...s, presets }),
     });
     const j = await r.json();
     setBusy(false);
@@ -99,7 +95,7 @@ export default function AdminPage() {
     }
     setS(j.data);
     setPresetsText((j.data.presets || []).join(", "));
-    setMsg("Tersimpan ✓ — refresh halaman toko untuk lihat perubahan.");
+    setMsg("Tersimpan. Refresh toko untuk melihat perubahan.");
   }
 
   function logout() {
@@ -110,24 +106,31 @@ export default function AdminPage() {
 
   if (!authed) {
     return (
-      <div style={wrap}>
-        <form onSubmit={login} style={card}>
-          <h1 style={{ margin: "0 0 8px", fontSize: 20 }}>Admin NokStore</h1>
-          <p style={{ color: "#94a3b8", fontSize: 13, marginBottom: 16 }}>
-            Password admin
-          </p>
+      <div className="admin-wrap">
+        <form className="admin-card" onSubmit={login}>
+          <div className="admin-brand">
+            <div className="brand-mark">N</div>
+            <div>
+              <h1>Admin</h1>
+              <p>NokStore panel</p>
+            </div>
+          </div>
+          <label className="field-label">Password</label>
           <input
+            className="input"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            style={input}
+            placeholder="Masukkan password"
             autoFocus
           />
-          {err && <p style={{ color: "#f87171", fontSize: 13 }}>{err}</p>}
-          <button type="submit" disabled={busy} style={btn}>
-            {busy ? "..." : "Masuk"}
+          {err && <div className="error-box">{err}</div>}
+          <button className="btn btn-primary btn-block" disabled={busy} type="submit">
+            {busy ? <span className="spinner" /> : "Masuk"}
           </button>
+          <a className="admin-back" href="/">
+            ← Kembali ke toko
+          </a>
         </form>
       </div>
     );
@@ -135,183 +138,141 @@ export default function AdminPage() {
 
   if (!s) {
     return (
-      <div style={wrap}>
-        <p style={{ color: "#94a3b8" }}>Memuat...</p>
+      <div className="admin-wrap">
+        <div className="admin-card" style={{ textAlign: "center" }}>
+          <span className="spinner" style={{ width: 24, height: 24 }} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={wrap}>
-      <form onSubmit={save} style={{ ...card, maxWidth: 480 }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 8,
-          }}
-        >
-          <h1 style={{ margin: 0, fontSize: 20 }}>Pengaturan Toko</h1>
-          <button type="button" onClick={logout} style={{ ...btn, background: "#334155" }}>
+    <div className="admin-wrap">
+      <form className="admin-card admin-card-wide" onSubmit={save}>
+        <div className="admin-head">
+          <div>
+            <h1>Pengaturan</h1>
+            <p className="admin-sub">Toko · deposit · tampilan</p>
+          </div>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>
             Keluar
           </button>
         </div>
 
-        <label style={label}>Nama toko</label>
-        <input
-          style={input}
-          value={s.siteName}
-          onChange={(e) => setS({ ...s, siteName: e.target.value })}
-        />
-
-        <label style={label}>Markup toko (%)</label>
-        <input
-          style={input}
-          type="number"
-          min={0}
-          max={100}
-          value={s.markupPct}
-          onChange={(e) => setS({ ...s, markupPct: Number(e.target.value) })}
-        />
-        <p style={hint}>0 = tanpa markup. Fee ByFast dari dashboard gateway.</p>
-
-        <label style={label}>Min deposit (Rp)</label>
-        <input
-          style={input}
-          type="number"
-          min={1000}
-          step={1000}
-          value={s.minDeposit}
-          onChange={(e) => setS({ ...s, minDeposit: Number(e.target.value) })}
-        />
-
-        <label style={label}>Max deposit (Rp)</label>
-        <input
-          style={input}
-          type="number"
-          min={1000}
-          step={1000}
-          value={s.maxDeposit}
-          onChange={(e) => setS({ ...s, maxDeposit: Number(e.target.value) })}
-        />
-
-        <label style={label}>Nominal cepat (pisah koma)</label>
-        <input
-          style={input}
-          value={presetsText}
-          onChange={(e) => setPresetsText(e.target.value)}
-          placeholder="1000, 5000, 10000, 50000"
-        />
-
-        <label style={label}>Server default</label>
-        <select
-          style={input}
-          value={s.defaultServer}
-          onChange={(e) =>
-            setS({ ...s, defaultServer: e.target.value === "s1" ? "s1" : "s2" })
-          }
-        >
-          <option value="s2">s2 · Plus (hemat)</option>
-          <option value="s1">s1 · Express</option>
-        </select>
-
-        <label style={label}>Pengumuman (banner)</label>
-        <input
-          style={input}
-          value={s.announcement}
-          onChange={(e) => setS({ ...s, announcement: e.target.value })}
-          placeholder="Opsional"
-        />
-
-        <label style={label}>
+        <section className="admin-section">
+          <h2>Umum</h2>
+          <div className="admin-grid">
+            <div>
+              <label className="field-label">Nama toko</label>
+              <input
+                className="input"
+                value={s.siteName}
+                onChange={(e) => setS({ ...s, siteName: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Server default</label>
+              <select
+                className="input"
+                value={s.defaultServer}
+                onChange={(e) =>
+                  setS({ ...s, defaultServer: e.target.value === "s1" ? "s1" : "s2" })
+                }
+              >
+                <option value="s2">s2 · Plus (hemat)</option>
+                <option value="s1">s1 · Express</option>
+              </select>
+            </div>
+          </div>
+          <label className="field-label">Pengumuman banner</label>
           <input
-            type="checkbox"
-            checked={s.maintenance}
-            onChange={(e) => setS({ ...s, maintenance: e.target.checked })}
-            style={{ marginRight: 8 }}
+            className="input"
+            value={s.announcement}
+            onChange={(e) => setS({ ...s, announcement: e.target.value })}
+            placeholder="Opsional — tampil di beranda"
           />
-          Mode maintenance (nonaktifkan beli)
-        </label>
+        </section>
 
-        <label style={label}>Catatan top-up</label>
-        <input
-          style={input}
-          value={s.depositNote}
-          onChange={(e) => setS({ ...s, depositNote: e.target.value })}
-        />
+        <section className="admin-section">
+          <h2>Deposit & markup</h2>
+          <div className="admin-grid">
+            <div>
+              <label className="field-label">Markup (%)</label>
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={100}
+                value={s.markupPct}
+                onChange={(e) => setS({ ...s, markupPct: Number(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Min deposit</label>
+              <input
+                className="input"
+                type="number"
+                min={1000}
+                step={1000}
+                value={s.minDeposit}
+                onChange={(e) => setS({ ...s, minDeposit: Number(e.target.value) })}
+              />
+            </div>
+            <div>
+              <label className="field-label">Max deposit</label>
+              <input
+                className="input"
+                type="number"
+                min={1000}
+                step={1000}
+                value={s.maxDeposit}
+                onChange={(e) => setS({ ...s, maxDeposit: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <label className="field-label">Nominal cepat (pisah koma)</label>
+          <input
+            className="input"
+            value={presetsText}
+            onChange={(e) => setPresetsText(e.target.value)}
+            placeholder="1000, 5000, 10000, 50000"
+          />
+          <label className="field-label">Catatan top-up</label>
+          <input
+            className="input"
+            value={s.depositNote}
+            onChange={(e) => setS({ ...s, depositNote: e.target.value })}
+          />
+          <p className="hint">Fee gateway diatur di dashboard ByFast. Markup toko opsional (0 = mati).</p>
+        </section>
 
-        {err && <p style={{ color: "#f87171", fontSize: 13 }}>{err}</p>}
-        {msg && <p style={{ color: "#4ade80", fontSize: 13 }}>{msg}</p>}
+        <div className="switch-row">
+          <div>
+            <b>Mode maintenance</b>
+            <small>Nonaktifkan tombol beli sementara</small>
+          </div>
+          <button
+            type="button"
+            className={`switch ${s.maintenance ? "on" : ""}`}
+            onClick={() => setS({ ...s, maintenance: !s.maintenance })}
+            aria-label="Toggle maintenance"
+          >
+            <i />
+          </button>
+        </div>
 
-        <button type="submit" disabled={busy} style={{ ...btn, width: "100%", marginTop: 12 }}>
-          {busy ? "Menyimpan..." : "Simpan"}
-        </button>
+        {err && <div className="error-box">{err}</div>}
+        {msg && <div className="admin-ok">{msg}</div>}
 
-        <p style={{ ...hint, marginTop: 16 }}>
-          <a href="/" style={{ color: "#60a5fa" }}>
-            ← Kembali ke toko
+        <div className="admin-actions">
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            {busy ? <span className="spinner" /> : "Simpan perubahan"}
+          </button>
+          <a className="btn btn-ghost" href="/">
+            Lihat toko
           </a>
-        </p>
+        </div>
       </form>
     </div>
   );
 }
-
-const wrap: React.CSSProperties = {
-  minHeight: "100vh",
-  background: "#0b1220",
-  color: "#e2e8f0",
-  display: "flex",
-  alignItems: "flex-start",
-  justifyContent: "center",
-  padding: "32px 16px",
-  fontFamily: "system-ui, sans-serif",
-};
-
-const card: React.CSSProperties = {
-  background: "#111827",
-  border: "1px solid #1e293b",
-  borderRadius: 16,
-  padding: 24,
-  width: "100%",
-  maxWidth: 400,
-};
-
-const input: React.CSSProperties = {
-  width: "100%",
-  boxSizing: "border-box",
-  background: "#0b1220",
-  border: "1px solid #334155",
-  borderRadius: 10,
-  padding: "10px 12px",
-  color: "#e2e8f0",
-  fontSize: 14,
-  marginBottom: 8,
-};
-
-const label: React.CSSProperties = {
-  display: "block",
-  fontSize: 12,
-  color: "#94a3b8",
-  marginTop: 12,
-  marginBottom: 4,
-};
-
-const hint: React.CSSProperties = {
-  fontSize: 11,
-  color: "#64748b",
-  margin: "0 0 4px",
-};
-
-const btn: React.CSSProperties = {
-  background: "#2563eb",
-  color: "#fff",
-  border: "none",
-  borderRadius: 10,
-  padding: "10px 16px",
-  fontSize: 14,
-  fontWeight: 600,
-  cursor: "pointer",
-  marginTop: 8,
-};
