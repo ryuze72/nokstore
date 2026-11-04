@@ -39,8 +39,10 @@ export type ByfastStatusResult = {
 export type ByfastTx = {
   trx_id: string;
   amount: number;
+  pay_amount?: number;
   status: string;
   paid_at?: string;
+  created_at?: string;
 };
 
 function authHeaders(): Record<string, string> {
@@ -204,8 +206,10 @@ export async function listTransactions(): Promise<{
     const list: ByfastTx[] = rows.map((t) => ({
       trx_id: String(t.trx_id || ""),
       amount: Number(t.amount || t.total_payment || 0),
+      pay_amount: Number(t.amount || t.total_payment || 0),
       status: String(t.status || "").toLowerCase(),
       paid_at: t.paid_at ? String(t.paid_at) : undefined,
+      created_at: t.created_at ? String(t.created_at) : undefined,
     }));
     return { success: true, data: list };
   } catch (e) {

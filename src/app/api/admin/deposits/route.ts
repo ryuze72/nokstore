@@ -39,8 +39,8 @@ export async function GET() {
   const list = await byfast.listTransactions();
   if (!list.success) return NextResponse.json(list);
   const data = (list.data || []).map((t) => ({
-    id: t.trx_id || t.id,
-    trxId: t.trx_id || t.id,
+    id: t.trx_id,
+    trxId: t.trx_id,
     amount: t.amount,
     payAmount: t.pay_amount || t.amount,
     status: ["success", "paid", "settlement"].includes(t.status)
@@ -49,7 +49,7 @@ export async function GET() {
         ? "EXPIRED"
         : "PENDING",
     gateway: "byfast",
-    createdAt: t.created_at || null,
+    createdAt: t.created_at || t.paid_at || null,
     user: null,
   }));
   return NextResponse.json({ success: true, data, source: "byfast" });
