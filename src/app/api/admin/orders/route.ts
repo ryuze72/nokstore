@@ -7,6 +7,20 @@ import { FieldValue } from "firebase-admin/firestore";
 
 export const runtime = "nodejs";
 
+type OrderRow = {
+  id: string;
+  status?: string;
+  phone?: string;
+  service?: string;
+  activationId?: string;
+  username?: string;
+  price?: number;
+  userId?: string;
+  createdAt?: string | null;
+  user?: { username: string } | null;
+  [key: string]: unknown;
+};
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const status = sp.get("status") || "";
@@ -24,16 +38,22 @@ export async function GET(req: NextRequest) {
 
   try {
     const snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(200).get();
-    let rows = snap.docs.map((d) => {
+    let rows: OrderRow[] = snap.docs.map((d) => {
       const x = d.data();
       return {
         id: d.id,
-        ...x,
+        status: x.status ? String(x.status) : undefined,
+        phone: x.phone ? String(x.phone) : undefined,
+        service: x.service ? String(x.service) : undefined,
+        activationId: x.activationId ? String(x.activationId) : undefined,
+        username: x.username ? String(x.username) : undefined,
+        price: Number(x.price || 0),
+        userId: x.userId ? String(x.userId) : undefined,
         createdAt: x.createdAt?.toDate?.()?.toISOString?.() || null,
-        user: x.username ? { username: x.username } : null,
+        user: x.username ? { username: String(x.username) } : null,
       };
     });
-    if (status) rows = rows.filter((r) => String(r.status) === status);
+    if (status) rows = rows.filter((r) => String(r.status || "") === status);
     if (q) {
       const qq = q.toLowerCase();
       rows = rows.filter(
