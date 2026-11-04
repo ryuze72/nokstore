@@ -1,27 +1,43 @@
 /**
  * Firebase Admin + Firestore
- *
- * Env (pilih salah satu):
- * 1) FIREBASE_SERVICE_ACCOUNT = JSON string service account
- * 2) FIREBASE_PROJECT_ID + FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY
  */
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 
 let app: App | null = null;
 let db: Firestore | null = null;
+let initError: string | null = null;
 
-function parseServiceAccount(): Record<string, string> | null {
+function parseServiceAccount(): {
+  projectId: string;
+  clientEmail: string;
+  privateKey: string;
+} | null {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (raw) {
     try {
-      const json = JSON.parse(raw) as Record<string, string>;
-      if (json.private_key) {
-        json.private_key = json.private_key.replace(/\\n/g, "\n");
+      // Vercel kadang double-encode; coba parse langsung
+      let text = raw.trim();
+      if (
+        (text.startsWith("'") && text.endsWith("'")) ||
+        (text.startsWith('"') && text.endsWith('"'))
+      ) {
+        text = text.slice(1, -1);
       }
-      return json;
+      const json = JSON.parse(text) as Record<string, string>;
+      const projectId = json.project_id;
+      const clientEmail = json.client_email;
+      let privateKey = json.private_key || "";
+      privateKey = privateKey.replace(/\\n/g, "\n");
+      if (!projectId || !clientEmail || !privateKey) {
+        initError = "FIREBASE_SERVICE_ACCOUNT kurang field (project_id/client_email/private_key)";
+        return null;
+      }
+      return { projectId, clientEmail, privateKey };
     } catch (e) {
-      console.error("[firebase] FIREBASE_SERVICE_ACCOUNT invalid JSON", e);
+      initError =
+        "FIREBASE_SERVICE_ACCOUNT JSON invalid: " +
+        (e instanceof Error ? e.message : "parse error");
       return null;
     }
   }
@@ -31,12 +47,9 @@ function parseServiceAccount(): Record<string, string> | null {
   let privateKey = process.env.FIREBASE_PRIVATE_KEY;
   if (projectId && clientEmail && privateKey) {
     privateKey = privateKey.replace(/\\n/g, "\n");
-    return {
-      project_id: projectId,
-      client_email: clientEmail,
-      private_key: privateKey,
-    };
+    return { projectId, clientEmail, privateKey };
   }
+  initError = "Firebase env belum di-set";
   return null;
 }
 
@@ -49,31 +62,52 @@ export function hasFirebase() {
   );
 }
 
+export function getFirebaseInitError() {
+  return initError;
+}
+
 export function getFirebaseApp(): App | null {
-  if (!hasFirebase()) return null;
   if (app) return app;
   if (getApps().length) {
     app = getApps()[0]!;
     return app;
   }
+  if (!hasFirebase()) {
+    initError = "Firebase env belum di-set";
+    return null;
+  }
   const sa = parseServiceAccount();
   if (!sa) return null;
-  app = initializeApp({
-    credential: cert({
-      projectId: sa.project_id,
-      clientEmail: sa.client_email,
-      privateKey: sa.private_key,
-    }),
-  });
-  return app;
+  try {
+    app = initializeApp({
+      credential: cert({
+        projectId: sa.projectId,
+        clientEmail: sa.clientEmail,
+        privateKey: sa.privateKey,
+      }),
+      projectId: sa.projectId,
+    });
+    initError = null;
+    return app;
+  } catch (e) {
+    initError = e instanceof Error ? e.message : "init firebase gagal";
+    console.error("[firebase init]", e);
+    return null;
+  }
 }
 
 export function getDb(): Firestore | null {
   if (db) return db;
   const a = getFirebaseApp();
   if (!a) return null;
-  db = getFirestore(a);
-  return db;
+  try {
+    db = getFirestore(a);
+    return db;
+  } catch (e) {
+    initError = e instanceof Error ? e.message : "getFirestore gagal";
+    console.error("[firestore]", e);
+    return null;
+  }
 }
 
 export const col = {

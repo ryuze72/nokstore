@@ -1,10 +1,10 @@
 /**
  * Permanent user store via Firebase Firestore.
- * Fallback in-memory jika Firebase env belum di-set.
+ * Doc ID = username (unik & sederhana).
  */
 import { createHash, randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
-import { col, getDb, hasFirebase } from "./firebase";
+import { col, getDb, getFirebaseInitError, hasFirebase } from "./firebase";
 
 export type PublicUser = {
   id: string;
@@ -102,6 +102,20 @@ function toPublic(u: {
   };
 }
 
+function fbError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/NOT_FOUND|5 NOT_FOUND|does not exist/i.test(msg)) {
+    return "Firestore belum dibuat. Buka Firebase Console → Firestore → Create database.";
+  }
+  if (/PERMISSION_DENIED|permission/i.test(msg)) {
+    return "Izin Firebase ditolak. Cek service account & rules.";
+  }
+  if (/UNAUTHENTICATED|credential|private key/i.test(msg)) {
+    return "Credential Firebase salah. Cek FIREBASE_SERVICE_ACCOUNT di Vercel.";
+  }
+  return msg.slice(0, 180);
+}
+
 export async function register(
   username: string,
   password: string
@@ -114,13 +128,21 @@ export async function register(
     return { success: false, error: "Username hanya huruf, angka, underscore" };
 
   const db = getDb();
+  if (hasFirebase() && !db) {
+    return {
+      success: false,
+      error: getFirebaseInitError() || "Firebase gagal init",
+    };
+  }
+
   if (db) {
     try {
-      const q = await db.collection(col.users).where("username", "==", name).limit(1).get();
-      if (!q.empty) return { success: false, error: "Username sudah dipakai" };
+      // Doc ID = username → unik tanpa query index
+      const ref = db.collection(col.users).doc(name);
+      const exists = await ref.get();
+      if (exists.exists) return { success: false, error: "Username sudah dipakai" };
 
-      const ref = db.collection(col.users).doc();
-      const data = {
+      await ref.set({
         username: name,
         passwordHash: hash(pw),
         balance: 0,
@@ -128,26 +150,26 @@ export async function register(
         status: "ACTIVE",
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
-      };
-      await ref.set(data);
+      });
+
       const user = toPublic({
-        id: ref.id,
+        id: name,
         username: name,
         balance: 0,
         role: "user",
         status: "ACTIVE",
         createdAt: Date.now(),
       });
-      return { success: true, user, token: createSession(ref.id) };
+      return { success: true, user, token: createSession(name) };
     } catch (e) {
       console.error("[register firebase]", e);
-      return { success: false, error: "Gagal daftar (Firebase)" };
+      return { success: false, error: fbError(e) };
     }
   }
 
   // memory fallback
-  const id = `u_${name}`;
-  if (usersMap().has(id) || [...usersMap().values()].some((u) => u.username === name))
+  const id = name;
+  if (usersMap().has(id))
     return { success: false, error: "Username sudah dipakai" };
   const rec: MemUser = {
     id,
@@ -169,12 +191,15 @@ export async function login(
   const name = String(username || "").trim().toLowerCase();
   const db = getDb();
 
+  if (hasFirebase() && !db) {
+    return { success: false, error: getFirebaseInitError() || "Firebase gagal init" };
+  }
+
   if (db) {
     try {
-      const q = await db.collection(col.users).where("username", "==", name).limit(1).get();
-      if (q.empty) return { success: false, error: "Username atau password salah" };
-      const doc = q.docs[0]!;
-      const data = doc.data();
+      const doc = await db.collection(col.users).doc(name).get();
+      if (!doc.exists) return { success: false, error: "Username atau password salah" };
+      const data = doc.data()!;
       if (data.passwordHash !== hash(password))
         return { success: false, error: "Username atau password salah" };
       if (data.status === "BANNED" || data.status === "SUSPENDED")
@@ -186,13 +211,11 @@ export async function login(
       };
     } catch (e) {
       console.error("[login firebase]", e);
-      return { success: false, error: "Gagal login (Firebase)" };
+      return { success: false, error: fbError(e) };
     }
   }
 
-  const rec =
-    usersMap().get(`u_${name}`) ||
-    [...usersMap().values()].find((u) => u.username === name);
+  const rec = usersMap().get(name);
   if (!rec || rec.passwordHash !== hash(password))
     return { success: false, error: "Username atau password salah" };
   if (rec.status === "BANNED" || rec.status === "SUSPENDED")
@@ -236,10 +259,10 @@ export async function listUsers(): Promise<PublicUser[]> {
   const db = getDb();
   if (db) {
     try {
-      const snap = await db.collection(col.users).orderBy("username").limit(500).get();
-      return snap.docs.map((d) =>
-        toPublic({ id: d.id, ...d.data() } as Parameters<typeof toPublic>[0])
-      );
+      const snap = await db.collection(col.users).limit(500).get();
+      return snap.docs
+        .map((d) => toPublic({ id: d.id, ...d.data() } as Parameters<typeof toPublic>[0]))
+        .sort((a, b) => a.username.localeCompare(b.username));
     } catch (e) {
       console.error("[listUsers]", e);
       return [];
@@ -307,7 +330,7 @@ export async function creditUser(
 
         return { success: true, balance, already: false };
       } catch (e) {
-        return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
+        return { success: false, error: fbError(e) };
       }
     }
 
@@ -358,7 +381,7 @@ export async function debitUser(
         });
         return { success: true, balance };
       } catch (e) {
-        return { success: false, error: e instanceof Error ? e.message : "Gagal debit" };
+        return { success: false, error: fbError(e) };
       }
     }
 
@@ -388,5 +411,5 @@ export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDE
 }
 
 export function isPermanentStore() {
-  return hasFirebase();
+  return hasFirebase() && Boolean(getDb());
 }
