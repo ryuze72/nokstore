@@ -9,6 +9,7 @@ const NAV = [
   { href: "/admin/orders", label: "Order", icon: "📦" },
   { href: "/admin/deposits", label: "Deposit", icon: "💳" },
   { href: "/admin/users", label: "User", icon: "👥" },
+  { href: "/admin/redis", label: "Redis Live", icon: "🔴" },
   { href: "/admin/pricing", label: "Harga", icon: "🏷️" },
   { href: "/admin/settings", label: "Pengaturan", icon: "⚙️" },
   { href: "/admin/audit", label: "Audit log", icon: "🧾" },
@@ -43,7 +44,8 @@ export function AdminShell({
         </div>
         <nav className="ac-nav">
           {NAV.map((n) => {
-            const active = path === n.href || (n.href !== "/admin" && path.startsWith(n.href));
+            const active =
+              path === n.href || (n.href !== "/admin" && path.startsWith(n.href));
             return (
               <Link key={n.href} href={n.href} className={active ? "active" : ""}>
                 <span>{n.icon}</span>
@@ -53,10 +55,19 @@ export function AdminShell({
           })}
         </nav>
         <div className="ac-sidebar-foot">
-          <button type="button" className="ac-btn ac-btn-ghost ac-btn-sm" onClick={() => setCollapsed((c) => !c)}>
+          <button
+            type="button"
+            className="ac-btn ac-btn-ghost ac-btn-sm"
+            onClick={() => setCollapsed((c) => !c)}
+          >
             {collapsed ? "»" : "« Sembunyi"}
           </button>
-          <button type="button" className="ac-btn ac-btn-ghost ac-btn-sm" style={{ marginLeft: 6 }} onClick={logout}>
+          <button
+            type="button"
+            className="ac-btn ac-btn-ghost ac-btn-sm"
+            style={{ marginLeft: 6 }}
+            onClick={logout}
+          >
             Keluar
           </button>
         </div>
@@ -67,7 +78,12 @@ export function AdminShell({
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <a className="ac-btn ac-btn-ghost ac-btn-sm" href="/" target="_blank" rel="noreferrer">
+          <a
+            className="ac-btn ac-btn-ghost ac-btn-sm"
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+          >
             Lihat toko ↗
           </a>
         </div>
