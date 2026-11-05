@@ -1,6 +1,14 @@
-import type { ReactNode } from "react";
+import type { Metadata } from "next";
 import "./admin.css";
 
-export default function AdminRootLayout({ children }: { children: ReactNode }) {
-  return <div className="ac-root">{children}</div>;
+export const metadata: Metadata = {
+  title: "Admin — NokStore",
+};
+
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return children;
 }

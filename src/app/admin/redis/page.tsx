@@ -65,89 +65,86 @@ export default function AdminRedisPage() {
   }, [live, load]);
 
   const users = data?.users || [];
+  const keys = data?.keys || [];
+  const connected = Boolean(data?.connected);
 
   return (
     <AdminShell
       title="Redis Live"
-      subtitle="Sinkron langsung ke Upstash — data user permanen"
+      subtitle="Data user sinkron langsung ke Upstash Redis"
     >
-      <div className="ac-row" style={{ marginBottom: 16, gap: 10, flexWrap: "wrap" }}>
-        <button type="button" className="ac-btn ac-btn-sm" onClick={load} disabled={loading}>
-          ↻ Refresh
-        </button>
-        <button
-          type="button"
-          className={`ac-btn ac-btn-sm ${live ? "ac-btn-primary" : ""}`}
-          onClick={() => setLive((v) => !v)}
-        >
-          {live ? "● Live ON (3s)" : "○ Live OFF"}
-        </button>
-        {data?.at && (
-          <span style={{ fontSize: 12, color: "var(--ac-muted)" }}>
-            Update: {new Date(data.at).toLocaleTimeString("id-ID")}
-            {typeof data.latencyMs === "number" ? ` · ${data.latencyMs} ms` : ""}
-          </span>
-        )}
+      {/* Toolbar */}
+      <div className="ac-card redis-toolbar">
+        <div className="redis-toolbar-left">
+          <span className={`redis-dot ${connected ? "on" : "off"}`} />
+          <div>
+            <div className="redis-status-title">
+              {connected ? "Terhubung" : data?.configured ? "Error" : "Belum di-set"}
+            </div>
+            <div className="redis-status-sub">
+              {data?.at
+                ? `Update ${new Date(data.at).toLocaleTimeString("id-ID")}`
+                : loading
+                  ? "Memuat…"
+                  : "—"}
+              {typeof data?.latencyMs === "number" ? ` · ${data.latencyMs} ms` : ""}
+            </div>
+          </div>
+        </div>
+        <div className="redis-toolbar-actions">
+          <button type="button" className="ac-btn ac-btn-sm" onClick={load} disabled={loading}>
+            Refresh
+          </button>
+          <button
+            type="button"
+            className={`ac-btn ac-btn-sm ${live ? "ac-btn-primary" : ""}`}
+            onClick={() => setLive((v) => !v)}
+          >
+            {live ? "Live 3s" : "Live off"}
+          </button>
+        </div>
       </div>
 
       {err && <div className="ac-error">{err}</div>}
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-          gap: 12,
-          marginBottom: 16,
-        }}
-      >
-        <div className="ac-card" style={{ margin: 0 }}>
-          <div style={{ fontSize: 12, color: "var(--ac-muted)" }}>Status</div>
-          <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
-            {data?.connected ? (
-              <span style={{ color: "var(--ac-ok)" }}>Connected</span>
-            ) : data?.configured ? (
-              <span style={{ color: "var(--ac-bad)" }}>Error</span>
-            ) : (
-              <span style={{ color: "var(--ac-warn)" }}>Belum di-set</span>
-            )}
+      {/* Stats */}
+      <div className="redis-stats">
+        <div className="ac-card redis-stat">
+          <div className="redis-stat-label">Status</div>
+          <div className={`redis-stat-value ${connected ? "ok" : "bad"}`}>
+            {connected ? "Online" : "Offline"}
           </div>
         </div>
-        <div className="ac-card" style={{ margin: 0 }}>
-          <div style={{ fontSize: 12, color: "var(--ac-muted)" }}>Jumlah user</div>
-          <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>
-            {data?.userCount ?? "—"}
-          </div>
+        <div className="ac-card redis-stat">
+          <div className="redis-stat-label">Jumlah user</div>
+          <div className="redis-stat-value">{data?.userCount ?? "—"}</div>
         </div>
-        <div className="ac-card" style={{ margin: 0 }}>
-          <div style={{ fontSize: 12, color: "var(--ac-muted)" }}>Total saldo</div>
-          <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+        <div className="ac-card redis-stat">
+          <div className="redis-stat-label">Total saldo</div>
+          <div className="redis-stat-value">
             {typeof data?.totalBalance === "number" ? rp(data.totalBalance) : "—"}
           </div>
         </div>
-        <div className="ac-card" style={{ margin: 0 }}>
-          <div style={{ fontSize: 12, color: "var(--ac-muted)" }}>Endpoint</div>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              marginTop: 6,
-              wordBreak: "break-all",
-              color: "var(--ac-muted)",
-            }}
-          >
+        <div className="ac-card redis-stat">
+          <div className="redis-stat-label">Endpoint</div>
+          <div className="redis-stat-endpoint">
             {data?.url ? data.url.replace(/^https?:\/\//, "") : "—"}
           </div>
         </div>
       </div>
 
+      {/* Users table */}
       <div className="ac-card">
-        <h2 style={{ marginTop: 0 }}>User di Redis</h2>
+        <div className="redis-section-head">
+          <h2>User di Redis</h2>
+          <span className="ac-badge ok">{users.length} akun</span>
+        </div>
         {users.length === 0 ? (
           <div className="ac-empty">
-            Belum ada user. Coba daftar di toko — data akan muncul di sini otomatis.
+            Belum ada user. Daftar di toko — data muncul di sini otomatis.
           </div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
+          <div className="ac-table-wrap">
             <table className="ac-table">
               <thead>
                 <tr>
@@ -162,12 +159,12 @@ export default function AdminRedisPage() {
                 {users.map((u) => (
                   <tr key={u.id}>
                     <td>
-                      <strong>{u.username}</strong>
-                      <div style={{ fontSize: 11, color: "var(--ac-muted)" }}>
-                        key: user:{u.id}
+                      <div className="redis-user-cell">
+                        <strong>{u.username}</strong>
+                        <span>user:{u.id}</span>
                       </div>
                     </td>
-                    <td>{rp(u.balance)}</td>
+                    <td className="redis-balance">{rp(u.balance)}</td>
                     <td>
                       <span
                         className={`ac-badge ${
@@ -182,7 +179,7 @@ export default function AdminRedisPage() {
                       </span>
                     </td>
                     <td>{u.role}</td>
-                    <td style={{ fontSize: 12, color: "var(--ac-muted)" }}>
+                    <td className="redis-muted">
                       {u.createdAt
                         ? new Date(u.createdAt).toLocaleString("id-ID")
                         : "—"}
@@ -195,30 +192,22 @@ export default function AdminRedisPage() {
         )}
       </div>
 
+      {/* Keys */}
       <div className="ac-card">
-        <h2 style={{ marginTop: 0 }}>Keys Redis</h2>
-        {(data?.keys || []).length === 0 ? (
+        <div className="redis-section-head">
+          <h2>Keys Redis</h2>
+          <span className="ac-badge">{keys.length}</span>
+        </div>
+        {keys.length === 0 ? (
           <div className="ac-empty">Belum ada key</div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table className="ac-table">
-              <thead>
-                <tr>
-                  <th>Key</th>
-                  <th>Tipe</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.keys || []).map((k) => (
-                  <tr key={k.key}>
-                    <td>
-                      <code style={{ fontSize: 13 }}>{k.key}</code>
-                    </td>
-                    <td>{k.type}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="redis-keys">
+            {keys.map((k) => (
+              <div key={k.key} className="redis-key-row">
+                <code>{k.key}</code>
+                <span className="ac-badge">{k.type}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>
