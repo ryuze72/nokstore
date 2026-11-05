@@ -1,78 +1,59 @@
 import { NextResponse } from "next/server";
 import { getDb, getFirebaseInitError, hasFirebase } from "@/lib/firebase";
+import { hasRedis, getRedis } from "@/lib/redis";
 import { col } from "@/lib/firebase";
 
 export const runtime = "nodejs";
 
-/** Diagnosa publik (tanpa secret) — hapus setelah Firebase stabil */
 export async function GET() {
-  const configured = hasFirebase();
-  const projectId = process.env.FIREBASE_PROJECT_ID || "(from JSON)";
-  const hasSplit =
-    Boolean(process.env.FIREBASE_PROJECT_ID) &&
-    Boolean(process.env.FIREBASE_CLIENT_EMAIL) &&
-    Boolean(process.env.FIREBASE_PRIVATE_KEY);
-  const hasJson = Boolean(process.env.FIREBASE_SERVICE_ACCOUNT);
-  const keyLooksOk = Boolean(
-    process.env.FIREBASE_PRIVATE_KEY?.includes("BEGIN PRIVATE KEY") ||
-      process.env.FIREBASE_SERVICE_ACCOUNT?.includes("BEGIN PRIVATE KEY")
-  );
+  const redisConfigured = hasRedis();
+  let redisOk = false;
+  let redisError: string | null = null;
 
-  if (!configured) {
-    return NextResponse.json({
-      ok: false,
-      configured: false,
-      error: "env firebase kosong",
-    });
+  if (redisConfigured) {
+    try {
+      const r = getRedis()!;
+      await r.set("ping", "1");
+      const v = await r.get("ping");
+      redisOk = v === "1" || v === 1;
+    } catch (e) {
+      redisError = e instanceof Error ? e.message : String(e);
+    }
   }
 
-  const db = getDb();
-  if (!db) {
-    return NextResponse.json({
-      ok: false,
-      configured: true,
-      hasSplit,
-      hasJson,
-      keyLooksOk,
-      projectId,
-      error: getFirebaseInitError() || "getDb null",
-    });
+  const firebaseConfigured = hasFirebase();
+  let firebaseOk = false;
+  let firebaseError: string | null = getFirebaseInitError();
+
+  if (firebaseConfigured) {
+    const db = getDb();
+    if (!db) {
+      firebaseError = getFirebaseInitError() || "getDb null";
+    } else {
+      try {
+        const ref = db.collection(col.users).doc("_ping");
+        await ref.set({ ping: true, at: new Date().toISOString() });
+        await ref.delete().catch(() => undefined);
+        firebaseOk = true;
+      } catch (e) {
+        const err = e as { code?: number | string; message?: string };
+        firebaseError = err.message || String(e);
+      }
+    }
   }
 
-  try {
-    const ref = db.collection(col.users).doc("_ping");
-    await ref.set({
-      ping: true,
-      at: new Date().toISOString(),
-    });
-    const snap = await ref.get();
-    await ref.delete().catch(() => undefined);
-    return NextResponse.json({
-      ok: true,
-      configured: true,
-      hasSplit,
-      hasJson,
-      keyLooksOk,
-      projectId,
-      wrote: snap.exists,
-      message: "Firestore write/read OK",
-    });
-  } catch (e) {
-    const err = e as { code?: number | string; message?: string; details?: string };
-    return NextResponse.json({
-      ok: false,
-      configured: true,
-      hasSplit,
-      hasJson,
-      keyLooksOk,
-      projectId,
-      code: err.code ?? null,
-      error: err.message || String(e),
-      details: err.details || null,
-      hint:
-        String(err.code) === "5" || /NOT_FOUND/i.test(String(err.message))
-          ? "Aktifkan Cloud Firestore API di Google Cloud, atau buat ulang DB Native mode"
-          : null,
-    });
-  }
+  return NextResponse.json({
+    ok: redisOk || firebaseOk,
+    store: redisOk ? "redis" : firebaseOk ? "firebase" : "none",
+    redis: { configured: redisConfigured, ok: redisOk, error: redisError },
+    firebase: {
+      configured: firebaseConfigured,
+      ok: firebaseOk,
+      error: firebaseError,
+      projectId: process.env.FIREBASE_PROJECT_ID || null,
+    },
+    tip: !redisOk
+      ? "Firebase masih NOT_FOUND. Pakai Upstash Redis (gratis) — lihat chat untuk langkah."
+      : "Redis OK — daftar user sudah permanent.",
+  });
 }
