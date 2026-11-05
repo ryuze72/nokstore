@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Redis Live — NokStore</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #121a2b;
+      --line: #243044;
+      --text: #e8eef9;
+      --muted: #8b9bb4;
+      --ok: #34d399;
+      --bad: #f87171;
+      --warn: #fbbf24;
+      --brand: #3b82f6;
+      --brand2: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 40px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: 22px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--line);
+      background: #1a2438;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--brand), var(--brand2));
+      border-color: transparent;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .dot {
+      width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+    }
+    .dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(52,211,153,.25); }
+    .dot.off { background: var(--bad); box-shadow: 0 0 0 4px rgba(248,113,113,.2); }
+    .status-title { font-weight: 700; font-size: 15px; }
+    .status-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stat-value {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .stat-value.ok { color: var(--ok); }
+    .stat-value.bad { color: var(--bad); }
+    .endpoint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      word-break: break-all;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .section-head h2 { font-size: 16px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #1e293b;
+      color: var(--muted);
+    }
+    .badge.ok { background: rgba(52,211,153,.15); color: var(--ok); }
+    .badge.warn { background: rgba(251,191,36,.15); color: var(--warn); }
+    .badge.bad { background: rgba(248,113,113,.15); color: var(--bad); }
+    .empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--muted);
+    }
+    .user-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .balance { font-weight: 700; white-space: nowrap; }
+    .muted { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .keys { display: flex; flex-direction: column; gap: 8px; }
+    .key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(148,163,184,.08);
+      border: 1px solid rgba(148,163,184,.12);
+    }
+    .key-row code {
+      font-size: 13px;
+      word-break: break-all;
+      color: #e2e8f0;
+    }
+    .error {
+      background: rgba(248,113,113,.12);
+      color: var(--bad);
+      border: 1px solid rgba(248,113,113,.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .links {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .links a { color: var(--brand); }
+    .table-wrap { overflow-x: auto; }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Redis Live</h1>
+        <p class="sub">Data user sinkron langsung ke Upstash Redis</p>
+        <p class="links">
+          <a href="/admin">← Admin</a> ·
+          <a href="/">Toko</a>
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnRefresh">Refresh</button>
+        <button type="button" id="btnLive" class="primary">Live 3s</button>
+      </div>
+    </header>
+
+    <div id="error" class="error" style="display:none"></div>
+
+    <div class="status-bar">
+      <span id="dot" class="dot off"></span>
+      <div>
+        <div class="status-title" id="statusTitle">Memuat…</div>
+        <div class="status-sub" id="statusSub">—</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card" style="margin:0">
+        <div class="stat-label">Status</div>
+        <div class="stat-value" id="statStatus">—</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="stat-label">Jumlah user</div>
+        <div class="stat-value" id="statUsers">—</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="stat-label">Total saldo</div>
+        <div class="stat-value" id="statBalance">—</div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="stat-label">Endpoint</div>
+        <div class="endpoint" id="statEndpoint">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>User di Redis</h2>
+        <span class="badge ok" id="userBadge">0 akun</span>
+      </div>
+      <div id="usersEmpty" class="empty">Belum ada user. Daftar di toko — data muncul di sini otomatis.</div>
+      <div class="table-wrap" id="usersTableWrap" style="display:none">
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Saldo</th>
+              <th>Status</th>
+              <th>Role</th>
+              <th>Dibuat</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <h2>Keys Redis</h2>
+        <span class="badge" id="keysBadge">0</span>
+      </div>
+      <div id="keysEmpty" class="empty">Belum ada key</div>
+      <div class="keys" id="keysList" style="display:none"></div>
+    </div>
+  </div>
+
+  <script>
+    function rp(n) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(Number(n) || 0);
+    }
+
+    var live = true;
+    var timer = null;
+
+    function setError(msg) {
+      var el = document.getElementById("error");
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+        return;
+      }
+      el.style.display = "block";
+      el.textContent = msg;
+    }
+
+    function badgeClass(status) {
+      if (status === "ACTIVE") return "ok";
+      if (status === "SUSPENDED") return "warn";
+      return "bad";
+    }
+
+    async function load() {
+      try {
+        var r = await fetch("/api/admin/redis", { cache: "no-store", credentials: "same-origin" });
+        if (r.status === 401 || r.status === 403) {
+          setError("Belum login admin. Buka /admin/login dulu, lalu kembali ke halaman ini.");
+          document.getElementById("statusTitle").textContent = "Unauthorized";
+          document.getElementById("dot").className = "dot off";
+          return;
+        }
+        var j = await r.json();
+        if (!j.success) {
+          setError(j.error || "Gagal baca Redis");
+        } else {
+          setError("");
+        }
+
+        var connected = !!j.connected;
+        document.getElementById("dot").className = "dot " + (connected ? "on" : "off");
+        document.getElementById("statusTitle").textContent = connected
+          ? "Terhubung"
+          : j.configured
+            ? "Error"
+            : "Belum di-set";
+
+        var sub = j.at
+          ? "Update " + new Date(j.at).toLocaleTimeString("id-ID")
+          : "—";
+        if (typeof j.latencyMs === "number") sub += " · " + j.latencyMs + " ms";
+        document.getElementById("statusSub").textContent = sub;
+
+        var st = document.getElementById("statStatus");
+        st.textContent = connected ? "Online" : "Offline";
+        st.className = "stat-value " + (connected ? "ok" : "bad");
+
+        document.getElementById("statUsers").textContent =
+          typeof j.userCount === "number" ? j.userCount : "—";
+        document.getElementById("statBalance").textContent =
+          typeof j.totalBalance === "number" ? rp(j.totalBalance) : "—";
+        document.getElementById("statEndpoint").textContent = j.url
+          ? String(j.url).replace(/^https?:\/\//, "")
+          : "—";
+
+        var users = j.users || [];
+        document.getElementById("userBadge").textContent = users.length + " akun";
+        var empty = document.getElementById("usersEmpty");
+        var wrap = document.getElementById("usersTableWrap");
+        var body = document.getElementById("usersBody");
+        if (!users.length) {
+          empty.style.display = "block";
+          wrap.style.display = "none";
+          body.innerHTML = "";
+        } else {
+          empty.style.display = "none";
+          wrap.style.display = "block";
+          body.innerHTML = users
+            .map(function (u) {
+              var created = u.createdAt
+                ? new Date(u.createdAt).toLocaleString("id-ID")
+                : "—";
+              return (
+                "<tr>" +
+                "<td><strong>" +
+                escapeHtml(u.username) +
+                "</strong><span class=\"user-sub\">user:" +
+                escapeHtml(u.id) +
+                "</span></td>" +
+                "<td class=\"balance\">" +
+                rp(u.balance) +
+                "</td>" +
+                "<td><span class=\"badge " +
+                badgeClass(u.status) +
+                "\">" +
+                escapeHtml(u.status || "—") +
+                "</span></td>" +
+                "<td>" +
+                escapeHtml(u.role || "user") +
+                "</td>" +
+                "<td class=\"muted\">" +
+                escapeHtml(created) +
+                "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+        }
+
+        var keys = j.keys || [];
+        document.getElementById("keysBadge").textContent = String(keys.length);
+        var keysEmpty = document.getElementById("keysEmpty");
+        var keysList = document.getElementById("keysList");
+        if (!keys.length) {
+          keysEmpty.style.display = "block";
+          keysList.style.display = "none";
+          keysList.innerHTML = "";
+        } else {
+          keysEmpty.style.display = "none";
+          keysList.style.display = "flex";
+          keysList.innerHTML = keys
+            .map(function (k) {
+              return (
+                "<div class=\"key-row\"><code>" +
+                escapeHtml(k.key) +
+                "</code><span class=\"badge\">" +
+                escapeHtml(k.type) +
+                "</span></div>"
+              );
+            })
+            .join("");
+        }
+      } catch (e) {
+        setError(e && e.message ? e.message : "network error");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setLive(on) {
+      live = on;
+      var btn = document.getElementById("btnLive");
+      btn.textContent = live ? "Live 3s" : "Live off";
+      btn.className = live ? "primary" : "";
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (live) timer = setInterval(load, 3000);
+    }
+
+    document.getElementById("btnRefresh").onclick = load;
+    document.getElementById("btnLive").onclick = function () {
+      setLive(!live);
+    };
+
+    load();
+    setLive(true);
+  </script>
+</body>
+</html>
