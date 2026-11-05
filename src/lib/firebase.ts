@@ -16,8 +16,8 @@ function parseServiceAccount(): {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (raw) {
     try {
-      // Vercel kadang double-encode; coba parse langsung
       let text = raw.trim();
+      // hapus wrapping quotes jika ada
       if (
         (text.startsWith("'") && text.endsWith("'")) ||
         (text.startsWith('"') && text.endsWith('"'))
@@ -25,12 +25,14 @@ function parseServiceAccount(): {
         text = text.slice(1, -1);
       }
       const json = JSON.parse(text) as Record<string, string>;
-      const projectId = json.project_id;
-      const clientEmail = json.client_email;
-      let privateKey = json.private_key || "";
-      privateKey = privateKey.replace(/\\n/g, "\n");
-      if (!projectId || !clientEmail || !privateKey) {
-        initError = "FIREBASE_SERVICE_ACCOUNT kurang field (project_id/client_email/private_key)";
+      const projectId = String(json.project_id || "").trim();
+      const clientEmail = String(json.client_email || "").trim();
+      let privateKey = String(json.private_key || "");
+      // normalisasi newline
+      privateKey = privateKey.replace(/\\n/g, "\n").replace(/\r\n/g, "\n");
+      if (!projectId || !clientEmail || !privateKey.includes("BEGIN")) {
+        initError =
+          "FIREBASE_SERVICE_ACCOUNT invalid (project_id / client_email / private_key)";
         return null;
       }
       return { projectId, clientEmail, privateKey };
@@ -101,12 +103,20 @@ export function getDb(): Firestore | null {
   const a = getFirebaseApp();
   if (!a) return null;
   try {
-    db = getFirestore(a);
+    // eksplisit database default (UI Indonesia: "bawaan")
+    const databaseId = process.env.FIREBASE_DATABASE_ID || "(default)";
+    db = getFirestore(a, databaseId);
     return db;
   } catch (e) {
-    initError = e instanceof Error ? e.message : "getFirestore gagal";
-    console.error("[firestore]", e);
-    return null;
+    // fallback tanpa databaseId
+    try {
+      db = getFirestore(a);
+      return db;
+    } catch (e2) {
+      initError = e2 instanceof Error ? e2.message : "getFirestore gagal";
+      console.error("[firestore]", e2);
+      return null;
+    }
   }
 }
 

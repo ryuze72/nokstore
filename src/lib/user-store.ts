@@ -1,6 +1,6 @@
 /**
  * Permanent user store via Firebase Firestore.
- * Doc ID = username (unik & sederhana).
+ * Doc ID = username.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
@@ -104,16 +104,17 @@ function toPublic(u: {
 
 function fbError(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
-  if (/NOT_FOUND|5 NOT_FOUND|does not exist/i.test(msg)) {
-    return "Firestore belum dibuat. Buka Firebase Console → Firestore → Create database.";
+  // tampilkan error asli (dipotong) supaya bisa diagnosa
+  if (/NOT_FOUND|5 NOT_FOUND|does not exist|404/i.test(msg)) {
+    return `Firestore NOT_FOUND. Pastikan project_id=nokstore & DB bawaan aktif. Detail: ${msg.slice(0, 120)}`;
   }
   if (/PERMISSION_DENIED|permission/i.test(msg)) {
-    return "Izin Firebase ditolak. Cek service account & rules.";
+    return `Izin ditolak: ${msg.slice(0, 120)}`;
   }
-  if (/UNAUTHENTICATED|credential|private key/i.test(msg)) {
-    return "Credential Firebase salah. Cek FIREBASE_SERVICE_ACCOUNT di Vercel.";
+  if (/UNAUTHENTICATED|credential|private.?key|DECODER|PEM/i.test(msg)) {
+    return `Credential Firebase salah: ${msg.slice(0, 120)}`;
   }
-  return msg.slice(0, 180);
+  return msg.slice(0, 200);
 }
 
 export async function register(
@@ -137,7 +138,6 @@ export async function register(
 
   if (db) {
     try {
-      // Doc ID = username → unik tanpa query index
       const ref = db.collection(col.users).doc(name);
       const exists = await ref.get();
       if (exists.exists) return { success: false, error: "Username sudah dipakai" };
@@ -167,10 +167,8 @@ export async function register(
     }
   }
 
-  // memory fallback
   const id = name;
-  if (usersMap().has(id))
-    return { success: false, error: "Username sudah dipakai" };
+  if (usersMap().has(id)) return { success: false, error: "Username sudah dipakai" };
   const rec: MemUser = {
     id,
     username: name,
