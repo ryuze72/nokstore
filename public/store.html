@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NokStore — Nomor Virtual & OTP</title>
+  <link rel="stylesheet" href="/store.css" />
+</head>
+<body>
+  <!-- AUTH -->
+  <div id="authPage" class="auth-page" style="display:none">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">N</div>
+      <h1>Nok<span>Store</span></h1>
+      <p>Nomor virtual & OTP</p>
+    </div>
+    <div class="auth-card">
+      <h2 id="authTitle">Masuk akun</h2>
+      <p class="auth-desc" id="authDesc">Masuk untuk top up, beli nomor, dan cek OTP.</p>
+      <form id="authForm">
+        <label class="field-label">Username</label>
+        <input class="input" id="authUser" placeholder="username" autocomplete="username" />
+        <label class="field-label">Password</label>
+        <input class="input" id="authPass" type="password" placeholder="Password" autocomplete="current-password" />
+        <div id="authError" class="auth-error" style="display:none"></div>
+        <button type="submit" class="auth-submit" id="authSubmit">Masuk sekarang</button>
+      </form>
+      <div class="auth-switch" id="authSwitch"></div>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app" style="display:none">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand"><div class="brand-mark">N</div>Nok<span>Store</span></div>
+        <div class="balance-chip">
+          <span id="chipUser" style="opacity:.65;font-weight:600;font-size:11px"></span>
+          <span id="chipBalance">—</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btnTopup">Top up</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="errorBox" class="error-box" style="display:none"></div>
+
+      <!-- BELI -->
+      <section id="tabBeli">
+        <div class="hero">
+          <h1>Nomor virtual & OTP</h1>
+          <p>Pilih layanan dan negara, lalu beli.</p>
+        </div>
+        <div class="panel">
+          <button type="button" class="svc-row" id="btnSvc">
+            <div class="svc-icon" id="svcIcon">📱</div>
+            <div class="svc-meta">
+              <div class="svc-label">Layanan</div>
+              <div class="svc-name" id="svcName">Pilih</div>
+            </div>
+            <span class="chev">Ganti ▾</span>
+          </button>
+          <div class="server-seg">
+            <button type="button" class="server-opt active" data-server="s2"><b>Server Plus</b><small>Hemat</small></button>
+            <button type="button" class="server-opt" data-server="s1"><b>Server Express</b><small>Cepat</small></button>
+          </div>
+        </div>
+        <div class="quick" id="quickList"></div>
+        <div class="toolbar">
+          <input class="input" id="countrySearch" placeholder="Cari negara…" />
+          <button type="button" class="sort-btn" id="btnSort">Sort: harga</button>
+        </div>
+        <div class="list-meta" id="listMeta">Memuat harga…</div>
+        <div id="offerList"></div>
+      </section>
+
+      <!-- OTP -->
+      <section id="tabOtp" style="display:none">
+        <div class="page-head"><h2>Menunggu OTP</h2></div>
+        <div class="ticket">
+          <div class="ticket-top">
+            <div class="ticket-label">Nomor</div>
+            <div class="ticket-number" id="otpPhone">—</div>
+            <div class="ticket-label" id="otpServiceLabel"></div>
+          </div>
+          <div class="ticket-cut"></div>
+          <div class="ticket-bottom">
+            <div id="otpWait">
+              <div class="pulse"></div>
+              <div class="wait-title">Menunggu kode SMS…</div>
+            </div>
+            <div id="otpDone" style="display:none">
+              <div class="ticket-label">Kode OTP</div>
+              <div class="otp-code" id="otpCode">—</div>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <button type="button" class="btn btn-danger btn-block" id="btnCancel">Batalkan & refund</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIWAYAT -->
+      <section id="tabRiwayat" style="display:none">
+        <div class="page-head"><h2>Riwayat</h2></div>
+        <div id="histList"></div>
+      </section>
+
+      <!-- PROFIL -->
+      <section id="tabProfil" style="display:none">
+        <div class="page-head"><h2>Profil</h2></div>
+        <div class="panel">
+          <div class="svc-label">Username</div>
+          <div class="svc-name" id="profUser">—</div>
+          <div class="svc-label" style="margin-top:12px">Saldo</div>
+          <div class="svc-name" id="profBalance">—</div>
+          <button type="button" class="btn btn-ghost btn-block" style="margin-top:16px" id="btnLogout">Keluar</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-item active" data-tab="beli"><span class="ni">🛒</span>Beli</button>
+        <button type="button" class="nav-item" data-tab="otp"><span class="ni">💬</span>OTP</button>
+        <button type="button" class="nav-item" data-tab="riwayat"><span class="ni">📋</span>Riwayat</button>
+        <button type="button" class="nav-item" data-tab="profil"><span class="ni">👤</span>Profil</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- DEPOSIT SHEET -->
+  <div id="depositSheet" class="sheet-backdrop" style="display:none">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Top up saldo</h3>
+      <div class="amounts" id="amountPresets"></div>
+      <label class="field-label">Nominal (Rp)</label>
+      <input class="input" type="number" id="depositAmount" min="1000" step="1000" value="10000" />
+      <div class="summary" id="depositSummary" style="margin-top:12px"></div>
+      <div id="qrisBox" style="display:none;text-align:center;margin-top:12px">
+        <img id="qrisImg" class="qris-img" alt="QRIS" />
+        <p class="hint" id="qrisHint">Scan QRIS · menunggu pembayaran…</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:14px" id="btnCreateQris">Buat QRIS</button>
+      <button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" id="btnCloseDeposit">Tutup</button>
+    </div>
+  </div>
+
+  <!-- SERVICE SHEET -->
+  <div id="svcSheet" class="sheet-backdrop" style="display:none">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Pilih layanan</h3>
+      <input class="input" id="svcSearch" placeholder="Cari layanan…" />
+      <div class="svc-list" id="svcList"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" style="display:none"></div>
+
+  <script src="/store.js"></script>
+</body>
+</html>
