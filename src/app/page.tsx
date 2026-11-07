@@ -1,18 +1,9 @@
-/** UI tunggal (HTML+CSS+JS) diload dari /api/ui — sumber bukan file .html di public */
+import { redirect } from "next/navigation";
+
+/**
+ * Tampilan toko: public/index.html + public/store.js (sementara).
+ * Target: 1 file HTML penuh di src/views (bukan public) diload lewat /api/ui.
+ */
 export default function Home() {
-  return (
-    <iframe
-      title="NokStore"
-      src="/api/ui"
-      style={{
-        position: "fixed",
-        inset: 0,
-        width: "100%",
-        height: "100%",
-        border: 0,
-        display: "block",
-        background: "#0b1220",
-      }}
-    />
-  );
+  redirect("/index.html");
 }
