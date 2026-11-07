@@ -6,6 +6,7 @@ import { writeAudit } from "@/lib/audit";
 export const runtime = "nodejs";
 
 const schema = z.object({
+  username: z.string().min(1).optional(),
   password: z.string().min(1),
 });
 
@@ -13,20 +14,24 @@ export async function POST(req: NextRequest) {
   try {
     const body = schema.safeParse(await req.json());
     if (!body.success) {
-      return NextResponse.json({ success: false, error: "Password wajib" }, { status: 400 });
+      return NextResponse.json(
+        { success: false, error: "Username dan password wajib" },
+        { status: 400 }
+      );
     }
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip") ||
       "unknown";
 
-    const result = await loginAdmin(body.data.password, ip);
+    const username = body.data.username || "admin";
+    const result = await loginAdmin(username, body.data.password, ip);
     if (!result.success) {
       return NextResponse.json(result, { status: 401 });
     }
 
     await writeAudit({
-      actor: "admin",
+      actor: username,
       action: "admin.login",
       ip,
     });

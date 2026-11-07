@@ -8,8 +8,7 @@ const nextConfig: NextConfig = {
       { source: "/setor", destination: "/", permanent: true },
       { source: "/setor.html", destination: "/", permanent: true },
       { source: "/redis-live.html", destination: "/", permanent: true },
-      { source: "/admin", destination: "/", permanent: false },
-      { source: "/admin/:path*", destination: "/", permanent: false },
+      // /admin tetap aktif — jangan di-redirect
     ];
   },
 };

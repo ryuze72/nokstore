@@ -7,7 +7,6 @@ import {
   verifyAdminToken,
 } from "./admin-session";
 
-/** Rate limit login: IP → timestamps */
 declare global {
   // eslint-disable-next-line no-var
   var __admin_login_hits: Map<string, number[]> | undefined;
@@ -31,15 +30,19 @@ export function checkLoginRateLimit(ip: string, max = 5, windowMs = 60_000): boo
   return true;
 }
 
+export function getAdminUsername(): string {
+  return (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
+}
+
 export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
 export function getAdminPlainPassword(): string {
-  return process.env.ADMIN_PASSWORD || "arga";
+  // default sesuai permintaan: admin1123
+  return process.env.ADMIN_PASSWORD || "admin1123";
 }
 
-/** Verifikasi password admin: prioritaskan bcrypt hash env */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const hash = getAdminPasswordHash();
   if (hash) {
@@ -49,7 +52,6 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
       return false;
     }
   }
-  // fallback plaintext env (dev / migrasi)
   return password === getAdminPlainPassword();
 }
 
@@ -57,12 +59,26 @@ export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
 }
 
-export async function loginAdmin(password: string, ip: string) {
+/** Login admin: username + password */
+export async function loginAdmin(
+  username: string,
+  password: string,
+  ip: string
+) {
   if (!checkLoginRateLimit(ip)) {
-    return { success: false as const, error: "Terlalu banyak percobaan. Coba lagi 1 menit." };
+    return {
+      success: false as const,
+      error: "Terlalu banyak percobaan. Coba lagi 1 menit.",
+    };
   }
-  const ok = await verifyAdminPassword(password);
-  if (!ok) return { success: false as const, error: "Password salah" };
+
+  const userOk = String(username || "").trim().toLowerCase() === getAdminUsername();
+  const passOk = await verifyAdminPassword(password);
+
+  if (!userOk || !passOk) {
+    return { success: false as const, error: "Username atau password salah" };
+  }
+
   const token = await createAdminSession();
   await setAdminCookie(token);
   return { success: true as const };
