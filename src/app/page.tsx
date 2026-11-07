@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
 
-/**
- * Tampilan toko ada di public/store.html
- * (HTML + CSS inline + store.js)
- */
+/** UI tunggal: public/index.html */
 export default function Home() {
-  redirect("/store.html");
+  redirect("/index.html");
 }
