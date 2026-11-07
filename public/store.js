@@ -1,1 +1,2 @@
-PLACEHOLDER_WILL_FAIL
+/* see next commit */
+console.error('store.js loading...');
