@@ -8,8 +8,19 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    // Payload kompresi (bukan HTML mentah) — HTML lengkap diinflate di server
-    const b64 = await readFile(join(process.cwd(), "public", "ui.b64"), "utf8");
+    const dir = join(process.cwd(), "src", "views", "b64");
+    let b64 = "";
+    for (let i = 0; i < 16; i++) {
+      try {
+        b64 += await readFile(join(dir, `part${i}.txt`), "utf8");
+      } catch {
+        break;
+      }
+    }
+    if (!b64) {
+      // fallback single file
+      b64 = await readFile(join(process.cwd(), "public", "ui.b64"), "utf8");
+    }
     const html = inflateSync(Buffer.from(b64.trim(), "base64")).toString("utf8");
     return new NextResponse(html, {
       headers: {
