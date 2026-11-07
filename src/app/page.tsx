@@ -1,4 +1,9 @@
-/** Rewritten to /store.html via next.config — file ini tidak dipakai. */
+import { redirect } from "next/navigation";
+
+/**
+ * Tampilan toko ada di public/store.html
+ * (HTML + CSS inline + store.js)
+ */
 export default function Home() {
-  return null;
+  redirect("/store.html");
 }
