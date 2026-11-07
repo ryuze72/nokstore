@@ -6,10 +6,10 @@ import { getSettings } from "@/lib/settings";
 import {
   bindDeposit,
   autoCreditIfPaid,
-  availableFloat,
   creditUser,
   debitUser,
   userFromToken,
+  getUser,
 } from "@/lib/users";
 
 export const runtime = "nodejs";
@@ -40,32 +40,23 @@ export async function POST(req: NextRequest) {
 
     switch (action) {
       case "getBalance": {
-        const nok = await nokos.getBalance();
-        const float = await availableFloat();
+        // Hanya saldo DEPOSIT user di toko — bukan saldo Nokos API
         if (sessionUser) {
+          const fresh = await getUser(sessionUser.id);
+          const bal = fresh?.balance ?? sessionUser.balance;
           result = {
             success: true,
             data: {
-              balance: sessionUser.balance,
-              wallet: sessionUser.balance,
+              balance: bal,
+              wallet: bal,
               username: sessionUser.username,
               logged_in: true,
-              nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
-              float_available: float.available,
-              float_known: float.known,
             },
           };
         } else {
           result = {
             success: true,
-            data: {
-              balance: 0,
-              wallet: 0,
-              logged_in: false,
-              nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
-              float_available: float.available,
-              float_known: float.known,
-            },
+            data: { balance: 0, wallet: 0, logged_in: false },
           };
         }
         break;
@@ -90,6 +81,10 @@ export async function POST(req: NextRequest) {
         );
         break;
       case "getNumber": {
+        /**
+         * User HANYA boleh belanja sebatas saldo deposit di toko.
+         * Saldo Nokos 100k tidak menambah daya beli user.
+         */
         if (!sessionUser) {
           return NextResponse.json(
             { success: false, error: "Login dulu sebelum beli nomor" },
@@ -100,15 +95,27 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: false, error: "service wajib" }, { status: 400 });
         }
 
-        const est = Number(body.estimate_price || body.price || 0);
-        if (est > 0 && sessionUser.balance < est) {
+        // Ambil saldo terbaru dari store (deposit user)
+        const fresh = await getUser(sessionUser.id);
+        const wallet = Number(fresh?.balance ?? sessionUser.balance ?? 0);
+        const estimate = Number(body.estimate_price || body.price || 0);
+
+        if (estimate > 0 && wallet < estimate) {
           result = {
             success: false,
-            error: `Saldo akun tidak cukup (Rp${sessionUser.balance.toLocaleString("id-ID")}). Top up dulu.`,
+            error: `Saldo deposit tidak cukup. Saldo kamu Rp${wallet.toLocaleString("id-ID")}, harga Rp${estimate.toLocaleString("id-ID")}. Top up dulu.`,
+          };
+          break;
+        }
+        if (wallet <= 0) {
+          result = {
+            success: false,
+            error: "Saldo deposit Rp0. Top up dulu sebelum beli nomor.",
           };
           break;
         }
 
+        // Order ke Nokos dulu
         const order = await nokos.getNumber({
           service: String(body.service),
           country: body.country ? Number(body.country) : 6,
@@ -122,27 +129,48 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        if (order.data?.price != null) {
-          const price = Number(order.data.price);
-          const deb = await debitUser(sessionUser.id, price, "order");
-          if (!deb.success) {
-            try {
-              if (order.data.activation_id) {
-                await nokos.cancelActivation(order.data.activation_id);
-              }
-            } catch {
-              /* ignore */
+        const price = Number(order.data?.price ?? estimate ?? 0);
+        if (price <= 0) {
+          // batal nomor kalau harga tidak valid
+          try {
+            if (order.data?.activation_id) {
+              await nokos.cancelActivation(order.data.activation_id);
             }
-            result = { success: false, error: deb.error || "Saldo akun tidak cukup" };
-            break;
+          } catch {
+            /* ignore */
+          }
+          result = { success: false, error: "Harga order tidak valid" };
+          break;
+        }
+
+        // Potong HANYA dari saldo deposit user — tidak boleh minus / melebihi deposit
+        const deb = await debitUser(sessionUser.id, price, "order");
+        if (!deb.success) {
+          try {
+            if (order.data?.activation_id) {
+              await nokos.cancelActivation(order.data.activation_id);
+            }
+          } catch {
+            /* ignore */
           }
           result = {
-            ...order,
-            data: { ...order.data, wallet_balance: deb.balance },
+            success: false,
+            error:
+              deb.error ||
+              `Saldo deposit tidak cukup (Rp${wallet.toLocaleString("id-ID")}).`,
           };
-        } else {
-          result = order;
+          break;
         }
+
+        result = {
+          ...order,
+          data: {
+            ...order.data,
+            price,
+            wallet_balance: deb.balance,
+            charged_from: "user_deposit",
+          },
+        };
         break;
       }
       case "getStatus":
@@ -164,6 +192,7 @@ export async function POST(req: NextRequest) {
         const price = Number(body.price || body.refund || 0);
         result = await nokos.cancelActivation(body.id as string | number);
         const resObj = result as { success?: boolean };
+        // refund kembali ke saldo deposit user
         if (resObj.success && price > 0 && sessionUser) {
           await creditUser(sessionUser.id, price, "order_refund", String(body.id));
         }
@@ -178,30 +207,20 @@ export async function POST(req: NextRequest) {
         break;
       case "getDepositConfig": {
         const conf = getSettings();
-        const float = await availableFloat();
-        // max = min(settings, float) hanya jika float known; jika tidak known pakai settings
-        const maxDeposit = float.known
-          ? Math.min(conf.maxDeposit, Math.max(float.available, conf.minDeposit))
-          : conf.maxDeposit;
         result = {
           success: true,
           data: {
             ...conf,
             markup_pct: conf.markupPct,
             min_amount: conf.minDeposit,
-            max_amount: maxDeposit,
-            max_by_float: float.available,
-            nokos_balance: float.nokosBalance,
-            user_total_balance: float.userTotal,
-            float_available: float.available,
-            float_known: float.known,
+            max_amount: conf.maxDeposit,
             gateway: "byfast",
-            note: float.known && float.available <= 0
-              ? "Float toko penuh vs saldo Nokos — isi Nokos dulu."
-              : conf.depositNote,
+            note: conf.depositNote,
             logged_in: Boolean(sessionUser),
             wallet: sessionUser?.balance ?? 0,
             auto_credit: true,
+            // jelas: saldo user = deposit toko, bukan Nokos
+            wallet_source: "deposit_only",
           },
         };
         break;
@@ -228,22 +247,7 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const float = await availableFloat();
-        // Hanya blokir ketat kalau saldo Nokos terbaca jelas dan float habis
-        if (float.known && credit > float.available) {
-          return NextResponse.json(
-            {
-              success: false,
-              error:
-                float.available <= 0
-                  ? `Deposit ditutup sementara. Saldo Nokos Rp${float.nokosBalance.toLocaleString("id-ID")} sudah hampir sama dengan total wallet user (Rp${float.userTotal.toLocaleString("id-ID")}). Isi Nokos dulu.`
-                  : `Maksimal deposit sekarang Rp${float.available.toLocaleString("id-ID")} (sisa float).`,
-              data: float,
-            },
-            { status: 400 }
-          );
-        }
-
+        // Deposit user bebas (tidak digantung ke sisa saldo Nokos)
         const markup = storeMarkupPct();
         const fee = markupAmount(credit, markup);
         const dep = await byfast.createQris(credit, Math.max(fee, 0));
