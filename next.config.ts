@@ -5,10 +5,15 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/store.html", destination: "/", permanent: true },
-      { source: "/index.html", destination: "/", permanent: true },
       { source: "/setor", destination: "/", permanent: true },
       { source: "/setor.html", destination: "/", permanent: true },
       { source: "/redis-live.html", destination: "/", permanent: true },
+    ];
+  },
+  async rewrites() {
+    return [
+      // Sajikan public/index.html di root (sementara)
+      { source: "/", destination: "/index.html" },
     ];
   },
 };
