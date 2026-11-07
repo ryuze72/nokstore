@@ -1,4 +1,4 @@
-/** UI tunggal di src/views (bukan public/) — diload lewat /api/ui */
+/** UI tunggal (HTML+CSS+JS) diload dari /api/ui — sumber bukan file .html di public */
 export default function Home() {
   return (
     <iframe
