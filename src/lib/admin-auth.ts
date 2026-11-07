@@ -34,16 +34,19 @@ export function getAdminUsername(): string {
   return (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
 }
 
+export function getAdminPlainPassword(): string {
+  return process.env.ADMIN_PASSWORD || "admin1123";
+}
+
 export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
-export function getAdminPlainPassword(): string {
-  // default sesuai permintaan: admin1123
-  return process.env.ADMIN_PASSWORD || "admin1123";
-}
-
+/** Cek password: plain dulu (admin1123), lalu bcrypt hash kalau ada */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
+  const plain = getAdminPlainPassword();
+  if (password === plain) return true;
+
   const hash = getAdminPasswordHash();
   if (hash) {
     try {
@@ -52,14 +55,13 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
       return false;
     }
   }
-  return password === getAdminPlainPassword();
+  return false;
 }
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
 }
 
-/** Login admin: username + password */
 export async function loginAdmin(
   username: string,
   password: string,
@@ -72,7 +74,8 @@ export async function loginAdmin(
     };
   }
 
-  const userOk = String(username || "").trim().toLowerCase() === getAdminUsername();
+  const userOk =
+    String(username || "").trim().toLowerCase() === getAdminUsername();
   const passOk = await verifyAdminPassword(password);
 
   if (!userOk || !passOk) {
@@ -81,7 +84,7 @@ export async function loginAdmin(
 
   const token = await createAdminSession();
   await setAdminCookie(token);
-  return { success: true as const };
+  return { success: true as const, token };
 }
 
 export async function requireAdminRequest(req: NextRequest) {
