@@ -1,10 +1,17 @@
 /**
  * Pending deposit (QRIS) — permanent di Redis
- * Auto-kredit saat status paid + batasan float vs saldo Nokos
+ * Auto-kredit saat status paid
+ *
+ * Float vs Nokos:
+ * - Kalau saldo Nokos terbaca > 0 → batasi deposit agar total wallet user
+ *   tidak melebihi saldo Nokos (plus buffer).
+ * - Kalau saldo Nokos gagal terbaca / 0 (API aneh) → JANGAN blokir deposit;
+ *   pakai maxDeposit dari settings saja. Order nomor tetap dicek saldo Nokos real-time.
  */
 import { getRedis, hasRedis } from "./redis";
 import { listUsers, creditUser } from "./user-store";
 import * as nokos from "./nokos";
+import { getSettings } from "./settings";
 
 export type PendingDeposit = {
   trxId: string;
@@ -18,27 +25,49 @@ const mem = new Map<string, PendingDeposit>();
 const KEY = (trx: string) => `deposit:${trx}`;
 const INDEX = "deposits:pending";
 
-/** Total saldo semua user di toko */
 export async function totalUserBalances(): Promise<number> {
   const users = await listUsers();
   return users.reduce((s, u) => s + Number(u.balance || 0), 0);
 }
 
-/**
- * Saldo Nokos yang masih “aman” untuk dijual ke user.
- * float = nokosBalance - totalUserWallet - buffer
- */
 export async function availableFloat(buffer = 2000): Promise<{
   nokosBalance: number;
   userTotal: number;
   available: number;
   buffer: number;
+  known: boolean;
 }> {
-  const nok = await nokos.getBalance();
-  const nokosBalance = nok.success ? Number(nok.data?.balance ?? 0) : 0;
   const userTotal = await totalUserBalances();
+  const nok = await nokos.getBalance();
+  const conf = getSettings();
+
+  if (!nok.success) {
+    // API gagal → jangan kunci deposit
+    return {
+      nokosBalance: 0,
+      userTotal,
+      available: conf.maxDeposit,
+      buffer,
+      known: false,
+    };
+  }
+
+  const nokosBalance = Number(nok.data?.balance ?? 0);
+
+  // Saldo terbaca 0: bisa benar-benar kosong ATAU format respons beda.
+  // Soft mode: izinkan deposit sampai max settings; order tetap gagal kalau Nokos kosong.
+  if (nokosBalance <= 0) {
+    return {
+      nokosBalance: 0,
+      userTotal,
+      available: conf.maxDeposit,
+      buffer,
+      known: false,
+    };
+  }
+
   const available = Math.max(0, nokosBalance - userTotal - buffer);
-  return { nokosBalance, userTotal, available, buffer };
+  return { nokosBalance, userTotal, available, buffer, known: true };
 }
 
 export async function bindDeposit(
@@ -63,7 +92,6 @@ export async function bindDeposit(
       status: rec.status,
     });
     await r.sadd(INDEX, trxId);
-    // expire 2 jam
     await r.expire(KEY(trxId), 7200);
   }
 }
@@ -98,7 +126,6 @@ export async function markDepositPaid(trxId: string) {
   }
 }
 
-/** Kredit otomatis ke user saat ByFast paid (idempotent) */
 export async function autoCreditIfPaid(
   trxId: string,
   fallbackAmount?: number

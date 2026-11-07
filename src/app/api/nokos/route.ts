@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
               logged_in: true,
               nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
               float_available: float.available,
+              float_known: float.known,
             },
           };
         } else {
@@ -63,6 +64,7 @@ export async function POST(req: NextRequest) {
               logged_in: false,
               nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
               float_available: float.available,
+              float_known: float.known,
             },
           };
         }
@@ -96,16 +98,6 @@ export async function POST(req: NextRequest) {
         }
         if (!body.service) {
           return NextResponse.json({ success: false, error: "service wajib" }, { status: 400 });
-        }
-
-        const nokBal = await nokos.getBalance();
-        const nokosAmt = nokBal.success ? Number(nokBal.data?.balance ?? 0) : 0;
-        if (nokBal.success && nokosAmt <= 0) {
-          result = {
-            success: false,
-            error: "Saldo provider Nokos = Rp0. Minta admin isi Nokos dulu.",
-          };
-          break;
         }
 
         const est = Number(body.estimate_price || body.price || 0);
@@ -187,8 +179,10 @@ export async function POST(req: NextRequest) {
       case "getDepositConfig": {
         const conf = getSettings();
         const float = await availableFloat();
-        const maxByFloat = Math.max(0, float.available);
-        const maxDeposit = Math.min(conf.maxDeposit, maxByFloat || conf.maxDeposit);
+        // max = min(settings, float) hanya jika float known; jika tidak known pakai settings
+        const maxDeposit = float.known
+          ? Math.min(conf.maxDeposit, Math.max(float.available, conf.minDeposit))
+          : conf.maxDeposit;
         result = {
           success: true,
           data: {
@@ -196,15 +190,15 @@ export async function POST(req: NextRequest) {
             markup_pct: conf.markupPct,
             min_amount: conf.minDeposit,
             max_amount: maxDeposit,
-            max_by_float: maxByFloat,
+            max_by_float: float.available,
             nokos_balance: float.nokosBalance,
             user_total_balance: float.userTotal,
             float_available: float.available,
+            float_known: float.known,
             gateway: "byfast",
-            note:
-              float.available <= 0
-                ? "Stok saldo toko penuh / Nokos habis — deposit ditutup sementara. Admin isi Nokos dulu."
-                : conf.depositNote,
+            note: float.known && float.available <= 0
+              ? "Float toko penuh vs saldo Nokos — isi Nokos dulu."
+              : conf.depositNote,
             logged_in: Boolean(sessionUser),
             wallet: sessionUser?.balance ?? 0,
             auto_credit: true,
@@ -234,16 +228,16 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        // Batas float: total saldo user + deposit baru tidak boleh > saldo Nokos
         const float = await availableFloat();
-        if (credit > float.available) {
+        // Hanya blokir ketat kalau saldo Nokos terbaca jelas dan float habis
+        if (float.known && credit > float.available) {
           return NextResponse.json(
             {
               success: false,
               error:
                 float.available <= 0
-                  ? `Deposit ditutup. Saldo Nokos Rp${float.nokosBalance.toLocaleString("id-ID")} sudah terpakai user (total wallet Rp${float.userTotal.toLocaleString("id-ID")}). Admin isi Nokos dulu.`
-                  : `Maksimal deposit sekarang Rp${float.available.toLocaleString("id-ID")} (sisa float toko).`,
+                  ? `Deposit ditutup sementara. Saldo Nokos Rp${float.nokosBalance.toLocaleString("id-ID")} sudah hampir sama dengan total wallet user (Rp${float.userTotal.toLocaleString("id-ID")}). Isi Nokos dulu.`
+                  : `Maksimal deposit sekarang Rp${float.available.toLocaleString("id-ID")} (sisa float).`,
               data: float,
             },
             { status: 400 }
@@ -252,7 +246,6 @@ export async function POST(req: NextRequest) {
 
         const markup = storeMarkupPct();
         const fee = markupAmount(credit, markup);
-        // fee minimal 0 — markup bisa 0; ByFast additional_amount
         const dep = await byfast.createQris(credit, Math.max(fee, 0));
         if (!dep.success) {
           result = dep;
@@ -280,7 +273,6 @@ export async function POST(req: NextRequest) {
             gateway: "byfast",
             user: sessionUser.username,
             auto_credit: true,
-            float_left_after: float.available - credit,
           },
         };
         break;

@@ -84,10 +84,33 @@ function toIdr(costUsd: number, rate: number) {
   return Math.ceil(costUsd * rate);
 }
 
-export async function getBalance(): Promise<NokosResponse<{ balance: number }>> {
+function pickBalance(r: Record<string, unknown>): number {
+  // berbagai bentuk respons Nokos
+  const candidates = [
+    r.balance,
+    r.saldo,
+    r.amount,
+    (r.data as Record<string, unknown> | undefined)?.balance,
+    (r.data as Record<string, unknown> | undefined)?.saldo,
+    (r.user as Record<string, unknown> | undefined)?.balance,
+  ];
+  for (const c of candidates) {
+    if (c == null || c === "") continue;
+    const n = Number(c);
+    if (Number.isFinite(n)) return n;
+  }
+  return 0;
+}
+
+export async function getBalance(): Promise<
+  NokosResponse<{ balance: number; raw?: unknown }>
+> {
   const r = await request("getBalance");
-  if (!r.success) return { success: false, error: r.error as string };
-  return { success: true, data: { balance: Number(r.balance ?? 0) } };
+  if (r.success === false) {
+    return { success: false, error: String(r.error || "gagal getBalance") };
+  }
+  const balance = pickBalance(r);
+  return { success: true, data: { balance, raw: r } };
 }
 
 export async function getServices(): Promise<
@@ -180,7 +203,6 @@ export async function getPrices(
         costUsd: cost,
         count,
         costIdr,
-        // harga etalase: modal + markup toko (0 = sama dengan modal)
         priceIdr: storePct > 0 ? applyMarkup(costIdr, storePct) : costIdr,
       });
     }
