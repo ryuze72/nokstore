@@ -1,20 +1,9 @@
-import { readFile } from "fs/promises";
-import { join } from "path";
-
-export const dynamic = "force-dynamic";
-
-/**
- * UI tunggal: src/views/index.html (bukan public/)
- * HTML+CSS+JS toko + admin console dalam satu file.
- */
-export default async function Home() {
-  const file = join(process.cwd(), "src/views/index.html");
-  const html = await readFile(file, "utf8");
-
+/** UI tunggal di src/views (bukan public/) — diload lewat /api/ui */
+export default function Home() {
   return (
     <iframe
       title="NokStore"
-      srcDoc={html}
+      src="/api/ui"
       style={{
         position: "fixed",
         inset: 0,
