@@ -10,5 +10,9 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <div className="ac-root" style={{ minHeight: "100vh" }}>
+      {children}
+    </div>
+  );
 }
