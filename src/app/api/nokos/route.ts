@@ -5,10 +5,10 @@ import { markupAmount, storeMarkupPct } from "@/lib/markup";
 import { getSettings } from "@/lib/settings";
 import {
   bindDeposit,
-  claimDeposit,
+  autoCreditIfPaid,
+  availableFloat,
   creditUser,
   debitUser,
-  peekDeposit,
   userFromToken,
 } from "@/lib/users";
 
@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
     switch (action) {
       case "getBalance": {
         const nok = await nokos.getBalance();
+        const float = await availableFloat();
         if (sessionUser) {
           result = {
             success: true,
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
               username: sessionUser.username,
               logged_in: true,
               nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
+              float_available: float.available,
             },
           };
         } else {
@@ -60,6 +62,7 @@ export async function POST(req: NextRequest) {
               wallet: 0,
               logged_in: false,
               nokos_balance: nok.success ? nok.data?.balance ?? 0 : 0,
+              float_available: float.available,
             },
           };
         }
@@ -100,8 +103,7 @@ export async function POST(req: NextRequest) {
         if (nokBal.success && nokosAmt <= 0) {
           result = {
             success: false,
-            error:
-              "Saldo provider Nokos = Rp0. Minta admin isi Nokos dulu.",
+            error: "Saldo provider Nokos = Rp0. Minta admin isi Nokos dulu.",
           };
           break;
         }
@@ -110,7 +112,7 @@ export async function POST(req: NextRequest) {
         if (est > 0 && sessionUser.balance < est) {
           result = {
             success: false,
-            error: `Saldo akun tidak cukup (Rp${sessionUser.balance.toLocaleString("id-ID")}). Top up / minta admin kredit.`,
+            error: `Saldo akun tidak cukup (Rp${sessionUser.balance.toLocaleString("id-ID")}). Top up dulu.`,
           };
           break;
         }
@@ -184,16 +186,28 @@ export async function POST(req: NextRequest) {
         break;
       case "getDepositConfig": {
         const conf = getSettings();
+        const float = await availableFloat();
+        const maxByFloat = Math.max(0, float.available);
+        const maxDeposit = Math.min(conf.maxDeposit, maxByFloat || conf.maxDeposit);
         result = {
           success: true,
           data: {
             ...conf,
             markup_pct: conf.markupPct,
             min_amount: conf.minDeposit,
+            max_amount: maxDeposit,
+            max_by_float: maxByFloat,
+            nokos_balance: float.nokosBalance,
+            user_total_balance: float.userTotal,
+            float_available: float.available,
             gateway: "byfast",
-            note: conf.depositNote,
+            note:
+              float.available <= 0
+                ? "Stok saldo toko penuh / Nokos habis — deposit ditutup sementara. Admin isi Nokos dulu."
+                : conf.depositNote,
             logged_in: Boolean(sessionUser),
             wallet: sessionUser?.balance ?? 0,
+            auto_credit: true,
           },
         };
         break;
@@ -219,15 +233,33 @@ export async function POST(req: NextRequest) {
             { status: 400 }
           );
         }
+
+        // Batas float: total saldo user + deposit baru tidak boleh > saldo Nokos
+        const float = await availableFloat();
+        if (credit > float.available) {
+          return NextResponse.json(
+            {
+              success: false,
+              error:
+                float.available <= 0
+                  ? `Deposit ditutup. Saldo Nokos Rp${float.nokosBalance.toLocaleString("id-ID")} sudah terpakai user (total wallet Rp${float.userTotal.toLocaleString("id-ID")}). Admin isi Nokos dulu.`
+                  : `Maksimal deposit sekarang Rp${float.available.toLocaleString("id-ID")} (sisa float toko).`,
+              data: float,
+            },
+            { status: 400 }
+          );
+        }
+
         const markup = storeMarkupPct();
         const fee = markupAmount(credit, markup);
-        const dep = await byfast.createQris(credit, fee);
+        // fee minimal 0 — markup bisa 0; ByFast additional_amount
+        const dep = await byfast.createQris(credit, Math.max(fee, 0));
         if (!dep.success) {
           result = dep;
           break;
         }
         const trx = dep.data!.transaction_id;
-        bindDeposit(trx, sessionUser.id, credit);
+        await bindDeposit(trx, sessionUser.id, credit);
         const qrImage =
           dep.data!.qr_image?.includes("qrserver") ||
           dep.data!.qr_image?.startsWith("/api/")
@@ -247,6 +279,8 @@ export async function POST(req: NextRequest) {
             expires_at: dep.data!.expires_at,
             gateway: "byfast",
             user: sessionUser.username,
+            auto_credit: true,
+            float_left_after: float.available - credit,
           },
         };
         break;
@@ -270,19 +304,13 @@ export async function POST(req: NextRequest) {
         let userBalance: number | undefined;
 
         if (st.data?.status === "paid") {
-          const pending = peekDeposit(trxId) || claimDeposit(trxId);
-          const creditAmt = Number(
-            pending?.amount || body.credit_amount || st.data.amount || 0
+          const auto = await autoCreditIfPaid(
+            trxId,
+            Number(body.credit_amount || st.data.amount || 0)
           );
-          const uid = pending?.userId || sessionUser?.id;
-          if (uid && creditAmt > 0) {
-            const r = await creditUser(uid, creditAmt, "deposit", trxId);
-            if (r.success) {
-              credited = r.already ? 0 : creditAmt;
-              already = Boolean(r.already);
-              userBalance = r.balance;
-            }
-          }
+          credited = auto.credited;
+          already = auto.already;
+          userBalance = auto.balance;
         }
 
         result = {
@@ -298,6 +326,7 @@ export async function POST(req: NextRequest) {
             credited,
             already_credited: already,
             wallet: userBalance ?? sessionUser?.balance,
+            auto_credit: true,
           },
         };
         break;
