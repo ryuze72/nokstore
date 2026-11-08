@@ -18,6 +18,15 @@ export type PublicUser = {
   createdAt?: string;
 };
 
+export type LedgerEntry = {
+  at: string;
+  type: "credit" | "debit";
+  amount: number;
+  balanceAfter: number;
+  reason: string;
+  ref?: string;
+};
+
 type StoredUser = {
   id: string;
   username: string;
@@ -37,6 +46,8 @@ declare global {
   var __perm_locks: Map<string, Promise<void>> | undefined;
   // eslint-disable-next-line no-var
   var __perm_credited: Set<string> | undefined;
+  // eslint-disable-next-line no-var
+  var __perm_ledger: Map<string, LedgerEntry[]> | undefined;
 }
 
 function usersMap() {
@@ -54,6 +65,10 @@ function locks() {
 function credited() {
   if (!globalThis.__perm_credited) globalThis.__perm_credited = new Set();
   return globalThis.__perm_credited;
+}
+function memLedger() {
+  if (!globalThis.__perm_ledger) globalThis.__perm_ledger = new Map();
+  return globalThis.__perm_ledger;
 }
 
 function hash(pw: string) {
@@ -106,9 +121,46 @@ const RK = {
   user: (id: string) => `user:${id}`,
   index: "users:index",
   ledger: (id: string) => `ledger:${id}`,
+  events: (id: string) => `ledger:events:${id}`,
 };
 
-// ─── Redis helpers ───────────────────────────────────────────
+async function pushLedgerEvent(userId: string, entry: LedgerEntry) {
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      await r.lpush(RK.events(userId), JSON.stringify(entry));
+      await r.ltrim(RK.events(userId), 0, 99);
+      return;
+    } catch (e) {
+      console.error("[ledger redis]", e);
+    }
+  }
+  const arr = memLedger().get(userId) || [];
+  arr.unshift(entry);
+  if (arr.length > 100) arr.length = 100;
+  memLedger().set(userId, arr);
+}
+
+export async function listUserLedger(userId: string, limit = 50): Promise<LedgerEntry[]> {
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      const raw = (await r.lrange(RK.events(userId), 0, limit - 1)) as string[];
+      return (raw || [])
+        .map((s) => {
+          try {
+            return JSON.parse(typeof s === "string" ? s : String(s)) as LedgerEntry;
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean) as LedgerEntry[];
+    } catch {
+      return [];
+    }
+  }
+  return (memLedger().get(userId) || []).slice(0, limit);
+}
 
 async function redisGetUser(id: string): Promise<StoredUser | null> {
   const r = getRedis();
@@ -140,8 +192,6 @@ async function redisSaveUser(u: StoredUser) {
   await r.sadd(RK.index, u.id);
 }
 
-// ─── Public API ──────────────────────────────────────────────
-
 export async function register(
   username: string,
   password: string
@@ -155,7 +205,6 @@ export async function register(
 
   const id = name;
 
-  // Redis
   if (hasRedis()) {
     try {
       const existing = await redisGetUser(id);
@@ -180,7 +229,6 @@ export async function register(
     }
   }
 
-  // Firebase
   const db = getDb();
   if (hasFirebase() && db) {
     try {
@@ -225,7 +273,6 @@ export async function register(
     };
   }
 
-  // memory
   if (usersMap().has(id)) return { success: false, error: "Username sudah dipakai" };
   const rec: StoredUser = {
     id,
@@ -410,6 +457,14 @@ export async function creditUser(
         if (refId) {
           await r.set(RK.ledger(`${userId}:${reason}:${refId}`), "1");
         }
+        await pushLedgerEvent(userId, {
+          at: new Date().toISOString(),
+          type: "credit",
+          amount: amt,
+          balanceAfter: rec.balance,
+          reason,
+          ref: refId,
+        });
         return { success: true, balance: rec.balance, already: false };
       } catch (e) {
         return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
@@ -435,6 +490,14 @@ export async function creditUser(
           tx.update(ref, { balance: next, updatedAt: FieldValue.serverTimestamp() });
           return next;
         });
+        await pushLedgerEvent(userId, {
+          at: new Date().toISOString(),
+          type: "credit",
+          amount: amt,
+          balanceAfter: balance,
+          reason,
+          ref: refId,
+        });
         return { success: true, balance, already: false };
       } catch (e) {
         return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
@@ -450,6 +513,14 @@ export async function creditUser(
     }
     rec.balance = Math.max(0, rec.balance + amt);
     usersMap().set(userId, rec);
+    await pushLedgerEvent(userId, {
+      at: new Date().toISOString(),
+      type: "credit",
+      amount: amt,
+      balanceAfter: rec.balance,
+      reason,
+      ref: refId,
+    });
     return { success: true, balance: rec.balance, already: false };
   });
 }
@@ -457,7 +528,7 @@ export async function creditUser(
 export async function debitUser(
   userId: string,
   amount: number,
-  _reason = "order"
+  reason = "order"
 ): Promise<{ success: boolean; balance?: number; error?: string }> {
   const amt = Math.round(Number(amount) || 0);
   if (amt <= 0) return { success: false, error: "Nominal invalid" };
@@ -469,6 +540,13 @@ export async function debitUser(
       if (rec.balance < amt) return { success: false, error: "Saldo user tidak cukup" };
       rec.balance -= amt;
       await redisSaveUser(rec);
+      await pushLedgerEvent(userId, {
+        at: new Date().toISOString(),
+        type: "debit",
+        amount: amt,
+        balanceAfter: rec.balance,
+        reason,
+      });
       return { success: true, balance: rec.balance };
     }
 
@@ -485,6 +563,13 @@ export async function debitUser(
           tx.update(ref, { balance: next, updatedAt: FieldValue.serverTimestamp() });
           return next;
         });
+        await pushLedgerEvent(userId, {
+          at: new Date().toISOString(),
+          type: "debit",
+          amount: amt,
+          balanceAfter: balance,
+          reason,
+        });
         return { success: true, balance };
       } catch (e) {
         return { success: false, error: e instanceof Error ? e.message : "Gagal debit" };
@@ -496,6 +581,13 @@ export async function debitUser(
     if (rec.balance < amt) return { success: false, error: "Saldo user tidak cukup" };
     rec.balance -= amt;
     usersMap().set(userId, rec);
+    await pushLedgerEvent(userId, {
+      at: new Date().toISOString(),
+      type: "debit",
+      amount: amt,
+      balanceAfter: rec.balance,
+      reason,
+    });
     return { success: true, balance: rec.balance };
   });
 }
@@ -521,6 +613,93 @@ export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDE
   rec.status = status;
   usersMap().set(userId, rec);
   return toPublic(rec);
+}
+
+export async function resetUserPassword(
+  userId: string,
+  newPassword: string
+): Promise<{ success: boolean; error?: string }> {
+  const pw = String(newPassword || "");
+  if (pw.length < 4) return { success: false, error: "Password min 4 karakter" };
+  const ph = hash(pw);
+
+  if (hasRedis()) {
+    const rec = await redisGetUser(userId);
+    if (!rec) return { success: false, error: "User tidak ditemukan" };
+    rec.passwordHash = ph;
+    await redisSaveUser(rec);
+    // revoke in-memory sessions for this user
+    for (const [tok, uid] of sessions()) {
+      if (uid === userId) sessions().delete(tok);
+    }
+    return { success: true };
+  }
+  const db = getDb();
+  if (db) {
+    const ref = db.collection(col.users).doc(userId);
+    const snap = await ref.get();
+    if (!snap.exists) return { success: false, error: "User tidak ditemukan" };
+    await ref.update({ passwordHash: ph, updatedAt: FieldValue.serverTimestamp() });
+    return { success: true };
+  }
+  const rec = usersMap().get(userId);
+  if (!rec) return { success: false, error: "User tidak ditemukan" };
+  rec.passwordHash = ph;
+  usersMap().set(userId, rec);
+  return { success: true };
+}
+
+export async function setUserRole(userId: string, role: string): Promise<PublicUser | null> {
+  const r = String(role || "user").toLowerCase();
+  if (!["user", "support", "finance", "admin"].includes(r)) return null;
+
+  if (hasRedis()) {
+    const rec = await redisGetUser(userId);
+    if (!rec) return null;
+    rec.role = r;
+    await redisSaveUser(rec);
+    return toPublic(rec);
+  }
+  const db = getDb();
+  if (db) {
+    await db.collection(col.users).doc(userId).update({
+      role: r,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return getUserPublic(userId);
+  }
+  const rec = usersMap().get(userId);
+  if (!rec) return null;
+  rec.role = r;
+  usersMap().set(userId, rec);
+  return toPublic(rec);
+}
+
+export async function deleteUser(
+  userId: string
+): Promise<{ success: boolean; error?: string }> {
+  if (hasRedis()) {
+    const r = getRedis()!;
+    const rec = await redisGetUser(userId);
+    if (!rec) return { success: false, error: "User tidak ditemukan" };
+    await r.del(RK.user(userId));
+    await r.srem(RK.index, userId);
+    for (const [tok, uid] of sessions()) {
+      if (uid === userId) sessions().delete(tok);
+    }
+    return { success: true };
+  }
+  const db = getDb();
+  if (db) {
+    const ref = db.collection(col.users).doc(userId);
+    const snap = await ref.get();
+    if (!snap.exists) return { success: false, error: "User tidak ditemukan" };
+    await ref.delete();
+    return { success: true };
+  }
+  if (!usersMap().has(userId)) return { success: false, error: "User tidak ditemukan" };
+  usersMap().delete(userId);
+  return { success: true };
 }
 
 export function isPermanentStore() {
