@@ -6,24 +6,39 @@ import { getSettings } from "@/lib/settings";
 import { hasFirebase } from "@/lib/firebase";
 
 export const runtime = "nodejs";
+export const maxDuration = 15;
+
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms)),
+  ]);
+}
 
 export async function GET() {
   try {
     const settings = getSettings();
-    const users = await listUsers();
-    const nok = await nokos.getBalance();
-    const nokosBalance = nok.success ? Number(nok.data?.balance ?? 0) : null;
+
+    const users = await withTimeout(listUsers(), 5000, []);
+
+    const nok = await withTimeout(
+      nokos.getBalance().catch(() => ({ success: false as const, error: "timeout" })),
+      4000,
+      { success: false as const, error: "timeout" }
+    );
+    const nokosBalance =
+      nok.success && nok.data ? Number(nok.data.balance ?? 0) : null;
 
     let byfastBalance: number | null = null;
-    try {
-      const txs = await byfast.listTransactions();
-      if (txs.success && Array.isArray(txs.data)) {
-        byfastBalance = txs.data
-          .filter((t) => ["success", "paid", "settlement"].includes(t.status))
-          .reduce((s, t) => s + Number(t.amount || 0), 0);
-      }
-    } catch {
-      /* ignore */
+    const txs = await withTimeout(
+      byfast.listTransactions().catch(() => ({ success: false as const, data: [] as never[] })),
+      4000,
+      { success: false as const, data: [] as never[] }
+    );
+    if (txs.success && Array.isArray(txs.data)) {
+      byfastBalance = txs.data
+        .filter((t) => ["success", "paid", "settlement"].includes(String(t.status)))
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
     }
 
     const stats = {
@@ -58,6 +73,9 @@ export async function GET() {
     const lowNokos =
       nokosBalance != null && nokosBalance < (settings.minDeposit || 10000);
 
+    // User store = Redis; Firebase env boleh ada tapi DB NOT_FOUND
+    const permanent = isPermanentStore();
+
     return NextResponse.json({
       success: true,
       data: {
@@ -65,8 +83,8 @@ export async function GET() {
         nokosBalance,
         byfastPaidSum: byfastBalance,
         lowNokos,
-        db: isPermanentStore() || hasFirebase(),
-        store: hasFirebase() ? "firebase" : "memory",
+        db: permanent,
+        store: permanent ? "redis" : hasFirebase() ? "firebase" : "memory",
         usersTotal: users.length,
         settings: {
           siteName: settings.siteName,

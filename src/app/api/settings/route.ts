@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminPassword, getSettings, setSettings } from "@/lib/settings";
+import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/admin-session";
 
 export async function GET() {
   const s = getSettings();
@@ -9,10 +10,16 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+
+    // Auth: cookie sesi admin ATAU password (ADMIN_PASSWORD)
+    const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
+    const session = await verifyAdminToken(cookieToken);
     const password = String(body.password || "");
-    if (password !== adminPassword()) {
+    const passOk = password && password === adminPassword();
+
+    if (!session && !passOk) {
       return NextResponse.json(
-        { success: false, error: "Password salah" },
+        { success: false, error: "Password salah / sesi admin tidak valid" },
         { status: 401 }
       );
     }

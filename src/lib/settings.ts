@@ -101,6 +101,7 @@ export function setSettings(partial: Partial<StoreSettings>): StoreSettings {
   return next;
 }
 
+/** Samakan default dengan admin-auth (admin1123) */
 export function adminPassword(): string {
-  return process.env.ADMIN_PASSWORD || "arga";
+  return process.env.ADMIN_PASSWORD || "admin1123";
 }

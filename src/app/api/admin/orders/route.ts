@@ -22,6 +22,11 @@ type OrderRow = {
   [key: string]: unknown;
 };
 
+function isNotFound(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e || "");
+  return /NOT_FOUND|5 NOT_FOUND|database .* does not exist/i.test(msg);
+}
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const status = sp.get("status") || "";
@@ -33,7 +38,7 @@ export async function GET(req: NextRequest) {
       success: true,
       data: [],
       total: 0,
-      note: "Firebase belum aktif — order belum tersimpan permanen (cek env FIREBASE_*)",
+      note: "Order belum tersimpan permanen (Firebase DB tidak aktif). User & saldo tetap di Redis.",
     });
   }
 
@@ -42,8 +47,28 @@ export async function GET(req: NextRequest) {
     try {
       snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(200).get();
     } catch (idxErr) {
+      if (isNotFound(idxErr)) {
+        return NextResponse.json({
+          success: true,
+          data: [],
+          total: 0,
+          note: "Firestore project belum punya database aktif (NOT_FOUND). Order kosong — user tetap aman di Redis. Nonaktifkan env FIREBASE_* jika tidak dipakai.",
+        });
+      }
       console.warn("[orders] orderBy gagal, fallback:", idxErr);
-      snap = await db.collection(col.orders).limit(200).get();
+      try {
+        snap = await db.collection(col.orders).limit(200).get();
+      } catch (e2) {
+        if (isNotFound(e2)) {
+          return NextResponse.json({
+            success: true,
+            data: [],
+            total: 0,
+            note: "Firestore NOT_FOUND — database tidak ada. Order kosong.",
+          });
+        }
+        throw e2;
+      }
     }
 
     let rows: OrderRow[] = snap.docs.map((d) => {
@@ -81,14 +106,19 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, data: rows, total: rows.length });
   } catch (e) {
     console.error("[orders]", e);
+    if (isNotFound(e)) {
+      return NextResponse.json({
+        success: true,
+        data: [],
+        total: 0,
+        note: "Firestore NOT_FOUND — database project tidak ditemukan. User & saldo tetap di Redis.",
+      });
+    }
     return NextResponse.json({
       success: true,
       data: [],
       total: 0,
-      note:
-        "Gagal baca orders: " +
-        (e instanceof Error ? e.message : "error") +
-        " — pastikan collection 'orders' ada di Firestore",
+      note: "Gagal baca orders: " + (e instanceof Error ? e.message : "error"),
     });
   }
 }
@@ -151,7 +181,16 @@ export async function POST(req: NextRequest) {
       try {
         snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(1000).get();
       } catch {
-        snap = await db.collection(col.orders).limit(1000).get();
+        try {
+          snap = await db.collection(col.orders).limit(1000).get();
+        } catch {
+          return new NextResponse("id,username,service,phone,price,status,createdAt\n", {
+            headers: {
+              "Content-Type": "text/csv; charset=utf-8",
+              "Content-Disposition": 'attachment; filename="orders.csv"',
+            },
+          });
+        }
       }
       const header = "id,username,service,phone,price,status,createdAt\n";
       const lines = snap.docs.map((d) => {
