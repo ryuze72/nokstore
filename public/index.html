@@ -214,6 +214,19 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.5)}
 .faq details[open] summary::after{transform:rotate(45deg)}
 .faq p{margin:0 0 12px;font-size:14.5px;color:var(--muted)}
 
+.bname{font-weight:700}
+.bl{display:block;width:100%;height:100%}
+.svc-icon{overflow:hidden;padding:0}
+.chip{display:inline-flex;align-items:center;gap:8px}
+.bl-w{width:24px;height:24px;flex-shrink:0;display:block}
+.svc-pick .em{display:grid;place-items:center;height:38px;font-size:0}
+.svc-pick .em .bl{width:36px;height:36px}
+.offer-flag{overflow:hidden;padding:0}
+.offer-flag .i{color:var(--accent)}
+.flagimg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.hist-ico .i{width:22px;height:22px}
+.ico-inl{display:inline-flex;vertical-align:-3px}
+.ico-inl svg.i{width:1.15em;height:1.15em}
 @media (min-width:760px){
   .wrap{max-width:760px}
   #offerList{display:grid;grid-template-columns:1fr 1fr}
@@ -237,6 +250,14 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.5)}
 <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
 <symbol id="ic-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
 <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="ic-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></symbol>
+<symbol id="ic-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v3"/><rect x="3" y="8" width="18" height="12" rx="3"/><circle cx="16.5" cy="14" r="1"/></symbol>
+<symbol id="ic-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="ic-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+<symbol id="ic-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+<linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
 </defs></svg>
 <div class="bg" aria-hidden="true"><span class="orb"></span><span class="orb"></span><span class="orb"></span></div>
 
@@ -264,7 +285,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.5)}
 <div id="app" style="display:none">
   <div id="island" class="island glass" role="button" tabindex="0"></div>
   <header class="topbar"><div class="wrap topbar-in">
-    <div class="brand"><div class="brand-mark"><svg class="logo" viewBox="0 0 64 64"><use href="#lg"/></svg></div>Nok<span>Store</span></div>
+    <div class="brand"><div class="brand-mark"><svg class="logo" viewBox="0 0 64 64"><use href="#lg"/></svg></div><b class="bname">Nok<span>Store</span></b></div>
     <div style="display:flex;align-items:center;gap:8px">
       <button type="button" class="icon-btn" id="btnTheme" title="Tema" aria-label="Ganti tema"><svg class="i"><use href="#ic-moon"/></svg></button>
       <div class="bal-chip glass"><span id="chipUser"></span><span id="chipBalance">—</span><button type="button" class="btn btn-primary btn-sm" id="btnTopup">Top up</button></div>
@@ -374,6 +395,106 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.5)}
     if(window.ResizeObserver)new ResizeObserver(pos).observe(nav);
     window.addEventListener('resize',pos);pos();
   }
+})();
+</script>
+<script>
+/* Ganti semua emoji dengan logo layanan, bendera, dan ikon SVG. Berjalan di atas store.js. */
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var EMO=/[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}][\u{FE0F}\u{200D}\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]*/gu;
+  var EMT=new RegExp(EMO.source,'u');
+  var GL='<svg class="i"><use href="#ic-globe"/></svg>';
+  function nk(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/saint/g,'st').replace(/[^a-z]/g,'');}
+  var CM=null;
+  function code(n){
+    if(!CM){CM={};
+      try{var d=new Intl.DisplayNames(['en'],{type:'region'});
+        for(var a=65;a<91;a++)for(var b=65;b<91;b++){try{var c=String.fromCharCode(a,b),v=d.of(c);if(v&&v!==c)CM[nk(v)]=c.toLowerCase();}catch(e){}}
+      }catch(e){}
+      var AL={usa:'us',unitedstates:'us',england:'gb',uk:'gb',unitedkingdom:'gb',ivorycoast:'ci',czechrepublic:'cz',palestine:'ps',turkey:'tr',macedonia:'mk',hongkong:'hk',macau:'mo',swaziland:'sz',bosnia:'ba',congo:'cg',drcongo:'cd',northkorea:'kp',southkorea:'kr',korea:'kr',vietnam:'vn',russia:'ru',iran:'ir',syria:'sy',moldova:'md',tanzania:'tz',bolivia:'bo',venezuela:'ve',brunei:'bn',laos:'la',myanmar:'mm',taiwan:'tw',kosovo:'xk',easttimor:'tl',capeverde:'cv'};
+      for(var k in AL)CM[k]=AL[k];
+    }
+    return CM[nk(n)];
+  }
+  var BR={
+    whatsapp:['#25d366','<path d="M12 5a7 7 0 0 0-6 10.5L5 19l3.6-.9A7 7 0 1 0 12 5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 9c.2 2.3 2.2 4.3 4.6 4.6l.9-1.1-1.5-.8-.7.5a3 3 0 0 1-1.7-1.7l.5-.7-.8-1.5z" fill="#fff"/>'],
+    telegram:['#2aabee','<path d="M18.5 6.5 5.5 11.6l3.5 1.3 1.3 4.1 2-2.5 3.3 2.4z" fill="#fff"/>'],
+    instagram:['url(#igg)','<rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="15.3" cy="8.7" r=".9" fill="#fff"/>'],
+    facebook:['#1877f2','<path d="M13.2 19v-6h2l.4-2.5h-2.4V9c0-.7.3-1.2 1.3-1.2h1.2V5.6c-.2 0-1-.1-1.9-.1-1.9 0-3.100 1.100-3.100 3.200v1.800H8.700V13h2v6z" fill="#fff"/>'],
+    tiktok:['#111827','<path d="M13.5 6v8.2a2.7 2.7 0 1 1-2.7-2.7M13.5 6c.3 1.9 1.500 3.100 3.500 3.300" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>'],
+    twitter:['#111827','<path d="M7 7l10 10M17 7 7 17" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>']
+  };
+  function logo(name){
+    var k=nk(name),key=k.indexOf('whatsapp')>-1?'whatsapp':k.indexOf('telegram')>-1?'telegram':k.indexOf('instagram')>-1?'instagram':k.indexOf('facebook')>-1?'facebook':k.indexOf('tiktok')>-1?'tiktok':(k.indexOf('twitter')>-1||k==='x')?'twitter':'',bg,g;
+    if(key){bg=BR[key][0];g=BR[key][1];}
+    else{var P=['#5b7cff','#7c5cff','#ef5b5b','#f59e0b','#10b981','#06b6d4','#ec4899','#8b5cf6'],h=0;
+      for(var i=0;i<k.length;i++)h+=k.charCodeAt(i);
+      bg=P[h%P.length];
+      g='<text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" font-family="Inter,system-ui,sans-serif">'+(String(name).replace(/[^A-Za-z0-9]/g,'').charAt(0).toUpperCase()||'N')+'</text>';}
+    return '<svg class="bl" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="'+bg+'"/>'+g+'</svg>';
+  }
+  var IM={'💬':'msg','🛒':'cart','📋':'list','🧾':'list','✅':'check','✔':'check','❌':'x','✖':'x','⏳':'clock','⌛':'clock','🕒':'clock','💰':'wallet','💳':'wallet','⚠':'alert','🔔':'bell','📱':'phone','📞':'phone','🌍':'globe','🌎':'globe','🌏':'globe','✈':'send','👤':'user','🔒':'shield','⚡':'zap'};
+  function ico(n){return '<span class="ico-inl"><svg class="i"><use href="#ic-'+n+'"/></svg></span>';}
+  function svcName(sv){
+    if(sv.id==='svcIcon')return ($('svcName')||{}).textContent||'';
+    if(sv.classList.contains('svc-pick')){var b=sv.querySelector('b');return b?b.textContent:'';}
+    return sv.textContent.replace(EMO,'').trim();
+  }
+  function fixSvc(){
+    var si=$('svcIcon'),sn=$('svcName');if(!si||!sn)return;
+    var n=(sn.textContent||'').trim(),bad=si.firstChild&&si.firstChild.nodeType===3;
+    if(si.dataset.n===n&&!bad)return;
+    si.dataset.n=n;
+    si.innerHTML=(!n||n==='Pilih')?'<svg class="i" style="width:24px;height:24px"><use href="#ic-phone"/></svg>':logo(n);
+  }
+  function setFlag(f){
+    var o=f.closest('.offer'),nm=o&&o.querySelector('.offer-name'),name='';
+    if(nm){var cl=nm.cloneNode(true),bd=cl.querySelector('.offer-badge');if(bd)bd.remove();name=cl.textContent.trim();}
+    var cd=code(name);
+    f.innerHTML='';
+    if(!cd){f.innerHTML=GL;return;}
+    var img=new Image();img.className='flagimg';img.alt='';img.loading='lazy';
+    img.onerror=function(){f.innerHTML=GL;};
+    img.src='https://flagcdn.com/w80/'+cd+'.png';
+    f.appendChild(img);
+  }
+  function fix(n){
+    var p=n.parentNode,t=n.nodeValue,el=p&&p.nodeType===1?p:null;if(!el)return;
+    var f=el.closest('.offer-flag');if(f){setFlag(f);return;}
+    var sv=el.closest('#svcIcon,.chip,.svc-pick');
+    if(sv){
+      if(sv.id==='svcIcon'){fixSvc();return;}
+      var em=sv.classList.contains('svc-pick')?sv.querySelector('.em'):null;
+      if(em){em.innerHTML=logo(svcName(sv));return;}
+      n.nodeValue=t.replace(EMO,'').replace(/^\s+/,'');
+      if(!sv.querySelector('.bl-w')){var s=document.createElement('span');s.className='bl-w';s.innerHTML=logo(svcName(sv));sv.insertBefore(s,sv.firstChild);}
+      return;
+    }
+    var hi=el.closest('.hist-ico'),frag=document.createDocumentFragment(),last=0,m;
+    EMO.lastIndex=0;
+    while((m=EMO.exec(t))){
+      frag.appendChild(document.createTextNode(t.slice(last,m.index)));
+      var nm=IM[m[0].replace(/\uFE0F/g,'')]||(hi?'clock':'');
+      if(nm){var w=document.createElement('span');w.innerHTML=ico(nm);frag.appendChild(w.firstChild);}
+      last=m.index+m[0].length;
+    }
+    frag.appendChild(document.createTextNode(t.slice(last)));
+    p.replaceChild(frag,n);
+  }
+  function walk(){
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),list=[],n;
+    while((n=w.nextNode())){
+      var pn=n.parentNode&&n.parentNode.nodeName;
+      if(pn==='SCRIPT'||pn==='STYLE'||pn==='TEXTAREA')continue;
+      if(EMT.test(n.nodeValue))list.push(n);
+    }
+    list.forEach(fix);
+  }
+  var sch=0;
+  function run(){sch=0;fixSvc();walk();}
+  function q(){if(!sch)sch=requestAnimationFrame(run);}
+  new MutationObserver(q).observe(document.body,{childList:true,subtree:true,characterData:true});
+  run();
 })();
 </script>
 </body>
