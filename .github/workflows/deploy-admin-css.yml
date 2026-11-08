@@ -1,0 +1,35 @@
+name: Deploy premium admin.css
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/deploy-admin-css.yml'
+      - '.github/data/admin-css-*.b64'
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and write admin.css
+        run: |
+          python3 << 'PY'
+          from pathlib import Path
+          import base64
+          parts = sorted(Path('.github/data').glob('admin-css-*.b64'))
+          b64 = ''.join(p.read_text().strip() for p in parts)
+          css = base64.b64decode(b64).decode('utf-8')
+          assert '--ac-bg:' in css and 'var(--ac-brand)' in css
+          out = Path('src/app/admin/admin.css')
+          out.write_text(css, encoding='utf-8')
+          print('wrote', out, 'bytes', len(css))
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/app/admin/admin.css
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -m "style: premium admin console CSS v4 (glass, brand, depth)"
+          git push
