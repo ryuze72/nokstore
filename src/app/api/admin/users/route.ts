@@ -5,6 +5,11 @@ import {
   creditUser,
   debitUser,
   setUserStatus,
+  getUserPublic,
+  resetUserPassword,
+  setUserRole,
+  deleteUser,
+  listUserLedger,
 } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
 import * as byfast from "@/lib/byfast";
@@ -12,9 +17,46 @@ import * as nokos from "@/lib/nokos";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const sp = req.nextUrl.searchParams;
+  const id = sp.get("id");
+  if (id) {
+    const user = await getUserPublic(id);
+    if (!user) {
+      return NextResponse.json({ success: false, error: "User tidak ditemukan" }, { status: 404 });
+    }
+    const ledger = await listUserLedger(id, 50);
+    return NextResponse.json({ success: true, data: { user, ledger } });
+  }
+
   const users = await listUsers();
-  return NextResponse.json({ success: true, data: users });
+  const totalBalance = users.reduce((s, u) => s + Number(u.balance || 0), 0);
+  const active = users.filter((u) => u.status === "ACTIVE").length;
+  const suspended = users.filter(
+    (u) => u.status === "SUSPENDED" || u.status === "BANNED"
+  ).length;
+  const day0 = new Date();
+  day0.setHours(0, 0, 0, 0);
+  const day7 = new Date(day0.getTime() - 7 * 86400000);
+  const newToday = users.filter(
+    (u) => u.createdAt && new Date(u.createdAt) >= day0
+  ).length;
+  const new7 = users.filter(
+    (u) => u.createdAt && new Date(u.createdAt) >= day7
+  ).length;
+
+  return NextResponse.json({
+    success: true,
+    data: users,
+    stats: {
+      total: users.length,
+      active,
+      suspended,
+      newToday,
+      new7,
+      totalBalance,
+    },
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -38,6 +80,7 @@ export async function POST(req: NextRequest) {
       if (!parsed.success) {
         return NextResponse.json({ success: false, error: "userId & amount wajib" }, { status: 400 });
       }
+      const before = await getUserPublic(parsed.data.userId);
       const reason = parsed.data.reason || "admin_credit";
       const ref = parsed.data.trx_id || parsed.data.note || `admin-${Date.now()}`;
       const r = await creditUser(parsed.data.userId, parsed.data.amount, reason, ref, "admin");
@@ -46,6 +89,7 @@ export async function POST(req: NextRequest) {
         actor: "admin",
         action: "user.credit",
         target: parsed.data.userId,
+        before: { balance: before?.balance },
         after: { amount: parsed.data.amount, balance: r.balance, reason, ref },
       });
       return NextResponse.json({
@@ -55,13 +99,21 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "debitUser") {
-      const r = await debitUser(String(body.userId), Number(body.amount), "admin_debit");
+      const userId = String(body.userId || "");
+      const amount = Math.round(Number(body.amount || 0));
+      const reason = String(body.reason || "admin_debit");
+      if (!userId || amount <= 0) {
+        return NextResponse.json({ success: false, error: "userId & amount wajib" }, { status: 400 });
+      }
+      const before = await getUserPublic(userId);
+      const r = await debitUser(userId, amount, reason);
       if (!r.success) return NextResponse.json(r, { status: 400 });
       await writeAudit({
         actor: "admin",
         action: "user.debit",
-        target: String(body.userId),
-        after: { amount: body.amount, balance: r.balance },
+        target: userId,
+        before: { balance: before?.balance },
+        after: { amount, balance: r.balance, reason },
       });
       return NextResponse.json({
         success: true,
@@ -70,15 +122,87 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "setStatus") {
-      const status = String(body.status || "ACTIVE") as "ACTIVE" | "SUSPENDED" | "BANNED";
-      const u = await setUserStatus(String(body.userId), status);
+      const status = String(body.status || "ACTIVE") as
+        | "ACTIVE"
+        | "SUSPENDED"
+        | "BANNED";
+      const userId = String(body.userId || "");
+      const reason = String(body.reason || "");
+      const before = await getUserPublic(userId);
+      const u = await setUserStatus(userId, status);
+      if (!u) {
+        return NextResponse.json({ success: false, error: "User tidak ditemukan" }, { status: 404 });
+      }
       await writeAudit({
         actor: "admin",
         action: "user.status",
-        target: String(body.userId),
-        after: { status },
+        target: userId,
+        before: { status: before?.status },
+        after: { status, reason },
       });
       return NextResponse.json({ success: true, data: u, users: await listUsers() });
+    }
+
+    if (action === "resetPassword") {
+      const userId = String(body.userId || "");
+      const newPassword = String(body.newPassword || "");
+      if (!userId || newPassword.length < 4) {
+        return NextResponse.json(
+          { success: false, error: "userId & password baru (min 4) wajib" },
+          { status: 400 }
+        );
+      }
+      const r = await resetUserPassword(userId, newPassword);
+      if (!r.success) return NextResponse.json(r, { status: 400 });
+      await writeAudit({
+        actor: "admin",
+        action: "user.reset_password",
+        target: userId,
+        after: { reset: true },
+      });
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "setRole") {
+      const userId = String(body.userId || "");
+      const role = String(body.role || "user");
+      if (!userId) {
+        return NextResponse.json({ success: false, error: "userId wajib" }, { status: 400 });
+      }
+      const before = await getUserPublic(userId);
+      const u = await setUserRole(userId, role);
+      if (!u) {
+        return NextResponse.json({ success: false, error: "User tidak ditemukan" }, { status: 404 });
+      }
+      await writeAudit({
+        actor: "admin",
+        action: "user.role",
+        target: userId,
+        before: { role: before?.role },
+        after: { role },
+      });
+      return NextResponse.json({ success: true, data: u, users: await listUsers() });
+    }
+
+    if (action === "deleteUser") {
+      const userId = String(body.userId || "");
+      if (!userId) {
+        return NextResponse.json({ success: false, error: "userId wajib" }, { status: 400 });
+      }
+      const r = await deleteUser(userId);
+      if (!r.success) return NextResponse.json(r, { status: 400 });
+      await writeAudit({
+        actor: "admin",
+        action: "user.delete",
+        target: userId,
+      });
+      return NextResponse.json({ success: true, users: await listUsers() });
+    }
+
+    if (action === "ledger") {
+      const userId = String(body.userId || "");
+      const ledger = await listUserLedger(userId, 50);
+      return NextResponse.json({ success: true, data: ledger });
     }
 
     if (action === "nokosBalance") {
@@ -111,11 +235,25 @@ export async function POST(req: NextRequest) {
 
     if (action === "byfastPaid") {
       const list = await byfast.listTransactions();
-      if (!list.success) return NextResponse.json(list);
+      if (!list.success) return NextResponse.json({ success: true, data: [], warning: list.error });
       const paid = (list.data || []).filter((t) =>
         ["success", "paid", "settlement"].includes(t.status)
       );
       return NextResponse.json({ success: true, data: paid.slice(0, 50) });
+    }
+
+    if (action === "exportCsv") {
+      const users = await listUsers();
+      const header = "id,username,balance,role,status,createdAt\n";
+      const lines = users.map((u) =>
+        [u.id, u.username, u.balance, u.role, u.status, u.createdAt || ""].join(",")
+      );
+      return new NextResponse(header + lines.join("\n"), {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="users.csv"',
+        },
+      });
     }
 
     return NextResponse.json({ success: false, error: "action tidak dikenal" }, { status: 400 });
