@@ -38,13 +38,8 @@ function LoginForm() {
 
   return (
     <form className="ac-login-card" onSubmit={onSubmit}>
-      <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 8 }}>
-        <div className="ac-brand-mark">N</div>
-        <div>
-          <h1>Admin Console</h1>
-          <p style={{ margin: 0 }}>NokStore · akses terbatas</p>
-        </div>
-      </div>
+      <h1>Admin Console</h1>
+      <p>NokStore · akses terbatas</p>
 
       <label className="ac-label">Username</label>
       <input
@@ -57,9 +52,7 @@ function LoginForm() {
         autoComplete="username"
       />
 
-      <label className="ac-label" style={{ marginTop: 12 }}>
-        Password
-      </label>
+      <label className="ac-label">Password</label>
       <input
         className="ac-input"
         type="password"
@@ -71,14 +64,12 @@ function LoginForm() {
 
       {err && <div className="ac-error">{err}</div>}
 
-      <button className="ac-btn ac-btn-primary" type="submit" disabled={busy}>
+      <button className="ac-btn ac-btn-primary ac-btn-block" type="submit" disabled={busy}>
         {busy ? "Memverifikasi…" : "Masuk"}
       </button>
 
-      <p style={{ textAlign: "center", marginTop: 16, fontSize: 12, color: "var(--ac-muted)" }}>
-        <a href="/" style={{ color: "var(--ac-muted)" }}>
-          ← Kembali ke toko
-        </a>
+      <p className="ac-login-back">
+        <a href="/">← Kembali ke toko</a>
       </p>
     </form>
   );
