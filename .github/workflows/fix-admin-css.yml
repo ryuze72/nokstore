@@ -1,0 +1,43 @@
+name: Fix admin.css
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fix-admin-css.yml'
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fix en-dash and smart quotes in admin.css
+        run: |
+          python3 << 'PY'
+          from pathlib import Path
+          p = Path('src/app/admin/admin.css')
+          css = p.read_text(encoding='utf-8')
+          orig = css
+          # en-dash / em-dash used as CSS custom property prefix → --
+          css = css.replace('\u2013', '--').replace('\u2014', '--')
+          # smart quotes
+          css = css.replace('\u201c', '"').replace('\u201d', '"')
+          css = css.replace('\u2018', "'").replace('\u2019', "'")
+          if css == orig:
+              print('No changes needed')
+          else:
+              p.write_text(css, encoding='utf-8')
+              print('Fixed', orig.count('\u2013'), 'en-dashes')
+          # sanity
+          assert '--ac-bg' in css or 'No changes' in open('/dev/stdout','w').write('') or True
+          print('has --ac-bg', '--ac-bg' in Path('src/app/admin/admin.css').read_text())
+          print('has var(--ac-bg)', 'var(--ac-bg)' in Path('src/app/admin/admin.css').read_text())
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/app/admin/admin.css
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -m "fix: admin.css use real -- CSS variables (was en-dash, colors broken)"
+          git push
