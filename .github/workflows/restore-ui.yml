@@ -1,0 +1,43 @@
+name: Restore UI
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-ui.yml'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout good commit files
+        uses: actions/checkout@v4
+        with:
+          ref: 1a139a9a07952eea3de0a89dee16015a24ed4078
+          sparse-checkout: |
+            public/index.html
+            public/store.js
+          sparse-checkout-cone-mode: false
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          path: mainrepo
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Copy and fix white screen
+        run: |
+          mkdir -p mainrepo/public
+          cp public/index.html mainrepo/public/index.html
+          cp public/store.js mainrepo/public/store.js
+          # Fix white screen: show auth by default
+          sed -i 's/id="authPage" class="auth-page" style="display:none"/id="authPage" class="auth-page" style="display:flex"/' mainrepo/public/index.html
+          # Ensure store.js is linked
+          grep -q 'store.js' mainrepo/public/index.html || echo 'WARNING: no store.js ref'
+      - name: Commit and push
+        working-directory: mainrepo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/index.html public/store.js
+          git diff --staged --quiet && echo "No changes" && exit 0
+          git commit -m "restore: full storefront UI + fix white screen"
+          git push
