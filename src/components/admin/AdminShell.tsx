@@ -70,6 +70,11 @@ function Icon({ name }: { name: string }) {
         <path d="M10 9H8" {...p} />
       </>
     ),
+    status: (
+      <>
+        <path d="M22 12h-4l-3 9L9 3l-3 9H2" {...p} />
+      </>
+    ),
   };
   return (
     <svg className="ac-i" viewBox="0 0 24 24" aria-hidden="true">
@@ -84,6 +89,7 @@ const NAV = [
   { href: "/admin/deposits", label: "Deposit", icon: "card" },
   { href: "/admin/users", label: "User", icon: "users" },
   { href: "/admin/redis", label: "Redis Live", icon: "redis" },
+  { href: "/admin/status", label: "Status", icon: "status" },
   { href: "/admin/pricing", label: "Harga", icon: "tag" },
   { href: "/admin/settings", label: "Pengaturan", icon: "gear" },
   { href: "/admin/audit", label: "Audit log", icon: "audit" },
