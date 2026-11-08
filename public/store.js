@@ -1,8 +1,14 @@
-/* loader */(function(){
-var p=[];
-function load(i){
-  if(i>=4){var s=atob(p.join(""));var t=document.createElement("script");t.text=s;document.head.appendChild(t);return;}
-  fetch("/sj"+i+".b64?v=2").then(function(r){return r.text()}).then(function(t){p.push(t.trim());load(i+1);}).catch(function(e){console.error(e);});
-}
-load(0);
+(function(){
+fetch('/store.gz.b64?v=3').then(function(r){return r.text()}).then(function(t){
+  var bin=Uint8Array.from(atob(t.trim()),function(c){return c.charCodeAt(0)});
+  if (typeof DecompressionStream !== 'undefined') {
+    var ds=new DecompressionStream('gzip');
+    return new Response(bin).body.pipeThrough(ds);
+  }
+  throw new Error('no gzip');
+}).then(function(stream){
+  return new Response(stream).text();
+}).then(function(text){
+  var s=document.createElement('script'); s.text=text; document.head.appendChild(s);
+}).catch(function(e){console.error('store load',e);});
 })();
