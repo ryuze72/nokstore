@@ -1,21 +1,20 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>NokStore</title>
-<style>
-body{margin:0;font-family:system-ui;background:#eef1f8;min-height:100vh;display:flex;align-items:center;justify-content:center}
-.card{background:rgba(255,255,255,.8);padding:28px;border-radius:20px;max-width:400px;width:90%;box-shadow:0 8px 32px rgba(30,41,90,.1)}
-h1{margin:0 0 8px;font-size:24px} h1 span{color:#4f46e5}
-p{color:#64748b;margin:0 0 16px}
-</style>
-</head>
-<body>
-<div class="card">
-  <h1>Nok<span>Store</span></h1>
-  <p>Nomor virtual &amp; OTP</p>
-  <p style="font-size:13px">UI sedang di-restore. Refresh 10 detik lagi.</p>
-</div>
-</body>
-</html>
+<html lang="id"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NokStore</title></head><body>
+<script>
+(async function(){
+  try {
+    var html = '';
+    for (var i=0;i<6;i++){
+      var r = await fetch('/html_part'+i+'.txt');
+      if (!r.ok) throw new Error('part '+i);
+      html += await r.text();
+    }
+    document.open(); document.write(html); document.close();
+  } catch(e) {
+    document.body.innerHTML = '<p style="font-family:system-ui;text-align:center;margin-top:30vh">Gagal memuat UI: '+e.message+'</p>';
+  }
+})();
+</script>
+<p style="font-family:system-ui;text-align:center;margin-top:40vh;color:#64748b">Memuat NokStore…</p>
+</body></html>
