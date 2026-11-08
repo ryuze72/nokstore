@@ -8,15 +8,26 @@ import { FieldValue } from "firebase-admin/firestore";
 export const runtime = "nodejs";
 
 export async function GET() {
+  const warnings: string[] = [];
+  let data: Record<string, unknown>[] = [];
+  let source = "none";
+
   const db = getDb();
   if (db) {
     try {
-      const snap = await db
-        .collection(col.deposits)
-        .orderBy("createdAt", "desc")
-        .limit(100)
-        .get();
-      const data = snap.docs.map((d) => {
+      // Coba dengan orderBy; jika index belum ada, fallback tanpa order
+      let snap;
+      try {
+        snap = await db
+          .collection(col.deposits)
+          .orderBy("createdAt", "desc")
+          .limit(100)
+          .get();
+      } catch {
+        snap = await db.collection(col.deposits).limit(100).get();
+        warnings.push("Firestore deposits: orderBy gagal (index?), pakai limit saja");
+      }
+      data = snap.docs.map((d) => {
         const x = d.data();
         return {
           id: d.id,
@@ -30,29 +41,57 @@ export async function GET() {
           user: x.username ? { username: x.username } : null,
         };
       });
-      return NextResponse.json({ success: true, data, source: "firebase" });
+      // sort manual jika tanpa orderBy
+      data.sort((a, b) =>
+        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+      );
+      source = "firebase";
     } catch (e) {
-      console.error("[deposits]", e);
+      console.error("[deposits firebase]", e);
+      warnings.push(
+        "Firebase deposits gagal: " + (e instanceof Error ? e.message : "error")
+      );
     }
+  } else {
+    warnings.push("Firebase belum aktif — deposit lokal kosong");
   }
 
-  const list = await byfast.listTransactions();
-  if (!list.success) return NextResponse.json(list);
-  const data = (list.data || []).map((t) => ({
-    id: t.trx_id,
-    trxId: t.trx_id,
-    amount: t.amount,
-    payAmount: t.pay_amount || t.amount,
-    status: ["success", "paid", "settlement"].includes(t.status)
-      ? "PAID"
-      : t.status === "expired"
-        ? "EXPIRED"
-        : "PENDING",
-    gateway: "byfast",
-    createdAt: t.created_at || t.paid_at || null,
-    user: null,
-  }));
-  return NextResponse.json({ success: true, data, source: "byfast" });
+  // Fallback / tambahan dari ByFast (jangan gagalkan response)
+  try {
+    const list = await byfast.listTransactions();
+    if (list.success && Array.isArray(list.data) && list.data.length) {
+      if (source === "none") {
+        data = list.data.map((t) => ({
+          id: t.trx_id,
+          trxId: t.trx_id,
+          amount: t.amount,
+          payAmount: t.pay_amount || t.amount,
+          status: ["success", "paid", "settlement"].includes(t.status)
+            ? "PAID"
+            : t.status === "expired"
+              ? "EXPIRED"
+              : "PENDING",
+          gateway: "byfast",
+          createdAt: t.created_at || t.paid_at || null,
+          user: null,
+        }));
+        source = "byfast";
+      }
+    } else if (!list.success) {
+      warnings.push("ByFast: " + (list.error || "gagal ambil transaksi"));
+    }
+  } catch (e) {
+    warnings.push(
+      "ByFast network: " + (e instanceof Error ? e.message : "fetch failed")
+    );
+  }
+
+  return NextResponse.json({
+    success: true,
+    data,
+    source,
+    warning: warnings.length ? warnings.join(" · ") : undefined,
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -75,21 +114,25 @@ export async function POST(req: NextRequest) {
 
       const db = getDb();
       if (db) {
-        await db.collection(col.deposits).doc(trxId).set(
-          {
-            trxId,
-            userId,
-            amount,
-            payAmount: amount,
-            status: "MANUAL",
-            gateway: "manual",
-            note: String(body.note || "manual confirm"),
-            creditedAt: FieldValue.serverTimestamp(),
-            paidAt: FieldValue.serverTimestamp(),
-            createdAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
+        try {
+          await db.collection(col.deposits).doc(trxId).set(
+            {
+              trxId,
+              userId,
+              amount,
+              payAmount: amount,
+              status: "MANUAL",
+              gateway: "manual",
+              note: String(body.note || "manual confirm"),
+              creditedAt: FieldValue.serverTimestamp(),
+              paidAt: FieldValue.serverTimestamp(),
+              createdAt: FieldValue.serverTimestamp(),
+            },
+            { merge: true }
+          );
+        } catch (e) {
+          console.error("[deposit manual firestore]", e);
+        }
       }
 
       await writeAudit({
@@ -103,7 +146,13 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "syncByfast") {
-      return NextResponse.json(await byfast.listTransactions());
+      const list = await byfast.listTransactions();
+      // selalu 200 agar UI tidak crash
+      return NextResponse.json({
+        success: true,
+        data: list.data || [],
+        warning: list.success ? undefined : list.error,
+      });
     }
 
     return NextResponse.json({ success: false, error: "action tidak dikenal" }, { status: 400 });

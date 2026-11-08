@@ -15,23 +15,39 @@ export default function AdminDepositsPage() {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [source, setSource] = useState("");
   const [byfast, setByfast] = useState<Record<string, unknown>[]>([]);
+  const [warn, setWarn] = useState("");
   const [err, setErr] = useState("");
 
   async function load() {
-    const r = await fetch("/api/admin/deposits");
-    const j = await r.json();
-    if (!j.success) setErr(j.error || "Gagal");
-    else {
-      setRows(j.data || []);
-      setSource(j.source || "");
+    setErr("");
+    setWarn("");
+    try {
+      const r = await fetch("/api/admin/deposits");
+      const j = await r.json();
+      if (!j.success) {
+        setErr(j.error || "Gagal muat deposit");
+        setRows([]);
+      } else {
+        setRows(j.data || []);
+        setSource(j.source || "");
+        if (j.warning) setWarn(String(j.warning));
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Network error");
     }
-    const b = await fetch("/api/admin/users", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "byfastPaid" }),
-    });
-    const bj = await b.json();
-    if (bj.success) setByfast(bj.data || []);
+
+    try {
+      const b = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "byfastPaid" }),
+      });
+      const bj = await b.json();
+      if (bj.success) setByfast(bj.data || []);
+      else if (bj.error) setWarn((w) => (w ? w + " · " : "") + "ByFast: " + bj.error);
+    } catch {
+      setWarn((w) => (w ? w + " · " : "") + "ByFast tidak terjangkau");
+    }
   }
 
   useEffect(() => {
@@ -41,6 +57,16 @@ export default function AdminDepositsPage() {
   return (
     <AdminShell title="Deposit" subtitle="QRIS ByFast · konfirmasi manual ke user">
       {err && <div className="ac-error">{err}</div>}
+      {warn && (
+        <div className="ac-card" style={{ borderColor: "rgba(217,119,6,.35)" }}>
+          <strong style={{ color: "var(--ac-warn)" }}>Peringatan</strong>
+          <p style={{ margin: "6px 0 0", fontSize: 13, color: "var(--ac-muted)" }}>{warn}</p>
+          <p style={{ margin: "8px 0 0", fontSize: 12, color: "var(--ac-muted)" }}>
+            Cek env <code>BYFAST_API_TOKEN</code> / <code>BYFAST_API_BASE</code> di Vercel. Kredit
+            user tetap bisa lewat menu User.
+          </p>
+        </div>
+      )}
 
       <div className="ac-card">
         <div className="ac-row" style={{ justifyContent: "space-between" }}>
@@ -92,43 +118,45 @@ export default function AdminDepositsPage() {
         {rows.length === 0 ? (
           <div className="ac-empty">Belum ada record deposit di database</div>
         ) : (
-          <table className="ac-table">
-            <thead>
-              <tr>
-                <th>Trx</th>
-                <th>User</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={String(r.id || r.trxId)}>
-                  <td style={{ fontFamily: "monospace", fontSize: 12 }}>
-                    {String(r.trxId || r.id)}
-                  </td>
-                  <td>
-                    {(r.user as { username?: string } | null)?.username ||
-                      String(r.userId || "—")}
-                  </td>
-                  <td>{rp(Number(r.amount || 0))}</td>
-                  <td>
-                    <span
-                      className={`ac-badge ${
-                        String(r.status) === "PAID" || String(r.status) === "MANUAL"
-                          ? "ok"
-                          : String(r.status) === "PENDING"
-                            ? "warn"
-                            : "bad"
-                      }`}
-                    >
-                      {String(r.status)}
-                    </span>
-                  </td>
+          <div style={{ overflowX: "auto" }}>
+            <table className="ac-table">
+              <thead>
+                <tr>
+                  <th>Trx</th>
+                  <th>User</th>
+                  <th>Amount</th>
+                  <th>Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={String(r.id || r.trxId)}>
+                    <td style={{ fontFamily: "monospace", fontSize: 12 }}>
+                      {String(r.trxId || r.id)}
+                    </td>
+                    <td>
+                      {(r.user as { username?: string } | null)?.username ||
+                        String(r.userId || "—")}
+                    </td>
+                    <td>{rp(Number(r.amount || 0))}</td>
+                    <td>
+                      <span
+                        className={`ac-badge ${
+                          String(r.status) === "PAID" || String(r.status) === "MANUAL"
+                            ? "ok"
+                            : String(r.status) === "PENDING"
+                              ? "warn"
+                              : "bad"
+                        }`}
+                      >
+                        {String(r.status)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </AdminShell>

@@ -12,6 +12,7 @@ type OrderRow = {
   status?: string;
   phone?: string;
   service?: string;
+  serviceName?: string;
   activationId?: string;
   username?: string;
   price?: number;
@@ -32,12 +33,19 @@ export async function GET(req: NextRequest) {
       success: true,
       data: [],
       total: 0,
-      note: "Firebase belum di-set — order belum tersimpan permanen",
+      note: "Firebase belum aktif — order belum tersimpan permanen (cek env FIREBASE_*)",
     });
   }
 
   try {
-    const snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(200).get();
+    let snap;
+    try {
+      snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(200).get();
+    } catch (idxErr) {
+      console.warn("[orders] orderBy gagal, fallback:", idxErr);
+      snap = await db.collection(col.orders).limit(200).get();
+    }
+
     let rows: OrderRow[] = snap.docs.map((d) => {
       const x = d.data();
       return {
@@ -45,6 +53,7 @@ export async function GET(req: NextRequest) {
         status: x.status ? String(x.status) : undefined,
         phone: x.phone ? String(x.phone) : undefined,
         service: x.service ? String(x.service) : undefined,
+        serviceName: x.serviceName ? String(x.serviceName) : undefined,
         activationId: x.activationId ? String(x.activationId) : undefined,
         username: x.username ? String(x.username) : undefined,
         price: Number(x.price || 0),
@@ -53,6 +62,11 @@ export async function GET(req: NextRequest) {
         user: x.username ? { username: String(x.username) } : null,
       };
     });
+
+    rows.sort((a, b) =>
+      String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
+    );
+
     if (status) rows = rows.filter((r) => String(r.status || "") === status);
     if (q) {
       const qq = q.toLowerCase();
@@ -60,6 +74,7 @@ export async function GET(req: NextRequest) {
         (r) =>
           String(r.phone || "").includes(qq) ||
           String(r.service || "").toLowerCase().includes(qq) ||
+          String(r.username || "").toLowerCase().includes(qq) ||
           String(r.activationId || "").includes(qq)
       );
     }
@@ -70,7 +85,10 @@ export async function GET(req: NextRequest) {
       success: true,
       data: [],
       total: 0,
-      note: "Gagal baca orders dari Firebase",
+      note:
+        "Gagal baca orders: " +
+        (e instanceof Error ? e.message : "error") +
+        " — pastikan collection 'orders' ada di Firestore",
     });
   }
 }
@@ -122,9 +140,19 @@ export async function POST(req: NextRequest) {
 
     if (action === "exportCsv") {
       if (!db) {
-        return NextResponse.json({ success: false, error: "Firebase required" }, { status: 400 });
+        return new NextResponse("id,username,service,phone,price,status,createdAt\n", {
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="orders.csv"',
+          },
+        });
       }
-      const snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(1000).get();
+      let snap;
+      try {
+        snap = await db.collection(col.orders).orderBy("createdAt", "desc").limit(1000).get();
+      } catch {
+        snap = await db.collection(col.orders).limit(1000).get();
+      }
       const header = "id,username,service,phone,price,status,createdAt\n";
       const lines = snap.docs.map((d) => {
         const r = d.data();
