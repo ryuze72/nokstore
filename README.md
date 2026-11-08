@@ -2,74 +2,60 @@
 
 Toko nomor virtual & OTP (Nokos API + ByFast QRIS) + Admin Console.
 
-## Struktur admin
+## Struktur (ringkas)
 
 ```
-src/app/admin/
-  login/page.tsx          # Login admin (cookie httpOnly)
-  page.tsx                # Dashboard
-  orders/page.tsx
-  deposits/page.tsx
-  users/page.tsx
-  pricing/page.tsx
-  settings/page.tsx
-  audit/page.tsx
-  layout.tsx
-  admin.css
-src/app/api/admin/
-  auth/login|logout
-  dashboard|users|deposits|orders|audit
-src/lib/
-  db.ts user-store.ts admin-auth.ts admin-session.ts audit.ts
-src/middleware.ts
-prisma/schema.prisma
+public/           → UI toko (index.html + store.js)
+src/app/api/      → SEMUA endpoint API  ← lihat src/app/api/README.md
+src/lib/          → logika bisnis
+src/app/admin/    → halaman Admin Console
+STRUCTURE.md      → peta folder lengkap
 ```
+
+## API (folder khusus)
+
+Semua file API ada di **`src/app/api/`**:
+
+| Path | Fungsi |
+|------|--------|
+| `/api/auth` | Login / daftar / logout user toko |
+| `/api/nokos` | Layanan, harga, beli nomor, OTP, deposit QRIS |
+| `/api/admin/*` | Dashboard, order, deposit, user, redis, audit |
+| `/api/settings` | Pengaturan toko |
+| `/api/webhook/*` | Callback payment |
+
+Detail: [`src/app/api/README.md`](src/app/api/README.md)
 
 ## Env (Vercel)
 
 | Key | Wajib | Keterangan |
 |-----|-------|------------|
-| `DATABASE_URL` | untuk user permanent | Postgres Neon/Supabase |
-| `ADMIN_PASSWORD` | ya | fallback login admin |
-| `ADMIN_PASSWORD_HASH` | disarankan | bcrypt hash |
+| `ADMIN_PASSWORD` | ya | password admin (default dev bisa diganti) |
+| `ADMIN_USERNAME` | opsional | default `admin` |
 | `ADMIN_SESSION_SECRET` | ya | min 32 karakter acak |
-| `NOKOS_API_KEY` | ya | supplier |
-| `BYFAST_API_TOKEN` | ya | payment |
+| `NOKOS_API_KEY` | ya | supplier nomor |
+| `BYFAST_API_TOKEN` | ya | payment QRIS |
+| `UPSTASH_REDIS_REST_URL` / `TOKEN` | ya | storage user/saldo |
+| `DATABASE_URL` | opsional | Postgres permanent |
 
-Generate hash:
-```bash
-node -e "console.log(require('bcryptjs').hashSync('arga',12))"
-```
+## Admin
 
-## Database (user permanent)
-
-1. Buat DB gratis di [Neon](https://console.neon.tech)
-2. Set `DATABASE_URL` di Vercel
-3. Lokal: `npm i && npx prisma db push`
-4. Redeploy
-
-Tanpa `DATABASE_URL`, user masih jalan di memori (hilang saat cold start).
+- Login lewat form toko: username `admin` + password dari env  
+  **atau** `/admin/login`
+- Setelah login: dashboard, order, deposit, kredit user, settings
 
 ## Deploy
 
 ```bash
 npm i
-npx prisma generate
-npx prisma db push   # jika DATABASE_URL ada
+npx prisma generate   # jika pakai DB
 npm run build
 ```
 
-Vercel: Framework Next.js, Root `.`, install `npm install`.
-
-## Admin
-
-- URL: `/admin/login`
-- Password: `ADMIN_PASSWORD` (default dev: `arga`)
-- Setelah login: dashboard, order, deposit ByFast, kredit user, settings, audit
+Vercel: Framework **Next.js**, root `.`
 
 ## Alur deposit
 
-1. User daftar/login di toko → Top up QRIS ByFast
-2. Admin cek **Deposit** (ByFast paid)
-3. Admin **User** → pilih akun → Kredit manual
-4. Isi saldo **Nokos** (provider) terpisah agar order nomor jalan
+1. User top up QRIS di toko
+2. Pembayaran terdeteksi → saldo masuk akun user (wallet toko)
+3. Saldo Nokos (supplier) terpisah — isi manual di provider
