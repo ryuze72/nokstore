@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminPassword, getSettings, setSettings } from "@/lib/settings";
+import { adminPassword, getSettings, setSettings, type BonusTier } from "@/lib/settings";
 import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/admin-session";
 
 export async function GET() {
@@ -11,7 +11,6 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // Auth: cookie sesi admin ATAU password (ADMIN_PASSWORD)
     const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
     const session = await verifyAdminToken(cookieToken);
     const password = String(body.password || "");
@@ -22,6 +21,26 @@ export async function POST(req: NextRequest) {
         { success: false, error: "Password salah / sesi admin tidak valid" },
         { status: 401 }
       );
+    }
+
+    let bonusTiers: BonusTier[] | undefined = undefined;
+    if (body.bonusTiers !== undefined) {
+      bonusTiers = Array.isArray(body.bonusTiers) ? body.bonusTiers : [];
+    } else if (typeof body.bonusTiersText === "string") {
+      bonusTiers = String(body.bonusTiersText)
+        .split(/[\n;]+/)
+        .map((line: string) => line.trim())
+        .filter(Boolean)
+        .map((line: string) => {
+          const parts = line.split(/[,|\s]+/).map((x) => x.trim()).filter(Boolean);
+          const min = Number(parts[0]);
+          const second = parts[1] || "";
+          if (second.toLowerCase().includes("%") || (!second.toLowerCase().startsWith("rp") && Number(second) <= 50)) {
+            return { min, bonusPct: Number(String(second).replace("%", "")) };
+          }
+          return { min, bonus: Number(String(second).replace(/[^\d]/g, "")) };
+        })
+        .filter((t: BonusTier) => Number.isFinite(t.min));
     }
 
     const next = setSettings({
@@ -48,6 +67,16 @@ export async function POST(req: NextRequest) {
         body.maintenance !== undefined ? Boolean(body.maintenance) : undefined,
       siteName: body.siteName ?? body.site_name,
       depositNote: body.depositNote ?? body.deposit_note,
+      waCs: body.waCs ?? body.wa_cs,
+      bonusTiers,
+      referralEnabled:
+        body.referralEnabled !== undefined
+          ? Boolean(body.referralEnabled)
+          : undefined,
+      referralBonusPct:
+        body.referralBonusPct !== undefined
+          ? Number(body.referralBonusPct)
+          : undefined,
     });
 
     return NextResponse.json({
