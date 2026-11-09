@@ -40,7 +40,6 @@ export async function POST(req: NextRequest) {
 
     switch (action) {
       case "getBalance": {
-        // Hanya saldo DEPOSIT user di toko — bukan saldo Nokos API
         if (sessionUser) {
           const fresh = await getUser(sessionUser.id);
           const bal = fresh?.balance ?? sessionUser.balance;
@@ -81,10 +80,6 @@ export async function POST(req: NextRequest) {
         );
         break;
       case "getNumber": {
-        /**
-         * User HANYA boleh belanja sebatas saldo deposit di toko.
-         * Saldo Nokos 100k tidak menambah daya beli user.
-         */
         if (!sessionUser) {
           return NextResponse.json(
             { success: false, error: "Login dulu sebelum beli nomor" },
@@ -95,7 +90,6 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: false, error: "service wajib" }, { status: 400 });
         }
 
-        // Ambil saldo terbaru dari store (deposit user)
         const fresh = await getUser(sessionUser.id);
         const wallet = Number(fresh?.balance ?? sessionUser.balance ?? 0);
         const estimate = Number(body.estimate_price || body.price || 0);
@@ -115,7 +109,6 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        // Order ke Nokos dulu
         const order = await nokos.getNumber({
           service: String(body.service),
           country: body.country ? Number(body.country) : 6,
@@ -131,7 +124,6 @@ export async function POST(req: NextRequest) {
 
         const price = Number(order.data?.price ?? estimate ?? 0);
         if (price <= 0) {
-          // batal nomor kalau harga tidak valid
           try {
             if (order.data?.activation_id) {
               await nokos.cancelActivation(order.data.activation_id);
@@ -143,7 +135,6 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        // Potong HANYA dari saldo deposit user — tidak boleh minus / melebihi deposit
         const deb = await debitUser(sessionUser.id, price, "order");
         if (!deb.success) {
           try {
@@ -192,7 +183,6 @@ export async function POST(req: NextRequest) {
         const price = Number(body.price || body.refund || 0);
         result = await nokos.cancelActivation(body.id as string | number);
         const resObj = result as { success?: boolean };
-        // refund kembali ke saldo deposit user
         if (resObj.success && price > 0 && sessionUser) {
           await creditUser(sessionUser.id, price, "order_refund", String(body.id));
         }
@@ -219,8 +209,11 @@ export async function POST(req: NextRequest) {
             logged_in: Boolean(sessionUser),
             wallet: sessionUser?.balance ?? 0,
             auto_credit: true,
-            // jelas: saldo user = deposit toko, bukan Nokos
             wallet_source: "deposit_only",
+            waCs: conf.waCs,
+            bonusTiers: conf.bonusTiers,
+            referralEnabled: conf.referralEnabled,
+            referralBonusPct: conf.referralBonusPct,
           },
         };
         break;
@@ -247,7 +240,6 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        // Deposit user bebas (tidak digantung ke sisa saldo Nokos)
         const markup = storeMarkupPct();
         const fee = markupAmount(credit, markup);
         const dep = await byfast.createQris(credit, Math.max(fee, 0));
@@ -298,6 +290,7 @@ export async function POST(req: NextRequest) {
         let credited = 0;
         let already = false;
         let userBalance: number | undefined;
+        let bonus = 0;
 
         if (st.data?.status === "paid") {
           const auto = await autoCreditIfPaid(
@@ -307,6 +300,7 @@ export async function POST(req: NextRequest) {
           credited = auto.credited;
           already = auto.already;
           userBalance = auto.balance;
+          bonus = Number(auto.bonus || 0);
         }
 
         result = {
@@ -323,6 +317,7 @@ export async function POST(req: NextRequest) {
             already_credited: already,
             wallet: userBalance ?? sessionUser?.balance,
             auto_credit: true,
+            bonus,
           },
         };
         break;
