@@ -3,6 +3,14 @@
  * Priority: runtime memory → env STORE_SETTINGS → defaults
  */
 
+export type BonusTier = {
+  min: number;
+  /** Bonus persen dari nominal top-up (0-100) */
+  bonusPct?: number;
+  /** Atau nominal tetap (Rp) — dipakai jika bonusPct kosong */
+  bonus?: number;
+};
+
 export type StoreSettings = {
   markupPct: number;
   minDeposit: number;
@@ -14,6 +22,14 @@ export type StoreSettings = {
   maintenance: boolean;
   siteName: string;
   depositNote: string;
+  /** Nomor WA CS (format internasional tanpa +, contoh 62812...) */
+  waCs: string;
+  /** Tier bonus top-up, diurutkan naik by min */
+  bonusTiers: BonusTier[];
+  /** Referral aktif? */
+  referralEnabled: boolean;
+  /** Bonus % ke referrer saat referred user top-up (0-50) */
+  referralBonusPct: number;
 };
 
 const DEFAULTS: StoreSettings = {
@@ -27,6 +43,14 @@ const DEFAULTS: StoreSettings = {
   maintenance: false,
   siteName: "NokStore",
   depositNote: "Scan QRIS di bawah · pembayaran ByFast",
+  waCs: "6281234567890",
+  bonusTiers: [
+    { min: 50000, bonusPct: 2 },
+    { min: 100000, bonusPct: 3 },
+    { min: 200000, bonusPct: 5 },
+  ],
+  referralEnabled: true,
+  referralBonusPct: 1,
 };
 
 declare global {
@@ -42,6 +66,27 @@ function fromEnv(): Partial<StoreSettings> | null {
   } catch {
     return null;
   }
+}
+
+function normalizeTiers(raw: unknown): BonusTier[] {
+  if (!Array.isArray(raw)) return DEFAULTS.bonusTiers;
+  const out: BonusTier[] = [];
+  for (const t of raw) {
+    if (!t || typeof t !== "object") continue;
+    const min = Number((t as BonusTier).min);
+    if (!Number.isFinite(min) || min < 0) continue;
+    const bonusPct = Number((t as BonusTier).bonusPct);
+    const bonus = Number((t as BonusTier).bonus);
+    const row: BonusTier = { min: Math.round(min) };
+    if (Number.isFinite(bonusPct) && bonusPct > 0) {
+      row.bonusPct = Math.min(50, Math.max(0, bonusPct));
+    } else if (Number.isFinite(bonus) && bonus > 0) {
+      row.bonus = Math.round(bonus);
+    } else continue;
+    out.push(row);
+  }
+  out.sort((a, b) => a.min - b.min);
+  return out.length ? out : DEFAULTS.bonusTiers;
 }
 
 function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
@@ -61,6 +106,12 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
 
   const server = s.defaultServer === "s1" ? "s1" : "s2";
 
+  let waCs = String(s.waCs ?? (s as { wa_cs?: string }).wa_cs ?? DEFAULTS.waCs).replace(/\D/g, "");
+  if (waCs.startsWith("0")) waCs = "62" + waCs.slice(1);
+  if (!waCs) waCs = DEFAULTS.waCs;
+
+  const refPct = Number(s.referralBonusPct ?? DEFAULTS.referralBonusPct);
+
   return {
     markupPct: Number.isFinite(markup)
       ? Math.min(100, Math.max(0, markup))
@@ -78,6 +129,15 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     depositNote: String(
       s.depositNote ?? (s as { deposit_note?: string }).deposit_note ?? DEFAULTS.depositNote
     ).slice(0, 200),
+    waCs,
+    bonusTiers: normalizeTiers(s.bonusTiers ?? (s as { bonus_tiers?: unknown }).bonus_tiers),
+    referralEnabled:
+      s.referralEnabled !== undefined
+        ? Boolean(s.referralEnabled)
+        : DEFAULTS.referralEnabled,
+    referralBonusPct: Number.isFinite(refPct)
+      ? Math.min(50, Math.max(0, refPct))
+      : DEFAULTS.referralBonusPct,
   };
 }
 
@@ -99,6 +159,20 @@ export function setSettings(partial: Partial<StoreSettings>): StoreSettings {
   const next = normalize({ ...getSettings(), ...partial });
   globalThis.__nokstore_settings = next;
   return next;
+}
+
+/** Hitung bonus top-up dari tier (ambil tier tertinggi yang lolos min) */
+export function calcDepositBonus(amount: number, tiers?: BonusTier[]): number {
+  const list = (tiers && tiers.length ? tiers : getSettings().bonusTiers).slice();
+  list.sort((a, b) => a.min - b.min);
+  let bonus = 0;
+  for (const t of list) {
+    if (amount >= t.min) {
+      if (t.bonusPct && t.bonusPct > 0) bonus = Math.floor((amount * t.bonusPct) / 100);
+      else if (t.bonus && t.bonus > 0) bonus = Math.round(t.bonus);
+    }
+  }
+  return Math.max(0, bonus);
 }
 
 /** Samakan default dengan admin-auth (admin1123) */

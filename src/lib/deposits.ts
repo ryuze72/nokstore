@@ -1,6 +1,6 @@
 /**
  * Pending deposit (QRIS) — permanent di Redis
- * Auto-kredit saat status paid
+ * Auto-kredit saat status paid + bonus tier dari settings
  *
  * PENTING:
  * - Saldo user = hasil deposit di toko saja
@@ -9,6 +9,7 @@
  */
 import { getRedis, hasRedis } from "./redis";
 import { listUsers, creditUser } from "./user-store";
+import { calcDepositBonus, getSettings } from "./settings";
 
 export type PendingDeposit = {
   trxId: string;
@@ -101,7 +102,7 @@ export async function markDepositPaid(trxId: string) {
   }
 }
 
-/** Kredit otomatis ke user saat ByFast paid (idempotent) */
+/** Kredit otomatis ke user saat ByFast paid (idempotent) + bonus tier */
 export async function autoCreditIfPaid(
   trxId: string,
   fallbackAmount?: number
@@ -110,6 +111,7 @@ export async function autoCreditIfPaid(
   already: boolean;
   balance?: number;
   userId?: string;
+  bonus?: number;
   error?: string;
 }> {
   const pending = await getDeposit(trxId);
@@ -122,14 +124,19 @@ export async function autoCreditIfPaid(
       error: "Deposit tidak terikat ke user (login & buat QRIS ulang)",
     };
   }
-  const r = await creditUser(userId, amount, "deposit", trxId);
+
+  const bonus = calcDepositBonus(amount);
+  const total = amount + bonus;
+
+  const r = await creditUser(userId, total, "deposit", trxId);
   if (r.success) {
     await markDepositPaid(trxId);
     return {
-      credited: r.already ? 0 : amount,
+      credited: r.already ? 0 : total,
       already: Boolean(r.already),
       balance: r.balance,
       userId,
+      bonus: r.already ? 0 : bonus,
     };
   }
   return { credited: 0, already: false, error: r.error, userId };
