@@ -20,7 +20,7 @@
   --g:rgba(255,255,255,.55);--gs:rgba(255,255,255,.82);--sheet:rgba(255,255,255,.8);--edge:rgba(255,255,255,.95);--line:rgba(16,20,38,.09);
   --accent:#0a74ff;--accent2:#7c5cff;--on:#fff;--soft:rgba(10,116,255,.12);--ok:#13904a;--okbg:rgba(19,144,74,.12);--bad:#e5254b;
   --sh:inset 0 1px 0 var(--edge),inset 0 -1px 0 rgba(16,20,38,.04),0 16px 34px -18px rgba(40,60,120,.32);
-  --r:26px;--nav:86px;--ease:cubic-bezier(.22,1,.36,1);
+  --r:26px;--nav:76px;--ease:cubic-bezier(.22,1,.36,1);
   --font:"SF Pro Display","SF Pro Text",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 html.dark{--bg:#0a0e1c;--o1:#2547c9;--o2:#5b32b4;--o3:#0f7c76;--oa:.6;--ink:#f1f4fd;--muted:#9aa6c4;--g:rgba(255,255,255,.075);--gs:rgba(255,255,255,.14);--sheet:rgba(24,30,56,.82);--edge:rgba(255,255,255,.24);--line:rgba(255,255,255,.1);--accent:#3b8bff;--soft:rgba(59,139,255,.22);--ok:#4ade80;--okbg:rgba(74,222,128,.14);--bad:#ff7a8a;--sh:inset 0 1px 0 var(--edge),inset 0 -1px 0 rgba(0,0,0,.25),0 20px 38px -18px rgba(0,0,0,.7)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
@@ -171,7 +171,7 @@ button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.5)}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 16px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
 .bottom-nav-in{position:relative;pointer-events:auto;max-width:420px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px;border-radius:999px}
 .nav-ind{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:999px;background:var(--gs);box-shadow:inset 0 1px 0 var(--edge),0 6px 16px -6px rgba(16,20,38,.35);transition:transform .45s var(--ease),width .45s var(--ease);pointer-events:none}
-.nav-item{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;padding:8px 4px 6px;border-radius:999px;font-size:11px;font-weight:600;color:var(--muted);transition:color .25s}
+.nav-item{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;padding:6px 4px;border-radius:999px;font-size:11px;font-weight:600;color:var(--muted);transition:color .25s}
 .nav-item:active svg{transform:scale(.88)}
 .nav-item svg{transition:transform .25s var(--ease)}
 .nav-item.active{color:var(--accent)}
@@ -253,6 +253,33 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
   #offerList{display:grid;grid-template-columns:1fr 1fr}
   .bottom-nav-in{max-width:460px}
 }
+
+.prof{display:flex;align-items:center;gap:16px;padding:16px;margin-top:8px}
+.avatar{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:26px;font-weight:700;color:var(--on);background:linear-gradient(145deg,var(--accent),var(--accent2));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 20px -10px var(--accent)}
+.prof-meta{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.prof-name{max-width:100%;font-size:22px;font-weight:700;letter-spacing:-.04em;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idcopy{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:28px;padding:4px 10px;border-radius:999px;background:var(--line);font-size:12.5px;font-weight:600;color:var(--muted)}
+.idcopy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idcopy svg,.pill svg{width:14px;height:14px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;background:var(--okbg);color:var(--ok);font-size:12px;font-weight:700}
+.pill.wait{background:var(--soft);color:var(--accent)}
+.pill.bad{background:rgba(229,37,75,.1);color:var(--bad)}
+.bal-card{display:flex;align-items:center;gap:12px;margin-top:16px;padding:16px;border-radius:var(--r);color:#fff;background:linear-gradient(135deg,#0a74ff,#6a63ff);box-shadow:0 16px 32px -18px #0a74ff}
+.bal-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.2);flex:none}
+.bal-card>div:nth-child(2){flex:1;min-width:0}
+.bal-card small{display:block;font-size:12.5px;font-weight:600;opacity:.85}
+.bal-card b{display:block;font-size:24px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.bal-card .btn{min-height:44px;background:#fff;color:#0a4fd1}
+.menu{margin-top:16px;padding:0 16px}
+.mrow{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);cursor:pointer}
+.menu>.mrow:last-child{border:0}
+.mic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--accent)}
+.mtx{flex:1;min-width:0}
+.mtx b{display:block;font-size:15px;font-weight:600}
+.mtx small{display:block;font-size:12.5px;color:var(--muted)}
+.chv{width:18px;height:18px;color:var(--muted)}
+.mrow input{width:22px;height:22px;accent-color:var(--accent)}
+.btn .i{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -277,6 +304,11 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
 <symbol id="ic-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
 <symbol id="ic-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
 <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+<symbol id="ic-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="ic-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="ic-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+<symbol id="ic-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/></symbol>
 <linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
 </defs></svg>
 <div class="bg" aria-hidden="true"><span class="orb"></span><span class="orb"></span><span class="orb"></span></div>
@@ -343,7 +375,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
       <ol class="how glass"><li><b>1</b>Salin nomor</li><li><b>2</b>Minta kode di aplikasi</li><li><b>3</b>Kode muncul di sini</li></ol>
       <div class="ticket glass">
         <div class="ticket-sub" id="otpServiceLabel">—</div>
-        <div class="ticket-phone" id="otpPhone">—</div>
+        <div class="ticket-phone" id="otpPhone">—</div><div id="otpPill" class="pill wait">Menunggu kode</div>
         <div id="otpWait"><div class="spinner"></div><div class="otp-timer" id="otpTimer">Sisa waktu: —</div><p class="hint">Menunggu kode OTP… Kode akan muncul otomatis.</p></div>
         <div id="otpDone" style="display:none"><div class="otp-code" id="otpCode">———</div><p class="hint">Kode sudah masuk. Salin lalu tempel di aplikasi.</p>
           <div class="row-btns"><button type="button" class="btn btn-ghost" id="btnCopyPhone">Salin nomor</button><button type="button" class="btn btn-primary" id="btnCopyOtp">Salin kode</button></div>
@@ -352,38 +384,16 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
         <p class="hint" style="margin-top:10px">Kode belum masuk? Batalkan, saldo kembali otomatis.</p>
       </div>
     </section>
-    <section id="tabRiwayat" style="display:none"><div class="page-head"><h2>Riwayat</h2><p>Semua nomor yang pernah kamu beli.</p></div><div class="toolbar" style="margin-bottom:12px"><input class="input" id="histSearch" placeholder="Cari layanan / nomor"/><select class="input" id="histFilter" style="max-width:140px"><option value="">Semua</option><option value="ok">Berhasil</option><option value="wait">Menunggu</option></select></div><div id="histList"></div></section>
+    <section id="tabRiwayat" style="display:none"><div class="page-head"><h2>Riwayat</h2><p>Semua nomor yang pernah kamu beli.</p></div><div class="toolbar" style="margin-bottom:12px"><input class="input" id="histSearch" placeholder="Cari layanan / nomor"/><select class="input" id="histFilter" style="max-width:140px"><option value="">Semua</option><option value="ok">Berhasil</option><option value="wait">Menunggu</option><option value="bad">Gagal</option></select></div><div id="histList"></div></section>
     <section id="tabProfil" style="display:none">
-      <div class="page-head"><h2>Akun saya</h2></div>
-      <div class="panel glass" style="padding:18px">
-        <div class="svc-label">Username</div><div class="svc-name" id="profUser">—</div>
-        <div class="svc-label" style="margin-top:16px">Saldo deposit</div><div class="svc-name" id="profBalance">—</div>
-        <p class="hint" style="margin-top:12px">Saldo hanya bertambah lewat top up di toko ini.</p>
-        <button type="button" class="btn btn-primary btn-block" style="margin-top:12px" id="btnTopup2">Top up saldo</button>
-      </div>
-      <div id="bonusBox" class="panel glass" style="padding:16px;margin-top:14px;display:none">
-        <div class="svc-label">Bonus top up</div>
-        <div id="bonusList" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
-      </div>
-      <div class="panel glass" style="padding:16px;margin-top:14px">
-        <div class="svc-label">Pengaturan</div>
-        <div class="setting-row"><span>Suara OTP</span><input type="checkbox" id="setSound" checked/></div>
-        <div class="setting-row"><span>Notifikasi browser</span><input type="checkbox" id="setNotif"/></div>
-        <div class="setting-row"><span>Kode referral</span><code id="refCode">—</code></div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btnCopyRef" style="margin-top:8px">Salin kode referral</button>
-      </div>
-      <div style="margin-top:14px"><a class="wa-fab" id="btnWaCs" href="https://wa.me/6281234567890" target="_blank" rel="noopener">Chat WhatsApp CS</a></div>
-      <div class="panel glass" style="padding:16px;margin-top:14px">
-        <button type="button" class="btn btn-ghost btn-block" id="btnLogout">Keluar dari akun</button>
-      </div>
-      <div class="panel glass faq" style="margin-top:12px;padding:14px 18px">
-        <div class="svc-name" style="margin:4px 0 6px">Bantuan</div>
-        <details><summary>Bagaimana cara top up?</summary><p>Tekan Top up, pilih nominal, lalu scan QRIS. Saldo masuk otomatis setelah pembayaran terdeteksi.</p></details>
-        <details><summary>Saldo tidak cukup?</summary><p>Order ditolak jika harga melebihi saldo deposit kamu. Top up dulu sebelum membeli.</p></details>
-        <details><summary>OTP tidak masuk?</summary><p>Tunggu di tab OTP. Kamu bisa membatalkan untuk refund selama masih menunggu.</p></details>
-        <details><summary>Apa beda Server Plus dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details>
-      </div>
-    </section>
+<div class="prof glass"><div class="avatar" id="profAv">?</div><div class="prof-meta"><div class="prof-name" id="profUser">—</div><button type="button" class="idcopy" id="btnCopyId" aria-label="Salin ID"><span id="profId">—</span><svg class="i"><use href="#ic-copy"/></svg></button><span class="pill"><svg class="i"><use href="#ic-shield"/></svg>Akun aktif</span></div></div>
+<div class="bal-card"><div class="bal-ic"><svg class="i"><use href="#ic-wallet"/></svg></div><div><small>Saldo Deposit</small><b id="profBalance">—</b></div><button type="button" class="btn btn-sm" id="btnTopup2">Top Up</button></div>
+<div id="bonusBox" class="panel glass" style="padding:16px;margin-top:16px;display:none"><div class="svc-label">Bonus top up</div><div id="bonusList" style="font-size:13px;color:var(--muted);margin-top:8px"></div></div>
+<div class="menu glass"><div id="profMenu"></div>
+<label class="mrow"><span class="mic"><svg class="i"><use href="#ic-bell"/></svg></span><span class="mtx"><b>Suara OTP</b><small>Bunyi saat kode masuk</small></span><input type="checkbox" id="setSound"/></label>
+<label class="mrow"><span class="mic"><svg class="i"><use href="#ic-bell"/></svg></span><span class="mtx"><b>Notifikasi browser</b><small>Kabari saat OTP diterima</small></span><input type="checkbox" id="setNotif"/></label></div>
+<button type="button" class="btn btn-danger btn-block" style="margin-top:16px" id="btnLogoutAsk"><svg class="i"><use href="#ic-logout"/></svg>Keluar dari akun</button>
+</section>
   </main>
   <nav class="bottom-nav"><div class="bottom-nav-in glass" id="navIn">
     <span class="nav-ind" id="navInd"></span>
@@ -423,6 +433,18 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
   <button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" id="btnCancelConfirm">Batalkan</button>
 </div></div>
 
+<div id="infoSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Informasi akun</h3><p class="sheet-sub">Data akunmu di NokStore.</p><div id="infoBody"></div><button type="button" class="btn btn-primary btn-block" style="margin-top:16px" id="btnCopyRef">Salin kode referral</button><button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Tutup</button></div></div>
+<div id="helpSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Pusat bantuan</h3><p class="sheet-sub">Hubungi admin atau cek pertanyaan umum.</p>
+<a class="wa-fab" id="btnWaCs" href="https://wa.me/6281234567890" target="_blank" rel="noopener">Chat WhatsApp CS</a>
+<div class="faq" style="margin-top:12px">
+<details><summary>Bagaimana cara top up?</summary><p>Tekan Top up, pilih nominal, lalu scan QRIS. Saldo masuk otomatis setelah pembayaran terdeteksi.</p></details>
+<details><summary>Saldo tidak cukup?</summary><p>Order ditolak jika harga melebihi saldo deposit kamu. Top up dulu sebelum membeli.</p></details>
+<details><summary>OTP tidak masuk?</summary><p>Tunggu di tab OTP. Kamu bisa membatalkan untuk refund selama masih menunggu.</p></details>
+<details><summary>Apa beda Server Plus dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details></div>
+<button type="button" class="btn btn-ghost btn-block" style="margin-top:12px" data-close>Tutup</button></div></div>
+<div id="logoutSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Keluar dari akun?</h3><p class="sheet-sub">Kamu perlu masuk lagi untuk membeli nomor dan melihat kode OTP.</p>
+<p class="auth-error" id="lgNote" style="display:none">Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p>
+<button type="button" class="btn btn-danger btn-block" style="margin-top:16px" id="btnLogout"><svg class="i"><use href="#ic-logout"/></svg>Ya, keluar</button><button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Batal</button></div></div>
 <div id="toast" class="toast" style="display:none"></div>
 <script>
 /* NokStore storefront — ultra features */
@@ -462,6 +484,10 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     bonusTiers: [], lastOtpCode: null, histSearch: "", histFilter: ""
   };
   var pollTimer = null, depositTimer = null, orderTimer = null;
+  function uidOf(o) { return String((o && (o.id || o.user_id || o.userId || o._id)) || ""); }
+  function otpPill(k) { var e = $("otpPill"); if (!e) return; var m = { wait: ["pill wait", "Menunggu kode"], ok: ["pill", "Kode diterima"], exp: ["pill bad", "Kedaluwarsa"] }[k]; e.className = m[0]; e.textContent = m[1]; }
+  function stPill(h) { var ok = !!h.code, w = h.status === "STATUS_WAIT_CODE" && !ok; return '<span class="pill' + (ok ? "" : w ? " wait" : " bad") + '">' + (ok ? "Berhasil" : w ? "Menunggu" : /CANCEL/.test(h.status || "") ? "Dibatalkan" : "Gagal") + "</span>"; }
+  function whenOf(h) { return h.createdAt ? new Date(h.createdAt).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""; }
   function $(id) { return document.getElementById(id); }
   function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
   function setToken(t) { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); }
@@ -551,7 +577,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
     if ($("profUser")) $("profUser").textContent = state.username || "—";
     if ($("profBalance")) $("profBalance").textContent = rp(state.balance);
-    if ($("refCode")) $("refCode").textContent = state.username || "—";
+    if ($("profId")) $("profId").textContent = state.uid ? "ID " + state.uid : "Kode " + (state.username || "—");
     if ($("setSound")) $("setSound").checked = !!prefs.sound;
     if ($("setNotif")) $("setNotif").checked = !!prefs.notif;
     if ($("btnWaCs") && state.waCs) {
@@ -687,6 +713,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     }
     if (f === "ok") list = list.filter(function (h) { return h.status === "STATUS_OK" || h.code; });
     if (f === "wait") list = list.filter(function (h) { return h.status === "STATUS_WAIT_CODE" && !h.code; });
+    if (f === "bad") list = list.filter(function (h) { return !h.code && h.status !== "STATUS_WAIT_CODE"; });
     if (!list.length) {
       $("histList").innerHTML = '<div class="empty"><b>Belum ada riwayat</b></div>';
       return;
@@ -695,7 +722,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
       var st = h.code ? "Berhasil" : (h.status === "STATUS_WAIT_CODE" ? "Menunggu" : (h.status || "—"));
       return '<div class="hist-card glass"><div class="hist-ico">📱</div><div style="flex:1"><div class="hist-title">' +
         esc(h.serviceName || h.service) + '</div><div class="hist-sub">+' + esc(h.phone) + " · " + rp(h.price) +
-        " · " + esc(st) + "</div>" +
+        "</div>" + '<div class="hist-sub">' + whenOf(h) + (h.activation_id ? " · ID " + esc(h.activation_id) : "") + " " + stPill(h) + "</div>" +
         (h.countryId ? '<div class="hist-sub">' + esc(countryLabel(h.countryId, h.countryName)) + "</div>" : "") +
         (h.code ? '<div class="hist-sub">OTP: <b>' + esc(h.code) + "</b></div>" : "") +
         '<div class="hist-actions"><button type="button" class="btn btn-ghost btn-sm" data-again-svc="' +
@@ -723,7 +750,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
       var r = await authApi("me");
       if (r.success && r.data) {
         state.loggedIn = true;
-        state.username = r.data.username;
+        state.username = r.data.username; state.uid = uidOf(r.data);
         state.balance = r.data.balance || 0;
         renderApp();
         await loadCatalog();
@@ -793,7 +820,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
       if ($("otpPhone")) $("otpPhone").textContent = "+" + (r.data.phone || "");
       if ($("otpServiceLabel")) $("otpServiceLabel").textContent = state.service.name;
       if ($("otpWait")) $("otpWait").style.display = "block";
-      if ($("otpDone")) $("otpDone").style.display = "none";
+      if ($("otpDone")) $("otpDone").style.display = "none"; otpPill("wait");
       if ($("confirmSheet")) $("confirmSheet").style.display = "none";
       state.pendingBuy = null;
       setTab("otp");
@@ -825,7 +852,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
       el.textContent = left <= 0 ? "Waktu habis — batalkan & refund jika perlu" :
         ("Sisa waktu: " + m + ":" + (s < 10 ? "0" : "") + s);
       el.classList.toggle("warn", left > 0 && left < 120000);
-      if (left <= 0 && orderTimer) { clearInterval(orderTimer); orderTimer = null; }
+      if (left <= 0 && orderTimer) { clearInterval(orderTimer); orderTimer = null; otpPill("exp"); }
     }
     tick();
     orderTimer = setInterval(tick, 1000);
@@ -844,7 +871,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
             notifyOtp(r.data.code);
           }
           if ($("otpWait")) $("otpWait").style.display = "none";
-          if ($("otpDone")) $("otpDone").style.display = "block";
+          if ($("otpDone")) $("otpDone").style.display = "block"; otpPill("ok");
           if ($("otpCode")) $("otpCode").textContent = r.data.code;
           toast("OTP diterima");
           state.history = state.history.map(function (h) {
@@ -865,7 +892,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     if (!state.activation) return;
     var r = await api("cancelActivation", { id: state.activation.activation_id, price: state.activation.price });
     if (r.success) {
-      toast("Refund"); state.activation = null; state.otp = null;
+      toast("Refund"); state.history.forEach(function (h) { if (String(h.activation_id) === String(state.activation.activation_id)) h.status = "STATUS_CANCEL"; }); localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); state.activation = null; state.otp = null;
       if (orderTimer) { clearInterval(orderTimer); orderTimer = null; }
       setTab("beli"); loadMe();
     } else showError(r.error || "Gagal cancel");
@@ -894,7 +921,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
       var t = state.bonusTiers.filter(function (x) { return state.depositAmount >= Number(x.min || 0); }).pop();
       if (t) bonusNote = " · perkiraan bonus " + (t.bonusPct ? t.bonusPct + "%" : rp(t.bonus || 0));
     }
-    if ($("depositSummary")) $("depositSummary").innerHTML = "Saldo masuk: <b>" + rp(state.depositAmount) + "</b>" + bonusNote +
+    if ($("depositSummary")) $("depositSummary").innerHTML = "Metode: <b>QRIS</b><br/>Saldo masuk: <b>" + rp(state.depositAmount) + "</b>" + bonusNote +
       "<br/><small style='color:var(--muted)'>Bonus final dihitung di server saat pembayaran lunas.</small>";
   }
   async function createQris() {
@@ -989,7 +1016,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     }
     setToken(r.token);
     state.loggedIn = true;
-    state.username = r.user.username;
+    state.username = r.user.username; state.uid = uidOf(r.user);
     state.balance = r.user.balance || 0;
     try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e2) {}
     toast(state.authMode === "login" ? "Berhasil masuk" : "Akun dibuat");
@@ -1070,6 +1097,41 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     el.onclick = function () { setTab(el.getAttribute("data-tab")); };
   });
   try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e) {}
+  /* menu profil: tambah entri baru di MENU setelah endpoint-nya tersedia (mis. Keamanan, Kode Promo) */
+  var MENU = [
+    { i: "user", t: "Informasi Akun", d: "Username, ID, dan kode referral", go: "info" },
+    { i: "receipt", t: "Riwayat Transaksi", d: "Pembelian nomor dan status OTP", go: "hist" },
+    { i: "help", t: "Pusat Bantuan", d: "Chat admin dan pertanyaan umum", go: "help" }
+  ];
+  function openSheet(id) { if ($(id)) $(id).style.display = "flex"; }
+  if ($("profMenu")) {
+    $("profMenu").innerHTML = MENU.map(function (m) {
+      return '<button type="button" class="mrow" data-go="' + m.go + '"><span class="mic"><svg class="i"><use href="#ic-' + m.i + '"/></svg></span><span class="mtx"><b>' + m.t + "</b><small>" + m.d + '</small></span><svg class="i chv"><use href="#ic-chev"/></svg></button>';
+    }).join("");
+    $("profMenu").onclick = function (e) {
+      var b = e.target.closest("[data-go]"); if (!b) return;
+      var g = b.getAttribute("data-go");
+      if (g === "hist") setTab("riwayat");
+      else if (g === "help") openSheet("helpSheet");
+      else if (g === "info") {
+        $("infoBody").innerHTML = [["Username", state.username], ["ID pengguna", state.uid], ["Saldo", rp(state.balance)], ["Kode referral", state.username]].filter(function (x) { return x[1]; }).map(function (x) {
+          return '<div class="confirm-row"><span>' + x[0] + "</span><b>" + esc(x[1]) + "</b></div>";
+        }).join("");
+        openSheet("infoSheet");
+      }
+    };
+  }
+  ["infoSheet", "helpSheet", "logoutSheet"].forEach(function (id) {
+    var sh = $(id); if (!sh) return;
+    sh.onclick = function (e) { if (e.target === sh || e.target.closest("[data-close]")) sh.style.display = "none"; };
+  });
+  if ($("btnCopyId")) $("btnCopyId").onclick = function () { copyText(state.uid || state.username || "", "Disalin"); };
+  if ($("btnLogoutAsk")) $("btnLogoutAsk").onclick = function () {
+    var n = $("lgNote");
+    if (n) n.style.display = state.activation && state.otp && state.otp.status === "STATUS_WAIT_CODE" ? "block" : "none";
+    openSheet("logoutSheet");
+  };
+  if ($("btnLogout")) $("btnLogout").addEventListener("click", function () { $("logoutSheet").style.display = "none"; });
   loadMe();
 })();
 
@@ -1088,6 +1150,8 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:40px;backgrou
     var wb=document.getElementById('wBal'),wu=document.getElementById('wUser');
     if(b&&wb)wb.textContent=b.textContent;
     if(u&&wu)wu.textContent=u.textContent||'—';
+    var pb=document.getElementById('profBalance'),pu=document.getElementById('profUser'),pa=document.getElementById('profAv');
+    if(b&&pb)pb.textContent=b.textContent;if(u&&pu)pu.textContent=u.textContent||'—';if(u&&pa)pa.textContent=(u.textContent||'?').charAt(0).toUpperCase();
   }
   ['chipBalance','chipUser'].forEach(function(id){var el=document.getElementById(id);if(el)new MutationObserver(sync).observe(el,{childList:true,characterData:true,subtree:true});});
   sync();
