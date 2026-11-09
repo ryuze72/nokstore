@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** Homepage → static storefront (public/index.html) */
+/** Homepage → full storefront HTML */
 export default function Home() {
-  redirect("/index.html");
+  redirect("/api/ui");
 }
