@@ -1,20 +1,41 @@
 import { NextResponse } from "next/server";
-import { inflateSync } from "zlib";
-import { UI_B64_A } from "./ui-b64-a";
-import { UI_B64_B } from "./ui-b64-b";
+import { readFileSync, existsSync } from "fs";
+import { join } from "path";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const B64 = UI_B64_A + UI_B64_B;
-
+/** Full storefront HTML from public/sf0.txt … sf7.txt */
 export async function GET() {
-  const html = inflateSync(Buffer.from(B64, "base64")).toString("utf8");
-  return new NextResponse(html, {
-    status: 200,
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store, max-age=0",
-    },
-  });
+  try {
+    const dir = join(process.cwd(), "public");
+    let html = "";
+    for (let i = 0; i < 8; i++) {
+      const p = join(dir, `sf${i}.txt`);
+      if (!existsSync(p)) {
+        return new NextResponse(
+          `<!DOCTYPE html><html><body style="font-family:system-ui;padding:24px">
+           <h1>UI part missing: sf${i}.txt</h1>
+           <p>Redeploy or upload public/sf0–sf7.txt</p>
+           </body></html>`,
+          { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
+      html += readFileSync(p, "utf8");
+    }
+    return new NextResponse(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store, max-age=0",
+      },
+    });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return new NextResponse(
+      `<!DOCTYPE html><html><body style="font-family:system-ui;padding:24px">
+       <h1>UI error</h1><pre>${msg}</pre></body></html>`,
+      { status: 500, headers: { "Content-Type": "text/html; charset=utf-8" } }
+    );
+  }
 }
