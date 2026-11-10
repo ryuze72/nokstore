@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
 import * as kipay from "@/lib/kipay";
-import { markupAmount, storeMarkupPct } from "@/lib/markup";
 import { getSettings } from "@/lib/settings";
 import {
   bindDeposit,
@@ -22,6 +21,9 @@ function mapNokosError(err?: string): string {
   const e = String(err || "");
   if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
     return `Saldo provider Nokos habis. Admin isi Nokos dulu. (${e})`;
+  }
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network/i.test(e)) {
+    return "Koneksi ke supplier gagal. Coba lagi beberapa saat.";
   }
   return e || "Gagal order nomor";
 }
@@ -66,13 +68,16 @@ export async function POST(req: NextRequest) {
       case "getCountries":
         result = await nokos.getCountries();
         break;
-      case "getPrices" {
+      case "getPrices": {
         const raw = await nokos.getPrices(
           body.service ? String(body.service) : undefined,
           body.country ? Number(body.country) : undefined,
           (body.server as "s1" | "s2") || "s2"
         );
-        if (!raw.success || !raw.data) { result = raw; break; }
+        if (!raw.success || !raw.data) {
+          result = raw;
+          break;
+        }
         result = {
           success: true,
           data: (raw.data.rows || []).map((r) => ({ ...r, stock: r.count })),
@@ -128,8 +133,10 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        const price = Number(order.data?.price ?? estimate ?? 0);
-        if (price <= 0) {
+        const charge = Number(
+          order.data?.sell_price || order.data?.price || estimate || 0
+        );
+        if (charge <= 0) {
           try {
             if (order.data?.activation_id) {
               await nokos.cancelActivation(order.data.activation_id);
@@ -141,7 +148,7 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        const deb = await debitUser(sessionUser.id, price, "order");
+        const deb = await debitUser(sessionUser.id, charge, "order");
         if (!deb.success) {
           try {
             if (order.data?.activation_id) {
@@ -159,11 +166,13 @@ export async function POST(req: NextRequest) {
           break;
         }
 
+        const phone = String(order.data?.phone || "").replace(/^\+/, "");
         result = {
           ...order,
           data: {
             ...order.data,
-            price,
+            phone,
+            price: charge,
             wallet_balance: deb.balance,
             charged_from: "user_deposit",
           },
@@ -186,19 +195,29 @@ export async function POST(req: NextRequest) {
         if (!body.id) {
           return NextResponse.json({ success: false, error: "id wajib" }, { status: 400 });
         }
+        if (!sessionUser) {
+          return NextResponse.json({ success: false, error: "Login dulu" }, { status: 401 });
+        }
         const price = Number(body.price || body.refund || 0);
         const cancelRes = await nokos.cancelActivation(body.id as string | number);
         if (!cancelRes.success) {
           result = {
             success: false,
-            error: cancelRes.error || "Belum bisa dibatalkan, coba lagi beberapa men it",
+            error:
+              cancelRes.error ||
+              "Belum bisa dibatalkan, coba lagi beberapa menit",
             refunded: false,
           };
           break;
         }
         let refunded = false;
-        if (price > 0 && sessionUser) {
-          const cr = await creditUser(sessionUser.id, price, "order_refund", `refund:${body.id}`);
+        if (price > 0) {
+          const cr = await creditUser(
+            sessionUser.id,
+            price,
+            "order_refund",
+            `refund:${body.id}`
+          );
           refunded = Boolean(cr.success);
         }
         result = { success: true, data: cancelRes.data, refunded };
@@ -230,6 +249,7 @@ export async function POST(req: NextRequest) {
             bonusTiers: conf.bonusTiers,
             referralEnabled: conf.referralEnabled,
             referralBonusPct: conf.referralBonusPct,
+            kipay: kipay.publicConfig(),
           },
         };
         break;
@@ -245,13 +265,19 @@ export async function POST(req: NextRequest) {
         const credit = Number(body.amount);
         if (!credit || credit < conf.minDeposit) {
           return NextResponse.json(
-            { success: false, error: `amount minimal ${conf.minDeposit}` },
+            {
+              success: false,
+              error: `Nominal minimal Rp${conf.minDeposit.toLocaleString("id-ID")}`,
+            },
             { status: 400 }
           );
         }
         if (credit > conf.maxDeposit) {
           return NextResponse.json(
-            { success: false, error: `amount maksimal ${conf.maxDeposit}` },
+            {
+              success: false,
+              error: `Nominal maksimal Rp${conf.maxDeposit.toLocaleString("id-ID")}`,
+            },
             { status: 400 }
           );
         }
@@ -263,15 +289,23 @@ export async function POST(req: NextRequest) {
           };
           break;
         }
+
+        // amount = nominal SEBELUM unique_code (sesuai docs KiPay)
         const note = `nokstore:${sessionUser.id}:${Date.now()}`;
         const dep = await kipay.createTransaction(Math.round(credit), note);
         if (!dep.success || !dep.data) {
           console.error("[createDeposit]", dep.error);
-          result = { success: false, error: dep.error || "Gagal membuat QRIS. Coba lagi." };
+          result = {
+            success: false,
+            error: dep.error || "Gagal membuat QRIS. Coba lagi.",
+          };
           break;
         }
+
         const trx = dep.data.trx_id;
+        // Kredit user = requested_amount (bukan amount yang sudah + unique_code)
         await bindDeposit(trx, sessionUser.id, credit);
+
         const qrImage = `/api/qris-image?trx=${encodeURIComponent(trx)}`;
         result = {
           success: true,
@@ -280,8 +314,11 @@ export async function POST(req: NextRequest) {
             qris_url: qrImage,
             qr_image: qrImage,
             credit_amount: credit,
+            // amount = yang harus dibayar user (requested + unique_code)
             pay_amount: dep.data.amount,
+            requested_amount: dep.data.requested_amount,
             unique_code: dep.data.unique_code,
+            fee_amount: dep.data.fee_amount,
             expires_at: dep.data.expires_at,
             gateway: "kipay",
             user: sessionUser.username,
@@ -299,8 +336,11 @@ export async function POST(req: NextRequest) {
         }
         const trxId = String(body.transaction_id);
         const st = await kipay.getTransaction(trxId);
-        if (!st.success) {
-          result = st;
+        if (!st.success || !st.data) {
+          result = {
+            success: false,
+            error: st.error || "Gagal cek status pembayaran",
+          };
           break;
         }
 
@@ -309,11 +349,12 @@ export async function POST(req: NextRequest) {
         let userBalance: number | undefined;
         let bonus = 0;
 
-        if (st.data?.status === "paid") {
-          const auto = await autoCreditIfPaid(
-            trxId,
-            Number(body.credit_amount || st.data.amount || 0)
+        if (st.data.status === "paid") {
+          // Kredit = requested_amount (atau credit_amount dari bind), BUKAN amount bayar
+          const creditBase = Number(
+            body.credit_amount || st.data.requested_amount || 0
           );
+          const auto = await autoCreditIfPaid(trxId, creditBase);
           credited = auto.credited;
           already = auto.already;
           userBalance = auto.balance;
@@ -323,12 +364,12 @@ export async function POST(req: NextRequest) {
         result = {
           success: true,
           data: {
-            transaction_id: (st.data as {trx_id?: string; transaction_id?: string}).trx_id || (st.data as {transaction_id?: string}).transaction_id,
-            amount: st.data!.amount,
-            pay_amount: (st.data as {amount?: number; pay_amount?: number}).amount ?? (st.data as {pay_amount?: number}).pay_amount,
-            status: st.data!.status,
-            expires_at: st.data!.expires_at,
-            paid_at: st.data!.paid_at,
+            transaction_id: st.data.trx_id,
+            amount: st.data.requested_amount,
+            pay_amount: st.data.amount,
+            unique_code: st.data.unique_code,
+            status: st.data.status,
+            expires_at: st.data.expires_at,
             gateway: "kipay",
             credited,
             already_credited: already,
