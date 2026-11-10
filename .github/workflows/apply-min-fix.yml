@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/apply-min-fix.yml'
+      - '.github/data/min_fix.b64'
 jobs:
   fix:
     runs-on: ubuntu-latest
