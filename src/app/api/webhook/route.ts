@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import * as kipay from "@/lib/kipay";
 import { autoCreditIfPaid } from "@/lib/deposits";
 
@@ -8,12 +9,70 @@ export const runtime = "nodejs";
  * KiPay Webhook (root)
  * URL: https://nokstore.vercel.app/api/webhook
  *
- * Set this as the callback URL in KiPay panel.
- * Always re-checks status with KiPay before crediting (safe).
+ * Verifies Standard Webhooks signature (whsec_ secret).
+ * Set KIPAY_WEBHOOK_SECRET in Vercel env.
  */
+function verifyStandardWebhook(
+  rawBody: string,
+  headers: Headers,
+  secret: string,
+  toleranceSec = 300
+): boolean {
+  const id = headers.get("webhook-id");
+  const ts = headers.get("webhook-timestamp");
+  const sigHeader = headers.get("webhook-signature");
+  if (!id || !ts || !sigHeader) return false;
+
+  const now = Math.floor(Date.now() / 1000);
+  const timestamp = Number(ts);
+  if (!Number.isFinite(timestamp) || Math.abs(now - timestamp) > toleranceSec) {
+    return false;
+  }
+
+  const key = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
+  const signedContent = `${id}.${ts}.${rawBody}`;
+  const expected = createHmac("sha256", key).update(signedContent).digest();
+
+  const signatures = sigHeader.split(" ");
+  for (const entry of signatures) {
+    const [version, sig] = entry.split(",");
+    if (version !== "v1" || !sig) continue;
+    try {
+      const given = Buffer.from(sig, "base64");
+      if (given.length === expected.length && timingSafeEqual(given, expected)) {
+        return true;
+      }
+    } catch {
+      /* ignore bad base64 */
+    }
+  }
+  return false;
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const rawBody = await req.text();
+    const secret = process.env.KIPAY_WEBHOOK_SECRET || "";
+
+    if (secret) {
+      const ok = verifyStandardWebhook(rawBody, req.headers, secret);
+      if (!ok) {
+        return NextResponse.json(
+          { success: false, error: "invalid signature" },
+          { status: 401 }
+        );
+      }
+    }
+
+    let body: Record<string, unknown> = {};
+    try {
+      body = rawBody ? JSON.parse(rawBody) : {};
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "invalid json" },
+        { status: 400 }
+      );
+    }
 
     const trxId = String(
       body.trx_id ||
@@ -30,23 +89,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Optional secret header check
-    const secret = process.env.KIPAY_WEBHOOK_SECRET || "";
-    if (secret) {
-      const hdr =
-        req.headers.get("x-kipay-secret") ||
-        req.headers.get("x-webhook-secret") ||
-        req.headers.get("authorization") ||
-        "";
-      if (hdr !== secret && !hdr.endsWith(secret)) {
-        return NextResponse.json(
-          { success: false, error: "unauthorized" },
-          { status: 401 }
-        );
-      }
-    }
-
-    // Always re-check with KiPay (do not trust body alone)
+    // Always re-check with KiPay
     const st = await kipay.getTransaction(trxId);
     if (!st.success || !st.data) {
       console.error("[webhook] getTransaction failed", trxId, st.error);
@@ -65,7 +108,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Credit user balance (idempotent)
     const amount = Number(st.data.requested_amount || st.data.amount || 0);
     const result = await autoCreditIfPaid(trxId, amount);
 
@@ -91,6 +133,7 @@ export async function GET() {
     ok: true,
     provider: "kipay",
     endpoint: "/api/webhook",
-    tip: "POST dari KiPay akan otomatis cek status & kredit saldo jika paid",
+    signature: "standard-webhooks",
+    tip: "Set KIPAY_WEBHOOK_SECRET=whsec_... di Vercel",
   });
 }
