@@ -1,0 +1,28 @@
+name: Apply min core fix
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apply-min-fix.yml'
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run fix
+        run: |
+          python3 - <<'PY'
+          import base64, pathlib
+          pathlib.Path("fix.py").write_bytes(base64.b64decode(open(".github/data/min_fix.b64").read().strip()))
+          PY
+          python3 fix.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/app/api/nokos/route.ts public/store.js
+          git diff --staged --quiet && echo No changes && exit 0
+          git commit -m "fix: ByFast->KiPay, getPrices flatten, cancel/phone/errors"
+          git push
