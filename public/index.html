@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"/>
 <meta name="description" content="NokStore — nomor virtual & OTP WhatsApp, Telegram, dan 400+ layanan."/>
@@ -330,6 +331,77 @@ button.tap,.chip.tap,.nav-item.tap,.server-opt.tap,.amount-chip.tap,a.wa-fab.tap
 .server-opt .tap-ripple,.icon-btn .tap-ripple,.tb-ico .tap-ripple,.chip:not(.active) .tap-ripple,.amount-chip:not(.active) .tap-ripple,.nav-item .tap-ripple{background:rgba(120,120,128,.25)}
 @keyframes rip{to{transform:scale(16);opacity:0}}
 @media (min-width:760px){.wrap{max-width:760px}#offerList{display:grid;grid-template-columns:1fr 1fr}}
+
+/* ===== Refinement pass ===== */
+:root{
+  color-scheme:light;
+  --font:-apple-system,BlinkMacSystemFont,"Inter","SF Pro Text","Helvetica Neue",Arial,sans-serif;
+  --disp:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
+html.dark{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.wrap,.topbar .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+
+/* tipografi: Plus Jakarta Sans untuk judul & angka, sisanya mengikuti sistem */
+.hero h1,.page-head h2,.auth-logo h1,.auth-card h2,.sheet h3,.prof-name,.step,.brand{font-family:var(--disp);letter-spacing:-.03em}
+.hero h1,.page-head h2{font-weight:800;text-wrap:balance}
+.brand{font-weight:800}
+.w-bal,.ticket-phone,.bal-card b,.offer-price{font-family:var(--disp);letter-spacing:-.03em}
+
+/* kartu saldo */
+.wallet{background:radial-gradient(110% 80% at 100% 0%,rgba(255,255,255,.24),transparent 55%),linear-gradient(150deg,#0a84ff 0%,#2f55e0 55%,#6a3fd6 100%)}
+.w-sim{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}
+.w-sim::before{content:"";position:absolute;left:8px;right:8px;top:8px;bottom:8px;height:auto;background:#fff;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'/%3E%3Cpath d='M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1'/%3E%3Cpath d='M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E") center/contain no-repeat}
+.w-label{margin-top:22px}
+.w-bal{font-size:42px;font-weight:800}
+
+/* shortcut layanan: beri petunjuk bisa digeser */
+.quick{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
+
+/* daftar negara */
+.offer>div:nth-child(2){flex:1;min-width:0}
+.offer-name{font-size:16px}
+.offer-name .fav{margin-left:2px}
+.offer-price{font-size:18px;font-weight:800}
+.stock::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:currentColor;vertical-align:1px}
+.btn-buy{min-height:38px;padding:0 24px}
+.offer.best{background:linear-gradient(135deg,var(--soft),var(--card) 65%)}
+
+/* keadaan kosong & galat: ikon, bukan lingkaran kosong */
+.empty::before{background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23007aff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='3'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E") center/28px no-repeat}
+#offerList .empty:has([data-retry])::before{background:var(--badbg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff3b30' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/28px no-repeat}
+
+/* tiket OTP */
+.ticket-phone{font-size:30px;font-weight:800;-webkit-user-select:all;user-select:all}
+#otpWait,#otpDone{margin-top:20px;padding-top:20px;border-top:2px dashed var(--line)}
+.otp-code{font-family:var(--disp);font-size:50px;font-weight:800;letter-spacing:.16em;padding:14px 22px 14px 34px;border-radius:24px;-webkit-user-select:all;user-select:all}
+.otp-timer{border-radius:999px;display:inline-block;padding:8px 18px}
+
+/* riwayat */
+.hist-sub{line-height:1.45}
+.hist-card{border-radius:18px}
+
+/* sheet */
+.sheet{overscroll-behavior:contain}
+.sheet-bd{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.deposit-status{margin-top:10px;padding:11px 14px;border-radius:14px;background:var(--badbg);color:var(--bad);font-size:14px;font-weight:600;line-height:1.4}
+
+/* form & nav */
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html.dark select.input option{background:#1c1c1e;color:#fff}
+.nav-item{font-size:11px}
+.auth-perks .perk{box-shadow:none;background:var(--fill)}
+
+@media (hover:hover){
+  .btn-primary:hover,.btn-buy:hover,.auth-submit:hover{filter:brightness(1.08)}
+  .btn-ghost:hover{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+  .svc-row:hover,.svc-pick:hover{background:var(--fill2)}
+  .chip:not(.active):hover,.amount-chip:not(.active):hover,.icon-btn:hover,.tb-ico:hover{background:var(--fill)}
+  .offer:hover{box-shadow:0 10px 26px -12px rgba(0,0,0,.28)}
+}
 </style>
 </head>
 <body>
@@ -396,7 +468,7 @@ button.tap,.chip.tap,.nav-item.tap,.server-opt.tap,.amount-chip.tap,a.wa-fab.tap
     </div>
   </div></header>
   <main class="wrap">
-    <div id="errorBox" class="error-box" style="display:none"></div>
+    <div id="errorBox" class="error-box" role="alert" style="display:none"></div>
     <section id="tabBeli">
       <div class="wallet">
         <div class="w-top"><div class="w-sim"></div><div class="w-user" id="wUser">—</div></div>
@@ -405,7 +477,6 @@ button.tap,.chip.tap,.nav-item.tap,.server-opt.tap,.amount-chip.tap,a.wa-fab.tap
         <div class="w-bot"><p>Saldo dipakai untuk membeli nomor.</p><button type="button" class="w-btn" id="wTopup"><svg class="i" style="width:18px;height:18px"><use href="#ic-plus"/></svg>Top up saldo</button></div>
       </div>
       <div class="hero"><h1>Beli nomor untuk kode OTP</h1><p>Terima kode verifikasi tanpa memakai nomor pribadimu.</p></div>
-      <ol class="how glass"><li><b>1</b>Pilih layanan</li><li><b>2</b>Pilih negara lalu beli</li><li><b>3</b>Salin kode OTP</li></ol>
       <div class="step"><b>1</b>Pilih layanan</div>
       <div class="panel glass">
         <button type="button" class="svc-row" id="btnSvc"><div class="svc-icon" id="svcIcon"><svg class="i" style="width:24px;height:24px"><use href="#ic-phone"/></svg></div><div class="svc-meta"><div class="svc-label">Nomor dipakai untuk</div><div class="svc-name" id="svcName">Pilih</div></div><span class="chev">Ganti</span></button>
@@ -464,7 +535,7 @@ button.tap,.chip.tap,.nav-item.tap,.server-opt.tap,.amount-chip.tap,a.wa-fab.tap
   <label class="field-label" for="depositAmount">Nominal (Rp)</label>
   <input class="input" type="number" id="depositAmount" min="1000" step="1000" value="10000"/>
   <div class="summary" id="depositSummary" style="margin-top:12px"></div>
-  <div id="depositStatus" class="deposit-status" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:#FEF2F2;color:#991B1B;font-size:13px;font-weight:500;line-height:1.4"></div>
+  <div id="depositStatus" class="deposit-status" role="alert" style="display:none"></div>
   <div id="qrisBox" style="display:none;text-align:center;margin-top:12px">
     <img id="qrisImg" class="qris-img" alt="QRIS"/><p class="hint" id="qrisHint">Scan QRIS · menunggu pembayaran…</p>
     <button type="button" class="btn btn-ghost btn-sm" id="btnCopyAmt" style="margin-top:8px">Salin nominal</button>
@@ -503,7 +574,7 @@ button.tap,.chip.tap,.nav-item.tap,.server-opt.tap,.amount-chip.tap,a.wa-fab.tap
 <p class="auth-error" id="lgNote" style="display:none">Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p>
 <button type="button" class="btn btn-danger btn-block" style="margin-top:16px" id="btnLogout"><svg class="i"><use href="#ic-logout"/></svg>Ya, keluar</button><button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Batal</button></div></div>
 <div id="iosSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Pasang di iPhone</h3><p class="sheet-sub">Buka NokStore langsung dari layar utama.</p><ol class="iosl"><li>Ketuk tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol><button type="button" class="btn btn-ghost btn-block" style="margin-top:16px" data-close>Mengerti</button></div></div>
-<div id="toast" class="toast" style="display:none"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" style="display:none"></div>
 <script>
 /* NokStore storefront — ultra features */
 (function () {
