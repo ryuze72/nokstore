@@ -339,35 +339,134 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
 .sheet-handle{width:36px;height:4px}
 .auth-logo h1{font-size:40px;font-weight:800}
 .auth-card{border-radius:30px}
+
+.dial{padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.fav{width:28px;height:28px;margin-left:auto;display:inline-grid;place-items:center;border-radius:50%;color:var(--muted)}
+.fav svg{width:16px;height:16px}
+.fav.on{color:#f5a524}
+.fav.on svg,.tb-ico.on svg{fill:currentColor}
+.tb-ico{flex:0 0 auto;width:50px;min-height:50px;display:grid;place-items:center;border-radius:16px;background:var(--gs);border:1px solid var(--line);color:var(--muted)}
+.tb-ico svg{width:20px;height:20px}
+.tb-ico.on{color:#f5a524;background:rgba(245,165,36,.14);border-color:rgba(245,165,36,.4)}
+.pw{position:relative}
+.pw .input{padding-right:52px}
+.pw-eye{position:absolute;right:6px;top:50%;width:40px;height:40px;margin-top:-20px;display:grid;place-items:center;color:var(--muted)}
+.row-btns .btn-sm{min-height:42px}
+
+/* ===== v4: lebih besar, lebih tebal (wajar) ===== */
+:root{--nav:92px;--line:rgba(10,15,36,.13)}
+html.dark{--line:rgba(255,255,255,.15)}
+body{font-weight:500}
+svg.i{stroke-width:2.3}
+.glass,.input,.btn-ghost,.chip,.sheet,.summary,.svc-row,.svc-pick,.amount-chip,.icon-btn{border-width:1.5px}
+.btn{min-height:54px;font-size:16px;font-weight:800}
+.btn-sm{min-height:40px;padding:8px 18px;font-size:14px}
+.brand{padding:5px 16px 5px 5px;font-size:19px}
+.brand-mark{width:38px;height:38px}
+.icon-btn{width:46px;height:46px}
+.icon-btn svg{width:22px;height:22px}
+#btnTopup{width:40px;height:40px}
+#btnTopup svg{width:20px;height:20px}
+.bal-chip{font-size:14.5px;font-weight:800}
+@media(max-width:380px){.bname{display:none}.brand{padding:5px}}
+.wallet::before,.bal-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23fff' stroke-opacity='.16' stroke-width='1.5'%3E%3Ccircle cx='200' cy='40' r='44'/%3E%3Ccircle cx='200' cy='40' r='80'/%3E%3Ccircle cx='200' cy='40' r='116'/%3E%3Ccircle cx='200' cy='40' r='152'/%3E%3C/svg%3E") right top/240px no-repeat}
+.bal-card{position:relative;overflow:hidden;padding:18px}
+.bal-card>*{position:relative;z-index:1}
+.bal-ic{width:52px;height:52px}
+.w-bal{font-size:42px}
+.hero h1{font-size:30px}
+.how b{width:30px;height:30px;font-size:14px}
+.step{font-size:18px}
+.step b{width:26px;height:26px;font-size:13px}
+.svc-icon{width:58px;height:58px}
+.svc-name{font-size:19px}
+.chev{padding:9px 16px;font-size:13.5px;font-weight:800}
+.chip{min-height:48px;padding:6px 18px 6px 7px;font-size:14.5px;font-weight:700}
+.bl-w{width:32px;height:32px}
+.input{min-height:54px;font-weight:600}
+#tabBeli .toolbar{flex-wrap:wrap}
+#tabBeli .toolbar .input{flex:1 1 100%}
+#btnSort{flex:1;min-height:54px;font-weight:700}
+.tb-ico{width:54px;min-height:54px}
+.offer{padding:14px;gap:14px}
+.offer-flag{width:54px;height:54px;border-width:1.5px}
+.offer-name{font-size:16px}
+.stock{font-size:12.5px}
+.offer-price{font-size:17.5px}
+.btn-buy{min-height:40px;padding:0 26px;font-size:14.5px;font-weight:800}
+.dial{font-size:12.5px;padding:3px 9px}
+.fav{width:32px;height:32px}
+.fav svg{width:18px;height:18px}
+.bottom-nav-in{max-width:420px;padding:7px;border-width:1.5px}
+.nav-item{min-height:60px;padding:8px 4px 7px;gap:3px;font-size:11.5px;font-weight:800}
+.nav-item svg{width:26px;height:26px}
+.nav-item.active svg{stroke-width:2.6}
+.nav-ind{top:7px;bottom:7px}
+.ticket-phone{font-size:32px}
+.otp-code{font-size:50px}
+.hist-card{padding:16px;gap:14px}
+.hist-ico{width:52px;height:52px}
+.hist-ico .i{width:26px;height:26px}
+.hist-title{font-size:16.5px}
+.hist-sub{font-size:13.5px;font-weight:600}
+.avatar{width:72px;height:72px;font-size:30px}
+.prof-name{font-size:24px}
+.mrow{min-height:72px}
+.mic{width:48px;height:48px;border-radius:15px}
+.mic .i{width:24px;height:24px}
+.mtx b{font-size:16px}
+.mtx small{font-size:13px;font-weight:600}
+.chv{width:20px;height:20px}
+.sheet h3{font-size:24px}
+.sheet-sub{font-weight:600}
+.confirm-row{font-size:15px;padding:13px 2px}
+.svc-pick{min-height:64px}
+.svc-pick .em{width:44px;height:44px}
+.svc-pick .em .bl{width:42px;height:42px}
+.auth-logo-mark{width:96px;height:96px}
+.auth-logo h1{font-size:44px}
+.perk{padding:10px 16px;font-size:13px;font-weight:700}
+.perk svg{width:18px;height:18px}
+.empty{font-weight:600}
+.empty::before{content:"";display:block;width:84px;height:84px;margin:0 auto 16px;border-radius:28px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f6bff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='3'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E") center/38px no-repeat}
+.svc-fav{display:flex;align-items:center;gap:8px;min-height:40px;margin:10px 6px 0;font-size:13.5px;font-weight:700;color:var(--muted)}
+.svc-fav svg{width:18px;height:18px}
+.svc-fav.on{color:#f5a524}
+.svc-fav.on svg{fill:currentColor}
+#tabBeli .toolbar #maxPrice{flex:1 1 140px}
+#histSeg .server-opt{padding:12px 14px}
+.iosl{padding-left:20px;font-weight:600;line-height:1.8}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>
 <clipPath id="lgc"><rect width="64" height="64" rx="19"/></clipPath>
-<symbol id="lg" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="url(#lgg)"/><ellipse cx="22" cy="0" rx="48" ry="26" fill="#fff" opacity=".22" clip-path="url(#lgc)"/><path d="M20 46V19l24 27V19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="16" r="4.5" fill="#fff"/></symbol>
-<symbol id="ic-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 11h10.6l2-8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></symbol>
-<symbol id="ic-msg" viewBox="0 0 24 24"><path d="M4 5.5h16v10H9.5L5.5 19v-3.5H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
-<symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-<symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></symbol>
-<symbol id="ic-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
-<symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
-<symbol id="ic-zap" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
-<symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
-<symbol id="ic-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+<symbol id="lg" viewBox="0 0 64 64"><rect width="64" height="64" rx="19" fill="url(#lgg)"/><rect x="1" y="1" width="62" height="62" rx="18" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><ellipse cx="22" cy="0" rx="48" ry="26" fill="#fff" opacity=".22" clip-path="url(#lgc)"/><path d="M19 47V18l26 29V18" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48" cy="15" r="5.5" fill="#fff"/></symbol>
+<symbol id="ic-cart" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+<symbol id="ic-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7"/><path d="M17 12H7"/></symbol>
+<symbol id="ic-clock" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="ic-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+<symbol id="ic-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="3"/><path d="M12 18h.01"/></symbol>
+<symbol id="ic-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="ic-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+<symbol id="ic-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
 <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="ic-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 <symbol id="ic-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-<symbol id="ic-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4M12 17h.01"/></symbol>
-<symbol id="ic-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19v3"/><rect x="3" y="8" width="18" height="12" rx="3"/><circle cx="16.5" cy="14" r="1"/></symbol>
+<symbol id="ic-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+<symbol id="ic-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
 <symbol id="ic-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
 <symbol id="ic-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
-<symbol id="ic-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+<symbol id="ic-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
 <symbol id="ic-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
 <symbol id="ic-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="ic-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 <symbol id="ic-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
 <symbol id="ic-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/></symbol>
+<symbol id="ic-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol><symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8M21 3v5h-5"/></symbol><symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="ic-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
 <linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient>
 </defs></svg>
 <div class="bg" aria-hidden="true"><span class="orb"></span><span class="orb"></span><span class="orb"></span></div>
@@ -381,7 +480,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
       <label class="field-label" for="authUser">Username</label>
       <input class="input" id="authUser" placeholder="Username kamu" autocomplete="username"/>
       <label class="field-label" for="authPass">Password</label>
-      <input class="input" id="authPass" type="password" placeholder="Password" autocomplete="current-password"/>
+      <div class="pw"><input class="input" id="authPass" type="password" placeholder="Password" autocomplete="current-password"/><button type="button" class="pw-eye" id="btnEye" aria-label="Lihat password"><svg class="i"><use href="#ic-eye"/></svg></button></div>
       <div id="authError" class="auth-error" style="display:none"></div>
       <button type="submit" class="auth-submit" id="authSubmit">Masuk sekarang</button>
     </form>
@@ -416,25 +515,27 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
       <div class="step"><b>1</b>Pilih layanan</div>
       <div class="panel glass">
         <button type="button" class="svc-row" id="btnSvc"><div class="svc-icon" id="svcIcon"><svg class="i" style="width:24px;height:24px"><use href="#ic-phone"/></svg></div><div class="svc-meta"><div class="svc-label">Nomor dipakai untuk</div><div class="svc-name" id="svcName">Pilih</div></div><span class="chev">Ganti</span></button>
+        <button type="button" class="svc-fav" id="btnSvcFav"><svg class="i"><use href="#ic-star"/></svg><span>Jadikan favorit</span></button>
         <div class="sub-label">Pilih server</div>
         <div class="server-seg">
           <button type="button" class="server-opt active" data-server="s2"><b>Server Plus</b><small>Hemat, stok besar</small></button>
           <button type="button" class="server-opt" data-server="s1"><b>Server Express</b><small>Lebih cepat</small></button>
         </div>
       </div>
-      <div class="sub-label">Layanan populer</div>
+      <div class="sub-label">Pintasan layanan</div>
       <div class="quick" id="quickList"></div>
       <div class="step"><b>2</b>Pilih negara lalu beli</div>
-      <div class="toolbar"><input class="input" id="countrySearch" placeholder="Cari negara" aria-label="Cari negara"/><button type="button" id="btnSort">Urut: harga</button></div>
+      <div class="toolbar"><input class="input" id="countrySearch" placeholder="Cari negara" aria-label="Cari negara"/><button type="button" id="btnSort">Urut: harga</button><select class="input" id="maxPrice" aria-label="Filter harga"><option value="">Semua harga</option><option value="bal">Sesuai saldo</option><option value="3000">≤ Rp 3.000</option><option value="5000">≤ Rp 5.000</option><option value="10000">≤ Rp 10.000</option><option value="20000">≤ Rp 20.000</option><option value="50000">≤ Rp 50.000</option></select><button type="button" class="tb-ico" id="btnFavOnly" aria-label="Hanya favorit"><svg class="i"><use href="#ic-star"/></svg></button><button type="button" class="tb-ico" id="btnRefresh" aria-label="Segarkan harga"><svg class="i"><use href="#ic-refresh"/></svg></button></div>
       <div class="list-meta" id="listMeta">Memuat…</div>
       <div id="offerList"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     </section>
     <section id="tabOtp" style="display:none">
       <div class="page-head"><h2>Kode OTP</h2><p>Nomor yang baru kamu beli muncul di sini.</p></div>
       <ol class="how glass"><li><b>1</b>Salin nomor</li><li><b>2</b>Minta kode di aplikasi</li><li><b>3</b>Kode muncul di sini</li></ol>
-      <div class="ticket glass">
+      <div id="otpEmpty" class="empty glass" style="display:none;margin-top:12px"><b>Belum ada nomor aktif</b>Beli nomor dulu, kodenya muncul di sini.<br/><button type="button" class="btn btn-primary" style="margin-top:16px" id="btnGoBuy">Beli nomor</button></div>
+      <div class="ticket glass" id="otpTicket">
         <div class="ticket-sub" id="otpServiceLabel">—</div>
-        <div class="ticket-phone" id="otpPhone">—</div><div id="otpPill" class="pill wait">Menunggu kode</div>
+        <div class="ticket-phone" id="otpPhone">—</div><div id="otpPill" class="pill wait">Menunggu kode</div><div class="row-btns" style="justify-content:center;margin:12px 0 0"><button type="button" class="btn btn-ghost btn-sm" id="btnCopyFull">Salin nomor</button><button type="button" class="btn btn-ghost btn-sm" id="btnCopyLocal">Tanpa kode negara</button></div>
         <div id="otpWait"><div class="spinner"></div><div class="otp-timer" id="otpTimer">Sisa waktu: —</div><p class="hint">Menunggu kode OTP… Kode akan muncul otomatis.</p></div>
         <div id="otpDone" style="display:none"><div class="otp-code" id="otpCode">———</div><p class="hint">Kode sudah masuk. Salin lalu tempel di aplikasi.</p>
           <div class="row-btns"><button type="button" class="btn btn-ghost" id="btnCopyPhone">Salin nomor</button><button type="button" class="btn btn-primary" id="btnCopyOtp">Salin kode</button></div>
@@ -443,7 +544,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
         <p class="hint" style="margin-top:10px">Kode belum masuk? Batalkan, saldo kembali otomatis.</p>
       </div>
     </section>
-    <section id="tabRiwayat" style="display:none"><div class="page-head"><h2>Riwayat</h2><p>Semua nomor yang pernah kamu beli.</p></div><div class="toolbar" style="margin-bottom:12px"><input class="input" id="histSearch" placeholder="Cari layanan / nomor"/><select class="input" id="histFilter" style="max-width:140px"><option value="">Semua</option><option value="ok">Berhasil</option><option value="wait">Menunggu</option><option value="bad">Gagal</option></select></div><div id="histList"></div></section>
+    <section id="tabRiwayat" style="display:none"><div class="page-head"><h2>Riwayat</h2><p>Semua nomor yang pernah kamu beli.</p></div><div class="server-seg" id="histSeg" style="margin-bottom:12px"><button type="button" class="server-opt active" data-hs="buy"><b>Pembelian</b></button><button type="button" class="server-opt" data-hs="dep"><b>Top up</b></button></div><div class="toolbar" id="histBar" style="margin-bottom:12px"><input class="input" id="histSearch" placeholder="Cari layanan / nomor"/><select class="input" id="histFilter" style="max-width:140px"><option value="">Semua</option><option value="ok">Berhasil</option><option value="wait">Menunggu</option><option value="bad">Gagal</option></select></div><div id="histList"></div></section>
     <section id="tabProfil" style="display:none">
 <div class="prof glass"><div class="avatar" id="profAv">?</div><div class="prof-meta"><div class="prof-name" id="profUser">—</div><button type="button" class="idcopy" id="btnCopyId" aria-label="Salin ID"><span id="profId">—</span><svg class="i"><use href="#ic-copy"/></svg></button><span class="pill"><svg class="i"><use href="#ic-shield"/></svg>Akun aktif</span></div></div>
 <div class="bal-card"><div class="bal-ic"><svg class="i"><use href="#ic-wallet"/></svg></div><div><small>Saldo Deposit</small><b id="profBalance">—</b></div><button type="button" class="btn btn-sm" id="btnTopup2">Top Up</button></div>
@@ -504,6 +605,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
 <div id="logoutSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Keluar dari akun?</h3><p class="sheet-sub">Kamu perlu masuk lagi untuk membeli nomor dan melihat kode OTP.</p>
 <p class="auth-error" id="lgNote" style="display:none">Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p>
 <button type="button" class="btn btn-danger btn-block" style="margin-top:16px" id="btnLogout"><svg class="i"><use href="#ic-logout"/></svg>Ya, keluar</button><button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-close>Batal</button></div></div>
+<div id="iosSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Pasang di iPhone</h3><p class="sheet-sub">Buka NokStore langsung dari layar utama.</p><ol class="iosl"><li>Ketuk tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol><button type="button" class="btn btn-ghost btn-block" style="margin-top:16px" data-close>Mengerti</button></div></div>
 <div id="toast" class="toast" style="display:none"></div>
 <script>
 /* NokStore storefront — ultra features */
@@ -543,6 +645,44 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
     bonusTiers: [], lastOtpCode: null, histSearch: "", histFilter: ""
   };
   var pollTimer = null, depositTimer = null, orderTimer = null;
+  var favs = {}; try { favs = JSON.parse(localStorage.getItem("nokstore_favs_v1") || "{}"); } catch (e) {}
+  var sfavs = {}, recent = [], deps = [];
+  try { sfavs = JSON.parse(localStorage.getItem("nokstore_sfavs_v1") || "{}"); recent = JSON.parse(localStorage.getItem("nokstore_recent_v1") || "[]"); deps = JSON.parse(localStorage.getItem("nokstore_deposits_v1") || "[]"); } catch (e) {}
+  function pushRecent(s) {
+    if (!s || !s.code) return;
+    recent = [{ code: s.code, name: s.name }].concat(recent.filter(function (x) { return x.code !== s.code; })).slice(0, 6);
+    try { localStorage.setItem("nokstore_recent_v1", JSON.stringify(recent)); } catch (e) {}
+  }
+  function quickItems() {
+    var seen = {}, out = [];
+    function add(c, n) { if (!c || seen[c]) return; seen[c] = 1; out.push(QUICK.find(function (x) { return x.code === c; }) || { code: c, name: n || c }); }
+    Object.keys(sfavs).forEach(function (c) { add(c, sfavs[c]); });
+    recent.forEach(function (x) { add(x.code, x.name); });
+    QUICK.forEach(function (q) { add(q.code, q.name); });
+    return out.slice(0, 14);
+  }
+  function renderDeposits() {
+    var list = deps.slice().sort(function (a, b) { return b.at - a.at; });
+    $("histList").innerHTML = list.length ? list.map(function (d) {
+      return '<div class="hist-card glass"><div class="hist-ico"><svg class="i"><use href="#ic-wallet"/></svg></div><div style="flex:1"><div class="hist-title">Top up QRIS</div><div class="hist-sub">+' + rp(d.credited) + " · " + new Date(d.at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + '</div><div class="hist-sub">ID ' + esc(d.id) + ' <span class="pill">Berhasil</span></div></div></div>';
+    }).join("") : '<div class="empty"><b>Belum ada top up</b>Top up yang berhasil di perangkat ini muncul di sini.</div>';
+  }
+  function otpEmpty() { var on = !state.activation; if ($("otpEmpty")) $("otpEmpty").style.display = on ? "block" : "none"; if ($("otpTicket")) $("otpTicket").style.display = on ? "none" : ""; }
+  async function resumeOrder() {
+    if (state.activation) return;
+    var h = (state.history || []).find(function (x) { return x.status === "STATUS_WAIT_CODE" && !x.code && x.activation_id && Date.now() < (x.expiresAt || (x.createdAt || 0) + 19 * 60000); });
+    if (!h) return;
+    try { var r = await api("getStatus", { id: h.activation_id }); if (!(r && r.success && r.data) || /CANCEL/.test(r.data.status || "")) return; } catch (e) { return; }
+    state.activation = { activation_id: h.activation_id, phone: h.phone, price: h.price, service: h.service, serviceName: h.serviceName, countryId: h.countryId, countryName: h.countryName };
+    state.otp = { status: "STATUS_WAIT_CODE" }; state.lastOtpCode = null;
+    state.expiresAt = h.expiresAt || (h.createdAt || Date.now()) + 20 * 60000;
+    if ($("otpPhone")) $("otpPhone").textContent = "+" + (h.phone || "");
+    if ($("otpServiceLabel")) $("otpServiceLabel").textContent = h.serviceName + " · " + countryLabel(h.countryId, h.countryName);
+    if ($("otpWait")) $("otpWait").style.display = "block";
+    if ($("otpDone")) $("otpDone").style.display = "none";
+    otpPill("wait"); setTab("otp"); toast("Pesanan aktif dipulihkan");
+    startOtpPoll(); startOrderTimer();
+  }
   function uidOf(o) { return String((o && (o.id || o.user_id || o.userId || o._id)) || ""); }
   function otpPill(k) { var e = $("otpPill"); if (!e) return; var m = { wait: ["pill wait", "Menunggu kode"], ok: ["pill", "Kode diterima"], exp: ["pill bad", "Kedaluwarsa"] }[k]; e.className = m[0]; e.textContent = m[1]; }
   function stPill(h) { var ok = !!h.code, w = h.status === "STATUS_WAIT_CODE" && !ok; return '<span class="pill' + (ok ? "" : w ? " wait" : " bad") + '">' + (ok ? "Berhasil" : w ? "Menunggu" : /CANCEL/.test(h.status || "") ? "Dibatalkan" : "Gagal") + "</span>"; }
@@ -569,9 +709,34 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  function meta(cid) { return COUNTRY_META[cid] || { d: "", f: "🌍" }; }
+  var ISO_DIAL = {};
+  "AD376 AE971 AF93 AG1 AI1 AL355 AM374 AO244 AR54 AS1 AT43 AU61 AW297 AZ994 BA387 BB1 BD880 BE32 BF226 BG359 BH973 BI257 BJ229 BM1 BN673 BO591 BR55 BS1 BT975 BW267 BY375 BZ501 CA1 CD243 CF236 CG242 CH41 CI225 CL56 CM237 CN86 CO57 CR506 CU53 CV238 CY357 CZ420 DE49 DJ253 DK45 DM1 DO1 DZ213 EC593 EE372 EG20 ER291 ES34 ET251 FI358 FJ679 FO298 FR33 GA241 GB44 GD1 GE995 GF594 GH233 GL299 GM220 GN224 GP590 GQ240 GR30 GT502 GW245 GY592 HK852 HN504 HR385 HT509 HU36 ID62 IE353 IL972 IN91 IQ964 IR98 IS354 IT39 JM1 JO962 JP81 KE254 KG996 KH855 KM269 KN1 KP850 KR82 KW965 KY1 KZ7 LA856 LB961 LC1 LI423 LK94 LR231 LS266 LT370 LU352 LV371 LY218 MA212 MC377 MD373 ME382 MG261 MK389 ML223 MM95 MN976 MO853 MQ596 MR222 MS1 MT356 MU230 MV960 MW265 MX52 MY60 MZ258 NA264 NC687 NE227 NG234 NI505 NL31 NO47 NP977 NZ64 OM968 PA507 PE51 PF689 PG675 PH63 PK92 PL48 PR1 PS970 PT351 PY595 QA974 RE262 RO40 RS381 RU7 RW250 SA966 SC248 SD249 SE46 SG65 SI386 SK421 SL232 SM378 SN221 SO252 SR597 SS211 ST239 SV503 SY963 SZ268 TD235 TG228 TH66 TJ992 TL670 TM993 TN216 TR90 TT1 TW886 TZ255 UA380 UG256 US1 UY598 UZ998 VC1 VE58 VN84 XK383 YE967 ZA27 ZM260 ZW263".split(" ").forEach(function (x) { ISO_DIAL[x.slice(0, 2)] = x.slice(2); });
+  var NAME_ISO = null;
+  function nk(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, "and").replace(/saint/g, "st").replace(/[^a-z]/g, ""); }
+  function dialByName(name) {
+    var k = nk(name); if (!k) return "";
+    if (!NAME_ISO) {
+      NAME_ISO = {};
+      try {
+        var dn = new Intl.DisplayNames(["en"], { type: "region" });
+        for (var a = 65; a < 91; a++) for (var b = 65; b < 91; b++) {
+          var c = String.fromCharCode(a, b), v; try { v = dn.of(c); } catch (e) { continue; }
+          if (v && v !== c) NAME_ISO[nk(v)] = c;
+        }
+      } catch (e) {}
+      var AL = { usa: "US", england: "GB", uk: "GB", drcongo: "CD", congo: "CG", macao: "MO", macau: "MO", hongkong: "HK", ivorycoast: "CI", uae: "AE", salvador: "SV", car: "CF", centralafricanrep: "CF", swaziland: "SZ", czechrepublic: "CZ", turkey: "TR", myanmar: "MM", capeverde: "CV", palestine: "PS", stvincentandthegrenadines: "VC", kosovo: "XK", timorleste: "TL", easttimor: "TL", bosnia: "BA", macedonia: "MK" };
+      for (var x in AL) NAME_ISO[x] = AL[x];
+    }
+    var iso = NAME_ISO[k] || (/^usa/.test(k) ? "US" : "");
+    return iso && ISO_DIAL[iso] ? "+" + ISO_DIAL[iso] : "";
+  }
+  function meta(cid, name) {
+    var m = COUNTRY_META[cid] || { d: "", f: "🌍" };
+    if (!m.d) { var d = dialByName(name || COUNTRY_NAME[cid]); if (d) return { d: d, f: m.f }; }
+    return m;
+  }
   function countryLabel(cid, name) {
-    var m = meta(cid);
+    var m = meta(cid, name);
     var nm = name || COUNTRY_NAME[cid] || ("Negara #" + cid);
     return (m.f ? m.f + " " : "") + nm + (m.d ? " (" + m.d + ")" : "");
   }
@@ -656,7 +821,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
     }).join("");
   }
   function setTab(tab) {
-    state.tab = tab;
+    state.tab = tab; otpEmpty();
     ["tabBeli", "tabOtp", "tabRiwayat", "tabProfil"].forEach(function (id) {
       var el = $(id); if (el) el.style.display = "none";
     });
@@ -681,13 +846,15 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
   }
   function renderQuick() {
     if (!$("quickList")) return;
-    $("quickList").innerHTML = QUICK.map(function (q) {
+    $("quickList").innerHTML = quickItems().map(function (q) {
       var active = state.service && state.service.code === q.code ? " active" : "";
-      return '<button type="button" class="chip' + active + '" data-code="' + q.code + '" data-name="' + q.name + '">' + q.icon + " " + q.name + "</button>";
+      return '<button type="button" class="chip' + active + '" data-code="' + esc(q.code) + '" data-name="' + esc(q.name) + '">' + (q.icon || SERVICE_ICON[q.code] || "📱") + " " + esc(q.name) + "</button>";
     }).join("");
     $("quickList").querySelectorAll("[data-code]").forEach(function (btn) {
       btn.onclick = function () { pickService(btn.getAttribute("data-code"), btn.getAttribute("data-name")); };
     });
+    var sf = $("btnSvcFav");
+    if (sf) { var on = !!(state.service && sfavs[state.service.code]); sf.classList.toggle("on", on); var sp = sf.querySelector("span"); if (sp) sp.textContent = on ? "Favorit · ketuk untuk hapus" : "Jadikan favorit"; }
   }
   function renderOffers() {
     if (!$("offerList")) return;
@@ -703,10 +870,13 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
     if (q) {
       rows = rows.filter(function (r) {
         var nm = r.countryName || COUNTRY_NAME[r.countryId] || ("Negara #" + r.countryId);
-        var dial = meta(r.countryId).d || "";
+        var dial = meta(r.countryId, r.countryName).d || "";
         return String(nm).toLowerCase().indexOf(q) >= 0 || dial.indexOf(q) >= 0 || String(r.countryId).indexOf(q) >= 0;
       });
     }
+    if (state.favOnly) rows = rows.filter(function (r) { return favs[r.countryId]; });
+    var mp = state.maxPrice === "bal" ? state.balance : Number(state.maxPrice || 0);
+    if (mp) rows = rows.filter(function (r) { return Number(r.priceIdr) <= mp; });
     rows = rows.slice().sort(function (a, b) {
       return state.sort === "price" ? a.priceIdr - b.priceIdr : b.count - a.count;
     });
@@ -714,16 +884,16 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
       ? rows.length + " negara · " + state.service.name
       : "Tidak ada stok";
     if (!rows.length) {
-      $("offerList").innerHTML = '<div class="empty"><b>Kosong</b>Coba layanan/server lain</div>';
+      $("offerList").innerHTML = state.priceFail ? '<div class="empty"><b>Gagal memuat harga</b>Periksa koneksi, lalu coba lagi.<br/><button type="button" class="btn btn-primary" style="margin-top:16px" data-retry>Coba lagi</button></div>' : '<div class="empty"><b>Kosong</b>Coba layanan/server lain</div>';
       return;
     }
     $("offerList").innerHTML = rows.slice(0, 80).map(function (r, i) {
       var label = countryLabel(r.countryId, r.countryName);
       var best = i === 0 && state.sort === "price" ? " best" : "";
       var badge = i === 0 && state.sort === "price" ? '<span class="offer-badge">Termurah</span>' : "";
-      var m = meta(r.countryId);
+      var m = meta(r.countryId, r.countryName);
       return '<div class="offer glass' + best + '"><div class="offer-flag">' + m.f + '</div><div><div class="offer-name">' +
-        esc(label) + badge + '</div><div class="stock">Stok ' + Number(r.count).toLocaleString("id-ID") +
+        esc(r.countryName || COUNTRY_NAME[r.countryId] || ("Negara #" + r.countryId)) + (m.d ? ' <span class="dial">' + esc(m.d) + "</span>" : "") + badge + '<button type="button" class="fav' + (favs[r.countryId] ? " on" : "") + '" data-fav="' + r.countryId + '" aria-label="Favorit"><svg class="i"><use href="#ic-star"/></svg></button>' + '</div><div class="stock">Stok ' + Number(r.count).toLocaleString("id-ID") +
         '</div></div><div class="offer-buy"><div class="offer-price">' + rp(r.priceIdr) +
         '</div><button type="button" class="btn-buy" data-cid="' + r.countryId + '" data-price="' +
         r.priceIdr + '" data-cname="' + esc(r.countryName || COUNTRY_NAME[r.countryId] || "") + '">Beli</button></div></div>';
@@ -761,6 +931,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
   }
   function renderHistory() {
     if (!$("histList")) return;
+    if (state.histMode === "dep") { renderDeposits(); return; }
     var list = (state.history || []).slice();
     var qs = (state.histSearch || "").toLowerCase();
     var f = state.histFilter || "";
@@ -812,7 +983,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
         state.username = r.data.username; state.uid = uidOf(r.data);
         state.balance = r.data.balance || 0;
         renderApp();
-        await loadCatalog();
+        await loadCatalog(); resumeOrder();
       } else { setToken(""); state.loggedIn = false; renderAuth(); }
     } catch (e) { renderAuth(); }
   }
@@ -845,6 +1016,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
   async function loadPrices() {
     if (!state.service) return;
     if ($("listMeta")) $("listMeta").textContent = "Memuat harga…";
+    state.priceFail = false;
     try {
       var r = await api("getPrices", { service: state.service.code, server: state.server });
       if (r && r.success && r.data && Array.isArray(r.data.rows)) {
@@ -852,8 +1024,8 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
           if (!row.countryName && COUNTRY_NAME[row.countryId]) row.countryName = COUNTRY_NAME[row.countryId];
           return row;
         });
-      } else { state.priceRows = []; if (r && r.error) showError(r.error); }
-    } catch (e) { state.priceRows = []; showError("Gagal muat harga"); }
+      } else { state.priceRows = []; state.priceFail = true; if (r && r.error) showError(r.error); }
+    } catch (e) { state.priceRows = []; state.priceFail = true; showError("Gagal muat harga"); }
     renderOffers();
   }
   async function doBuy() {
@@ -877,7 +1049,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
       state.lastOtpCode = null;
       state.expiresAt = r.data.expires_at ? new Date(r.data.expires_at).getTime() : (Date.now() + 20 * 60 * 1000);
       if ($("otpPhone")) $("otpPhone").textContent = "+" + (r.data.phone || "");
-      if ($("otpServiceLabel")) $("otpServiceLabel").textContent = state.service.name;
+      if ($("otpServiceLabel")) $("otpServiceLabel").textContent = state.service.name + " · " + countryLabel(countryId, countryName);
       if ($("otpWait")) $("otpWait").style.display = "block";
       if ($("otpDone")) $("otpDone").style.display = "none"; otpPill("wait");
       if ($("confirmSheet")) $("confirmSheet").style.display = "none";
@@ -887,12 +1059,12 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
         id: String(r.data.activation_id), activation_id: r.data.activation_id,
         phone: r.data.phone, price: r.data.price || price, service: state.service.code,
         serviceName: state.service.name, countryId: countryId, countryName: countryName,
-        status: "STATUS_WAIT_CODE", createdAt: Date.now()
+        status: "STATUS_WAIT_CODE", createdAt: Date.now(), expiresAt: state.expiresAt
       }].concat(state.history).slice(0, 50);
       localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history));
       if (r.data.wallet_balance != null) state.balance = r.data.wallet_balance;
       if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
-      toast("Nomor +" + r.data.phone);
+      toast("Nomor +" + r.data.phone); pushRecent(state.service); renderQuick();
       startOtpPoll();
       startOrderTimer();
     } finally {
@@ -920,9 +1092,16 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
     if (pollTimer) clearTimeout(pollTimer);
     if (!state.activation) return;
     (async function tick() {
-      var r = await api("getStatus", { id: state.activation.activation_id });
+      if (!state.activation) return;
+      var r; try { r = await api("getStatus", { id: state.activation.activation_id }); } catch (e) { r = {}; }
       if (r.success && r.data) {
         state.otp = r.data;
+        if (/CANCEL/.test(r.data.status || "")) {
+          state.history.forEach(function (h) { if (String(h.activation_id) === String(state.activation.activation_id)) h.status = "STATUS_CANCEL"; });
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); otpPill("exp");
+          if (orderTimer) { clearInterval(orderTimer); orderTimer = null; }
+          toast("Pesanan dibatalkan atau kedaluwarsa"); renderHistory(); return;
+        }
         if (r.data.status === "STATUS_OK" && r.data.code) {
           if (state.lastOtpCode !== r.data.code) {
             state.lastOtpCode = r.data.code;
@@ -944,6 +1123,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
           return;
         }
       }
+      if (state.expiresAt && Date.now() > state.expiresAt + 90000) { otpPill("exp"); return; }
       pollTimer = setTimeout(tick, 4000);
     })();
   }
@@ -1006,6 +1186,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
         credit_amount: state.qris.credit_amount || state.depositAmount
       });
       if (r.success && r.data && r.data.status === "paid") {
+        try { deps.unshift({ id: String(state.qris.transaction_id || ""), credited: Number(r.data.credited) || state.depositAmount, at: Date.now() }); deps = deps.slice(0, 50); localStorage.setItem("nokstore_deposits_v1", JSON.stringify(deps)); } catch (e) {}
         toast(r.data.credited ? "Top up +" + rp(r.data.credited) : "Pembayaran diterima");
         if (r.data.wallet != null) state.balance = Number(r.data.wallet);
         if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
@@ -1163,15 +1344,27 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
     { i: "help", t: "Pusat Bantuan", d: "Chat admin dan pertanyaan umum", go: "help" }
   ];
   function openSheet(id) { if ($(id)) $(id).style.display = "flex"; }
-  if ($("profMenu")) {
-    $("profMenu").innerHTML = MENU.map(function (m) {
+  var deferredInstall = null;
+  function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; }
+  function menuItems() {
+    var m = MENU.slice();
+    if (!standalone() && (deferredInstall || /iphone|ipad|ipod/i.test(navigator.userAgent))) m.push({ i: "download", t: "Pasang Aplikasi", d: "Buka NokStore langsung dari layar utama", go: "install" });
+    return m;
+  }
+  function redrawMenu() {
+    var el = $("profMenu"); if (!el) return;
+    el.innerHTML = menuItems().map(function (m) {
       return '<button type="button" class="mrow" data-go="' + m.go + '"><span class="mic"><svg class="i"><use href="#ic-' + m.i + '"/></svg></span><span class="mtx"><b>' + m.t + "</b><small>" + m.d + '</small></span><svg class="i chv"><use href="#ic-chev"/></svg></button>';
     }).join("");
+  }
+  if ($("profMenu")) {
+    redrawMenu();
     $("profMenu").onclick = function (e) {
       var b = e.target.closest("[data-go]"); if (!b) return;
       var g = b.getAttribute("data-go");
       if (g === "hist") setTab("riwayat");
       else if (g === "help") openSheet("helpSheet");
+      else if (g === "install") { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; redrawMenu(); } else openSheet("iosSheet"); }
       else if (g === "info") {
         $("infoBody").innerHTML = [["Username", state.username], ["ID pengguna", state.uid], ["Saldo", rp(state.balance)], ["Kode referral", state.username]].filter(function (x) { return x[1]; }).map(function (x) {
           return '<div class="confirm-row"><span>' + x[0] + "</span><b>" + esc(x[1]) + "</b></div>";
@@ -1180,7 +1373,7 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
       }
     };
   }
-  ["infoSheet", "helpSheet", "logoutSheet"].forEach(function (id) {
+  ["infoSheet", "helpSheet", "logoutSheet", "iosSheet"].forEach(function (id) {
     var sh = $(id); if (!sh) return;
     sh.onclick = function (e) { if (e.target === sh || e.target.closest("[data-close]")) sh.style.display = "none"; };
   });
@@ -1191,6 +1384,44 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
     openSheet("logoutSheet");
   };
   if ($("btnLogout")) $("btnLogout").addEventListener("click", function () { $("logoutSheet").style.display = "none"; });
+  if ($("btnGoBuy")) $("btnGoBuy").onclick = function () { setTab("beli"); };
+  if ($("btnCopyFull")) $("btnCopyFull").onclick = function () { copyText(state.activation ? String(state.activation.phone || "") : "", "Nomor disalin"); };
+  if ($("btnCopyLocal")) $("btnCopyLocal").onclick = function () {
+    var a = state.activation; if (!a) return;
+    var d = meta(a.countryId, a.countryName).d.replace(/\D/g, ""), ph = String(a.phone || "");
+    copyText(d && ph.indexOf(d) === 0 ? ph.slice(d.length) : ph, d ? "Nomor tanpa +" + d + " disalin" : "Nomor disalin");
+  };
+  if ($("offerList")) $("offerList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fav]"); if (!b) return;
+    var id = b.getAttribute("data-fav"); if (favs[id]) delete favs[id]; else favs[id] = 1;
+    try { localStorage.setItem("nokstore_favs_v1", JSON.stringify(favs)); } catch (x) {}
+    renderOffers();
+  });
+  if ($("btnFavOnly")) $("btnFavOnly").onclick = function () { state.favOnly = !state.favOnly; $("btnFavOnly").classList.toggle("on", state.favOnly); renderOffers(); };
+  if ($("btnRefresh")) $("btnRefresh").onclick = function () { loadPrices().then(function () { toast("Harga dan stok diperbarui"); }); };
+  if ($("btnEye")) $("btnEye").onclick = function () { var i = $("authPass"); i.type = i.type === "password" ? "text" : "password"; };
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; redrawMenu(); });
+  window.addEventListener("appinstalled", function () { deferredInstall = null; redrawMenu(); });
+  window.addEventListener("beforeunload", function (e) { if (state.activation && state.otp && state.otp.status === "STATUS_WAIT_CODE") { e.preventDefault(); e.returnValue = ""; } });
+  if ($("btnSvcFav")) $("btnSvcFav").onclick = function () {
+    var sv = state.service; if (!sv) return;
+    if (sfavs[sv.code]) { delete sfavs[sv.code]; toast("Dihapus dari favorit"); } else { sfavs[sv.code] = sv.name; toast("Ditambahkan ke favorit"); }
+    try { localStorage.setItem("nokstore_sfavs_v1", JSON.stringify(sfavs)); } catch (e) {}
+    renderQuick();
+  };
+  if ($("maxPrice")) $("maxPrice").onchange = function () { state.maxPrice = $("maxPrice").value; renderOffers(); };
+  if ($("offerList")) $("offerList").addEventListener("click", function (e) {
+    if (!e.target.closest("[data-retry]")) return;
+    $("offerList").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; loadPrices();
+  });
+  document.querySelectorAll("[data-hs]").forEach(function (b) {
+    b.onclick = function () {
+      state.histMode = b.getAttribute("data-hs");
+      document.querySelectorAll("[data-hs]").forEach(function (x) { x.classList.toggle("active", x === b); });
+      if ($("histBar")) $("histBar").style.display = state.histMode === "dep" ? "none" : "";
+      renderHistory();
+    };
+  });
   loadMe();
 })();
 
@@ -1200,10 +1431,11 @@ html.dark{--bg:#070b18;--o1:#1d44c8;--o2:#5a34c0;--o3:#0a6aa8;--oa:.5;--ink:#eef
 /* tema (default terang), sinkron kartu dompet, indikator nav */
 (function(){
   var K='nok_theme',root=document.documentElement;
-  function apply(){root.classList.toggle('dark',localStorage.getItem(K)==='dark');}
+  function apply(){var t=localStorage.getItem(K);root.classList.toggle('dark',t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches));}
   apply();
   var btn=document.getElementById('btnTheme');
-  if(btn)btn.onclick=function(){localStorage.setItem(K,localStorage.getItem(K)==='dark'?'light':'dark');apply();};
+  if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);}catch(e){}
+  if(btn)btn.onclick=function(){localStorage.setItem(K,root.classList.contains('dark')?'light':'dark');apply();};
   function sync(){
     var b=document.getElementById('chipBalance'),u=document.getElementById('chipUser');
     var wb=document.getElementById('wBal'),wu=document.getElementById('wUser');
