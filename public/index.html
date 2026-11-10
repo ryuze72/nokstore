@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <title>NokStore — Nomor Virtual & OTP</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%235b7cff'/%3E%3Cpath d='M20 46V19l24 27V19' fill='none' stroke='white' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='47' cy='17' r='4.5' fill='white'/%3E%3C/svg%3E"/>
+<link rel="icon" href="/icon-192.png" type="image/png"/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
 <style>
@@ -436,6 +437,23 @@ svg.i{stroke-width:2.3}
 #tabBeli .toolbar #maxPrice{flex:1 1 140px}
 #histSeg .server-opt{padding:12px 14px}
 .iosl{padding-left:20px;font-weight:600;line-height:1.8}
+
+button,a,.chip,.nav-item,.offer,.svc-row,.svc-pick,.amount-chip,.server-opt{touch-action:manipulation}
+button,.chip,.nav-item,.server-opt,.amount-chip,a.wa-fab,.tb-ico,.icon-btn,.w-btn,.btn-buy,.fav{position:relative;overflow:hidden}
+button.tap,.chip.tap,.nav-item.tap,.server-opt.tap,.amount-chip.tap,a.wa-fab.tap,.offer.tap,.svc-row.tap{transform:scale(.96);filter:brightness(1.08)}
+.tap-ripple{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,255,255,.5);pointer-events:none;animation:rip .42s ease-out forwards;z-index:2}
+@keyframes rip{to{transform:scale(16);opacity:0}}
+.bottom-nav-in,.auth-card,.ticket,.bal-chip{position:relative;overflow:hidden}
+.bottom-nav-in::after,.auth-card::after,.ticket::after,.bal-chip::after{
+  content:"";position:absolute;inset:-30% -40%;pointer-events:none;z-index:0;
+  background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.28) 50%,transparent 58%);
+  animation:liq 7.5s ease-in-out infinite}
+.bottom-nav-in .nav-item,.auth-card>*,.ticket>*,.bal-chip>*{position:relative;z-index:1}
+.sheet{background:color-mix(in srgb,var(--sheet) 86%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%)}
+.glass{-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%)}
+@keyframes liq{0%{transform:translateX(-18%) rotate(8deg)}50%{transform:translateX(18%) rotate(8deg)}100%{transform:translateX(-18%) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.tap-ripple,.bottom-nav-in::after,.auth-card::after,.ticket::after,.bal-chip::after{animation:none}}
+
 </style>
 </head>
 <body>
@@ -518,8 +536,8 @@ svg.i{stroke-width:2.3}
         <button type="button" class="svc-fav" id="btnSvcFav"><svg class="i"><use href="#ic-star"/></svg><span>Jadikan favorit</span></button>
         <div class="sub-label">Pilih server</div>
         <div class="server-seg">
-          <button type="button" class="server-opt active" data-server="s2"><b>Server Plus</b><small>Hemat, stok besar</small></button>
-          <button type="button" class="server-opt" data-server="s1"><b>Server Express</b><small>Lebih cepat</small></button>
+          <button type="button" class="server-opt active" data-server="s1"><b>Server Plus</b><small>Hemat, stok besar</small></button>
+          <button type="button" class="server-opt" data-server="s2"><b>Server Express</b><small>Lebih cepat</small></button>
         </div>
       </div>
       <div class="sub-label">Pintasan layanan</div>
@@ -637,7 +655,7 @@ svg.i{stroke-width:2.3}
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(SET_KEY) || "{}")); } catch (e) {}
   var state = {
     authMode: "login", loggedIn: false, username: null, balance: 0,
-    services: [], service: { code: "wa", name: "WhatsApp" }, server: "s2",
+    services: [], service: { code: "wa", name: "WhatsApp" }, server: "s1", priceFail: false, priceMsg: "",
     priceRows: [], sort: "price", countrySearch: "", activation: null, otp: null,
     history: [], presets: [1000, 5000, 10000, 20000, 50000, 100000],
     depositAmount: 10000, qris: null, tab: "beli", busy: false,
@@ -763,7 +781,9 @@ svg.i{stroke-width:2.3}
       headers: { "Content-Type": "application/json", "x-auth-token": getToken() },
       body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params))
     });
-    return res.json();
+    var text = await res.text();
+    try { return JSON.parse(text); }
+    catch (e) { return { success: false, error: res.ok ? "Respons tidak valid" : ("Layanan sibuk (" + res.status + ")") }; }
   }
   async function authApi(action, params) {
     params = params || {};
@@ -882,9 +902,11 @@ svg.i{stroke-width:2.3}
     });
     if ($("listMeta")) $("listMeta").textContent = rows.length
       ? rows.length + " negara · " + state.service.name
-      : "Tidak ada stok";
+      : (state.priceFail ? "Gagal memuat" : "Tidak ada stok");
     if (!rows.length) {
-      $("offerList").innerHTML = state.priceFail ? '<div class="empty"><b>Gagal memuat harga</b>Periksa koneksi, lalu coba lagi.<br/><button type="button" class="btn btn-primary" style="margin-top:16px" data-retry>Coba lagi</button></div>' : '<div class="empty"><b>Kosong</b>Coba layanan/server lain</div>';
+      $("offerList").innerHTML = state.priceFail
+        ? '<div class="empty"><b>Gagal memuat harga</b>' + esc(state.priceMsg || "Ketuk coba lagi.") + '<br/><button type="button" class="btn btn-primary" style="margin-top:16px" data-retry>Coba lagi</button></div>'
+        : '<div class="empty"><b>Kosong</b>Coba layanan atau server lain</div>';
       return;
     }
     $("offerList").innerHTML = rows.slice(0, 80).map(function (r, i) {
@@ -922,7 +944,7 @@ svg.i{stroke-width:2.3}
       body.innerHTML =
         '<div class="confirm-row"><span>Layanan</span><b>' + esc(state.service.name) + "</b></div>" +
         '<div class="confirm-row"><span>Negara</span><b>' + esc(countryLabel(countryId, countryName)) + "</b></div>" +
-        '<div class="confirm-row"><span>Server</span><b>' + (state.server === "s1" ? "Express" : "Plus") + "</b></div>" +
+        '<div class="confirm-row"><span>Server</span><b>' + (state.server === "s1" ? "Plus" : "Express") + "</b></div>" +
         '<div class="confirm-row"><span>Harga</span><b>' + rp(price) + "</b></div>" +
         '<div class="confirm-row"><span>Saldo sekarang</span><b>' + rp(state.balance) + "</b></div>" +
         '<div class="confirm-row"><span>Estimasi setelah</span><b>' + rp(after) + "</b></div>";
@@ -1013,19 +1035,48 @@ svg.i{stroke-width:2.3}
       await loadPrices();
     }
   }
+  function rowsFrom(r) {
+    if (!r || r.success === false || r.data == null) return null;
+    var d = r.data;
+    var list = Array.isArray(d) ? d : (Array.isArray(d.rows) ? d.rows : (Array.isArray(d.list) ? d.list : null));
+    if (!list) return null;
+    return list.map(function (row) {
+      var o = Object.assign({}, row);
+      if (o.countryId == null && o.country != null) o.countryId = o.country;
+      if (o.count == null && o.stock != null) o.count = o.stock;
+      if (o.priceIdr == null && (o.price != null || o.cost != null)) o.priceIdr = o.price != null ? o.price : o.cost;
+      if (!o.countryName && COUNTRY_NAME[o.countryId]) o.countryName = COUNTRY_NAME[o.countryId];
+      return o;
+    });
+  }
   async function loadPrices() {
     if (!state.service) return;
     if ($("listMeta")) $("listMeta").textContent = "Memuat harga…";
     state.priceFail = false;
-    try {
-      var r = await api("getPrices", { service: state.service.code, server: state.server });
-      if (r && r.success && r.data && Array.isArray(r.data.rows)) {
-        state.priceRows = r.data.rows.map(function (row) {
-          if (!row.countryName && COUNTRY_NAME[row.countryId]) row.countryName = COUNTRY_NAME[row.countryId];
-          return row;
-        });
-      } else { state.priceRows = []; state.priceFail = true; if (r && r.error) showError(r.error); }
-    } catch (e) { state.priceRows = []; state.priceFail = true; showError("Gagal muat harga"); }
+    state.priceMsg = "";
+    var lastErr = "";
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        var r = await api("getPrices", { service: state.service.code, server: state.server });
+        var rows = rowsFrom(r);
+        if (rows) {
+          state.priceRows = rows;
+          state.priceFail = false;
+          showError("");
+          renderOffers();
+          return;
+        }
+        lastErr = (r && r.error) || "Harga belum bisa dimuat. Ketuk coba lagi.";
+      } catch (e) {
+        var offline = typeof navigator !== "undefined" && navigator.onLine === false;
+        lastErr = offline ? "Tidak ada internet. Periksa koneksi, lalu coba lagi." : "Harga belum masuk. Ketuk coba lagi.";
+      }
+      if (attempt === 0) await new Promise(function (res) { setTimeout(res, 600); });
+    }
+    state.priceRows = [];
+    state.priceFail = true;
+    state.priceMsg = lastErr;
+    showError(lastErr);
     renderOffers();
   }
   async function doBuy() {
@@ -1571,5 +1622,33 @@ svg.i{stroke-width:2.3}
   run();
 })();
 </script>
+
+<script>
+/* Efek ketuk. Tidak mengubah order, harga, atau endpoint. */
+(function () {
+  function up(el) { if (el) el.classList.remove("tap"); }
+  document.addEventListener("pointerdown", function (e) {
+    var el = e.target && e.target.closest && e.target.closest("button, a.wa-fab, .chip, .nav-item, .server-opt, .amount-chip, .offer, .svc-row, .svc-pick");
+    if (!el || el.disabled) return;
+    el.classList.add("tap");
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (err) {} }
+    var dot = document.createElement("span");
+    dot.className = "tap-ripple";
+    var box = el.getBoundingClientRect();
+    dot.style.left = (e.clientX - box.left) + "px";
+    dot.style.top = (e.clientY - box.top) + "px";
+    el.appendChild(dot);
+    setTimeout(function () { if (dot.parentNode) dot.remove(); up(el); }, 420);
+  }, true);
+  document.addEventListener("pointerup", function (e) {
+    var el = e.target && e.target.closest && e.target.closest(".tap");
+    up(el);
+  }, true);
+  document.addEventListener("pointercancel", function () {
+    document.querySelectorAll(".tap").forEach(up);
+  }, true);
+})();
+</script>
+
 </body>
 </html>

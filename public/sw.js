@@ -1,6 +1,6 @@
 /* NokStore SW — cache static only, never OTP/token */
-var CACHE = "nokstore-static-v1";
-var ASSETS = ["/index.html", "/store.js", "/manifest.json"];
+var CACHE = "nokstore-static-v2";
+var ASSETS = ["/index.html", "/store.js", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
