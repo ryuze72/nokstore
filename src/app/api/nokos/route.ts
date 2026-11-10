@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
-import * as byfast from "@/lib/byfast";
+import * as kipay from "@/lib/kipay";
 import { markupAmount, storeMarkupPct } from "@/lib/markup";
 import { getSettings } from "@/lib/settings";
 import {
@@ -66,13 +66,19 @@ export async function POST(req: NextRequest) {
       case "getCountries":
         result = await nokos.getCountries();
         break;
-      case "getPrices":
-        result = await nokos.getPrices(
+      case "getPrices" {
+        const raw = await nokos.getPrices(
           body.service ? String(body.service) : undefined,
           body.country ? Number(body.country) : undefined,
           (body.server as "s1" | "s2") || "s2"
         );
+        if (!raw.success || !raw.data) { result = raw; break; }
+        result = {
+          success: true,
+          data: (raw.data.rows || []).map((r) => ({ ...r, stock: r.count })),
+        };
         break;
+      }
       case "getAvailability":
         result = await nokos.getAvailability(
           body.country ? Number(body.country) : 6,
@@ -181,11 +187,21 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ success: false, error: "id wajib" }, { status: 400 });
         }
         const price = Number(body.price || body.refund || 0);
-        result = await nokos.cancelActivation(body.id as string | number);
-        const resObj = result as { success?: boolean };
-        if (resObj.success && price > 0 && sessionUser) {
-          await creditUser(sessionUser.id, price, "order_refund", String(body.id));
+        const cancelRes = await nokos.cancelActivation(body.id as string | number);
+        if (!cancelRes.success) {
+          result = {
+            success: false,
+            error: cancelRes.error || "Belum bisa dibatalkan, coba lagi beberapa men it",
+            refunded: false,
+          };
+          break;
         }
+        let refunded = false;
+        if (price > 0 && sessionUser) {
+          const cr = await creditUser(sessionUser.id, price, "order_refund", `refund:${body.id}`);
+          refunded = Boolean(cr.success);
+        }
+        result = { success: true, data: cancelRes.data, refunded };
         break;
       }
       case "getHistory":
@@ -204,7 +220,7 @@ export async function POST(req: NextRequest) {
             markup_pct: conf.markupPct,
             min_amount: conf.minDeposit,
             max_amount: conf.maxDeposit,
-            gateway: "byfast",
+            gateway: "kipay",
             note: conf.depositNote,
             logged_in: Boolean(sessionUser),
             wallet: sessionUser?.balance ?? 0,
@@ -240,33 +256,34 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const markup = storeMarkupPct();
-        const fee = markupAmount(credit, markup);
-        const dep = await byfast.createQris(credit, Math.max(fee, 0));
-        if (!dep.success) {
-          result = dep;
+        if (!kipay.isConfigured()) {
+          result = {
+            success: false,
+            error: "Payment gateway belum siap. Set KIPAY_PROJECT_KEY di Vercel.",
+          };
           break;
         }
-        const trx = dep.data!.transaction_id;
+        const note = `nokstore:${sessionUser.id}:${Date.now()}`;
+        const dep = await kipay.createTransaction(Math.round(credit), note);
+        if (!dep.success || !dep.data) {
+          console.error("[createDeposit]", dep.error);
+          result = { success: false, error: dep.error || "Gagal membuat QRIS. Coba lagi." };
+          break;
+        }
+        const trx = dep.data.trx_id;
         await bindDeposit(trx, sessionUser.id, credit);
-        const qrImage =
-          dep.data!.qr_image?.includes("qrserver") ||
-          dep.data!.qr_image?.startsWith("/api/")
-            ? dep.data!.qr_image
-            : `/api/qris-image?trx=${encodeURIComponent(trx)}`;
+        const qrImage = `/api/qris-image?trx=${encodeURIComponent(trx)}`;
         result = {
           success: true,
           data: {
             transaction_id: trx,
             qris_url: qrImage,
             qr_image: qrImage,
-            payment_url: dep.data!.payment_url,
             credit_amount: credit,
-            pay_amount: dep.data!.pay_amount,
-            markup_pct: markup,
-            markup_amount: fee,
-            expires_at: dep.data!.expires_at,
-            gateway: "byfast",
+            pay_amount: dep.data.amount,
+            unique_code: dep.data.unique_code,
+            expires_at: dep.data.expires_at,
+            gateway: "kipay",
             user: sessionUser.username,
             auto_credit: true,
           },
@@ -281,7 +298,7 @@ export async function POST(req: NextRequest) {
           );
         }
         const trxId = String(body.transaction_id);
-        const st = await byfast.checkStatus(trxId);
+        const st = await kipay.getTransaction(trxId);
         if (!st.success) {
           result = st;
           break;
@@ -306,13 +323,13 @@ export async function POST(req: NextRequest) {
         result = {
           success: true,
           data: {
-            transaction_id: st.data!.transaction_id,
+            transaction_id: (st.data as {trx_id?: string; transaction_id?: string}).trx_id || (st.data as {transaction_id?: string}).transaction_id,
             amount: st.data!.amount,
-            pay_amount: st.data!.pay_amount,
+            pay_amount: (st.data as {amount?: number; pay_amount?: number}).amount ?? (st.data as {pay_amount?: number}).pay_amount,
             status: st.data!.status,
             expires_at: st.data!.expires_at,
             paid_at: st.data!.paid_at,
-            gateway: "byfast",
+            gateway: "kipay",
             credited,
             already_credited: already,
             wallet: userBalance ?? sessionUser?.balance,
@@ -333,6 +350,9 @@ export async function POST(req: NextRequest) {
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Internal error";
     console.error("[api/nokos]", message);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    const friendly = /fetch failed|ECONNREFUSED|ENOTFOUND|network/i.test(message)
+      ? "Koneksi ke layanan eksternal gagal. Coba lagi sebentar."
+      : message;
+    return NextResponse.json({ success: false, error: friendly }, { status: 500 });
   }
 }

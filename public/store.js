@@ -175,7 +175,18 @@
     if (!state.service) return;
     try {
       var r = await api("getPrices", { service: state.service.code, server: state.server });
-      if (r.success && Array.isArray(r.data)) state.priceRows = r.data;
+      if (r.success && r.data) {
+        var rows = Array.isArray(r.data) ? r.data : (r.data.rows || []);
+        state.priceRows = rows.map(function (x) {
+          return {
+            countryId: x.countryId || x.country_id || x.id,
+            countryName: x.countryName || COUNTRY_NAME[x.countryId || x.country_id] || "",
+            priceIdr: Number(x.priceIdr || x.price || 0),
+            stock: Number(x.stock != null ? x.stock : (x.count != null ? x.count : 0)),
+            service: x.service
+          };
+        });
+      }
       else state.priceRows = [];
       renderOffers();
     } catch (e) { state.priceRows = []; renderOffers(); }
@@ -345,7 +356,7 @@
       localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history.slice(0, 50)));
       if ($("confirmSheet")) $("confirmSheet").style.display = "none";
       state.pendingBuy = null;
-      if ($("otpPhone")) $("otpPhone").textContent = "+" + (r.data.phone || "");
+      var ph = String(r.data.phone || r.data.number || "").replace(/^\++/, ""); if ($("otpPhone")) $("otpPhone").textContent = ph ? ("+" + ph) : "—"; if (state.activation) state.activation.phone = ph;
       if ($("otpWait")) $("otpWait").style.display = "block";
       if ($("otpDone")) $("otpDone").style.display = "none";
       setTab("otp");
@@ -449,7 +460,7 @@
     try {
       state.depositAmount = Number($("depositAmount") && $("depositAmount").value) || 10000;
       var r = await api("createDeposit", { amount: state.depositAmount });
-      if (!r.success) { showError(r.error || "Gagal QRIS"); return; }
+      if (!r.success) { var de = $("depositErr"); if (de) { de.style.display = "block"; de.textContent = r.error || "Gagal membuat QRIS"; } else toast(r.error || "Gagal membuat QRIS"); return; }
       state.qris = r.data;
       if ($("qrisBox")) $("qrisBox").style.display = "block";
       if ($("qrisImg")) $("qrisImg").src = r.data.qr_image || r.data.qris_url || "";
