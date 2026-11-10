@@ -1,0 +1,24 @@
+name: Deploy core fix
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/deploy-core-fix.yml'
+      - '.github/scripts/deploy_core_fix.py'
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply fixes
+        run: python3 .github/scripts/deploy_core_fix.py
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/app/api/nokos/route.ts public/store.js
+          git diff --staged --quiet && echo No changes && exit 0
+          git commit -m "fix: KiPay deposit path, cancel refund, getPrices + phone display"
+          git push
