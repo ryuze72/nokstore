@@ -1,6 +1,6 @@
-/* NokStore SW — cache static only, never OTP/token */
-var CACHE = "nokstore-static-v2";
-var ASSETS = ["/index.html", "/store.js", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+/* NokStore SW — cache static only, never OTP/token; show admin notif if pushed */
+var CACHE = "nokstore-static-v3";
+var ASSETS = ["/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/admin-notify.js"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
@@ -42,5 +42,17 @@ self.addEventListener("fetch", function (e) {
           return hit || caches.match("/index.html");
         });
       })
+  );
+});
+
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].url && "focus" in list[i]) return list[i].focus();
+      }
+      if (self.clients.openWindow) return self.clients.openWindow("/");
+    })
   );
 });
