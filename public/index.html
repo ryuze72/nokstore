@@ -1484,6 +1484,149 @@ main section {
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
+/* ===== Mulus: tanpa overshoot, tanpa getaran ===== */
+
+:root {
+  --spring: cubic-bezier(.22, 1, .36, 1);
+  --blur: blur(20px) saturate(165%);
+  --sheet: rgba(246, 248, 255, .86);
+}
+
+html.dark {
+  --sheet: rgba(24, 28, 46, .88);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --blur: none;
+  }
+}
+
+/* Latar diam total: tidak ada gerak yang bisa terasa bergetar */
+.bg {
+  bottom: 0;
+  animation: none;
+  transform: none;
+}
+
+/* Daftar: tanpa render-tunda, jadi tidak ada lompatan saat scroll */
+.offer,
+.hist-card {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+
+/* Satu bahasa gerak untuk semua komponen interaktif */
+.btn,
+.btn-buy,
+.w-btn,
+.auth-submit,
+.chip,
+.amount-chip,
+.icon-btn,
+.tb-ico,
+.nav-item,
+.offer,
+.svc-row,
+.svc-pick,
+.fav {
+  transition:
+    transform .45s var(--out),
+    opacity .3s var(--out),
+    background-color .35s var(--out),
+    color .3s var(--out),
+    box-shadow .4s var(--out),
+    --lit .4s var(--out);
+}
+
+/* Status aktif berganti warna dengan halus, bukan langsung berubah */
+.chip,
+.amount-chip {
+  background-color: transparent;
+}
+
+.chip.active,
+.amount-chip.active {
+  background-color: var(--accent);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .32), transparent 62%);
+}
+
+/* Kartu besar tidak mengecil saat jari mulai men-scroll */
+.offer:active,
+.offer.tap,
+.svc-row:active,
+.svc-row.tap,
+.svc-pick:active,
+.hist-card:active {
+  transform: none;
+  opacity: 1;
+}
+
+/* Kontrol kecil: tekan lembut, tanpa kedip opacity */
+.btn:active,
+.btn-buy:active,
+.w-btn:active,
+.auth-submit:active,
+.chip:active,
+.amount-chip:active,
+.icon-btn:active,
+.tb-ico:active,
+.nav-item:active,
+button.tap,
+.chip.tap,
+.nav-item.tap,
+.amount-chip.tap {
+  transform: scale(.97);
+  opacity: 1;
+}
+
+.nav-ind {
+  transition: transform .5s var(--out), width .5s var(--out);
+  will-change: transform;
+}
+
+.nav-item svg {
+  transition: transform .45s var(--out);
+}
+
+/* Sheet: blur ringan, meluncur pelan */
+.sheet {
+  animation-duration: .6s;
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  will-change: transform;
+}
+
+/* Pindah tab: fade + geser tipis */
+@keyframes lgsoft {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+main section {
+  animation: lgsoft .5s var(--out);
+}
+
+@keyframes tick {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (hover: hover) {
+  .btn-primary:hover,
+  .btn-buy:hover,
+  .auth-submit:hover {
+    filter: none;
+  }
+}
 </style>
 </head>
 <body>
