@@ -17,31 +17,182 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
 <style>
 /* NokStore — iOS native look */
-:root{
-  --bg:#f2f2f7;--card:#fff;--ink:#000;--muted:#6c6c70;--line:rgba(60,60,67,.16);--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.2);
-  --accent:#007aff;--accent2:#5856d6;--on:#fff;--soft:rgba(0,122,255,.12);--ok:#248a3d;--okbg:rgba(52,199,89,.16);--sw:#34c759;--bad:#ff3b30;--badbg:rgba(255,59,48,.12);--warn:#ff9500;
-  --bar:rgba(249,249,249,.78);--g:var(--card);--gs:var(--card);--sheet:#f2f2f7;--edge:rgba(255,255,255,.7);
-  --sh:0 1px 2px rgba(0,0,0,.04),0 6px 20px -8px rgba(0,0,0,.1);--r:20px;--nav:96px;--ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.34,1.56,.64,1);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;--disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif}
-html.dark{--bg:#000;--card:#1c1c1e;--ink:#fff;--muted:#98989f;--line:rgba(84,84,88,.55);--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.36);--accent:#0a84ff;--soft:rgba(10,132,255,.2);--ok:#30d158;--okbg:rgba(48,209,88,.18);--sw:#30d158;--bad:#ff453a;--badbg:rgba(255,69,58,.18);--bar:rgba(22,22,24,.78);--sheet:#1c1c1e;--edge:rgba(255,255,255,.1);--sh:0 0 0 .5px rgba(255,255,255,.04),0 8px 24px -10px rgba(0,0,0,.8)}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
-html,body{height:100%}
-html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
-body{font-family:var(--font);color:var(--ink);background:var(--bg);min-height:100dvh;-webkit-font-smoothing:antialiased;line-height:1.35;letter-spacing:-.012em;overflow-x:hidden;font-size:17px}
-.bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 40% at 50% -8%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%)}
-.orb{display:none}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-img{max-width:100%;display:block}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-.logo{display:block;width:100%;height:100%;object-fit:cover;border-radius:22%}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
-.wrap{position:relative;z-index:1;width:100%;max-width:480px;margin:0 auto;padding:0 16px}
-main.wrap{padding-top:2px;padding-bottom:calc(var(--nav) + 34px + env(safe-area-inset-bottom))}
-main section{animation:fadein .4s var(--ease)}
-@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.glass{background:var(--card);border-radius:var(--r);box-shadow:var(--sh)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root {
+  --bg: #f2f2f7;
+  --card: #fff;
+  --ink: #000;
+  --muted: #6c6c70;
+  --line: rgba(60,60,67,.16);
+  --fill: rgba(118,118,128,.12);
+  --fill2: rgba(118,118,128,.2);
+  --accent: #007aff;
+  --accent2: #5856d6;
+  --on: #fff;
+  --soft: rgba(0,122,255,.12);
+  --ok: #248a3d;
+  --okbg: rgba(52,199,89,.16);
+  --sw: #34c759;
+  --bad: #ff3b30;
+  --badbg: rgba(255,59,48,.12);
+  --warn: #ff9500;
+  --bar: rgba(249,249,249,.78);
+  --g: var(--card);
+  --gs: var(--card);
+  --sheet: #f2f2f7;
+  --edge: rgba(255,255,255,.7);
+  --sh: 0 1px 2px rgba(0,0,0,.04),0 6px 20px -8px rgba(0,0,0,.1);
+  --r: 20px;
+  --nav: 96px;
+  --ease: cubic-bezier(.32,.72,0,1);
+  --spring: cubic-bezier(.34,1.56,.64,1);
+  --font: -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+  --disp: -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
 
+html.dark {
+  --bg: #000;
+  --card: #1c1c1e;
+  --ink: #fff;
+  --muted: #98989f;
+  --line: rgba(84,84,88,.55);
+  --fill: rgba(118,118,128,.24);
+  --fill2: rgba(118,118,128,.36);
+  --accent: #0a84ff;
+  --soft: rgba(10,132,255,.2);
+  --ok: #30d158;
+  --okbg: rgba(48,209,88,.18);
+  --sw: #30d158;
+  --bad: #ff453a;
+  --badbg: rgba(255,69,58,.18);
+  --bar: rgba(22,22,24,.78);
+  --sheet: #1c1c1e;
+  --edge: rgba(255,255,255,.1);
+  --sh: 0 0 0 .5px rgba(255,255,255,.04),0 8px 24px -10px rgba(0,0,0,.8);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--bg);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.35;
+  letter-spacing: -.012em;
+  overflow-x: hidden;
+  font-size: 17px;
+}
+
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 40% at 50% -8%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%);
+}
+
+.orb {
+  display: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+svg.i {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 22%;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  outline-offset: 2px;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+main.wrap {
+  padding-top: 2px;
+  padding-bottom: calc(var(--nav) + 34px + env(safe-area-inset-bottom));
+}
+
+main section {
+  animation: fadein .4s var(--ease);
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.glass {
+  background: var(--card);
+  border-radius: var(--r);
+  box-shadow: var(--sh);
+}
+
+@media (prefers-reduced-motion:reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none!important;
+    transition: none!important;
+  }
+}
 /* tombol */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 22px;border-radius:14px;font-weight:600;font-size:17px;letter-spacing:-.02em;transition:transform .35s var(--spring),opacity .2s,background .2s}
 .btn:active{transform:scale(.96);opacity:.85}
@@ -1627,6 +1778,298 @@ main section {
     filter: none;
   }
 }
+
+/* ===== SEGAR: warna aksen, kilau, tekstur ===== */
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0a7aff;
+}
+
+@property --accent2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6a5cff;
+}
+
+@property --o1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4f9bff;
+}
+
+@property --o2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b886ff;
+}
+
+@property --o3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3fe0c5;
+}
+
+:root {
+  --o1: #4f9bff;
+  --o2: #b886ff;
+  --o3: #3fe0c5;
+  --soft: color-mix(in srgb,var(--accent) 14%,transparent);
+}
+
+html.dark {
+  --soft: color-mix(in srgb,var(--accent) 24%,transparent);
+}
+
+html {
+  transition: --accent .6s var(--out),--accent2 .6s var(--out),--o1 .6s var(--out),--o2 .6s var(--out),--o3 .6s var(--out);
+}
+
+html[data-accent=ungu] {
+  --accent: #7c5cff;
+  --accent2: #c05cff;
+  --o1: #9b7bff;
+  --o2: #ff8ad8;
+  --o3: #6ab2ff;
+}
+
+html[data-accent=pink] {
+  --accent: #ff3b7f;
+  --accent2: #ff8a3d;
+  --o1: #ff7aa8;
+  --o2: #ffb86b;
+  --o3: #b886ff;
+}
+
+html[data-accent=jingga] {
+  --accent: #f26a00;
+  --accent2: #ff3b5c;
+  --o1: #ffa94d;
+  --o2: #ff6b6b;
+  --o3: #ffd166;
+}
+
+html[data-accent=hijau] {
+  --accent: #1fa855;
+  --accent2: #12a8a0;
+  --o1: #5be08f;
+  --o2: #3fd0e0;
+  --o3: #b6e84a;
+}
+
+html[data-accent=tosca] {
+  --accent: #00a6bb;
+  --accent2: #3b82f6;
+  --o1: #3fe0e8;
+  --o2: #5aa2ff;
+  --o3: #7be0b8;
+}
+
+html.dark[data-accent=ungu] {
+  --accent: #9a85ff;
+}
+
+html.dark[data-accent=pink] {
+  --accent: #ff6b9c;
+}
+
+html.dark[data-accent=jingga] {
+  --accent: #ff9a3d;
+}
+
+html.dark[data-accent=hijau] {
+  --accent: #3ddc84;
+}
+
+html.dark[data-accent=tosca] {
+  --accent: #34d0e2;
+}
+
+.orb:nth-child(1) {
+  background: radial-gradient(circle,var(--o1),transparent 68%);
+}
+
+.orb:nth-child(2) {
+  background: radial-gradient(circle,var(--o2),transparent 68%);
+}
+
+.orb:nth-child(3) {
+  background: radial-gradient(circle,var(--o3),transparent 68%);
+}
+
+.wallet {
+  background: radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.32),transparent 55%),linear-gradient(150deg,color-mix(in srgb,var(--accent) 88%,#000),var(--accent2));
+}
+
+.bal-card {
+  background: linear-gradient(135deg,color-mix(in srgb,var(--accent) 92%,#000),var(--accent2));
+}
+
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: .06;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+html.dark .bg::after {
+  opacity: .1;
+}
+
+.hero h1,
+.page-head h2 {
+  background: linear-gradient(120deg,var(--ink) 35%,var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.step b {
+  background: var(--tint);
+  box-shadow: var(--tbox);
+}
+
+.how b {
+  background: var(--tint);
+  color: var(--on);
+  box-shadow: var(--tbox);
+}
+
+.btn-primary::after,
+.auth-submit::after,
+.btn-buy::after,
+.w-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg,transparent 32%,rgba(255,255,255,.5) 50%,transparent 68%);
+  transform: translate3d(-130%,0,0);
+  pointer-events: none;
+}
+
+.btn-primary:active::after,
+.auth-submit:active::after,
+.btn-buy:active::after,
+.w-btn:active::after {
+  transform: translate3d(130%,0,0);
+  transition: transform .6s var(--out);
+}
+
+.pal-btn {
+  position: fixed;
+  left: 16px;
+  bottom: calc(var(--nav) + 14px + env(safe-area-inset-bottom));
+  z-index: 35;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow: var(--gbox);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  transition: transform .45s var(--out);
+}
+
+.pal-btn::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(#0a7aff,#7c5cff,#ff3b7f,#f26a00,#1fa855,#00a6bb,#0a7aff);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6),0 2px 6px rgba(0,0,0,.2);
+}
+
+.pal-btn:active {
+  transform: scale(.94);
+}
+
+.pal-pop {
+  position: fixed;
+  left: 16px;
+  bottom: calc(var(--nav) + 70px + env(safe-area-inset-bottom));
+  z-index: 36;
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 999px;
+  background: var(--bar);
+  box-shadow: var(--gbox);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  opacity: 0;
+  transform: translate3d(0,10px,0) scale(.96);
+  transform-origin: left bottom;
+  pointer-events: none;
+  transition: opacity .3s var(--out),transform .45s var(--out);
+}
+
+.pal-pop.open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.pal-pop button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6),0 3px 8px -2px var(--c);
+  transition: transform .35s var(--out),box-shadow .35s var(--out);
+}
+
+.pal-pop button[aria-pressed="true"] {
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.6),0 0 0 3px var(--bg),0 0 0 5px var(--c);
+}
+
+.pal-pop button:active {
+  transform: scale(.88);
+}
+
+#app[style*="none"]~.pal-btn,
+#app[style*="none"]~.pal-pop {
+  display: none;
+}
+
+.spark {
+  position: fixed;
+  z-index: 70;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: hsl(var(--h) 90% 65%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8),0 0 10px hsl(var(--h) 90% 65% / .7);
+  animation: lgspark .9s var(--out) forwards;
+}
+
+@keyframes lgspark {
+  from {
+    transform: translate3d(0,0,0) scale(.4);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--dx),var(--dy),0) scale(1);
+    opacity: 0;
+  }
+}
+
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition: background-color .5s var(--out),color .5s var(--out),border-color .5s var(--out),box-shadow .5s var(--out)!important;
+}
+
+@media (hover:hover) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--fill2) transparent;
+  }
+}
 </style>
 </head>
 <body>
@@ -2995,6 +3438,142 @@ main section {
       toast('Tersalin');
     }, function () { /* izin ditolak */ });
   });
+})();
+</script>
+<script>
+/* ===== Liquid Glass segar: aksen warna, saldo, kilau ===== */
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function store(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch (err) { /* abaikan */ }
+    return null;
+  }
+
+  /* 1. Pilihan warna aksen */
+  var ACC = [['biru', '#0a7aff'], ['ungu', '#7c5cff'], ['pink', '#ff3b7f'],
+    ['jingga', '#f26a00'], ['hijau', '#1fa855'], ['tosca', '#00a6bb']];
+  var palBtn = document.createElement('button');
+  var pop = document.createElement('div');
+
+  palBtn.type = 'button';
+  palBtn.className = 'pal-btn';
+  palBtn.setAttribute('aria-label', 'Warna aksen');
+  palBtn.setAttribute('aria-expanded', 'false');
+  pop.className = 'pal-pop';
+  pop.setAttribute('role', 'group');
+  pop.setAttribute('aria-label', 'Pilih warna aksen');
+
+  function setAccent(k, save) {
+    if (k === 'biru') root.removeAttribute('data-accent');
+    else root.setAttribute('data-accent', k);
+    [].forEach.call(pop.children, function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-k') === k));
+    });
+    if (save) store('nok.accent', k);
+  }
+
+  function toggle(open) {
+    pop.classList.toggle('open', open);
+    palBtn.setAttribute('aria-expanded', String(open));
+  }
+
+  ACC.forEach(function (a) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('data-k', a[0]);
+    b.setAttribute('aria-label', 'Warna ' + a[0]);
+    b.style.setProperty('--c', a[1]);
+    b.addEventListener('click', function () { setAccent(a[0], true); });
+    pop.appendChild(b);
+  });
+
+  palBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    toggle(!pop.classList.contains('open'));
+  });
+  document.addEventListener('click', function (e) {
+    if (!pop.contains(e.target)) toggle(false);
+  });
+  document.body.appendChild(palBtn);
+  document.body.appendChild(pop);
+  setAccent(store('nok.accent') || 'biru', false);
+
+  /* 2. Saldo menghitung naik */
+  function amount(t) {
+    var m = String(t).replace(/[.,]/g, '').match(/\d+/);
+    return m ? parseInt(m[0], 10) : null;
+  }
+
+  function countUp(el) {
+    var last = amount(el.textContent);
+    var busy = false;
+
+    new MutationObserver(function () {
+      if (busy) return;
+      var text = el.textContent;
+      var to = amount(text);
+      var from = last;
+      last = to;
+      if (reduce || from === null || to === null || from === to) return;
+      var t0 = performance.now();
+      busy = true;
+
+      (function step(now) {
+        var p = Math.min(1, (now - t0) / 900);
+        var v = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 4)));
+        el.textContent = p < 1 ? text.replace(/\d[\d.,]*/, v.toLocaleString('id-ID')) : text;
+        if (p < 1) requestAnimationFrame(step);
+        else busy = false;
+      })(t0);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  }
+
+  [].forEach.call(document.querySelectorAll('#chipBalance, .w-bal, .bal-card b'), countUp);
+
+  /* 3. Kilau saat kode OTP masuk */
+  function burst(el) {
+    var r = el.getBoundingClientRect();
+    if (reduce || !r.width) return;
+    var cx = r.left + r.width / 2;
+    var cy = r.top + r.height / 2;
+    for (var i = 0; i < 18; i++) {
+      var s = document.createElement('i');
+      var a = (Math.PI * 2 * i) / 18 + Math.random() * 0.5;
+      var d = 70 + Math.random() * 90;
+      s.className = 'spark';
+      s.style.cssText = 'left:' + cx + 'px;top:' + cy + 'px;--dx:' + (Math.cos(a) * d).toFixed(1) +
+        'px;--dy:' + (Math.sin(a) * d).toFixed(1) + 'px;--h:' + Math.round(190 + Math.random() * 150);
+      s.addEventListener('animationend', function () { this.remove(); });
+      document.body.appendChild(s);
+    }
+  }
+
+  var otp = document.querySelector('.otp-code');
+  if (otp) {
+    var lastCode = '';
+    new MutationObserver(function () {
+      var code = (otp.textContent || '').replace(/\D/g, '');
+      if (code.length >= 3 && code !== lastCode) burst(otp);
+      lastCode = code;
+    }).observe(otp, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* 4. Mode gelap/terang berganti dengan fade halus */
+  var dark = root.classList.contains('dark');
+  new MutationObserver(function () {
+    var now = root.classList.contains('dark');
+    if (now === dark) return;
+    dark = now;
+    root.classList.add('theme-anim');
+    setTimeout(function () { root.classList.remove('theme-anim'); }, 650);
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 </body>
