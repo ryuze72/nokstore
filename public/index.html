@@ -619,7 +619,7 @@ html.dark select.input option {
   --gbox-s: inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim2),0 6px 16px -8px rgba(40,70,170,.32);
   --tint: linear-gradient(180deg,color-mix(in srgb,var(--accent) 84%,#fff),var(--accent));
   --tbox: inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 12px -8px rgba(255,255,255,.28),0 10px 22px -10px var(--accent);
-  --blur: blur(28px) saturate(190%);
+  --blur: blur(20px) saturate(170%);
   --sh: var(--gbox);
   --r: 26px;
   --disp: -apple-system,BlinkMacSystemFont,"SF Pro Display","Plus Jakarta Sans","Helvetica Neue",Arial,sans-serif;
@@ -705,7 +705,7 @@ html.dark .orb {
 
 @keyframes lgdrift {
   to {
-    transform: translate(-36px,60px) scale(1.12);
+    transform: translate3d(-36px,60px,0) scale(1.12);
   }
 }
 
@@ -721,8 +721,6 @@ html.dark .orb {
 .hist-card {
   background: var(--glass);
   box-shadow: var(--gbox);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
 }
 
 .offer,
@@ -857,8 +855,6 @@ html.dark .server-opt.active {
   background: rgba(255,255,255,.26);
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.65),inset 0 0 0 1px rgba(255,255,255,.28);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
 }
 
 .avatar {
@@ -978,8 +974,8 @@ html.dark .server-opt.active {
 
 .toast {
   background: rgba(28,30,42,.55);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1),0 16px 34px -12px rgba(0,0,0,.5);
 }
 
@@ -1072,17 +1068,8 @@ html.dark {
   background-image: radial-gradient(240px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,calc(var(--lit) * var(--litmax))),transparent 70%),var(--glass);
 }
 
-.topbar {
-  transition: box-shadow .3s var(--ease);
-}
 
-html.scrolled .topbar {
-  box-shadow: 0 .5px 0 var(--line),0 12px 30px -20px rgba(40,70,170,.55);
-}
 
-.orb {
-  translate: 0 calc(var(--sy,0) * -.06px);
-}
 
 .nav-ind {
   transition: transform .6s var(--spring),width .6s var(--spring);
@@ -1291,6 +1278,211 @@ html.scrolled .topbar {
     box-shadow: none;
     border: 1px solid #ccc;
   }
+}
+
+/* ===== ANIMASI HALUS ===== */
+:root {
+  --out: cubic-bezier(.22,1,.36,1);
+}
+
+main section {
+  animation: lgslide .5s var(--out);
+}
+
+@keyframes lgslide {
+  from {
+    transform: translate3d(0,14px,0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.orb {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.nav-ind {
+  will-change: transform,width;
+}
+
+.ticker-in {
+  will-change: transform;
+}
+
+.topbar,
+.bottom-nav-in {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 22px;
+  pointer-events: none;
+  background: linear-gradient(rgba(40,70,170,.16),transparent);
+  opacity: 0;
+  transition: opacity .35s var(--out);
+}
+
+html.scrolled .topbar::after {
+  opacity: 1;
+}
+
+html.dark .topbar::after {
+  background: linear-gradient(rgba(0,0,0,.35),transparent);
+}
+
+.sheet {
+  will-change: transform,opacity;
+}
+
+.sheet-bd {
+  will-change: opacity;
+}
+
+.tap-ripple {
+  display: none!important;
+}
+
+.btn:active,
+.btn-buy:active,
+.w-btn:active,
+.auth-submit:active,
+.chip:active,
+.amount-chip:active,
+.icon-btn:active,
+.tb-ico:active,
+.nav-item:active,
+.offer:active,
+.svc-row:active,
+.svc-pick:active {
+  transition-duration: .12s;
+  transition-timing-function: var(--out);
+}
+
+button.tap,
+.chip.tap,
+.nav-item.tap,
+.server-opt.tap,
+.amount-chip.tap,
+a.wa-fab.tap,
+.offer.tap,
+.svc-row.tap {
+  transition-duration: .12s;
+  transition-timing-function: var(--out);
+}
+
+.offer,
+.hist-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
+}
+
+.skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--glass);
+  background-size: auto;
+  animation: none;
+}
+
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  transform: translate3d(-100%,0,0);
+  animation: lgshim 1.5s ease-in-out infinite;
+}
+
+html.dark .skel::after {
+  background: linear-gradient(100deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%);
+}
+
+@keyframes lgshim {
+  to {
+    transform: translate3d(100%,0,0);
+  }
+}
+
+@supports selector(::details-content) {
+  .faq details {
+    interpolate-size: allow-keywords;
+  }
+  .faq details::details-content {
+    height: 0;
+    overflow: clip;
+    transition: height .35s var(--ease),content-visibility .35s allow-discrete;
+  }
+  .faq details[open]::details-content {
+    height: auto;
+  }
+}
+/* ===== Gerak halus, tanpa jeda (lapisan terakhir) ===== */
+
+/* Latar tidak dianimasikan terus-menerus: topbar dan tab bar yang
+   memakai blur tidak perlu dihitung ulang di setiap frame. */
+.orb {
+  animation: none;
+}
+
+/* Pergeseran latar mengikuti scroll, dijalankan compositor (tanpa JS) */
+@supports (animation-timeline: scroll()) {
+  .bg {
+    bottom: -120px;
+    animation: lgpar linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0px 1200px;
+  }
+
+  @keyframes lgpar {
+    to {
+      transform: translate3d(0, -90px, 0);
+    }
+  }
+}
+
+/* Sheet: meluncur dari bawah hanya dengan transform, blur lebih ringan */
+@keyframes lgsheet {
+  from {
+    transform: translate3d(0, 105%, 0);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+.sheet {
+  animation: lgsheet .5s var(--out);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+
+.sheet-bd {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: fadeb .35s var(--out);
+}
+
+/* Pindah tab dan indikator nav: lebih singkat, tanpa overshoot */
+main section {
+  animation-duration: .38s;
+}
+
+.nav-ind {
+  transition: transform .4s var(--out), width .4s var(--out);
+}
+
+.toast {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 </style>
 </head>
@@ -2515,10 +2707,16 @@ html.scrolled .topbar {
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var LIT = '.glass,.panel,.ticket,.prof,.menu,.auth-card,.empty,.offer,.hist-card,.chip,.amount-chip,.icon-btn,.bal-chip,#btnSort,.tb-ico,.svc-row,.svc-pick';
 
-  /* 1. Cahaya spekular mengikuti jari / kursor */
+  /* 1. Cahaya spekular mengikuti jari / kursor (maksimal 1x per frame) */
   var lit = null;
+  var pending = null;
+  var frame = 0;
 
-  function light(e) {
+  function apply() {
+    frame = 0;
+    var e = pending;
+    pending = null;
+    if (!e) return;
     var el = e.target && e.target.closest ? e.target.closest(LIT) : null;
     if (lit && lit !== el) lit.style.setProperty('--lit', 0);
     lit = el;
@@ -2529,7 +2727,14 @@ html.scrolled .topbar {
     el.style.setProperty('--lit', 1);
   }
 
+  function light(e) {
+    if (e.type === 'pointermove' && e.pointerType === 'touch') return;
+    pending = e;
+    if (!frame) frame = requestAnimationFrame(apply);
+  }
+
   function unlight() {
+    pending = null;
     if (lit) lit.style.setProperty('--lit', 0);
     lit = null;
   }
@@ -2551,22 +2756,28 @@ html.scrolled .topbar {
   });
   document.body.appendChild(toTop);
 
-  /* 3. Tepi topbar bereaksi saat scroll + parallax cahaya latar */
-  var ticking = false;
-
-  function onScroll() {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(function () {
-      var y = window.scrollY || root.scrollTop || document.body.scrollTop || 0;
-      root.classList.toggle('scrolled', y > 6);
-      toTop.classList.toggle('show', y > 700);
-      if (!reduce) root.style.setProperty('--sy', y);
-      ticking = false;
-    });
+  /* 3. Topbar & tombol ke atas lewat IntersectionObserver (tanpa listener scroll) */
+  function sentinel(top) {
+    var m = document.createElement('div');
+    m.setAttribute('aria-hidden', 'true');
+    m.style.cssText = 'position:absolute;left:0;width:1px;height:1px;pointer-events:none;top:' + top + 'px';
+    document.body.appendChild(m);
+    return m;
   }
 
-  window.addEventListener('scroll', onScroll, { passive: true });
+  if ('IntersectionObserver' in window) {
+    var topMark = sentinel(8);
+    var farMark = sentinel(700);
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var away = !en.isIntersecting && en.boundingClientRect.top < 0;
+        if (en.target === topMark) root.classList.toggle('scrolled', away);
+        else toTop.classList.toggle('show', away);
+      });
+    });
+    io.observe(topMark);
+    io.observe(farMark);
+  }
 
   /* 4. Pill status koneksi */
   var pill = document.createElement('div');
