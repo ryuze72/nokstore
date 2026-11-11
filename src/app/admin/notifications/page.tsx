@@ -64,7 +64,9 @@ export default function AdminNotificationsPage() {
         setBusy(false);
         return;
       }
-      setOk("Terkirim. User dengan notifikasi browser aktif akan melihatnya.");
+      setOk(
+        "Terkirim. User yang sudah daftar, sedang login, dan mengaktifkan notifikasi browser akan menerima."
+      );
       setTitle("");
       setBody("");
       await load();
@@ -78,15 +80,37 @@ export default function AdminNotificationsPage() {
   return (
     <AdminShell
       title="Kirim notifikasi"
-      subtitle="Broadcast ke semua user · sinkron dengan notifikasi browser di toko"
+      subtitle="Hanya ke user terdaftar yang login · notifikasi browser di toko"
     >
       <div className="ac-card" style={{ marginBottom: 16 }}>
         <h2 style={{ fontSize: 16, marginBottom: 8 }}>Cara kerja</h2>
-        <ol style={{ margin: 0, paddingLeft: 18, color: "var(--ac-muted)", fontSize: 13, lineHeight: 1.6 }}>
-          <li>User di toko mengaktifkan <b>Notifikasi browser</b> (profil / pengaturan).</li>
-          <li>Saat toko terbuka, client mengecek notifikasi admin setiap beberapa detik.</li>
-          <li>Notifikasi baru langsung muncul sebagai notifikasi browser + toast di toko.</li>
+        <ol
+          style={{
+            margin: 0,
+            paddingLeft: 18,
+            color: "var(--ac-muted)",
+            fontSize: 13,
+            lineHeight: 1.65,
+          }}
+        >
+          <li>
+            User <b>sudah daftar & login</b> di toko (punya akun).
+          </li>
+          <li>
+            User menyalakan <b>Notifikasi browser</b> di profil/pengaturan dan
+            mengizinkan di browser.
+          </li>
+          <li>
+            Saat tab toko terbuka, sistem cek pesan admin tiap ~10 detik.
+          </li>
+          <li>
+            Pesan baru muncul sebagai <b>notifikasi browser</b> + toast di toko.
+          </li>
         </ol>
+        <p style={{ fontSize: 12, color: "var(--ac-muted)", marginTop: 10 }}>
+          Tamu yang belum login tidak menerima notifikasi. Notifikasi saat HP
+          terkunci (tanpa tab terbuka) butuh Web Push — bisa ditambah nanti.
+        </p>
       </div>
 
       {err && <div className="ac-error">{err}</div>}
@@ -112,7 +136,7 @@ export default function AdminNotificationsPage() {
           className="ac-input"
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Tulis pesan singkat untuk semua user…"
+          placeholder="Pesan untuk user yang sudah daftar…"
           maxLength={280}
           required
           rows={4}
@@ -120,15 +144,27 @@ export default function AdminNotificationsPage() {
         <p style={{ fontSize: 12, color: "var(--ac-muted)", marginTop: 8 }}>
           {body.length}/280 karakter
         </p>
-        <button className="ac-btn ac-btn-primary" type="submit" disabled={busy} style={{ marginTop: 12 }}>
-          {busy ? "Mengirim…" : "Kirim ke semua user"}
+        <button
+          className="ac-btn ac-btn-primary"
+          type="submit"
+          disabled={busy}
+          style={{ marginTop: 12 }}
+        >
+          {busy ? "Mengirim…" : "Kirim ke user terdaftar"}
         </button>
       </form>
 
       <div className="ac-card" style={{ marginTop: 16 }}>
-        <div className="ac-row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
+        <div
+          className="ac-row"
+          style={{ justifyContent: "space-between", marginBottom: 12 }}
+        >
           <h2 style={{ fontSize: 16, margin: 0 }}>Riwayat kiriman</h2>
-          <button type="button" className="ac-btn ac-btn-ghost ac-btn-sm" onClick={load}>
+          <button
+            type="button"
+            className="ac-btn ac-btn-ghost ac-btn-sm"
+            onClick={load}
+          >
             Muat ulang
           </button>
         </div>
@@ -150,7 +186,9 @@ export default function AdminNotificationsPage() {
                   <td>
                     <strong>{b.title}</strong>
                   </td>
-                  <td style={{ color: "var(--ac-muted)", fontSize: 13 }}>{b.body}</td>
+                  <td style={{ color: "var(--ac-muted)", fontSize: 13 }}>
+                    {b.body}
+                  </td>
                 </tr>
               ))}
             </tbody>
