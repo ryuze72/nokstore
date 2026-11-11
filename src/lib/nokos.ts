@@ -102,6 +102,74 @@ function pickBalance(r: Record<string, unknown>): number {
   return 0;
 }
 
+/** Ambil string dari banyak kemungkinan field (termasuk nested data) */
+function pickString(
+  r: Record<string, unknown>,
+  keys: string[]
+): string {
+  const sources: Record<string, unknown>[] = [r];
+  if (r.data && typeof r.data === "object") {
+    sources.push(r.data as Record<string, unknown>);
+  }
+  if (r.result && typeof r.result === "object") {
+    sources.push(r.result as Record<string, unknown>);
+  }
+
+  for (const src of sources) {
+    for (const k of keys) {
+      const v = src[k];
+      if (v == null || v === "") continue;
+      const s = String(v).trim();
+      if (s) return s;
+    }
+  }
+  return "";
+}
+
+/** Ambil nomor telepon dari response Nokos (banyak kemungkinan field) */
+function pickPhone(r: Record<string, unknown>): string {
+  const raw = pickString(r, [
+    "phone",
+    "number",
+    "phone_number",
+    "phoneNumber",
+    "msisdn",
+    "msisdn_number",
+    "activationPhone",
+    "activation_phone",
+    "phoneNumberFull",
+    "full_phone",
+  ]);
+  // buang leading +
+  return raw.replace(/^\+/, "").replace(/\s+/g, "");
+}
+
+/** Ambil kode OTP dari response getStatus */
+function pickOtpCode(r: Record<string, unknown>): string | undefined {
+  const code = pickString(r, [
+    "code",
+    "otp",
+    "otp_code",
+    "otpCode",
+    "sms_code",
+    "smsCode",
+    "verification_code",
+    "verificationCode",
+    "pin",
+    "message_code",
+  ]);
+  if (code) return code;
+
+  // kadang OTP ada di dalam sms / text
+  const sms = pickString(r, ["sms", "text", "message", "full_sms", "fullSms"]);
+  if (sms) {
+    // cari 4-8 digit berturut-turut
+    const m = sms.match(/\b(\d{4,8})\b/);
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
 export async function getBalance(): Promise<
   NokosResponse<{ balance: number; raw?: unknown }>
 > {
@@ -244,19 +312,44 @@ export async function getNumber(opts: {
     },
     idempotencyKey: opts.idempotencyKey,
   });
+
+  // log raw response biar gampang debug di Vercel logs
+  console.log("[nokos.getNumber] raw:", JSON.stringify(r));
+
   if (!r.success) return { success: false, error: r.error as string };
 
-  const costPrice = Number(r.price ?? r.cost ?? 0);
+  const costPrice = Number(
+    r.price ?? r.cost ?? (r.data as any)?.price ?? (r.data as any)?.cost ?? 0
+  );
   const storePct = storeMarkupPct();
+
+  const activationId = Number(
+    r.activation_id ??
+      r.id ??
+      r.activationId ??
+      (r.data as any)?.activation_id ??
+      (r.data as any)?.id ??
+      0
+  );
+
+  const phone = pickPhone(r);
+
+  if (!phone) {
+    console.warn("[nokos.getNumber] phone kosong. raw keys:", Object.keys(r));
+  }
+
   const data = {
-    activation_id: Number(r.activation_id ?? r.id ?? r.activationId),
-    phone: String(r.phone ?? r.number ?? ""),
+    activation_id: activationId,
+    phone,
     price: costPrice,
     cost_price: costPrice,
     sell_price: storePct > 0 ? applyMarkup(costPrice, storePct) : costPrice,
     profit: storePct > 0 ? applyMarkup(costPrice, storePct) - costPrice : 0,
-    expires_at: String(r.expires_at ?? r.expires ?? ""),
+    expires_at: String(
+      r.expires_at ?? r.expires ?? (r.data as any)?.expires_at ?? ""
+    ),
   };
+
   return { success: true, data };
 }
 
@@ -264,14 +357,28 @@ export async function getStatus(id: number | string) {
   const r = await request("getStatus", {
     params: { id },
   });
+
+  console.log("[nokos.getStatus]", id, JSON.stringify(r));
+
   if (!r.success) return { success: false, error: r.error as string };
+
+  const status = String(
+    r.status ??
+      (r.data as any)?.status ??
+      "STATUS_WAIT_CODE"
+  );
+
+  const code = pickOtpCode(r);
+  const sms = pickString(r, ["sms", "text", "message", "full_sms", "fullSms"]);
 
   return {
     success: true,
     data: {
-      status: String(r.status ?? "STATUS_WAIT_CODE"),
-      code: r.code ? String(r.code) : undefined,
-      sms: r.sms ? String(r.sms) : undefined,
+      status,
+      code: code || undefined,
+      sms: sms || undefined,
+      // ikut kirim phone kalau ada (berguna untuk resume order)
+      phone: pickPhone(r) || undefined,
     },
   };
 }
