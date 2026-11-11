@@ -22,22 +22,20 @@ async function isAdmin(req: NextRequest) {
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Public admin login page
-  if (pathname === "/admin/login") {
-    if (await isAdmin(req)) {
-      return NextResponse.redirect(new URL("/admin", req.url));
-    }
+  // Single-file admin console
+  if (pathname === "/admin.html") {
     return NextResponse.next();
   }
 
-  // Protect /admin/* pages
-  if (pathname.startsWith("/admin")) {
-    if (!(await isAdmin(req))) {
-      const url = new URL("/admin/login", req.url);
-      url.searchParams.set("next", pathname);
-      return NextResponse.redirect(url);
+  // Old React admin routes → single HTML
+  if (pathname === "/admin" || pathname === "/admin/" || pathname.startsWith("/admin/")) {
+    if (pathname === "/admin/login") {
+      return NextResponse.redirect(new URL("/admin.html", req.url));
     }
-    return NextResponse.next();
+    // Keep API alone; pages redirect to SPA
+    if (!pathname.startsWith("/admin/api")) {
+      return NextResponse.redirect(new URL("/admin.html", req.url));
+    }
   }
 
   // Protect /api/admin/* except login
@@ -52,5 +50,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/:path*"],
+  matcher: ["/admin", "/admin/:path*", "/admin.html", "/api/admin/:path*"],
 };
