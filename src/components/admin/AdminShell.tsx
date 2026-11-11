@@ -75,6 +75,12 @@ function Icon({ name }: { name: string }) {
         <path d="M22 12h-4l-3 9L9 3l-3 9H2" {...p} />
       </>
     ),
+    bell: (
+      <>
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" {...p} />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" {...p} />
+      </>
+    ),
   };
   return (
     <svg className="ac-i" viewBox="0 0 24 24" aria-hidden="true">
@@ -88,6 +94,7 @@ const NAV = [
   { href: "/admin/orders", label: "Order", icon: "box" },
   { href: "/admin/deposits", label: "Deposit", icon: "card" },
   { href: "/admin/users", label: "User", icon: "users" },
+  { href: "/admin/notifications", label: "Notifikasi", icon: "bell" },
   { href: "/admin/redis", label: "Redis Live", icon: "redis" },
   { href: "/admin/status", label: "Status", icon: "status" },
   { href: "/admin/pricing", label: "Harga", icon: "tag" },
@@ -122,12 +129,17 @@ export function AdminShell({
           <div className="ac-brand-mark" aria-hidden="true" />
           {!collapsed && <span>NokStore</span>}
         </div>
-        <nav className="ac-nav">
+        <nav className="ac-nav" aria-label="Menu admin">
           {NAV.map((n) => {
             const active =
               path === n.href || (n.href !== "/admin" && path.startsWith(n.href));
             return (
-              <Link key={n.href} href={n.href} className={active ? "active" : ""}>
+              <Link
+                key={n.href}
+                href={n.href}
+                className={active ? "active" : ""}
+                title={n.label}
+              >
                 <Icon name={n.icon} />
                 {!collapsed && <span className="ac-nav-label">{n.label}</span>}
               </Link>
@@ -139,8 +151,9 @@ export function AdminShell({
             type="button"
             className="ac-btn ac-btn-ghost ac-btn-sm"
             onClick={() => setCollapsed((c) => !c)}
+            title={collapsed ? "Perluas menu" : "Sembunyikan menu"}
           >
-            {collapsed ? "»" : "« Sembunyi"}
+            {collapsed ? "»" : "« Menu"}
           </button>
           <button
             type="button"
@@ -157,14 +170,19 @@ export function AdminShell({
             <h1>{title}</h1>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <a
-            className="ac-btn ac-btn-ghost ac-btn-sm"
-            href="/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Lihat toko ↗
-          </a>
+          <div className="ac-row">
+            <Link className="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/notifications">
+              <Icon name="bell" /> Kirim notif
+            </Link>
+            <a
+              className="ac-btn ac-btn-ghost ac-btn-sm"
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lihat toko ↗
+            </a>
+          </div>
         </div>
         {children}
       </main>
