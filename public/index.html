@@ -1132,7 +1132,7 @@ html:not(.dark) .bal-card{color:#fff}
     state.activation = { activation_id: h.activation_id, phone: h.phone, price: h.price, service: h.service, serviceName: h.serviceName, countryId: h.countryId, countryName: h.countryName };
     state.otp = { status: "STATUS_WAIT_CODE" }; state.lastOtpCode = null;
     state.expiresAt = h.expiresAt || (h.createdAt || Date.now()) + 20 * 60000;
-    if ($("otpPhone")) $("otpPhone").textContent = "+" + (h.phone || "");
+    if ($("otpPhone")) var ph2 = String(h.phone || "").replace(/^\+/, ""); if ($("otpPhone")) $("otpPhone").textContent = ph2 ? ("+" + ph2) : "—";
     if ($("otpServiceLabel")) $("otpServiceLabel").textContent = h.serviceName + " · " + countryLabel(h.countryId, h.countryName);
     if ($("otpWait")) $("otpWait").style.display = "block";
     if ($("otpDone")) $("otpDone").style.display = "none";
@@ -1220,8 +1220,17 @@ html:not(.dark) .bal-card{color:#fff}
       body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params))
     });
     var text = await res.text();
-    try { return JSON.parse(text); }
+    var json;
+    try { json = JSON.parse(text); }
     catch (e) { return { success: false, error: res.ok ? "Respons tidak valid" : ("Layanan sibuk (" + res.status + ")") }; }
+    if (res.status === 401 || (json && /login dulu/i.test(String(json.error || "")))) {
+      setToken("");
+      state.loggedIn = false;
+      state.username = null;
+      state.balance = 0;
+      try { renderAuth(); } catch (e) {}
+    }
+    return json;
   }
   async function authApi(action, params) {
     params = params || {};
@@ -1537,7 +1546,7 @@ html:not(.dark) .bal-card{color:#fff}
       state.otp = { status: "STATUS_WAIT_CODE" };
       state.lastOtpCode = null;
       state.expiresAt = r.data.expires_at ? new Date(r.data.expires_at).getTime() : (Date.now() + 20 * 60 * 1000);
-      if ($("otpPhone")) $("otpPhone").textContent = "+" + (r.data.phone || "");
+      if ($("otpPhone")) var ph = String(r.data.phone || "").replace(/^\+/, ""); if ($("otpPhone")) $("otpPhone").textContent = ph ? ("+" + ph) : "—";
       if ($("otpServiceLabel")) $("otpServiceLabel").textContent = state.service.name + " · " + countryLabel(countryId, countryName);
       if ($("otpWait")) $("otpWait").style.display = "block";
       if ($("otpDone")) $("otpDone").style.display = "none"; otpPill("wait");
@@ -1585,13 +1594,17 @@ html:not(.dark) .bal-card{color:#fff}
       var r; try { r = await api("getStatus", { id: state.activation.activation_id }); } catch (e) { r = {}; }
       if (r.success && r.data) {
         state.otp = r.data;
+        if (r.data.phone && state.activation && !state.activation.phone) {
+          state.activation.phone = String(r.data.phone).replace(/^\+/, "");
+          if ($("otpPhone")) $("otpPhone").textContent = "+" + state.activation.phone;
+        }
         if (/CANCEL/.test(r.data.status || "")) {
           state.history.forEach(function (h) { if (String(h.activation_id) === String(state.activation.activation_id)) h.status = "STATUS_CANCEL"; });
           localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); otpPill("exp");
           if (orderTimer) { clearInterval(orderTimer); orderTimer = null; }
           toast("Pesanan dibatalkan atau kedaluwarsa"); renderHistory(); return;
         }
-        if (r.data.status === "STATUS_OK" && r.data.code) {
+        if (r.data.code) {
           if (state.lastOtpCode !== r.data.code) {
             state.lastOtpCode = r.data.code;
             playOtpSound();
