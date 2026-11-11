@@ -1,8 +1,5 @@
 /**
- * Permanent user store:
- * 1) Upstash Redis (prioritas — stabil di Vercel)
- * 2) Firebase Firestore (jika Redis belum di-set)
- * 3) Memory fallback
+ * Permanent user store — password disimpan POLAS (plain) agar admin bisa melihat.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
@@ -16,6 +13,7 @@ export type PublicUser = {
   role: string;
   status: string;
   createdAt?: string;
+  password?: string;
 };
 
 export type LedgerEntry = {
@@ -30,7 +28,7 @@ export type LedgerEntry = {
 type StoredUser = {
   id: string;
   username: string;
-  passwordHash: string;
+  password: string;
   balance: number;
   role: string;
   status: string;
@@ -71,8 +69,14 @@ function memLedger() {
   return globalThis.__perm_ledger;
 }
 
-function hash(pw: string) {
+function legacyHash(pw: string) {
   return createHash("sha256").update(`nok:${pw}`).digest("hex");
+}
+
+function passOk(stored: string, input: string) {
+  if (!stored) return false;
+  if (stored === input) return true;
+  return stored === legacyHash(input);
 }
 
 async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
@@ -82,10 +86,7 @@ async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T>
   const gate = new Promise<void>((r) => {
     release = r;
   });
-  map.set(
-    userId,
-    prev.then(() => gate)
-  );
+  map.set(userId, prev.then(() => gate));
   await prev;
   try {
     return await fn();
@@ -94,15 +95,19 @@ async function withUserLock<T>(userId: string, fn: () => Promise<T>): Promise<T>
   }
 }
 
-function toPublic(u: StoredUser | {
-  id: string;
-  username: string;
-  balance: number;
-  role: string;
-  status?: string;
-  createdAt?: number | string;
-}): PublicUser {
-  return {
+function toPublic(
+  u: {
+    id: string;
+    username: string;
+    balance: number;
+    role: string;
+    status?: string;
+    createdAt?: number | string;
+    password?: string;
+  },
+  withPassword = false
+): PublicUser {
+  const base: PublicUser = {
     id: u.id,
     username: u.username,
     balance: Number(u.balance || 0),
@@ -115,6 +120,8 @@ function toPublic(u: StoredUser | {
           ? String(u.createdAt)
           : undefined,
   };
+  if (withPassword) base.password = String(u.password || "");
+  return base;
 }
 
 const RK = {
@@ -170,7 +177,7 @@ async function redisGetUser(id: string): Promise<StoredUser | null> {
   return {
     id,
     username: data.username,
-    passwordHash: data.passwordHash || "",
+    password: data.password || data.passwordHash || "",
     balance: Number(data.balance || 0),
     role: data.role || "user",
     status: data.status || "ACTIVE",
@@ -183,7 +190,8 @@ async function redisSaveUser(u: StoredUser) {
   if (!r) return;
   await r.hset(RK.user(u.id), {
     username: u.username,
-    passwordHash: u.passwordHash,
+    password: u.password,
+    passwordHash: "",
     balance: String(u.balance),
     role: u.role,
     status: u.status,
@@ -202,17 +210,15 @@ export async function register(
   if (pw.length < 4) return { success: false, error: "Password min 4 karakter" };
   if (!/^[a-z0-9_]+$/.test(name))
     return { success: false, error: "Username hanya huruf, angka, underscore" };
-
   const id = name;
 
   if (hasRedis()) {
     try {
-      const existing = await redisGetUser(id);
-      if (existing) return { success: false, error: "Username sudah dipakai" };
+      if (await redisGetUser(id)) return { success: false, error: "Username sudah dipakai" };
       const rec: StoredUser = {
         id,
         username: name,
-        passwordHash: hash(pw),
+        password: pw,
         balance: 0,
         role: "user",
         status: "ACTIVE",
@@ -221,11 +227,7 @@ export async function register(
       await redisSaveUser(rec);
       return { success: true, user: toPublic(rec), token: createSession(id) };
     } catch (e) {
-      console.error("[register redis]", e);
-      return {
-        success: false,
-        error: e instanceof Error ? e.message : "Gagal daftar (Redis)",
-      };
+      return { success: false, error: e instanceof Error ? e.message : "Gagal daftar (Redis)" };
     }
   }
 
@@ -233,33 +235,25 @@ export async function register(
   if (hasFirebase() && db) {
     try {
       const ref = db.collection(col.users).doc(name);
-      const exists = await ref.get();
-      if (exists.exists) return { success: false, error: "Username sudah dipakai" };
+      if ((await ref.get()).exists) return { success: false, error: "Username sudah dipakai" };
       await ref.set({
         username: name,
-        passwordHash: hash(pw),
+        password: pw,
         balance: 0,
         role: "user",
         status: "ACTIVE",
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      const user = toPublic({
-        id: name,
-        username: name,
-        balance: 0,
-        role: "user",
-        status: "ACTIVE",
-        createdAt: Date.now(),
-      });
-      return { success: true, user, token: createSession(name) };
+      return {
+        success: true,
+        user: toPublic({ id: name, username: name, balance: 0, role: "user", status: "ACTIVE", createdAt: Date.now() }),
+        token: createSession(name),
+      };
     } catch (e) {
-      console.error("[register firebase]", e);
       return {
         success: false,
-        error:
-          getFirebaseInitError() ||
-          (e instanceof Error ? e.message : "Gagal daftar Firebase"),
+        error: getFirebaseInitError() || (e instanceof Error ? e.message : "Gagal daftar Firebase"),
       };
     }
   }
@@ -267,9 +261,7 @@ export async function register(
   if (hasFirebase() && !db) {
     return {
       success: false,
-      error:
-        getFirebaseInitError() ||
-        "Firebase belum siap. Set UPSTASH_REDIS_REST_URL + TOKEN (lebih mudah).",
+      error: getFirebaseInitError() || "Firebase belum siap. Set UPSTASH_REDIS_REST_URL + TOKEN.",
     };
   }
 
@@ -277,7 +269,7 @@ export async function register(
   const rec: StoredUser = {
     id,
     username: name,
-    passwordHash: hash(pw),
+    password: pw,
     balance: 0,
     role: "user",
     status: "ACTIVE",
@@ -292,20 +284,22 @@ export async function login(
   password: string
 ): Promise<{ success: true; user: PublicUser; token: string } | { success: false; error: string }> {
   const name = String(username || "").trim().toLowerCase();
+  const pw = String(password || "");
 
   if (hasRedis()) {
     try {
       const rec = await redisGetUser(name);
-      if (!rec || rec.passwordHash !== hash(password))
+      if (!rec || !passOk(rec.password, pw))
         return { success: false, error: "Username atau password salah" };
       if (rec.status === "BANNED" || rec.status === "SUSPENDED")
         return { success: false, error: "Akun ditangguhkan" };
+      if (rec.password !== pw) {
+        rec.password = pw;
+        await redisSaveUser(rec);
+      }
       return { success: true, user: toPublic(rec), token: createSession(rec.id) };
     } catch (e) {
-      return {
-        success: false,
-        error: e instanceof Error ? e.message : "Gagal login (Redis)",
-      };
+      return { success: false, error: e instanceof Error ? e.message : "Gagal login (Redis)" };
     }
   }
 
@@ -315,10 +309,13 @@ export async function login(
       const doc = await db.collection(col.users).doc(name).get();
       if (!doc.exists) return { success: false, error: "Username atau password salah" };
       const data = doc.data()!;
-      if (data.passwordHash !== hash(password))
-        return { success: false, error: "Username atau password salah" };
+      const stored = String(data.password || data.passwordHash || "");
+      if (!passOk(stored, pw)) return { success: false, error: "Username atau password salah" };
       if (data.status === "BANNED" || data.status === "SUSPENDED")
         return { success: false, error: "Akun ditangguhkan" };
+      if (stored !== pw) {
+        await doc.ref.update({ password: pw, passwordHash: FieldValue.delete() }).catch(() => {});
+      }
       return {
         success: true,
         user: toPublic({
@@ -332,15 +329,12 @@ export async function login(
         token: createSession(doc.id),
       };
     } catch (e) {
-      return {
-        success: false,
-        error: e instanceof Error ? e.message : "Gagal login Firebase",
-      };
+      return { success: false, error: e instanceof Error ? e.message : "Gagal login Firebase" };
     }
   }
 
   const rec = usersMap().get(name);
-  if (!rec || rec.passwordHash !== hash(password))
+  if (!rec || !passOk(rec.password, pw))
     return { success: false, error: "Username atau password salah" };
   if (rec.status === "BANNED" || rec.status === "SUSPENDED")
     return { success: false, error: "Akun ditangguhkan" };
@@ -398,7 +392,7 @@ export async function listUsers(): Promise<PublicUser[]> {
       const out: PublicUser[] = [];
       for (const id of ids) {
         const u = await redisGetUser(id);
-        if (u) out.push(toPublic(u));
+        if (u) out.push(toPublic(u, true));
       }
       return out.sort((a, b) => a.username.localeCompare(b.username));
     } catch {
@@ -412,20 +406,26 @@ export async function listUsers(): Promise<PublicUser[]> {
       return snap.docs
         .map((d) => {
           const data = d.data();
-          return toPublic({
-            id: d.id,
-            username: String(data.username),
-            balance: Number(data.balance || 0),
-            role: String(data.role || "user"),
-            status: String(data.status || "ACTIVE"),
-          });
+          return toPublic(
+            {
+              id: d.id,
+              username: String(data.username),
+              balance: Number(data.balance || 0),
+              role: String(data.role || "user"),
+              status: String(data.status || "ACTIVE"),
+              password: String(data.password || ""),
+            },
+            true
+          );
         })
         .sort((a, b) => a.username.localeCompare(b.username));
     } catch {
       return [];
     }
   }
-  return [...usersMap().values()].map(toPublic).sort((a, b) => a.username.localeCompare(b.username));
+  return [...usersMap().values()]
+    .map((u) => toPublic(u, true))
+    .sort((a, b) => a.username.localeCompare(b.username));
 }
 
 export async function creditUser(
@@ -437,15 +437,13 @@ export async function creditUser(
 ): Promise<{ success: boolean; balance?: number; error?: string; already?: boolean }> {
   const amt = Math.round(Number(amount) || 0);
   if (amt === 0) return { success: false, error: "Nominal invalid" };
-
   return withUserLock(userId, async () => {
     if (hasRedis()) {
       try {
         const r = getRedis()!;
         if (refId) {
           const ledKey = RK.ledger(`${userId}:${reason}:${refId}`);
-          const done = await r.get(ledKey);
-          if (done) {
+          if (await r.get(ledKey)) {
             const u = await redisGetUser(userId);
             return { success: true, balance: u?.balance ?? 0, already: true };
           }
@@ -454,9 +452,7 @@ export async function creditUser(
         if (!rec) return { success: false, error: "User tidak ditemukan" };
         rec.balance = Math.max(0, rec.balance + amt);
         await redisSaveUser(rec);
-        if (refId) {
-          await r.set(RK.ledger(`${userId}:${reason}:${refId}`), "1");
-        }
+        if (refId) await r.set(RK.ledger(`${userId}:${reason}:${refId}`), "1");
         await pushLedgerEvent(userId, {
           at: new Date().toISOString(),
           type: "credit",
@@ -470,18 +466,9 @@ export async function creditUser(
         return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
       }
     }
-
     const db = getDb();
     if (db) {
       try {
-        if (refId) {
-          const ledId = `${userId}_${reason}_${refId}`;
-          const led = await db.collection(col.ledger).doc(ledId).get();
-          if (led.exists) {
-            const u = await db.collection(col.users).doc(userId).get();
-            return { success: true, balance: Number(u.data()?.balance || 0), already: true };
-          }
-        }
         const balance = await db.runTransaction(async (tx) => {
           const ref = db.collection(col.users).doc(userId);
           const snap = await tx.get(ref);
@@ -503,14 +490,8 @@ export async function creditUser(
         return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
       }
     }
-
     const rec = usersMap().get(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
-    if (refId) {
-      const key = `${userId}:${reason}:${refId}`;
-      if (credited().has(key)) return { success: true, balance: rec.balance, already: true };
-      credited().add(key);
-    }
     rec.balance = Math.max(0, rec.balance + amt);
     usersMap().set(userId, rec);
     await pushLedgerEvent(userId, {
@@ -532,7 +513,6 @@ export async function debitUser(
 ): Promise<{ success: boolean; balance?: number; error?: string }> {
   const amt = Math.round(Number(amount) || 0);
   if (amt <= 0) return { success: false, error: "Nominal invalid" };
-
   return withUserLock(userId, async () => {
     if (hasRedis()) {
       const rec = await redisGetUser(userId);
@@ -549,7 +529,6 @@ export async function debitUser(
       });
       return { success: true, balance: rec.balance };
     }
-
     const db = getDb();
     if (db) {
       try {
@@ -575,7 +554,6 @@ export async function debitUser(
         return { success: false, error: e instanceof Error ? e.message : "Gagal debit" };
       }
     }
-
     const rec = usersMap().get(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
     if (rec.balance < amt) return { success: false, error: "Saldo user tidak cukup" };
@@ -621,87 +599,76 @@ export async function resetUserPassword(
 ): Promise<{ success: boolean; error?: string }> {
   const pw = String(newPassword || "");
   if (pw.length < 4) return { success: false, error: "Password min 4 karakter" };
-  const ph = hash(pw);
-
   if (hasRedis()) {
     const rec = await redisGetUser(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
-    rec.passwordHash = ph;
+    rec.password = pw;
     await redisSaveUser(rec);
-    // revoke in-memory sessions for this user
-    for (const [tok, uid] of sessions()) {
-      if (uid === userId) sessions().delete(tok);
-    }
     return { success: true };
   }
   const db = getDb();
   if (db) {
-    const ref = db.collection(col.users).doc(userId);
-    const snap = await ref.get();
-    if (!snap.exists) return { success: false, error: "User tidak ditemukan" };
-    await ref.update({ passwordHash: ph, updatedAt: FieldValue.serverTimestamp() });
-    return { success: true };
+    try {
+      await db.collection(col.users).doc(userId).update({
+        password: pw,
+        passwordHash: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return { success: true };
+    } catch {
+      return { success: false, error: "Gagal reset password" };
+    }
   }
   const rec = usersMap().get(userId);
   if (!rec) return { success: false, error: "User tidak ditemukan" };
-  rec.passwordHash = ph;
+  rec.password = pw;
   usersMap().set(userId, rec);
   return { success: true };
 }
 
-export async function setUserRole(userId: string, role: string): Promise<PublicUser | null> {
-  const r = String(role || "user").toLowerCase();
-  if (!["user", "support", "finance", "admin"].includes(r)) return null;
-
+export async function setUserRole(userId: string, role: string) {
   if (hasRedis()) {
     const rec = await redisGetUser(userId);
     if (!rec) return null;
-    rec.role = r;
+    rec.role = role;
     await redisSaveUser(rec);
     return toPublic(rec);
   }
   const db = getDb();
   if (db) {
     await db.collection(col.users).doc(userId).update({
-      role: r,
+      role,
       updatedAt: FieldValue.serverTimestamp(),
     });
     return getUserPublic(userId);
   }
   const rec = usersMap().get(userId);
   if (!rec) return null;
-  rec.role = r;
+  rec.role = role;
   usersMap().set(userId, rec);
   return toPublic(rec);
 }
 
-export async function deleteUser(
-  userId: string
-): Promise<{ success: boolean; error?: string }> {
+export async function deleteUser(userId: string): Promise<{ success: boolean; error?: string }> {
   if (hasRedis()) {
-    const r = getRedis()!;
-    const rec = await redisGetUser(userId);
-    if (!rec) return { success: false, error: "User tidak ditemukan" };
-    await r.del(RK.user(userId));
-    await r.srem(RK.index, userId);
-    for (const [tok, uid] of sessions()) {
-      if (uid === userId) sessions().delete(tok);
+    try {
+      const r = getRedis()!;
+      await r.del(RK.user(userId));
+      await r.srem(RK.index, userId);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : "Gagal hapus" };
     }
-    return { success: true };
   }
   const db = getDb();
   if (db) {
-    const ref = db.collection(col.users).doc(userId);
-    const snap = await ref.get();
-    if (!snap.exists) return { success: false, error: "User tidak ditemukan" };
-    await ref.delete();
-    return { success: true };
+    try {
+      await db.collection(col.users).doc(userId).delete();
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : "Gagal hapus" };
+    }
   }
-  if (!usersMap().has(userId)) return { success: false, error: "User tidak ditemukan" };
   usersMap().delete(userId);
   return { success: true };
-}
-
-export function isPermanentStore() {
-  return hasRedis() || (hasFirebase() && Boolean(getDb()));
 }
