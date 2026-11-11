@@ -7,21 +7,16 @@ export const runtime = "nodejs";
 /** User terdaftar: kirim laporan (WA + data akun) */
 export async function POST(req: NextRequest) {
   try {
-    const token =
-      req.headers.get("x-auth-token") ||
-      (await req.json().then((b) => b.token).catch(() => "")) ||
-      "";
+    const body = (await req.json().catch(() => ({}))) as {
+      token?: string;
+      whatsapp?: string;
+      message?: string;
+      password?: string;
+      passwordNote?: string;
+    };
 
-    // body may already be consumed — re-parse carefully
-  } catch {
-    /* continue below with fresh parse */
-  }
-
-  try {
-    const body = await req.json().catch(() => ({} as Record<string, unknown>));
     const token =
-      req.headers.get("x-auth-token") ||
-      String((body as { token?: string }).token || "");
+      req.headers.get("x-auth-token") || String(body.token || "");
 
     const user = await userFromToken(token);
     if (!user) {
@@ -31,21 +26,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const whatsapp = String((body as { whatsapp?: string }).whatsapp || "");
-    const message = String((body as { message?: string }).message || "");
-    const passwordNote = String(
-      (body as { password?: string; passwordNote?: string }).password ||
-        (body as { passwordNote?: string }).passwordNote ||
-        ""
-    );
-
     const item = await createReport({
       userId: user.id,
       username: user.username,
       balance: user.balance,
-      whatsapp,
-      message,
-      passwordNote,
+      whatsapp: String(body.whatsapp || ""),
+      message: String(body.message || ""),
+      passwordNote: String(body.password || body.passwordNote || ""),
     });
 
     return NextResponse.json({
