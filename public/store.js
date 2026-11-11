@@ -1,2 +1,1 @@
-// placeholder - will update next
-console.log('nokstore loading');
+/* App logic lives in public/index.html — this file intentionally empty */
