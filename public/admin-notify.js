@@ -1,17 +1,29 @@
-/* NokStore — poll admin broadcasts & show browser notifications
- * Works with storefront prefs.notif (localStorage nokstore_prefs_v1).
- * Load after main storefront script: <script src="/admin-notify.js"></script>
+/* NokStore — browser notifikasi untuk user TERDAFTAR (login)
+ * Syarat: localStorage nok_token + prefs.notif + permission browser
+ * <script src="/admin-notify.js"></script>
  */
 (function () {
   if (window.__nokAdminNotify) return;
   window.__nokAdminNotify = true;
 
   var SEEN_KEY = "nok_broadcast_seen";
-  var POLL_MS = 12000;
+  var TOKEN_KEY = "nok_token";
+  var POLL_MS = 10000;
+
+  function token() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || "";
+    } catch (e) {
+      return "";
+    }
+  }
 
   function prefs() {
     try {
-      return Object.assign({ notif: false, sound: true }, JSON.parse(localStorage.getItem("nokstore_prefs_v1") || "{}"));
+      return Object.assign(
+        { notif: false, sound: true },
+        JSON.parse(localStorage.getItem("nokstore_prefs_v1") || "{}")
+      );
     } catch (e) {
       return { notif: false, sound: true };
     }
@@ -44,7 +56,7 @@
     el.style.display = "block";
     setTimeout(function () {
       el.style.display = "none";
-    }, 4200);
+    }, 4500);
   }
 
   function browserNotif(title, body) {
@@ -55,6 +67,7 @@
         body: body || "",
         tag: "admin-broadcast",
         icon: "/icon-192.png",
+        badge: "/icon-192.png",
       });
     } catch (e) {}
   }
@@ -78,41 +91,54 @@
   }
 
   async function tick() {
+    var t = token();
+    // hanya user yang sudah daftar & login
+    if (!t) return;
+
     try {
-      var r = await fetch("/api/notifications?latest=1", { cache: "no-store" });
+      var r = await fetch("/api/notifications?latest=1", {
+        cache: "no-store",
+        headers: { "x-auth-token": t },
+      });
+      if (r.status === 401) return;
+
       var j = await r.json();
       if (!j || !j.success || !j.data) return;
       var item = j.data;
       if (!item.id || item.id === seenId()) return;
 
-      // first visit: seed seen without notifying (avoid spam of old messages)
+      // kunjungan pertama: tandai tanpa spam notif lama
       if (!seenId()) {
         markSeen(item.id);
         return;
       }
 
       markSeen(item.id);
-      toast((item.title || "Info") + " — " + (item.body || ""));
+
+      var text = (item.title || "NokStore") + " — " + (item.body || "");
+      toast(text);
       playPing();
 
+      // browser notification jika user aktifkan di pengaturan toko
       var p = prefs();
-      if (p.notif) {
-        if (Notification.permission === "granted") {
-          browserNotif(item.title, item.body);
-        } else if (Notification.permission === "default") {
-          try {
-            Notification.requestPermission().then(function (perm) {
-              if (perm === "granted") browserNotif(item.title, item.body);
-            });
-          } catch (e) {}
-        }
+      if (!p.notif) return;
+
+      if (!("Notification" in window)) return;
+
+      if (Notification.permission === "granted") {
+        browserNotif(item.title, item.body);
+      } else if (Notification.permission === "default") {
+        try {
+          Notification.requestPermission().then(function (perm) {
+            if (perm === "granted") browserNotif(item.title, item.body);
+          });
+        } catch (e) {}
       }
     } catch (e) {}
   }
 
-  // start after short delay so storefront prefs load
   setTimeout(function () {
     tick();
     setInterval(tick, POLL_MS);
-  }, 2500);
+  }, 2000);
 })();

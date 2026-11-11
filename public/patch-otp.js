@@ -1,6 +1,5 @@
-/* NokStore client patch — OTP / phone / auth + admin broadcast poll */
+/* NokStore client patch — OTP / phone / auth + notif untuk user terdaftar */
 (function () {
-  // ---- fetch interceptor: OTP display, phone, 401 ----
   var origFetch = window.fetch;
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "";
@@ -45,49 +44,13 @@
     });
   };
 
-  // ---- admin broadcast poll → browser notification ----
-  var SEEN_KEY = "nok_broadcast_seen";
-  function prefs() {
-    try {
-      return Object.assign({ notif: false, sound: true }, JSON.parse(localStorage.getItem("nokstore_prefs_v1") || "{}"));
-    } catch (e) { return { notif: false, sound: true }; }
+  // Load dedicated notify script (login-only broadcast)
+  if (!document.querySelector('script[src="/admin-notify.js"]')) {
+    var s = document.createElement("script");
+    s.src = "/admin-notify.js";
+    s.defer = true;
+    document.head.appendChild(s);
   }
-  function seenId() {
-    try { return localStorage.getItem(SEEN_KEY) || ""; } catch (e) { return ""; }
-  }
-  function markSeen(id) {
-    try { localStorage.setItem(SEEN_KEY, id || ""); } catch (e) {}
-  }
-  function toast(msg) {
-    var el = document.getElementById("toast");
-    if (!el) return;
-    el.textContent = msg;
-    el.style.display = "block";
-    setTimeout(function () { el.style.display = "none"; }, 4200);
-  }
-  function browserNotif(title, body) {
-    if (!("Notification" in window) || Notification.permission !== "granted") return;
-    try {
-      new Notification(title || "NokStore", { body: body || "", tag: "admin-broadcast", icon: "/icon-192.png" });
-    } catch (e) {}
-  }
-  async function pollBroadcast() {
-    try {
-      var r = await origFetch("/api/notifications?latest=1", { cache: "no-store" });
-      var j = await r.json();
-      if (!j || !j.success || !j.data || !j.data.id) return;
-      var item = j.data;
-      if (item.id === seenId()) return;
-      if (!seenId()) { markSeen(item.id); return; }
-      markSeen(item.id);
-      toast((item.title || "Info") + " — " + (item.body || ""));
-      if (prefs().notif) browserNotif(item.title, item.body);
-    } catch (e) {}
-  }
-  setTimeout(function () {
-    pollBroadcast();
-    setInterval(pollBroadcast, 12000);
-  }, 2500);
 
-  console.log("[nokstore-patch] OTP + admin notify active");
+  console.log("[nokstore-patch] OTP + registered-user notify");
 })();
