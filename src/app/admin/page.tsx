@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 
@@ -53,7 +54,6 @@ export default function AdminDashboard() {
       } catch (e) {
         if (cancelled) return;
         setErr(e instanceof Error ? e.message : "Gagal muat dashboard");
-        // tetap tampilkan skeleton kosong
         setData({
           stats: {
             ordersToday: 0,
@@ -88,65 +88,99 @@ export default function AdminDashboard() {
   }, []);
 
   return (
-    <AdminShell title="Dashboard" subtitle="Ringkasan toko hari ini">
+    <AdminShell title="Dashboard" subtitle="Ringkasan toko hari ini — angka penting di satu layar">
       {err && <div className="ac-error">{err}</div>}
+
+      <div className="ac-row" style={{ marginBottom: 16 }}>
+        <Link className="ac-btn ac-btn-primary ac-btn-sm" href="/admin/notifications">
+          Kirim notifikasi
+        </Link>
+        <Link className="ac-btn ac-btn-sm" href="/admin/users">
+          Kelola user
+        </Link>
+        <Link className="ac-btn ac-btn-sm" href="/admin/deposits">
+          Deposit
+        </Link>
+        <Link className="ac-btn ac-btn-sm" href="/admin/settings">
+          Pengaturan
+        </Link>
+      </div>
+
       {!data ? (
         <div className="ac-empty">Memuat…</div>
       ) : (
         <>
           {!data.db && (
             <div className="ac-card" style={{ borderColor: "rgba(251,191,36,.4)" }}>
-              <strong>Storage: {data.store || "memory"}</strong>
+              <strong>Penyimpanan: {data.store || "memory"}</strong>
               <p style={{ color: "var(--ac-muted)", fontSize: 13, marginTop: 6 }}>
-                User permanen lewat Redis (Upstash). Order/deposit permanen butuh Firestore DB yang
-                valid — saat ini env Firebase mengarah ke project yang NOT_FOUND.
+                User permanen lewat Redis (Upstash). Order/deposit permanen butuh database yang valid.
+                Pastikan env Redis terpasang di Vercel.
               </p>
             </div>
           )}
 
+          {data.lowNokos && (
+            <div className="ac-card" style={{ borderColor: "rgba(224,37,74,.35)", marginBottom: 12 }}>
+              <strong style={{ color: "var(--ac-bad)" }}>Saldo Nokos menipis</strong>
+              <p style={{ color: "var(--ac-muted)", fontSize: 13, marginTop: 6 }}>
+                Isi saldo provider Nokos agar order nomor tidak gagal.
+              </p>
+            </div>
+          )}
+
+          <h2 style={{ fontSize: 15, margin: "8px 0 12px", color: "var(--ac-muted)" }}>
+            Hari ini
+          </h2>
           <div className="ac-grid">
             <div className="ac-stat">
-              <div className="lbl">Order hari ini</div>
+              <div className="lbl">Order</div>
               <div className="val">{data.stats.ordersToday}</div>
             </div>
             <div className="ac-stat">
-              <div className="lbl">Omzet hari ini</div>
+              <div className="lbl">Omzet</div>
               <div className="val">{rp(data.stats.revenueToday)}</div>
             </div>
             <div className="ac-stat">
-              <div className="lbl">Profit hari ini</div>
+              <div className="lbl">Profit</div>
               <div className="val">{rp(data.stats.profitToday)}</div>
             </div>
             <div className="ac-stat">
-              <div className="lbl">User total</div>
-              <div className="val">{data.usersTotal}</div>
+              <div className="lbl">Deposit lunas</div>
+              <div className="val">{data.stats.depositsPaidToday}</div>
             </div>
+          </div>
+
+          <h2 style={{ fontSize: 15, margin: "8px 0 12px", color: "var(--ac-muted)" }}>
+            Saldo & user
+          </h2>
+          <div className="ac-grid">
             <div className={`ac-stat ${data.lowNokos ? "warn" : ""}`}>
-              <div className="lbl">Saldo Nokos</div>
+              <div className="lbl">Saldo Nokos (provider)</div>
               <div className="val">
                 {data.nokosBalance == null ? "—" : rp(data.nokosBalance)}
               </div>
             </div>
             <div className="ac-stat">
-              <div className="lbl">ByFast (paid sum)</div>
+              <div className="lbl">Total user terdaftar</div>
+              <div className="val">{data.usersTotal}</div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">User baru (7 hari)</div>
+              <div className="val">{data.stats.users7}</div>
+            </div>
+            <div className="ac-stat">
+              <div className="lbl">Gateway paid (akumulasi)</div>
               <div className="val">
                 {data.byfastPaidSum == null ? "—" : rp(data.byfastPaidSum)}
               </div>
             </div>
-            <div className="ac-stat">
-              <div className="lbl">Deposit paid hari ini</div>
-              <div className="val">{data.stats.depositsPaidToday}</div>
-            </div>
-            <div className="ac-stat">
-              <div className="lbl">User baru 7 hari</div>
-              <div className="val">{data.stats.users7}</div>
-            </div>
           </div>
 
           <div className="ac-card">
-            <h2>7 hari terakhir</h2>
+            <h2>Order 7 hari terakhir</h2>
             {data.stats.chart.length === 0 ? (
-              <div className="ac-empty">Belum ada data chart</div>
+              <div className="ac-empty">Belum ada data chart — order akan muncul di sini</div>
             ) : (
               <div style={{ display: "flex", gap: 8, alignItems: "flex-end", height: 120 }}>
                 {data.stats.chart.map((c) => {
@@ -179,8 +213,8 @@ export default function AdminDashboard() {
               <table className="ac-table">
                 <thead>
                   <tr>
-                    <th>Service</th>
-                    <th>Jumlah</th>
+                    <th>Layanan</th>
+                    <th>Jumlah order</th>
                   </tr>
                 </thead>
                 <tbody>
