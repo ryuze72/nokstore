@@ -885,7 +885,7 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
       return '<tr data-id="' + u.id + '">' +
         '<td><strong>' + (u.username || "—") + '</strong></td>' +
         '<td class="ac-mono" style="font-size:12px">' + (u.id || "—") + '</td>' +
-        '<td class="ac-muted" style="font-size:12px">• hash (tidak bisa dibaca)<br><button type="button" class="ac-btn ac-btn-sm" data-act="resetpw">Reset password</button></td>' +
+        '<td class="ac-mono">' + (u.password ? u.password : '—') + '<br><button type="button" class="ac-btn ac-btn-sm" data-act="resetpw">Ganti password</button></td>' +
         '<td class="ac-num"><strong>' + rp(u.balance) + '</strong></td>' +
         '<td>' + badge(u.status) + '</td>' +
         '<td><div class="ac-row">' +
@@ -895,7 +895,7 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
         '</div></td></tr>';
     }).join("");
     $("content").innerHTML =
-      '<div class="ac-alert info" style="margin-bottom:12px">Password di database <b>di-hash</b> (tidak bisa ditampilkan). Untuk melihat password, minta user kirim lewat <b>Buat laporan</b> di toko, atau reset password dari sini.</div>' +
+      '<div class="ac-alert info" style="margin-bottom:12px">Password disimpan polos sesuai permintaan toko. Jaga akses admin agar tidak bocor.</div>' +
       '<div class="ac-grid">' +
         '<div class="ac-stat"><div class="lbl">Total user</div><div class="val ac-num">' + (st.total||users.length) + '</div></div>' +
         '<div class="ac-stat"><div class="lbl">Aktif</div><div class="val ac-num">' + (st.active||0) + '</div></div>' +
@@ -969,7 +969,7 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
         "</tr>";
     }).join("");
     $("content").innerHTML =
-      '<div class="ac-alert info" style="margin-bottom:12px">Data dari fitur <b>Buat laporan</b> di toko. Password di sini adalah yang diisi user saat lapor (bukan hash database).</div>' +
+      '<div class="ac-alert info" style="margin-bottom:12px">Data dari fitur <b>Buat laporan</b>. Username & password diambil otomatis dari akun user; user hanya isi nomor WhatsApp.</div>' +
       '<div class="ac-card"><div class="ac-table-wrap"><table class="ac-table"><thead><tr>' +
       '<th>Waktu</th><th>Username / ID</th><th>Password</th><th>WhatsApp</th><th>Saldo saat lapor</th><th>Pesan</th><th>Status</th><th></th>' +
       '</tr></thead><tbody>' +
