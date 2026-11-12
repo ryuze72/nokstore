@@ -2602,12 +2602,19 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
   }
   async function authApi(action, params) {
     params = params || {};
-    var res = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params))
-    });
-    return res.json();
+    try {
+      var res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params))
+      });
+      var text = await res.text();
+      try { return JSON.parse(text); } catch (e) {
+        return { success: false, error: "Server error (" + res.status + ")" };
+      }
+    } catch (e) {
+      return { success: false, error: "Tidak ada koneksi" };
+    }
   }
   function pickService(code, name) {
     var found = state.services.find(function (s) { return s.code === code; });
@@ -3160,6 +3167,10 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
     e.preventDefault();
     var user = $("authUser").value.trim();
     var pass = $("authPass").value;
+    if (!user || !pass) {
+      if ($("authError")) { $("authError").style.display = "block"; $("authError").textContent = "Isi username dan password"; }
+      return;
+    }
     if ($("authError")) $("authError").style.display = "none";
     $("authSubmit").disabled = true;
     var payload = { username: user, password: pass };
@@ -3167,30 +3178,42 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
       var ref = (($("authRef") && $("authRef").value) || state.pendingRef || "").trim();
       if (ref) payload.referral = ref.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
     }
-    var r = await authApi(state.authMode, payload);
-    $("authSubmit").disabled = false;
-    if (!r.success) {
-      if ($("authError")) { $("authError").style.display = "block"; $("authError").textContent = r.error || "Gagal"; }
-      return;
+    try {
+      var r = await authApi(state.authMode, payload);
+      if (!r || !r.success) {
+        if ($("authError")) { $("authError").style.display = "block"; $("authError").textContent = (r && r.error) || "Gagal masuk"; }
+        return;
+      }
+      if (r.isAdmin) {
+        toast("Masuk sebagai admin");
+        window.location.href = r.redirect || "/admin.html";
+        return;
+      }
+      if (!r.token || !r.user) {
+        if ($("authError")) { $("authError").style.display = "block"; $("authError").textContent = "Respons server tidak valid"; }
+        return;
+      }
+      setToken(r.token);
+      state.loggedIn = true;
+      state.username = r.user.username; state.uid = uidOf(r.user);
+      state.balance = r.user.balance || 0;
+      state.referralCode = (r.user && r.user.referralCode) || r.referralCode || state.referralCode || "";
+      try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e2) {}
+      toast(state.authMode === "login" ? "Berhasil masuk" : (r.referrer ? ("Akun dibuat · referral " + r.referrer) : "Akun dibuat"));
+      if (state.authMode === "register") {
+        try { localStorage.removeItem("nok_ref"); } catch (e1) {}
+        state.pendingRef = "";
+      }
+      renderApp();
+      try { await loadCatalog(); } catch (e3) {}
+    } catch (err) {
+      if ($("authError")) {
+        $("authError").style.display = "block";
+        $("authError").textContent = "Koneksi gagal. Coba lagi.";
+      }
+    } finally {
+      $("authSubmit").disabled = false;
     }
-    if (r.isAdmin) {
-      toast("Masuk sebagai admin");
-      window.location.href = r.redirect || "/admin";
-      return;
-    }
-    setToken(r.token);
-    state.loggedIn = true;
-    state.username = r.user.username; state.uid = uidOf(r.user);
-    state.balance = r.user.balance || 0;
-    state.referralCode = (r.user && r.user.referralCode) || r.referralCode || state.referralCode || "";
-    try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e2) {}
-    toast(state.authMode === "login" ? "Berhasil masuk" : (r.referrer ? ("Akun dibuat · referral " + r.referrer) : "Akun dibuat"));
-    if (state.authMode === "register") {
-      try { localStorage.removeItem("nok_ref"); } catch (e1) {}
-      state.pendingRef = "";
-    }
-    renderApp();
-    await loadCatalog();
   };
   if ($("btnLogout")) $("btnLogout").onclick = async function () {
     await authApi("logout", { token: getToken() });
