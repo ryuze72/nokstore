@@ -2086,7 +2086,59 @@ html.theme-anim *::after {
 :where(button,a,input,select,textarea,[role=button]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.ticker-in{animation:none!important}.nx-net,.nx-up,.nx-toast{transition:none}}
 </style>
-</head>
+<style id="nx-fx">
+/* NokStore v3 — gerak, SVG, aurora */
+@keyframes nxRise{from{opacity:0;translate:0 18px;scale:.97}}
+@keyframes nxSheet{from{opacity:0;translate:0 48px;scale:.96}}
+@keyframes nxFade{from{opacity:0}}
+@keyframes nxDrift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(7vw,-4vh,0) scale(1.14)}100%{transform:translate3d(-6vw,6vh,0) scale(.95)}}
+@keyframes nxSheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes nxBob{50%{transform:translateY(-6px)}}
+@keyframes nxSpin{to{transform:rotate(360deg)}}
+@keyframes nxNote{0%,6%{transform:translateY(-70px);opacity:0}16%,86%{transform:none;opacity:1}94%,100%{transform:translateY(-30px);opacity:0}}
+@keyframes nxDig{0%,18%{opacity:0;transform:translateY(8px)}26%,86%{opacity:1;transform:none}94%,100%{opacity:0}}
+@keyframes nxOk{0%,40%{transform:scale(0)}48%,86%{transform:scale(1)}94%,100%{transform:scale(0)}}
+@keyframes nxCk{0%,44%{stroke-dashoffset:22}54%,86%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:22}}
+@keyframes nxPop{from{transform:scale(.4) rotate(-14deg);opacity:0}}
+@keyframes nxRing{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(2.4)}}
+@keyframes nxOut{to{opacity:0;scale:1.06;visibility:hidden}}
+.nx-aur{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.nx-aur i{position:absolute;width:64vmax;height:64vmax;border-radius:50%;opacity:.5;will-change:transform;animation:nxDrift 28s ease-in-out infinite alternate}
+.nx-aur i:nth-child(1){left:-24vmax;top:-26vmax;background:radial-gradient(circle,#5aa8ff,transparent 66%)}
+.nx-aur i:nth-child(2){right:-28vmax;top:16vh;background:radial-gradient(circle,#9a7bff,transparent 66%);animation-duration:34s;animation-delay:-9s}
+.nx-aur i:nth-child(3){left:-12vmax;bottom:-32vmax;background:radial-gradient(circle,#4be3c1,transparent 66%);animation-duration:40s;animation-delay:-17s;opacity:.3}
+html.dark .nx-aur i{opacity:.28}html.dark .nx-aur i:nth-child(3){opacity:.16}
+section[id^=tab]>*{animation:nxRise .65s var(--ease) backwards}
+.svc-list>*,#histList>*{animation:nxRise .5s var(--ease) backwards}
+.sheet-bd{animation:nxFade .35s ease backwards}
+.sheet{animation:nxSheet .6s var(--spring) backwards}
+.auth-card{animation:nxRise .8s var(--ease) .15s backwards}
+.auth-logo{animation:nxBob 6s ease-in-out infinite}
+.auth-perks .perk{animation:nxBob 5s ease-in-out infinite}
+.auth-perks .perk:nth-child(2){animation-delay:-1.6s}.auth-perks .perk:nth-child(3){animation-delay:-3.2s}
+.wallet>.nx-sheen{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.3) 50%,transparent 62%);transform:translateX(-120%);animation:nxSheen 7s 1.2s ease-in-out infinite}
+.w-sim{animation:nxBob 4s ease-in-out infinite}
+.nx-scene{display:block;width:100%;max-width:330px;margin:14px auto 0;overflow:visible}
+.nx-scene text{font-family:var(--disp)}
+.nx-scene .ph{animation:nxBob 5s ease-in-out infinite}
+.nx-scene .rg{transform-box:fill-box;transform-origin:center;animation:nxSpin 40s linear infinite}
+.nx-scene .rg2{animation-duration:26s;animation-direction:reverse}
+.nx-scene .nt{animation:nxNote 7s var(--spring) infinite both}
+.nx-scene .dg{animation:nxDig 7s ease infinite both}
+.nx-scene .ok{transform-box:fill-box;transform-origin:center;animation:nxOk 7s var(--spring) infinite both}
+.nx-scene .ck{stroke-dasharray:22;animation:nxCk 7s ease infinite both}
+.nx-splash{position:fixed;inset:0;z-index:10000;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg);pointer-events:none;animation:nxOut .55s cubic-bezier(.65,0,.35,1) 1.15s forwards}
+.nx-splash div{position:relative;width:92px;height:92px}
+.nx-splash svg{position:relative;width:100%;height:100%;filter:drop-shadow(0 14px 26px rgba(10,122,255,.45));animation:nxPop .9s var(--spring) backwards}
+.nx-splash i{position:absolute;inset:0;border-radius:28px;border:2px solid var(--accent);opacity:0;animation:nxRing 1.5s var(--ease) .35s 2 backwards}
+.nx-splash i+i{animation-delay:.7s}
+.nx-splash b{font:800 28px var(--disp);letter-spacing:-.05em;color:var(--ink);animation:nxRise .7s var(--ease) .45s backwards}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
+@media (prefers-reduced-motion:reduce){.nx-aur i,.nx-scene *,.wallet>.nx-sheen,.w-sim,.auth-logo,.auth-perks .perk,.sheet,.sheet-bd,.auth-card,section[id^=tab]>*,.svc-list>*,#histList>*{animation:none!important}.nx-splash{display:none}}
+
+/* stagger */
+section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child(3){animation-delay:0.18s}section[id^=tab]>:nth-child(4){animation-delay:0.24s}section[id^=tab]>:nth-child(5){animation-delay:0.30s}section[id^=tab]>:nth-child(6){animation-delay:0.36s}section[id^=tab]>:nth-child(7){animation-delay:0.42s}section[id^=tab]>:nth-child(8){animation-delay:0.48s}section[id^=tab]>:nth-child(9){animation-delay:0.54s}section[id^=tab]>:nth-child(10){animation-delay:0.60s}.svc-list>:nth-child(1),#histList>:nth-child(1){animation-delay:0.075s}.svc-list>:nth-child(2),#histList>:nth-child(2){animation-delay:0.110s}.svc-list>:nth-child(3),#histList>:nth-child(3){animation-delay:0.145s}.svc-list>:nth-child(4),#histList>:nth-child(4){animation-delay:0.180s}.svc-list>:nth-child(5),#histList>:nth-child(5){animation-delay:0.215s}.svc-list>:nth-child(6),#histList>:nth-child(6){animation-delay:0.250s}.svc-list>:nth-child(7),#histList>:nth-child(7){animation-delay:0.285s}.svc-list>:nth-child(8),#histList>:nth-child(8){animation-delay:0.320s}.svc-list>:nth-child(9),#histList>:nth-child(9){animation-delay:0.355s}.svc-list>:nth-child(10),#histList>:nth-child(10){animation-delay:0.390s}.svc-list>:nth-child(11),#histList>:nth-child(11){animation-delay:0.425s}.svc-list>:nth-child(12),#histList>:nth-child(12){animation-delay:0.460s}</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>
@@ -4047,6 +4099,25 @@ var tk=0;addEventListener('scroll',function(){if(tk)return;tk=requestAnimationFr
 d.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.target.closest('button,.btn,.icon-btn,.server-opt');if(b&&navigator.vibrate)navigator.vibrate(6)},{passive:true});
 d.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('.ticket-phone');if(!p)return;var n=p.textContent.replace(/[^\d+]/g,'');if(!n)return;
 (navigator.clipboard?navigator.clipboard.writeText(n):Promise.reject()).then(function(){say('Nomor disalin')},function(){say('Gagal menyalin, salin manual')})});
+}catch(e){}})();
+</script>
+<script>
+(function(){try{
+var d=document,R=matchMedia('(prefers-reduced-motion:reduce)').matches;
+var SC='<svg class="nx-scene" viewBox="0 0 320 176" aria-hidden="true"><defs><linearGradient id="nxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient><radialGradient id="nxr"><stop offset="0" stop-color="#4da3ff" stop-opacity=".35"/><stop offset="1" stop-color="#4da3ff" stop-opacity="0"/></radialGradient></defs><ellipse cx="160" cy="92" rx="150" ry="80" fill="url(#nxr)"/><g class="rg" fill="none" stroke="var(--accent)" stroke-opacity=".4" stroke-dasharray="3 7" stroke-linecap="round"><circle cx="160" cy="88" r="74"/><circle cx="234" cy="88" r="4" fill="var(--accent)" stroke="none"/></g><g class="rg rg2" fill="none" stroke="#7c5cff" stroke-opacity=".4" stroke-dasharray="3 7" stroke-linecap="round"><circle cx="160" cy="88" r="54"/><circle cx="160" cy="34" r="3.5" fill="#7c5cff" stroke="none"/></g><g class="ph"><rect x="116" y="12" width="88" height="152" rx="20" stroke-width="1.5" style="fill:var(--card);stroke:var(--line)"/><rect x="146" y="20" width="28" height="6" rx="3" style="fill:var(--fill)"/><rect x="128" y="108" width="64" height="8" rx="4" style="fill:var(--fill)"/><rect x="128" y="124" width="44" height="8" rx="4" style="fill:var(--fill)"/><rect x="128" y="140" width="54" height="8" rx="4" style="fill:var(--fill)"/><g class="nt"><rect x="98" y="40" width="124" height="52" rx="15" fill="url(#nxg)"/><text x="112" y="58" font-size="9" font-weight="600" fill="#fff" fill-opacity=".85">Kode OTP</text>'+'482917'.split('').map(function(c,i){return'<text class="dg" x="'+(112+i*16)+'" y="81" font-size="19" font-weight="800" fill="#fff" style="animation-delay:'+(i*.07)+'s">'+c+'</text>'}).join('')+'<g class="ok"><circle cx="214" cy="44" r="11" fill="#34c759" stroke-width="2.5" style="stroke:var(--card)"/><path class="ck" d="M209 44.5l3.5 3.5 6-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></g></g></svg>';
+var a=d.createElement('div');a.className='nx-aur';a.setAttribute('aria-hidden','true');a.innerHTML='<i></i><i></i><i></i>';d.body.insertBefore(a,d.body.firstChild);
+try{if(!sessionStorage.getItem('nx_sp')){sessionStorage.setItem('nx_sp','1');var s=d.createElement('div');s.className='nx-splash';s.setAttribute('aria-hidden','true');s.innerHTML='<div><i></i><i></i><svg viewBox="0 0 64 64"><use href="#lg"/></svg></div><b>NokStore</b>';d.body.appendChild(s);setTimeout(function(){s.remove()},1900)}}catch(e){}
+var h=d.querySelector('.hero');if(h)h.insertAdjacentHTML('beforeend',SC);
+var w=d.querySelector('.wallet');if(w)w.insertAdjacentHTML('afterbegin','<i class="nx-sheen"></i>');
+function cu(el){if(!el||R)return;var cfg={childList:true,characterData:true,subtree:true},cur=0,raf,F=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}),ob=new MutationObserver(run);
+function run(){var t=el.textContent,n=parseInt(t.replace(/\D/g,''),10);if(!/\d/.test(t)||isNaN(n)){cur=0;return}if(n===cur)return;var from=cur,t0=performance.now();cancelAnimationFrame(raf);
+(function f(now){var p=Math.min(1,(now-t0)/900),v=Math.round(from+(n-from)*(1-Math.pow(1-p,4)));cur=v;ob.disconnect();el.textContent=p<1?F.format(v):t;ob.observe(el,cfg);if(p<1)raf=requestAnimationFrame(f)})(t0)}
+ob.observe(el,cfg);run()}
+cu(d.getElementById('wBal'));cu(d.getElementById('chipBalance'));
+var tb=d.getElementById('btnTheme');
+if(tb&&d.startViewTransition&&!R&&tb.onclick){var h0=tb.onclick;tb.onclick=function(e){var r=tb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,m=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+var t=d.startViewTransition(function(){h0.call(tb,e)});
+t.ready.then(function(){d.documentElement.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+m+'px at '+x+'px '+y+'px)']},{duration:750,easing:'cubic-bezier(.22,1,.36,1)',pseudoElement:'::view-transition-new(root)'})}).catch(function(){})}}
 }catch(e){}})();
 </script>
 </body>
