@@ -7,10 +7,9 @@ import {
   setUserStatus,
   getUserPublic,
   resetUserPassword,
-  setUserRole,
-  deleteUser,
   listUserLedger,
 } from "@/lib/user-store";
+import { setUserRole, deleteUser } from "@/lib/user-extras";
 import { writeAudit } from "@/lib/audit";
 import * as byfast from "@/lib/byfast";
 import * as nokos from "@/lib/nokos";
@@ -244,9 +243,9 @@ export async function POST(req: NextRequest) {
 
     if (action === "exportCsv") {
       const users = await listUsers();
-      const header = "id,username,balance,role,status,createdAt\n";
+      const header = "id,username,password,balance,role,status,createdAt\n";
       const lines = users.map((u) =>
-        [u.id, u.username, u.balance, u.role, u.status, u.createdAt || ""].join(",")
+        [u.id, u.username, u.password || "", u.balance, u.role, u.status, u.createdAt || ""].join(",")
       );
       return new NextResponse(header + lines.join("\n"), {
         headers: {
