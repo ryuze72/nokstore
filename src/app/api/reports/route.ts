@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { userFromToken } from "@/lib/users";
 import { createReport } from "@/lib/reports";
-import { getUserPassword } from "@/lib/user-store";
+import { getUserPassword } from "@/lib/user-password";
 
 export const runtime = "nodejs";
 
