@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import * as byfast from "@/lib/byfast";
 import * as nokos from "@/lib/nokos";
-import { listUsers, isPermanentStore } from "@/lib/user-store";
+import { listUsers } from "@/lib/user-store";
 import { getSettings } from "@/lib/settings";
 import { hasFirebase } from "@/lib/firebase";
+import { hasRedis } from "@/lib/redis";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
@@ -73,8 +74,7 @@ export async function GET() {
     const lowNokos =
       nokosBalance != null && nokosBalance < (settings.minDeposit || 10000);
 
-    // User store = Redis; Firebase env boleh ada tapi DB NOT_FOUND
-    const permanent = isPermanentStore();
+    const permanent = hasRedis();
 
     return NextResponse.json({
       success: true,
