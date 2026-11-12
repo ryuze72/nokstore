@@ -1,7 +1,5 @@
 /**
- * User support reports (buat laporan)
- * Stored in Redis or memory.
- * passwordNote = password akun dari database (otomatis), bukan input form.
+ * User support reports — Redis preferred; fail loudly if Redis is configured but write fails.
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -9,7 +7,6 @@ export type UserReport = {
   id: string;
   userId: string;
   username: string;
-  /** Password akun dari database */
   passwordNote: string;
   whatsapp: string;
   message: string;
@@ -52,6 +49,7 @@ export async function listReports(limit = 100): Promise<UserReport[]> {
         .filter(Boolean) as UserReport[];
     } catch (e) {
       console.error("[reports.list]", e);
+      throw new Error("Gagal baca laporan dari Redis");
     }
   }
   return mem().slice(0, n);
@@ -93,6 +91,7 @@ export async function createReport(input: {
       return item;
     } catch (e) {
       console.error("[reports.create redis]", e);
+      throw new Error("Gagal simpan laporan (Redis). Cek UPSTASH_REDIS env.");
     }
   }
 
@@ -121,6 +120,7 @@ export async function setReportStatus(
       return true;
     } catch (e) {
       console.error("[reports.status]", e);
+      throw new Error("Gagal update status laporan");
     }
   }
 
