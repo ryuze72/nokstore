@@ -1,13 +1,12 @@
-/* NokStore SW — cache static only, never OTP/token; show admin notif if pushed */
-var CACHE = "nokstore-static-v3";
-var ASSETS = ["/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/admin-notify.js"];
+/* NokStore SW — jangan cache HTML SPA (biar update langsung) */
+var CACHE = "nokstore-static-v4";
+var ASSETS = ["/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", function (e) {
+  self.skipWaiting();
   e.waitUntil(
     caches.open(CACHE).then(function (c) {
-      return c.addAll(ASSETS);
-    }).then(function () {
-      return self.skipWaiting();
+      return c.addAll(ASSETS).catch(function () {});
     })
   );
 });
@@ -16,10 +15,8 @@ self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(
-        keys.filter(function (k) {
-          return k !== CACHE;
-        }).map(function (k) {
-          return caches.delete(k);
+        keys.map(function (k) {
+          if (k !== CACHE) return caches.delete(k);
         })
       );
     }).then(function () {
@@ -30,29 +27,30 @@ self.addEventListener("activate", function (e) {
 
 self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
-  if (url.pathname.indexOf("/api/") === 0) return;
-  if (e.request.method !== "GET") return;
+  // Jangan cache HTML / API / auth
+  if (
+    e.request.method !== "GET" ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.endsWith(".html") ||
+    url.pathname === "/" ||
+    url.pathname.indexOf("admin") !== -1
+  ) {
+    return;
+  }
   e.respondWith(
-    fetch(e.request)
-      .then(function (res) {
-        return res;
-      })
-      .catch(function () {
-        return caches.match(e.request).then(function (hit) {
-          return hit || caches.match("/index.html");
-        });
-      })
-  );
-});
-
-self.addEventListener("notificationclick", function (e) {
-  e.notification.close();
-  e.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].url && "focus" in list[i]) return list[i].focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow("/");
+    caches.match(e.request).then(function (hit) {
+      return (
+        hit ||
+        fetch(e.request).then(function (res) {
+          if (res && res.ok && url.origin === location.origin) {
+            var copy = res.clone();
+            caches.open(CACHE).then(function (c) {
+              c.put(e.request, copy);
+            });
+          }
+          return res;
+        })
+      );
     })
   );
 });

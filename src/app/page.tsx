@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation";
-
-/** Homepage → static storefront loader */
+/** Fallback: middleware sudah rewrite / → /index.html */
 export default function Home() {
-  redirect("/index.html");
+  return null;
 }
