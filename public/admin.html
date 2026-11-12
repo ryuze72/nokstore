@@ -620,6 +620,44 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
 .ac-badge.muted{color:var(--ac-muted);background:var(--ac-surface3)}
 .ac-i{display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
 
+
+/* ===== 17. v9 — PERBAIKAN OVERFLOW + POLES =====
+   Akar masalah: .ac-main memakai margin auto, jadi di layout kolom (mobile) tidak ter-stretch
+   dan melebar mengikuti tabel — kartu, alert, dan menu bawah terpotong di sisi kanan layar. */
+.ac-main,.ac-card,.ac-stat,.ac-alert{min-width:0;max-width:100%}
+.ac-alert,.ac-error,.ac-card h2,.ac-table td{overflow-wrap:anywhere}
+.ac-num,.ac-badge{white-space:nowrap}
+.ac-cv{min-width:0}
+.ac-loading::before{width:34px;height:34px;background:none;box-shadow:none;border:3px solid var(--ac-border-strong);border-top-color:var(--ac-brand);animation:ac-spin .8s linear infinite}
+@media (max-width:860px){
+.ac-main{width:100%;margin-inline:0}
+.ac-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ac-table th,.ac-table td{padding-inline:10px}
+}
+@media (max-width:860px) and (min-height:501px){
+.ac-nav a{flex:1 1 0;min-width:0;padding:0 2px}
+.ac-nav-label{font-size:10px;letter-spacing:-.02em}
+}
+@media (max-width:420px) and (min-height:501px){.ac-nav{gap:0;padding-inline:4px}.ac-nav-label{font-size:9.5px;letter-spacing:-.03em}}
+@media (max-width:340px){.ac-grid{grid-template-columns:minmax(0,1fr)}}
+/* tabel di ponsel → kartu bertumpuk, tanpa geser horizontal */
+@media (max-width:640px){
+.ac-table-wrap{overflow:visible}
+.ac-table,.ac-table tbody{display:block}
+.ac-table thead{display:none}
+.ac-table tbody tr{display:block;margin:0 0 12px;padding:4px 14px;background:var(--ac-surface);border:1px solid var(--ac-border);border-radius:var(--ac-radius-sm)}
+.ac-table tbody tr:nth-child(even) td,.ac-table tbody tr:hover td{background:none}
+.ac-table td{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0;text-align:right;border-bottom:1px dashed var(--ac-border)}
+.ac-table tbody tr td:last-child{border-bottom:0}
+.ac-table td::before{content:attr(data-label);flex:0 0 auto;max-width:42%;color:var(--ac-muted);font-size:var(--ac-fs-xs);font-weight:600;text-align:left}
+.ac-table td[data-label=""]{justify-content:flex-end}
+.ac-table td[data-label=""]::before,.ac-table td[colspan]::before{display:none}
+.ac-table td[colspan]{display:block;padding:0;border:0}
+.ac-table td[style]{max-width:none!important}
+.ac-table td .ac-row{justify-content:flex-end}
+.ac-table td .ac-row .ac-btn{flex:0 1 auto}
+.ac-cv{flex:1 1 auto}
+}
 </style>
 </head>
 <body>
@@ -671,7 +709,7 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
     </div>
     <div id="pageErr" class="ac-error" style="display:none"></div>
     <div id="pageOk" class="ac-alert ok" style="display:none;margin-bottom:12px"></div>
-    <div id="content"><div class="ac-empty">Memuat…</div></div>
+    <div id="content"><div class="ac-empty ac-loading">Memuat…</div></div>
   </main>
 </div>
 <div id="toast" class="ac-toast" style="display:none"></div>
@@ -1033,7 +1071,7 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
 
   async function render() {
     setNav();
-    $("content").innerHTML = '<div class="ac-empty">Memuat…</div>';
+    $("content").innerHTML = '<div class="ac-empty ac-loading">Memuat…</div>';
     try {
       if (page === "dashboard") await renderDashboard();
       else if (page === "orders") await renderOrders();
@@ -1043,9 +1081,26 @@ textarea{resize:vertical;min-height:104px;border-radius:var(--ac-radius)}
       else if (page === "notifications") await renderNotifications();
     } catch (e) {
       if (String(e.message) === "Unauthorized") return;
-      $("content").innerHTML = '<div class="ac-error">' + (e.message || "Gagal muat") + '</div>';
+      $("content").innerHTML = '<div class="ac-error">' + (e.message || "Gagal muat") + '<br><button type="button" class="ac-btn ac-btn-sm" id="btnRetry" style="margin-top:10px">Coba lagi</button></div>';
+      $("btnRetry").onclick = render;
     }
   }
+
+  // tabel → kartu di ponsel: beri label kolom pada tiap sel (memindahkan node, event tombol tetap hidup)
+  new MutationObserver(function () {
+    document.querySelectorAll("#content .ac-table").forEach(function (t) {
+      var h = [].map.call(t.querySelectorAll("thead th"), function (x) { return x.textContent.trim(); });
+      t.querySelectorAll("tbody tr").forEach(function (tr) {
+        [].forEach.call(tr.children, function (td, i) {
+          if (td.hasAttribute("colspan") || (td.firstElementChild && td.firstElementChild.classList.contains("ac-cv"))) return;
+          td.setAttribute("data-label", h[i] || "");
+          var s = document.createElement("span"); s.className = "ac-cv";
+          while (td.firstChild) s.appendChild(td.firstChild);
+          td.appendChild(s);
+        });
+      });
+    });
+  }).observe($("content"), { childList: true });
 
   trySession();
 })();
