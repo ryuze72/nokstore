@@ -1,13 +1,12 @@
 /**
  * Store settings (admin-editable).
- * Priority: runtime memory → env STORE_SETTINGS → defaults
+ * Priority: Redis → runtime memory → env STORE_SETTINGS → defaults
  */
+import { getRedis, hasRedis } from "./redis";
 
 export type BonusTier = {
   min: number;
-  /** Bonus persen dari nominal top-up (0-100) */
   bonusPct?: number;
-  /** Atau nominal tetap (Rp) — dipakai jika bonusPct kosong */
   bonus?: number;
 };
 
@@ -22,14 +21,15 @@ export type StoreSettings = {
   maintenance: boolean;
   siteName: string;
   depositNote: string;
-  /** Nomor WA CS (format internasional tanpa +, contoh 62812...) */
   waCs: string;
-  /** Tier bonus top-up, diurutkan naik by min */
   bonusTiers: BonusTier[];
-  /** Referral aktif? */
   referralEnabled: boolean;
-  /** Bonus % ke referrer saat referred user top-up (0-50) */
+  /** Bonus % ke referrer saat referred top-up */
   referralBonusPct: number;
+  /** Bonus Rp ke user baru saat daftar pakai referral */
+  referralSignupBonus: number;
+  /** Bonus Rp ke pengajak saat ada yang daftar pakai kodenya */
+  referralInviterBonus: number;
 };
 
 const DEFAULTS: StoreSettings = {
@@ -42,7 +42,7 @@ const DEFAULTS: StoreSettings = {
   announcement: "",
   maintenance: false,
   siteName: "NokStore",
-  depositNote: "Scan QRIS di bawah · pembayaran ByFast",
+  depositNote: "Scan QRIS di bawah",
   waCs: "6281234567890",
   bonusTiers: [
     { min: 50000, bonusPct: 2 },
@@ -50,8 +50,12 @@ const DEFAULTS: StoreSettings = {
     { min: 200000, bonusPct: 5 },
   ],
   referralEnabled: true,
-  referralBonusPct: 1,
+  referralBonusPct: 0,
+  referralSignupBonus: 0,
+  referralInviterBonus: 0,
 };
+
+const REDIS_KEY = "store:settings";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -111,11 +115,11 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
   if (!waCs) waCs = DEFAULTS.waCs;
 
   const refPct = Number(s.referralBonusPct ?? DEFAULTS.referralBonusPct);
+  const signupB = Number(s.referralSignupBonus ?? DEFAULTS.referralSignupBonus);
+  const inviterB = Number(s.referralInviterBonus ?? DEFAULTS.referralInviterBonus);
 
   return {
-    markupPct: Number.isFinite(markup)
-      ? Math.min(100, Math.max(0, markup))
-      : 0,
+    markupPct: Number.isFinite(markup) ? Math.min(100, Math.max(0, markup)) : 0,
     minDeposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 1000,
     maxDeposit: Number.isFinite(max) ? Math.max(min || 1000, Math.round(max)) : 2000000,
     depositStep: Number.isFinite(step) ? Math.max(1, Math.round(step)) : 1000,
@@ -132,12 +136,16 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     waCs,
     bonusTiers: normalizeTiers(s.bonusTiers ?? (s as { bonus_tiers?: unknown }).bonus_tiers),
     referralEnabled:
-      s.referralEnabled !== undefined
-        ? Boolean(s.referralEnabled)
-        : DEFAULTS.referralEnabled,
+      s.referralEnabled !== undefined ? Boolean(s.referralEnabled) : DEFAULTS.referralEnabled,
     referralBonusPct: Number.isFinite(refPct)
       ? Math.min(50, Math.max(0, refPct))
       : DEFAULTS.referralBonusPct,
+    referralSignupBonus: Number.isFinite(signupB)
+      ? Math.max(0, Math.round(signupB))
+      : 0,
+    referralInviterBonus: Number.isFinite(inviterB)
+      ? Math.max(0, Math.round(inviterB))
+      : 0,
   };
 }
 
@@ -146,13 +154,25 @@ export function getSettings(): StoreSettings {
     return globalThis.__nokstore_settings;
   }
   const env = fromEnv();
-  if (!env && process.env.MARKUP_PCT != null) {
-    const m = Number(process.env.MARKUP_PCT);
-    if (Number.isFinite(m)) {
-      return normalize({ ...DEFAULTS, markupPct: m });
+  return normalize(env || DEFAULTS);
+}
+
+/** Load settings from Redis into memory (call on admin GET) */
+export async function loadSettings(): Promise<StoreSettings> {
+  if (hasRedis()) {
+    try {
+      const raw = await getRedis()!.get<string>(REDIS_KEY);
+      if (raw) {
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        const next = normalize(parsed as Partial<StoreSettings>);
+        globalThis.__nokstore_settings = next;
+        return next;
+      }
+    } catch (e) {
+      console.error("[settings.load]", e);
     }
   }
-  return normalize(env || DEFAULTS);
+  return getSettings();
 }
 
 export function setSettings(partial: Partial<StoreSettings>): StoreSettings {
@@ -161,7 +181,20 @@ export function setSettings(partial: Partial<StoreSettings>): StoreSettings {
   return next;
 }
 
-/** Hitung bonus top-up dari tier (ambil tier tertinggi yang lolos min) */
+export async function saveSettings(
+  partial: Partial<StoreSettings>
+): Promise<StoreSettings> {
+  const next = setSettings(partial);
+  if (hasRedis()) {
+    try {
+      await getRedis()!.set(REDIS_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.error("[settings.save]", e);
+    }
+  }
+  return next;
+}
+
 export function calcDepositBonus(amount: number, tiers?: BonusTier[]): number {
   const list = (tiers && tiers.length ? tiers : getSettings().bonusTiers).slice();
   list.sort((a, b) => a.min - b.min);
@@ -175,7 +208,6 @@ export function calcDepositBonus(amount: number, tiers?: BonusTier[]): number {
   return Math.max(0, bonus);
 }
 
-/** Samakan default dengan admin-auth (admin1123) */
 export function adminPassword(): string {
   return process.env.ADMIN_PASSWORD || "admin1123";
 }
