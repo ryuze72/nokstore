@@ -3,7 +3,6 @@ import * as users from "@/lib/user-store";
 import {
   getAdminUsername,
   loginAdmin,
-  verifyAdminPassword,
 } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
@@ -19,7 +18,6 @@ export async function POST(req: NextRequest) {
     const { action } = body;
 
     if (action === "register") {
-      // jangan izinkan daftar username admin
       const name = String(body.username || "").trim().toLowerCase();
       if (name === getAdminUsername()) {
         return NextResponse.json(
@@ -39,7 +37,6 @@ export async function POST(req: NextRequest) {
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
 
-      // Login admin lewat form toko yang sama (bukan halaman baru)
       if (username.toLowerCase() === getAdminUsername()) {
         const ip =
           req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -73,7 +70,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "logout") {
-      users.logout(String(body.token || ""));
+      await users.logout(String(body.token || ""));
       return NextResponse.json({ success: true });
     }
 
