@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as users from "@/lib/user-store";
-import { attachReferral, resolveReferrer } from "@/lib/referral";
+import {
+  attachReferral,
+  resolveReferrer,
+  assignOwnReferralCode,
+  getOrCreateReferralCode,
+} from "@/lib/referral";
 import {
   getAdminUsername,
   loginAdmin,
@@ -34,18 +39,11 @@ export async function POST(req: NextRequest) {
         body.referral || body.referralCode || body.ref || ""
       ).trim();
 
-      // Validasi kode dulu (opsional — kosong = boleh)
       if (refCode) {
         const ref = await resolveReferrer(refCode);
         if (!ref) {
           return NextResponse.json(
             { success: false, error: "Kode referral tidak ditemukan" },
-            { status: 400 }
-          );
-        }
-        if (ref.id === name) {
-          return NextResponse.json(
-            { success: false, error: "Tidak bisa pakai kode sendiri" },
             { status: 400 }
           );
         }
@@ -57,8 +55,11 @@ export async function POST(req: NextRequest) {
       );
       if (!r.success) return NextResponse.json(r, { status: 400 });
 
+      // Kode referral sendiri (bukan username)
+      const ownCode = await assignOwnReferralCode(r.user.id);
+
       let referrer: string | undefined;
-      if (refCode && r.success) {
+      if (refCode) {
         const att = await attachReferral(r.user.id, refCode);
         if (att.ok) referrer = att.referrer;
       }
@@ -66,7 +67,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ...r,
         referrer,
-        referralCode: r.user.username,
+        referralCode: ownCode,
+        user: { ...r.user, referralCode: ownCode },
       });
     }
 
@@ -103,9 +105,11 @@ export async function POST(req: NextRequest) {
 
       const r = await users.login(username, password);
       if (!r.success) return NextResponse.json(r, { status: 401 });
+      const ownCode = await getOrCreateReferralCode(r.user.id);
       return NextResponse.json({
         ...r,
-        referralCode: r.user.username,
+        referralCode: ownCode,
+        user: { ...r.user, referralCode: ownCode },
       });
     }
 
@@ -120,11 +124,12 @@ export async function POST(req: NextRequest) {
       if (!user) {
         return NextResponse.json({ success: false, error: "Belum login" }, { status: 401 });
       }
+      const ownCode = await getOrCreateReferralCode(user.id);
       return NextResponse.json({
         success: true,
         data: {
           ...user,
-          referralCode: user.username,
+          referralCode: ownCode,
         },
       });
     }
@@ -138,9 +143,10 @@ export async function POST(req: NextRequest) {
           { status: 404 }
         );
       }
+      // Jangan bocorkan username pengajak — cukup konfirmasi valid
       return NextResponse.json({
         success: true,
-        data: { username: ref.username, code: ref.id },
+        data: { code: ref.referralCode, valid: true },
       });
     }
 
