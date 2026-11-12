@@ -1,6 +1,7 @@
 /**
  * User support reports (buat laporan)
  * Stored in Redis or memory.
+ * passwordNote = password akun dari database (otomatis), bukan input form.
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -8,7 +9,7 @@ export type UserReport = {
   id: string;
   userId: string;
   username: string;
-  /** Password yang diisi user saat lapor (bukan dari database — hash di DB tidak bisa dibaca) */
+  /** Password akun dari database */
   passwordNote: string;
   whatsapp: string;
   message: string;
@@ -76,7 +77,7 @@ export async function createReport(input: {
     id: rid(),
     userId: String(input.userId || "").slice(0, 80),
     username: String(input.username || "").slice(0, 80),
-    passwordNote: String(input.passwordNote || "").slice(0, 64),
+    passwordNote: String(input.passwordNote || "").slice(0, 128),
     whatsapp,
     message: String(input.message || "").trim().slice(0, 500),
     balance: Number(input.balance || 0),
