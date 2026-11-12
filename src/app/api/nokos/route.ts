@@ -105,6 +105,7 @@ export async function POST(req: NextRequest) {
         const wallet = Number(fresh?.balance ?? sessionUser.balance ?? 0);
         const estimate = Number(body.estimate_price || body.price || 0);
 
+
         if (estimate > 0 && wallet < estimate) {
           result = {
             success: false,
@@ -211,6 +212,7 @@ export async function POST(req: NextRequest) {
           break;
         }
         let refunded = false;
+        let walletBalance: number | undefined;
         if (price > 0) {
           const cr = await creditUser(
             sessionUser.id,
@@ -219,8 +221,19 @@ export async function POST(req: NextRequest) {
             `refund:${body.id}`
           );
           refunded = Boolean(cr.success);
+          if (typeof cr.balance === "number") walletBalance = cr.balance;
         }
-        result = { success: true, data: cancelRes.data, refunded };
+        if (walletBalance == null) {
+          const fresh = await getUser(sessionUser.id);
+          walletBalance = Number(fresh?.balance ?? sessionUser.balance ?? 0);
+        }
+        result = {
+          success: true,
+          data: { ...(cancelRes.data as object), wallet_balance: walletBalance },
+          refunded,
+          wallet_balance: walletBalance,
+          wallet: walletBalance,
+        };
         break;
       }
       case "getHistory":
@@ -290,7 +303,6 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        // amount = nominal SEBELUM unique_code (sesuai docs KiPay)
         const note = `nokstore:${sessionUser.id}:${Date.now()}`;
         const dep = await kipay.createTransaction(Math.round(credit), note);
         if (!dep.success || !dep.data) {
@@ -303,7 +315,6 @@ export async function POST(req: NextRequest) {
         }
 
         const trx = dep.data.trx_id;
-        // Kredit user = requested_amount (bukan amount yang sudah + unique_code)
         await bindDeposit(trx, sessionUser.id, credit);
 
         const qrImage = `/api/qris-image?trx=${encodeURIComponent(trx)}`;
@@ -314,7 +325,6 @@ export async function POST(req: NextRequest) {
             qris_url: qrImage,
             qr_image: qrImage,
             credit_amount: credit,
-            // amount = yang harus dibayar user (requested + unique_code)
             pay_amount: dep.data.amount,
             requested_amount: dep.data.requested_amount,
             unique_code: dep.data.unique_code,
@@ -350,7 +360,6 @@ export async function POST(req: NextRequest) {
         let bonus = 0;
 
         if (st.data.status === "paid") {
-          // Kredit = requested_amount (atau credit_amount dari bind), BUKAN amount bayar
           const creditBase = Number(
             body.credit_amount || st.data.requested_amount || 0
           );
