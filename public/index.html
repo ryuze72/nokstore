@@ -340,6 +340,20 @@ html.dark .server-opt.active{background:#636366}
 @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.92)}to{opacity:1;transform:none}}
 .otp-timer{margin:12px 0;padding:10px 14px;border-radius:14px;background:var(--soft);color:var(--accent);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
 .otp-timer.warn{background:var(--badbg);color:var(--bad)}
+#otpList{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+#otpList .ticket{margin-top:0}
+.otp-wait,.otp-done{margin-top:20px;padding-top:20px;border-top:1px dashed var(--line)}
+.otp-done{animation:pop .6s var(--spring)}
+.loadtxt{margin:0 0 4px;font-size:15px;font-weight:600}
+.otp-loading{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;padding:22px;border-radius:22px;color:var(--muted);font-weight:600}
+.otp-loading .spinner{margin:0}
+.order-err{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:var(--badbg);color:var(--bad);font-size:14px;font-weight:600}
+.order-err .btn{margin-top:10px}
+.qty{display:inline-flex;align-items:center;gap:14px}
+.qty b{min-width:20px;text-align:center}
+.qty button{width:36px;height:36px;border:0;border-radius:12px;background:var(--soft);color:var(--accent);font:inherit;font-size:20px;font-weight:700;cursor:pointer}
+.qty button:disabled{opacity:.35;cursor:default}
+.qty button:focus-visible,.order .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hint{font-size:14px;color:var(--muted);font-weight:500}
 .row-btns{display:flex;gap:8px;margin-top:14px}
 .row-btns .btn{flex:1}
@@ -2167,19 +2181,12 @@ html.theme-anim *::after {
       <div id="offerList"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     </section>
     <section id="tabOtp" style="display:none">
-      <div class="page-head"><h2>Kode OTP</h2><p>Nomor yang baru kamu beli muncul di sini.</p></div>
+      <div class="page-head"><h2>Kode OTP</h2><p>Semua nomor yang kamu beli muncul di sini, tidak saling menimpa.</p></div>
       <ol class="how glass"><li><b>1</b>Salin nomor</li><li><b>2</b>Minta kode di aplikasi</li><li><b>3</b>Kode muncul di sini</li></ol>
       <div id="otpEmpty" class="empty glass" style="display:none;margin-top:12px"><b>Belum ada nomor aktif</b>Beli nomor dulu, kodenya muncul di sini.<br/><button type="button" class="btn btn-primary" style="margin-top:16px" id="btnGoBuy">Beli nomor</button></div>
-      <div class="ticket glass" id="otpTicket">
-        <div class="ticket-sub" id="otpServiceLabel">—</div>
-        <div class="ticket-phone" id="otpPhone">—</div><div id="otpPill" class="pill wait">Menunggu kode</div><div class="row-btns" style="justify-content:center;margin:12px 0 0"><button type="button" class="btn btn-ghost btn-sm" id="btnCopyFull">Salin nomor</button><button type="button" class="btn btn-ghost btn-sm" id="btnCopyLocal">Tanpa kode negara</button></div>
-        <div id="otpWait"><div class="spinner"></div><div class="otp-timer" id="otpTimer">Sisa waktu: —</div><p class="hint">Menunggu kode OTP… Kode akan muncul otomatis.</p></div>
-        <div id="otpDone" style="display:none"><div class="otp-code" id="otpCode">———</div><p class="hint">Kode sudah masuk. Salin lalu tempel di aplikasi.</p>
-          <div class="row-btns"><button type="button" class="btn btn-ghost" id="btnCopyPhone">Salin nomor</button><button type="button" class="btn btn-primary" id="btnCopyOtp">Salin kode</button></div>
-        </div>
-        <button type="button" class="btn btn-danger btn-block" style="margin-top:18px" id="btnCancel">Batalkan &amp; refund</button>
-        <p class="hint" style="margin-top:10px">Kode belum masuk? Batalkan, saldo kembali otomatis.</p>
-      </div>
+      <div id="otpLoading" class="otp-loading glass" style="display:none" role="status"><div class="spinner"></div>Sedang memuat pesanan…</div>
+      <div id="otpFail" class="empty glass" style="display:none;margin-top:12px"><b>Pesanan belum bisa dimuat</b>Periksa koneksi internetmu, lalu coba lagi.<br/><button type="button" class="btn btn-primary" style="margin-top:16px" id="btnOtpRetry">Coba lagi</button></div>
+      <div id="otpList" aria-live="polite"></div>
     </section>
     <section id="tabRiwayat" style="display:none"><div class="page-head"><h2>Riwayat</h2><p>Semua nomor yang pernah kamu beli.</p></div><div class="server-seg" id="histSeg" style="margin-bottom:12px"><button type="button" class="server-opt active" data-hs="buy"><b>Pembelian</b></button><button type="button" class="server-opt" data-hs="dep"><b>Top up</b></button></div><div class="toolbar" id="histBar" style="margin-bottom:12px"><input class="input" id="histSearch" placeholder="Cari layanan / nomor"/><select class="input" id="histFilter" style="max-width:140px"><option value="">Semua</option><option value="ok">Berhasil</option><option value="wait">Menunggu</option><option value="bad">Gagal</option></select></div><div id="histList"></div></section>
     <section id="tabProfil" style="display:none">
@@ -2278,7 +2285,7 @@ html.theme-anim *::after {
   var state = {
     authMode: "login", loggedIn: false, username: null, balance: 0,
     services: [], service: { code: "wa", name: "WhatsApp" }, server: "s1", priceFail: false, priceMsg: "",
-    priceRows: [], sort: "price", countrySearch: "", activation: null, otp: null,
+    priceRows: [], sort: "price", countrySearch: "", activation: null, otp: null, orders: [], restoring: false, restoreFail: false,
     history: [], presets: [1000, 5000, 10000, 20000, 50000, 100000],
     depositAmount: 10000, qris: null, tab: "beli", busy: false,
     pendingBuy: null, expiresAt: null, waCs: "6281234567890",
@@ -2307,21 +2314,52 @@ html.theme-anim *::after {
       return '<div class="hist-card glass"><div class="hist-ico"><svg class="i"><use href="#ic-wallet"/></svg></div><div style="flex:1"><div class="hist-title">Top up QRIS</div><div class="hist-sub">+' + rp(d.credited) + " · " + new Date(d.at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + '</div><div class="hist-sub">ID ' + esc(d.id) + ' <span class="pill">Berhasil</span></div></div></div>';
     }).join("") : '<div class="empty"><b>Belum ada top up</b>Top up yang berhasil di perangkat ini muncul di sini.</div>';
   }
-  function otpEmpty() { var on = !state.activation; if ($("otpEmpty")) $("otpEmpty").style.display = on ? "block" : "none"; if ($("otpTicket")) $("otpTicket").style.display = on ? "none" : ""; }
+  function otpEmpty() {
+    var n = (state.orders || []).length, load = !!state.restoring && !n, fail = !!state.restoreFail && !n && !state.restoring;
+    function vis(id, on) { var e = $(id); if (e) e.style.display = on ? "" : "none"; }
+    vis("otpLoading", load); vis("otpFail", fail); vis("otpEmpty", !n && !load && !fail); vis("otpList", !!n);
+  }
+  function syncLegacy() {
+    var w = state.orders.filter(function (o) { return o.status === "wait"; })[0];
+    state.activation = w || null; state.otp = w ? { status: "STATUS_WAIT_CODE" } : null;
+  }
+  function patchHist(o, p) {
+    state.history = (state.history || []).map(function (h) { if (String(h.activation_id) === String(o.id)) Object.assign(h, p); return h; });
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); } catch (e) {}
+  }
+  function newOrder(d, pb, svc, exp, at) {
+    var ph = String(d.phone || d.number || d.phoneNumber || d.msisdn || "").replace(/\D/g, "");
+    return { id: String(d.activation_id), phone: ph, price: d.price, service: svc.code, serviceName: svc.name || "",
+      countryId: pb.countryId, countryName: pb.countryName, expiresAt: exp, createdAt: at || Date.now(), until: exp + 90000,
+      status: "wait", code: "", fails: 0, run: 0, late: false, stopped: false, err: false, retrying: false, busy: false, timer: null };
+  }
   async function resumeOrder() {
-    if (state.activation) return;
-    var h = (state.history || []).find(function (x) { return x.status === "STATUS_WAIT_CODE" && !x.code && x.activation_id && Date.now() < (x.expiresAt || (x.createdAt || 0) + 19 * 60000); });
-    if (!h) return;
-    try { var r = await api("getStatus", { id: h.activation_id }); if (!(r && r.success && r.data) || /CANCEL/.test(r.data.status || "")) return; } catch (e) { return; }
-    state.activation = { activation_id: h.activation_id, phone: h.phone, price: h.price, service: h.service, serviceName: h.serviceName, countryId: h.countryId, countryName: h.countryName };
-    state.otp = { status: "STATUS_WAIT_CODE" }; state.lastOtpCode = null;
-    state.expiresAt = h.expiresAt || (h.createdAt || Date.now()) + 20 * 60000;
-    if ($("otpPhone")) var ph2 = String(h.phone || "").replace(/^\+/, ""); if ($("otpPhone")) $("otpPhone").textContent = ph2 ? ("+" + ph2) : "—";
-    if ($("otpServiceLabel")) $("otpServiceLabel").textContent = h.serviceName + " · " + countryLabel(h.countryId, h.countryName);
-    if ($("otpWait")) $("otpWait").style.display = "block";
-    if ($("otpDone")) $("otpDone").style.display = "none";
-    otpPill("wait"); setTab("otp"); toast("Pesanan aktif dipulihkan");
-    startOtpPoll(); startOrderTimer();
+    if (state.restoring) return;
+    var now = Date.now(), have = {}, fresh = [], failed = 0;
+    state.orders.forEach(function (o) { have[o.id] = 1; });
+    var cand = (state.history || []).filter(function (x) {
+      return x.status === "STATUS_WAIT_CODE" && !x.code && x.activation_id && !have[String(x.activation_id)] &&
+        now < (x.expiresAt || (x.createdAt || 0) + 19 * 60000);
+    });
+    if (!cand.length) { state.restoreFail = false; otpEmpty(); return; }
+    state.restoring = true; state.restoreFail = false; otpEmpty();
+    await Promise.all(cand.map(async function (h) {
+      try {
+        var r = await api("getStatus", { id: h.activation_id });
+        if (!(r && r.success && r.data)) { failed++; return; }
+        if (/CANCEL/.test(r.data.status || "")) { patchHist({ id: h.activation_id }, { status: "STATUS_CANCEL" }); return; }
+        var o = newOrder({ activation_id: h.activation_id, phone: h.phone, price: h.price }, h, { code: h.service, name: h.serviceName },
+          h.expiresAt || (h.createdAt || now) + 20 * 60000, h.createdAt);
+        state.orders.push(o); fresh.push(o);
+      } catch (e) { failed++; }
+    }));
+    state.orders.sort(function (a, b) { return b.createdAt - a.createdAt; });
+    state.restoring = false; state.restoreFail = failed > 0;
+    syncLegacy(); renderOrders();
+    if (fresh.length) {
+      setTab("otp"); startOrderTimer(); fresh.forEach(pollOrder);
+      toast(fresh.length > 1 ? fresh.length + " pesanan aktif dipulihkan" : "Pesanan aktif dipulihkan");
+    }
   }
   function uidOf(o) { return String((o && (o.id || o.user_id || o.userId || o._id)) || ""); }
   function otpPill(k) { var e = $("otpPill"); if (!e) return; var m = { wait: ["pill wait", "Menunggu kode"], ok: ["pill", "Kode diterima"], exp: ["pill bad", "Kedaluwarsa"] }[k]; e.className = m[0]; e.textContent = m[1]; }
@@ -2431,6 +2469,7 @@ html.theme-anim *::after {
     renderSvcButton(); renderQuick(); loadPrices();
   }
   function renderAuth() {
+    if (!state.loggedIn && state.orders.length) clearOrders();
     $("authPage").style.display = "flex"; $("app").style.display = "none";
     var login = state.authMode === "login";
     $("authTitle").textContent = login ? "Masuk akun" : "Daftar akun";
@@ -2564,23 +2603,23 @@ html.theme-anim *::after {
   }
   function openConfirm(countryId, price, countryName) {
     if (!state.service) return;
-    if (state.balance < price) {
-      showError("Saldo tidak cukup. Top up dulu.");
-      return;
-    }
-    state.pendingBuy = { countryId: countryId, price: price, countryName: countryName };
-    var after = state.balance - price;
-    var body = $("confirmBody");
-    if (body) {
-      body.innerHTML =
-        '<div class="confirm-row"><span>Layanan</span><b>' + esc(state.service.name) + "</b></div>" +
-        '<div class="confirm-row"><span>Negara</span><b>' + esc(countryLabel(countryId, countryName)) + "</b></div>" +
-        '<div class="confirm-row"><span>Server</span><b>' + (state.server === "s1" ? "Plus" : "Express") + "</b></div>" +
-        '<div class="confirm-row"><span>Harga</span><b>' + rp(price) + "</b></div>" +
-        '<div class="confirm-row"><span>Saldo sekarang</span><b>' + rp(state.balance) + "</b></div>" +
-        '<div class="confirm-row"><span>Estimasi setelah</span><b>' + rp(after) + "</b></div>";
-    }
+    if (state.balance < price) { showError("Saldo tidak cukup. Top up dulu."); return; }
+    state.pendingBuy = { countryId: countryId, price: price, countryName: countryName, qty: 1 };
+    renderConfirm();
     if ($("confirmSheet")) $("confirmSheet").style.display = "flex";
+  }
+  function renderConfirm() {
+    var pb = state.pendingBuy, body = $("confirmBody"); if (!pb || !body) return;
+    var max = pb.price > 0 ? Math.max(1, Math.min(5, Math.floor(state.balance / pb.price))) : 1;
+    pb.qty = Math.min(Math.max(pb.qty || 1, 1), max);
+    var total = pb.price * pb.qty;
+    function row(a, b) { return '<div class="confirm-row"><span>' + a + "</span><b>" + b + "</b></div>"; }
+    body.innerHTML = row("Layanan", esc(state.service.name)) + row("Negara", esc(countryLabel(pb.countryId, pb.countryName))) +
+      row("Server", state.server === "s1" ? "Plus" : "Express") + row("Harga per nomor", rp(pb.price)) +
+      '<div class="confirm-row"><span>Jumlah nomor</span><span class="qty"><button type="button" data-qty="-1" aria-label="Kurangi jumlah"' + (pb.qty <= 1 ? " disabled" : "") + '>−</button><b>' + pb.qty +
+      '</b><button type="button" data-qty="1" aria-label="Tambah jumlah"' + (pb.qty >= max ? " disabled" : "") + ">+</button></span></div>" +
+      (pb.qty > 1 ? row("Total", rp(total)) : "") + row("Saldo sekarang", rp(state.balance)) + row("Estimasi setelah", rp(state.balance - total));
+    var btn = $("btnConfirmBuy"); if (btn && !state.busy) btn.textContent = pb.qty > 1 ? "Konfirmasi beli " + pb.qty + " nomor" : "Konfirmasi beli";
   }
   function renderHistory() {
     if (!$("histList")) return;
@@ -2710,126 +2749,165 @@ html.theme-anim *::after {
     showError(lastErr);
     renderOffers();
   }
-  async function doBuy() {
-    if (!state.pendingBuy || !state.service || state.busy) return;
-    var countryId = state.pendingBuy.countryId;
-    var price = state.pendingBuy.price;
-    var countryName = state.pendingBuy.countryName;
-    state.busy = true; showError("");
-    if ($("btnConfirmBuy")) $("btnConfirmBuy").disabled = true;
-    try {
-      var r = await api("getNumber", {
-        service: state.service.code, country: countryId, server: state.server,
-        estimate_price: price, idempotencyKey: "ord-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
-      });
-      if (!r.success) { showError(r.error || "Gagal order"); return; }
-      state.activation = Object.assign({}, r.data, {
-        service: state.service.code, serviceName: state.service.name,
-        countryId: countryId, countryName: countryName
-      });
-      state.otp = { status: "STATUS_WAIT_CODE" };
-      state.lastOtpCode = null;
-      state.expiresAt = r.data.expires_at ? new Date(r.data.expires_at).getTime() : (Date.now() + 20 * 60 * 1000);
-      var phRaw = r.data.phone || r.data.number || r.data.phoneNumber || r.data.msisdn || "";
-      var ph = String(phRaw).replace(/^\+/, "").replace(/\D/g, "");
-      if (ph && state.activation) state.activation.phone = ph;
-      if ($("otpPhone")) $("otpPhone").textContent = ph ? ("+" + ph) : "—";
-      if ($("otpServiceLabel")) $("otpServiceLabel").textContent = state.service.name + " · " + countryLabel(countryId, countryName);
-      if ($("otpWait")) $("otpWait").style.display = "block";
-      if ($("otpDone")) $("otpDone").style.display = "none"; otpPill("wait");
-      if ($("confirmSheet")) $("confirmSheet").style.display = "none";
-      state.pendingBuy = null;
-      setTab("otp");
-      state.history = [{
-        id: String(r.data.activation_id), activation_id: r.data.activation_id,
-        phone: r.data.phone, price: r.data.price || price, service: state.service.code,
-        serviceName: state.service.name, countryId: countryId, countryName: countryName,
-        status: "STATUS_WAIT_CODE", createdAt: Date.now(), expiresAt: state.expiresAt
-      }].concat(state.history).slice(0, 50);
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history));
-      if (r.data.wallet_balance != null) state.balance = r.data.wallet_balance;
-      if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
-      toast("Nomor +" + r.data.phone); pushRecent(state.service); renderQuick();
-      startOtpPoll();
-      startOrderTimer();
-    } finally {
-      state.busy = false;
-      if ($("btnConfirmBuy")) $("btnConfirmBuy").disabled = false;
+  function clearOrders() {
+    state.orders.forEach(function (o) { o.run++; clearTimeout(o.timer); });
+    state.orders = []; state.restoring = false; state.restoreFail = false; syncLegacy(); renderOrders();
+  }
+  function timerText(o) {
+    var left = Math.max(0, o.expiresAt - Date.now());
+    if (left <= 0) return "Waktu habis — batalkan & refund jika perlu";
+    var s = Math.floor((left % 60000) / 1000);
+    return "Sisa waktu: " + Math.floor(left / 60000) + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function cardHTML(o) {
+    var st = o.status, ph = o.phone ? "+" + o.phone : "—";
+    var pill = st === "ok" ? '<span class="pill">Kode diterima</span>' : st === "cancel" ? '<span class="pill bad">Dibatalkan</span>' :
+      (o.late || o.stopped) ? '<span class="pill bad">Kedaluwarsa</span>' : '<span class="pill wait">Menunggu kode</span>';
+    var close = '<button type="button" class="btn btn-ghost btn-block" style="margin-top:14px" data-act="close">Tutup</button>';
+    var retry = '<br/><button type="button" class="btn btn-ghost btn-sm" data-act="retry">Coba lagi</button></div>';
+    var h = '<div class="ticket glass order" data-oid="' + esc(o.id) + '"><div class="ticket-sub">' + esc(o.serviceName) + " · " + esc(countryLabel(o.countryId, o.countryName)) + "</div>" +
+      '<div class="ticket-phone">' + esc(ph) + "</div>" + pill +
+      '<div class="row-btns" style="justify-content:center;margin:12px 0 0"><button type="button" class="btn btn-ghost btn-sm" data-act="phone">Salin nomor</button><button type="button" class="btn btn-ghost btn-sm" data-act="local">Tanpa kode negara</button></div>';
+    if (st === "ok") {
+      h += '<div class="otp-done"><div class="otp-code">' + esc(o.code) + '</div><p class="hint">Kode sudah masuk. Salin lalu tempel di aplikasi.</p><div class="row-btns"><button type="button" class="btn btn-primary" data-act="code">Salin kode</button></div></div>' + close;
+    } else if (st === "cancel") {
+      h += '<div class="otp-done"><p class="hint">Pesanan dibatalkan atau kedaluwarsa.</p></div>' + close;
+    } else {
+      var left = o.expiresAt - Date.now();
+      h += '<div class="otp-wait">';
+      if (o.retrying || (!o.err && !o.stopped)) h += '<div class="spinner"></div><p class="loadtxt">Sedang memuat kode OTP…</p>';
+      if (!o.retrying && o.err) h += '<div class="order-err">Gagal memuat status. Periksa koneksi internetmu.' + retry;
+      else if (!o.retrying && o.stopped) h += '<div class="order-err">Kode belum masuk sampai batas waktu.' + retry;
+      h += '<div class="otp-timer' + (left < 120000 ? " warn" : "") + '" data-timer="' + esc(o.id) + '">' + timerText(o) + '</div><p class="hint">Kode muncul otomatis di sini.</p></div>' +
+        '<button type="button" class="btn btn-danger btn-block" style="margin-top:18px" data-act="cancel"' + (o.busy ? " disabled" : "") + ">" + (o.busy ? "Memproses…" : "Batalkan &amp; refund") + "</button>";
     }
+    return h + "</div>";
+  }
+  function renderOrders() { var box = $("otpList"); if (box) box.innerHTML = state.orders.map(cardHTML).join(""); otpEmpty(); }
+  function cardEl(o) {
+    var c = document.querySelectorAll("#otpList .order");
+    for (var i = 0; i < c.length; i++) if (c[i].getAttribute("data-oid") === o.id) return c[i];
+    return null;
+  }
+  function renderOrder(o) {
+    var el = cardEl(o); if (!el) { renderOrders(); return; }
+    var t = document.createElement("div"); t.innerHTML = cardHTML(o); el.replaceWith(t.firstChild);
   }
   function startOrderTimer() {
-    if (orderTimer) clearInterval(orderTimer);
-    function tick() {
-      var el = $("otpTimer");
-      if (!el || !state.expiresAt) return;
-      var left = Math.max(0, state.expiresAt - Date.now());
-      var m = Math.floor(left / 60000);
-      var s = Math.floor((left % 60000) / 1000);
-      el.textContent = left <= 0 ? "Waktu habis — batalkan & refund jika perlu" :
-        ("Sisa waktu: " + m + ":" + (s < 10 ? "0" : "") + s);
-      el.classList.toggle("warn", left > 0 && left < 120000);
-      if (left <= 0 && orderTimer) { clearInterval(orderTimer); orderTimer = null; otpPill("exp"); }
-    }
-    tick();
-    orderTimer = setInterval(tick, 1000);
+    if (orderTimer) return;
+    orderTimer = setInterval(function () {
+      var live = false;
+      state.orders.forEach(function (o) {
+        if (o.status !== "wait") return;
+        live = true;
+        var left = o.expiresAt - Date.now(), el = cardEl(o), tm = el && el.querySelector("[data-timer]");
+        if (tm) { tm.textContent = timerText(o); tm.classList.toggle("warn", left < 120000); }
+        if (left <= 0 && !o.late) { o.late = true; renderOrder(o); }
+      });
+      if (!live) { clearInterval(orderTimer); orderTimer = null; }
+    }, 1000);
   }
-  function startOtpPoll() {
-    if (pollTimer) clearTimeout(pollTimer);
-    if (!state.activation) return;
+  function gotCode(o, code) {
+    o.code = code; o.status = "ok"; o.late = false; o.stopped = false;
+    patchHist(o, { code: code, status: "STATUS_OK" }); syncLegacy(); renderOrder(o);
+    playOtpSound(); notifyOtp(code); toast("OTP diterima · +" + o.phone); renderHistory();
+    var el = cardEl(o), c = el && el.querySelector(".otp-code"); if (c && window.nsBurst) window.nsBurst(c);
+  }
+  function pollOrder(o) {
+    clearTimeout(o.timer);
+    if (o.status !== "wait" || o.stopped) return;
+    var run = ++o.run;
     (async function tick() {
-      if (!state.activation) return;
-      var r; try { r = await api("getStatus", { id: state.activation.activation_id }); } catch (e) { r = {}; }
-      if (r.success && r.data) {
-        state.otp = r.data;
-        var ph2 = String(r.data.phone || r.data.number || r.data.phoneNumber || r.data.msisdn || "").replace(/^\+/, "").replace(/\D/g, "");
-        if (ph2 && state.activation) {
-          if (!state.activation.phone) state.activation.phone = ph2;
-          if ($("otpPhone")) {
-            var cur = String($("otpPhone").textContent || "").replace(/\D/g, "");
-            if (!cur) $("otpPhone").textContent = "+" + (state.activation.phone || ph2);
-          }
-        }
-        if (/CANCEL/.test(r.data.status || "")) {
-          state.history.forEach(function (h) { if (String(h.activation_id) === String(state.activation.activation_id)) h.status = "STATUS_CANCEL"; });
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); otpPill("exp");
-          if (orderTimer) { clearInterval(orderTimer); orderTimer = null; }
+      var r = null;
+      try { r = await api("getStatus", { id: o.id }); } catch (e) {}
+      if (o.run !== run || o.status !== "wait" || state.orders.indexOf(o) < 0) return;
+      if (r && r.success && r.data) {
+        var d = r.data, dirty = o.err || o.retrying, ph = String(d.phone || d.number || d.phoneNumber || d.msisdn || "").replace(/\D/g, "");
+        o.fails = 0; o.err = false; o.retrying = false;
+        if (ph && !o.phone) { o.phone = ph; dirty = true; }
+        if (/CANCEL/.test(d.status || "")) {
+          o.status = "cancel"; patchHist(o, { status: "STATUS_CANCEL" }); syncLegacy(); renderOrder(o);
           toast("Pesanan dibatalkan atau kedaluwarsa"); renderHistory(); return;
         }
-        var otpCode = r.data.code || r.data.otp || r.data.sms_code || r.data.sms || "";
-        if (otpCode && /\d{3,}/.test(String(otpCode))) {
-          otpCode = String(otpCode).match(/\d{3,8}/) ? String(otpCode).match(/\d{3,8}/)[0] : String(otpCode);
-          if (state.lastOtpCode !== otpCode) {
-            state.lastOtpCode = otpCode;
-            playOtpSound();
-            notifyOtp(otpCode);
-          }
-          if ($("otpWait")) $("otpWait").style.display = "none";
-          if ($("otpDone")) $("otpDone").style.display = "block"; otpPill("ok");
-          if ($("otpCode")) $("otpCode").textContent = otpCode;
-          toast("OTP diterima");
-          state.history = state.history.map(function (h) {
-            if (String(h.activation_id) === String(state.activation.activation_id)) {
-              h.code = otpCode; h.status = "STATUS_OK";
-            }
-            return h;
-          });
-          localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history));
-          if (orderTimer) { clearInterval(orderTimer); orderTimer = null; }
-          return;
-        }
+        var code = String(d.code || d.otp || d.sms_code || d.sms || "");
+        if (code && /\d{3,}/.test(code)) { gotCode(o, code.match(/\d{3,8}/)[0]); return; }
+        if (dirty) renderOrder(o);
+      } else {
+        var shown = o.err && !o.retrying; o.fails++;
+        if (o.retrying || o.fails >= 3) { o.err = true; o.retrying = false; if (!shown) renderOrder(o); }
       }
-      if (state.expiresAt && Date.now() > state.expiresAt + 90000) { otpPill("exp"); return; }
-      pollTimer = setTimeout(tick, 4000);
+      if (Date.now() > o.until) { o.stopped = true; o.retrying = false; renderOrder(o); return; }
+      o.timer = setTimeout(tick, 4000);
     })();
   }
-  async function cancelOrder() {
-    if (!state.activation) return;
-    var r = await api("cancelActivation", { id: state.activation.activation_id, price: state.activation.price });
-    if (r.success) {
-      toast("Refund"); state.history.forEach(function (h) { if (String(h.activation_id) === String(state.activation.activation_id)) h.status = "STATUS_CANCEL"; }); localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); state.activation = null; state.otp = null;
-      if (orderTimer) { clearInterval(orderTimer); orderTimer = null; }
-      setTab("beli"); loadMe();
-    } else showError(r.error || "Gagal cancel");
+  function retryOrder(o) {
+    if (o.status !== "wait" || o.retrying) return;
+    o.retrying = true; o.err = false; o.stopped = false; o.fails = 0; o.until = Math.max(o.until, Date.now() + 60000);
+    renderOrder(o); pollOrder(o);
+  }
+  async function cancelOrder(o) {
+    if (!o || o.busy || o.status !== "wait") return;
+    o.busy = true; renderOrder(o);
+    var r; try { r = await api("cancelActivation", { id: o.id, price: o.price }); } catch (e) { r = { success: false, error: "Koneksi bermasalah. Coba lagi." }; }
+    o.busy = false;
+    if (r && r.success) {
+      toast("Refund"); patchHist(o, { status: "STATUS_CANCEL" }); o.run++; clearTimeout(o.timer);
+      state.orders = state.orders.filter(function (x) { return x !== o; });
+      syncLegacy(); renderOrders(); renderHistory(); loadMe();
+      if (!state.orders.length) setTab("beli");
+    } else { renderOrder(o); showError((r && r.error) || "Gagal cancel"); }
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var q = t.closest("[data-qty]");
+    if (q && state.pendingBuy) { state.pendingBuy.qty = (state.pendingBuy.qty || 1) + Number(q.getAttribute("data-qty")); renderConfirm(); return; }
+    if (t.closest("#btnOtpRetry")) { resumeOrder(); return; }
+    var b = t.closest("[data-act]"), card = b && b.closest(".order"); if (!card) return;
+    var id = card.getAttribute("data-oid"), o = state.orders.filter(function (x) { return x.id === id; })[0]; if (!o) return;
+    var a = b.getAttribute("data-act");
+    if (a === "phone") copyText(o.phone, "Nomor disalin");
+    else if (a === "local") {
+      var dc = meta(o.countryId, o.countryName).d.replace(/\D/g, "");
+      copyText(dc && o.phone.indexOf(dc) === 0 ? o.phone.slice(dc.length) : o.phone, dc ? "Nomor tanpa +" + dc + " disalin" : "Nomor disalin");
+    }
+    else if (a === "code") copyText(o.code, "OTP disalin");
+    else if (a === "retry") retryOrder(o);
+    else if (a === "cancel") cancelOrder(o);
+    else if (a === "close") { state.orders = state.orders.filter(function (x) { return x !== o; }); syncLegacy(); renderOrders(); }
+  });
+  async function doBuy() {
+    if (!state.pendingBuy || !state.service || state.busy) return;
+    var pb = state.pendingBuy, qty = pb.qty || 1, svc = state.service, done = 0, errMsg = "", last = "", btn = $("btnConfirmBuy");
+    state.busy = true; showError("");
+    if (btn) { btn.disabled = true; btn.textContent = "Sedang memproses…"; }
+    try {
+      for (var i = 0; i < qty; i++) {
+        var r = await api("getNumber", {
+          service: svc.code, country: pb.countryId, server: state.server,
+          estimate_price: pb.price, idempotencyKey: "ord-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
+        });
+        if (!r || !r.success) { errMsg = (r && r.error) || "Gagal order"; break; }
+        var exp = r.data.expires_at ? new Date(r.data.expires_at).getTime() : Date.now() + 20 * 60 * 1000;
+        var o = newOrder(r.data, pb, svc, exp);
+        state.orders.unshift(o); done++; last = o.phone;
+        state.history = [{ id: String(r.data.activation_id), activation_id: r.data.activation_id, phone: r.data.phone, price: r.data.price || pb.price,
+          service: svc.code, serviceName: svc.name, countryId: pb.countryId, countryName: pb.countryName,
+          status: "STATUS_WAIT_CODE", createdAt: o.createdAt, expiresAt: exp }].concat(state.history).slice(0, 50);
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.history)); } catch (x) {}
+        if (r.data.wallet_balance != null) state.balance = r.data.wallet_balance;
+        if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
+        syncLegacy(); renderOrders(); startOrderTimer(); pollOrder(o);
+      }
+    } catch (e) {
+      errMsg = (typeof navigator !== "undefined" && navigator.onLine === false) ? "Tidak ada internet. Periksa koneksi, lalu coba lagi." : "Koneksi bermasalah. Coba lagi.";
+    } finally {
+      state.busy = false; if (btn) btn.disabled = false;
+    }
+    if (done) {
+      if ($("confirmSheet")) $("confirmSheet").style.display = "none";
+      state.pendingBuy = null; setTab("otp"); pushRecent(svc); renderQuick();
+      toast(errMsg ? done + " dari " + qty + " nomor berhasil. " + errMsg : done > 1 ? done + " nomor berhasil dibeli" : "Nomor +" + last);
+    } else { renderConfirm(); if (errMsg) showError(errMsg); }
   }
   function openDeposit() {
     if (!$("depositSheet")) return;
@@ -3565,15 +3643,7 @@ html.theme-anim *::after {
     }
   }
 
-  var otp = document.querySelector('.otp-code');
-  if (otp) {
-    var lastCode = '';
-    new MutationObserver(function () {
-      var code = (otp.textContent || '').replace(/\D/g, '');
-      if (code.length >= 3 && code !== lastCode) burst(otp);
-      lastCode = code;
-    }).observe(otp, { childList: true, characterData: true, subtree: true });
-  }
+  window.nsBurst = burst;
 
   /* 4. Mode gelap/terang berganti dengan fade halus */
   var dark = root.classList.contains('dark');
