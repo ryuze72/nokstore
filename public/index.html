@@ -2609,38 +2609,51 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
   }
   async function api(action, params) {
     params = params || {};
-    var res = await fetch("/api/nokos", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-auth-token": getToken() },
-      body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params))
-    });
-    var text = await res.text();
-    var json;
-    try { json = JSON.parse(text); }
-    catch (e) { return { success: false, error: res.ok ? "Respons tidak valid" : ("Layanan sibuk (" + res.status + ")") }; }
-    if (res.status === 401 || (json && /login dulu/i.test(String(json.error || "")))) {
-      setToken("");
-      state.loggedIn = false;
-      state.username = null;
-      state.balance = 0;
-      try { renderAuth(); } catch (e) {}
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var to = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 20000);
+    try {
+      var res = await fetch("/api/nokos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-auth-token": getToken() },
+        body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params)),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      var text = await res.text();
+      var json;
+      try { json = JSON.parse(text); } catch (e) {
+        return { success: false, error: res.ok ? "Respon invalid" : ("HTTP " + res.status) };
+      }
+      if (res.status === 401 || (json && /login dulu/i.test(String(json.error || "")))) {
+        setToken("");
+        state.loggedIn = false;
+        try { renderAuth(); } catch (e2) {}
+      }
+      return json;
+    } catch (e) {
+      return { success: false, error: (e && e.name === "AbortError") ? "Timeout" : "Tidak ada koneksi" };
+    } finally {
+      clearTimeout(to);
     }
-    return json;
   }
   async function authApi(action, params) {
     params = params || {};
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var to = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 15000);
     try {
       var res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params))
+        body: JSON.stringify(Object.assign({ action: action, token: getToken() }, params)),
+        signal: ctrl ? ctrl.signal : undefined
       });
       var text = await res.text();
       try { return JSON.parse(text); } catch (e) {
         return { success: false, error: "Server error (" + res.status + ")" };
       }
     } catch (e) {
-      return { success: false, error: "Tidak ada koneksi" };
+      return { success: false, error: (e && e.name === "AbortError") ? "Timeout server" : "Tidak ada koneksi" };
+    } finally {
+      clearTimeout(to);
     }
   }
   function pickService(code, name) {
@@ -2855,7 +2868,8 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
         state.balance = r.data.balance || 0;
         state.referralCode = r.data.referralCode || r.referralCode || state.referralCode || "";
         renderApp();
-        resumeOrderInstant(); resumeOrder(); await loadCatalog();
+        resumeOrderInstant(); resumeOrder();
+        setTimeout(function(){ loadCatalog().catch(function(){}); }, 50);
       } else { setToken(""); state.loggedIn = false; renderAuth(); }
     } catch (e) { renderAuth(); }
   }
@@ -3222,17 +3236,28 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
       }
       setToken(r.token);
       state.loggedIn = true;
-      state.username = r.user.username; state.uid = uidOf(r.user);
-      state.balance = r.user.balance || 0;
-      state.referralCode = (r.user && r.user.referralCode) || r.referralCode || state.referralCode || "";
+      state.username = (r.user && r.user.username) || user;
+      state.uid = uidOf(r.user);
+      state.balance = (r.user && r.user.balance) || 0;
+      state.referralCode = (r.user && r.user.referralCode) || r.referralCode || "";
       try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e2) {}
-      toast(state.authMode === "login" ? "Berhasil masuk" : (r.referrer ? ("Akun dibuat · referral " + r.referrer) : "Akun dibuat"));
+      toast(state.authMode === "login" ? "Berhasil masuk" : "Akun dibuat");
       if (state.authMode === "register") {
         try { localStorage.removeItem("nok_ref"); } catch (e1) {}
         state.pendingRef = "";
       }
-      renderApp();
-      try { await loadCatalog(); } catch (e3) {}
+      // Tampilkan app dulu — jangan tunggu catalog
+      try { renderApp(); } catch (e4) {
+        try {
+          var ap = document.getElementById("authPage");
+          var app = document.getElementById("app");
+          if (ap) ap.style.display = "none";
+          if (app) app.style.display = "block";
+        } catch (e5) {}
+      }
+      setTimeout(function () {
+        loadCatalog().catch(function () {});
+      }, 50);
     } catch (err) {
       if ($("authError")) {
         $("authError").style.display = "block";
@@ -3427,7 +3452,7 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
 })();
 
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){})}</script>
+<script>try{if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});}if(window.caches){caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})})}}catch(e){}</script>
 <script>
 /* tema (default terang), sinkron kartu dompet, indikator nav */
 (function(){
@@ -3445,7 +3470,7 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
     var pb=document.getElementById('profBalance'),pu=document.getElementById('profUser'),pa=document.getElementById('profAv');
     if(b&&pb)pb.textContent=b.textContent;if(u&&pu)pu.textContent=u.textContent||'—';if(u&&pa)pa.textContent=(u.textContent||'?').charAt(0).toUpperCase();
   }
-  ['chipBalance','chipUser'].forEach(function(id){var el=document.getElementById(id);if(el)new MutationObserver(sync).observe(el,{childList:true,characterData:true,subtree:true});});
+  /* MutationObserver sync disabled - cegah freeze */;
   sync();
   var wt=document.getElementById('wTopup');
   if(wt)wt.onclick=function(){var t=document.getElementById('btnTopup');if(t)t.click();};
@@ -3827,84 +3852,9 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
     return m ? parseInt(m[0], 10) : null;
   }
 
-  function countUp(el) {
-    var last = amount(el.textContent);
-    var raf = 0;
-    var target = null;
-    var targetText = '';
-    var fromVal = last;
-    var t0 = 0;
-    var DUR = 1100;
+  function countUp(el) { /* disabled: cegah freeze MutationObserver di mobile */ }
+  // countUp dimatikan sementara
 
-    function formatLike(n, sample) {
-      var loc = Number(n).toLocaleString('id-ID');
-      if (sample && /Rp/i.test(sample)) return (sample.match(/Rp\s*/i) || ['Rp'])[0].replace(/\s+$/, '') + loc;
-      return loc;
-    }
-
-    function finish() {
-      raf = 0;
-      if (target == null) return;
-      el.textContent = targetText || formatLike(target, el.textContent);
-      last = target;
-      target = null;
-    }
-
-    function step(now) {
-      if (target == null) { raf = 0; return; }
-      var p = Math.min(1, (now - t0) / DUR);
-      // ease-out cubic — selalu sampai 1.0
-      var e = 1 - Math.pow(1 - p, 3);
-      var v = Math.round(fromVal + (target - fromVal) * e);
-      el.textContent = formatLike(v, targetText || el.textContent);
-      if (p < 1) {
-        raf = requestAnimationFrame(step);
-      } else {
-        finish();
-      }
-    }
-
-    function runTo(to, text) {
-      if (reduce || to == null) {
-        el.textContent = text || formatLike(to, el.textContent);
-        last = to;
-        return;
-      }
-      if (last == null) last = to;
-      if (to === last && !raf) {
-        el.textContent = text || formatLike(to, el.textContent);
-        return;
-      }
-      // jika sedang animasi, ambil nilai tampilan sekarang sebagai from
-      var cur = amount(el.textContent);
-      fromVal = cur != null ? cur : (last != null ? last : 0);
-      target = to;
-      targetText = text || formatLike(to, el.textContent);
-      t0 = performance.now();
-      if (!raf) raf = requestAnimationFrame(step);
-    }
-
-    new MutationObserver(function () {
-      // abaikan perubahan yang kita tulis sendiri saat animasi
-      if (raf) {
-        var peek = amount(el.textContent);
-        // jika observer melihat nilai intermediate, jangan ganggu
-        if (peek != null && target != null && peek !== target) return;
-      }
-      var text = el.textContent;
-      var to = amount(text);
-      if (to == null) return;
-      // set teks target penuh, lalu animasikan dari last
-      runTo(to, text);
-    }).observe(el, { childList: true, characterData: true, subtree: true });
-
-    // API publik kecil kalau saldo di-set lewat JS
-    el._animateTo = function (n) {
-      runTo(Number(n) || 0, formatLike(Number(n) || 0, el.textContent));
-    };
-  }
-
-  [].forEach.call(document.querySelectorAll('#chipBalance, .w-bal, .bal-card b, #profBalance'), countUp);
 
   /* 3. Kilau saat kode OTP masuk */
   function burst(el) {
@@ -4156,14 +4106,14 @@ d.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest(
 var d=document,R=matchMedia('(prefers-reduced-motion:reduce)').matches;
 var SC='<svg class="nx-scene" viewBox="0 0 320 176" aria-hidden="true"><defs><linearGradient id="nxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient><radialGradient id="nxr"><stop offset="0" stop-color="#4da3ff" stop-opacity=".35"/><stop offset="1" stop-color="#4da3ff" stop-opacity="0"/></radialGradient></defs><ellipse cx="160" cy="92" rx="150" ry="80" fill="url(#nxr)"/><g class="rg" fill="none" stroke="var(--accent)" stroke-opacity=".4" stroke-dasharray="3 7" stroke-linecap="round"><circle cx="160" cy="88" r="74"/><circle cx="234" cy="88" r="4" fill="var(--accent)" stroke="none"/></g><g class="rg rg2" fill="none" stroke="#7c5cff" stroke-opacity=".4" stroke-dasharray="3 7" stroke-linecap="round"><circle cx="160" cy="88" r="54"/><circle cx="160" cy="34" r="3.5" fill="#7c5cff" stroke="none"/></g><g class="ph"><rect x="116" y="12" width="88" height="152" rx="20" stroke-width="1.5" style="fill:var(--card);stroke:var(--line)"/><rect x="146" y="20" width="28" height="6" rx="3" style="fill:var(--fill)"/><rect x="128" y="108" width="64" height="8" rx="4" style="fill:var(--fill)"/><rect x="128" y="124" width="44" height="8" rx="4" style="fill:var(--fill)"/><rect x="128" y="140" width="54" height="8" rx="4" style="fill:var(--fill)"/><g class="nt"><rect x="98" y="40" width="124" height="52" rx="15" fill="url(#nxg)"/><text x="112" y="58" font-size="9" font-weight="600" fill="#fff" fill-opacity=".85">Kode OTP</text>'+'482917'.split('').map(function(c,i){return'<text class="dg" x="'+(112+i*16)+'" y="81" font-size="19" font-weight="800" fill="#fff" style="animation-delay:'+(i*.07)+'s">'+c+'</text>'}).join('')+'<g class="ok"><circle cx="214" cy="44" r="11" fill="#34c759" stroke-width="2.5" style="stroke:var(--card)"/><path class="ck" d="M209 44.5l3.5 3.5 6-7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></g></g></svg>';
 var a=d.createElement('div');a.className='nx-aur';a.setAttribute('aria-hidden','true');a.innerHTML='<i></i><i></i><i></i>';d.body.insertBefore(a,d.body.firstChild);
-try{if(!sessionStorage.getItem('nx_sp')){sessionStorage.setItem('nx_sp','1');var s=d.createElement('div');s.className='nx-splash';s.setAttribute('aria-hidden','true');s.innerHTML='<div><i></i><i></i><svg viewBox="0 0 64 64"><use href="#lg"/></svg></div><b>NokStore</b>';d.body.appendChild(s);setTimeout(function(){s.remove()},800)}}catch(e){}
+/* splash off */
 var h=d.querySelector('.hero');if(h)h.insertAdjacentHTML('beforeend',SC);
 var w=d.querySelector('.wallet');if(w)w.insertAdjacentHTML('afterbegin','<i class="nx-sheen"></i>');
 function cu(el){if(!el||R)return;var cfg={childList:true,characterData:true,subtree:true},cur=0,raf,F=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}),ob=new MutationObserver(run);
 function run(){var t=el.textContent,n=parseInt(t.replace(/\D/g,''),10);if(!/\d/.test(t)||isNaN(n)){cur=0;return}if(n===cur)return;var from=cur,t0=performance.now();cancelAnimationFrame(raf);
 (function f(now){var p=Math.min(1,(now-t0)/900),v=Math.round(from+(n-from)*(1-Math.pow(1-p,4)));cur=v;ob.disconnect();el.textContent=p<1?F.format(v):t;ob.observe(el,cfg);if(p<1)raf=requestAnimationFrame(f)})(t0)}
 ob.observe(el,cfg);run()}
-cu(d.getElementById('wBal'));cu(d.getElementById('chipBalance'));
+/* cu disabled */;
 var tb=d.getElementById('btnTheme');
 if(tb&&d.startViewTransition&&!R&&tb.onclick){var h0=tb.onclick;tb.onclick=function(e){var r=tb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,m=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
 var t=d.startViewTransition(function(){h0.call(tb,e)});
