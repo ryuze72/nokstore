@@ -10,9 +10,14 @@ export type BonusTier = {
   bonus?: number;
 };
 
+/** api = harga normal (ikuti Nokos REST, tanpa adjust). adjust = pakai priceAdjustRp + country */
+export type PriceMode = "api" | "adjust";
+
 export type StoreSettings = {
   markupPct: number;
-  /** Penyesuaian harga global (Rp) semua negara */
+  /** Mode harga: api = normal dari REST API; adjust = penyesuaian Rp */
+  priceMode: PriceMode;
+  /** Penyesuaian harga global (Rp) semua negara — hanya jika priceMode=adjust */
   priceAdjustRp: number;
   /** Penyesuaian per countryId → Rp (+/-) */
   countryPriceAdjust: Record<string, number>;
@@ -35,6 +40,7 @@ export type StoreSettings = {
 
 const DEFAULTS: StoreSettings = {
   markupPct: 0,
+  priceMode: "adjust",
   priceAdjustRp: 0,
   countryPriceAdjust: {},
   minDeposit: 1000,
@@ -108,6 +114,12 @@ function normalizeCountryAdjust(raw: unknown): Record<string, number> {
   return out;
 }
 
+function normalizePriceMode(raw: unknown): PriceMode {
+  const s = String(raw || "").toLowerCase().trim();
+  if (s === "api" || s === "normal" || s === "raw") return "api";
+  return "adjust";
+}
+
 function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
   const markup = Number(
     s.markupPct ?? (s as { markup_pct?: number }).markup_pct ?? DEFAULTS.markupPct
@@ -141,8 +153,13 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
   const signupB = Number(s.referralSignupBonus ?? DEFAULTS.referralSignupBonus);
   const inviterB = Number(s.referralInviterBonus ?? DEFAULTS.referralInviterBonus);
 
+  const priceMode = normalizePriceMode(
+    s.priceMode ?? (s as { price_mode?: string }).price_mode
+  );
+
   return {
     markupPct: Number.isFinite(markup) ? Math.min(100, Math.max(0, markup)) : 0,
+    priceMode,
     priceAdjustRp: Number.isFinite(adj)
       ? Math.max(-100000, Math.min(100000, Math.round(adj)))
       : 0,
