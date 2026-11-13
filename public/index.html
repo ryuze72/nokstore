@@ -2681,6 +2681,7 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
     $("authPage").style.display = "none"; $("app").style.display = "block";
     if ($("chipUser")) $("chipUser").textContent = state.username || "";
     if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
+    if ($("wBal")) $("wBal").textContent = rp(state.balance);
     if ($("profUser")) $("profUser").textContent = state.username || "—";
     if ($("profBalance")) $("profBalance").textContent = rp(state.balance);
     if ($("profId")) $("profId").textContent = state.uid ? "ID " + state.uid : "Kode " + (state.username || "—");
@@ -2983,6 +2984,7 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
       saveActive();
       if (r.data.wallet_balance != null) state.balance = r.data.wallet_balance;
       if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
+      if ($("wBal")) $("wBal").textContent = rp(state.balance);
       toast("Nomor +" + (ph || r.data.phone || "")); pushRecent(state.service); renderQuick();
       startOtpPoll();
       startOrderTimer();
@@ -3097,6 +3099,7 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
         if (b && b.success && b.data && b.data.balance != null) {
           state.balance = Number(b.data.balance);
           if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
+          if ($("wBal")) $("wBal").textContent = rp(state.balance);
           var wb2 = document.querySelector(".w-bal"); if (wb2) wb2.textContent = rp(state.balance);
           if ($("profBalance")) $("profBalance").textContent = rp(state.balance);
         }
@@ -3157,6 +3160,7 @@ section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child
         toast(r.data.credited ? "Top up +" + rp(r.data.credited) : "Pembayaran diterima");
         if (r.data.wallet != null) state.balance = Number(r.data.wallet);
         if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
+        if ($("wBal")) $("wBal").textContent = rp(state.balance);
         if ($("depositSheet")) $("depositSheet").style.display = "none";
         state.qris = null; loadMe(); return;
       }
