@@ -69,8 +69,14 @@ export async function POST(req: NextRequest) {
       "waCs",
       "markupPct",
       "priceAdjustRp",
+      "countryPriceAdjust",
       "minDeposit",
       "maxDeposit",
+      "depositStep",
+      "presets",
+      "defaultServer",
+      "depositNote",
+      "bonusTiers",
     ];
 
     const partial: Partial<StoreSettings> = {};
@@ -81,8 +87,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // kalau admin set priceAdjustRp, matikan markup % biar tidak dobel
-    if (partial.priceAdjustRp !== undefined) {
+    // kalau admin set priceAdjustRp / country adjust, matikan markup % biar tidak dobel
+    if (partial.priceAdjustRp !== undefined || partial.countryPriceAdjust !== undefined) {
       partial.markupPct = 0;
     }
 
