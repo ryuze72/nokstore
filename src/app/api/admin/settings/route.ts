@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
       "siteName",
       "waCs",
       "markupPct",
+      "priceMode",
       "priceAdjustRp",
       "countryPriceAdjust",
       "minDeposit",
@@ -85,6 +86,12 @@ export async function POST(req: NextRequest) {
         // @ts-expect-error index
         partial[k] = body[k];
       }
+    }
+
+    // normalisasi priceMode dari UI
+    if (partial.priceMode !== undefined) {
+      const m = String(partial.priceMode).toLowerCase();
+      partial.priceMode = m === "api" || m === "normal" || m === "raw" ? "api" : "adjust";
     }
 
     // kalau admin set priceAdjustRp / country adjust, matikan markup % biar tidak dobel
