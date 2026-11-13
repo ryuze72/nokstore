@@ -1161,6 +1161,19 @@ html.dark .nx-th .moon{transform:none;opacity:1}
           '<button class="ac-btn ac-btn-primary" type="submit" style="margin-top:14px">Simpan toko</button>' +
         '</form>' +
       '</div>' +
+      '<div class="ac-card" style="margin-bottom:14px">' +
+        '<h2 style="margin:0 0 12px">Harga Nokos</h2>' +
+        '<p class="ac-muted" style="margin:0 0 12px;font-size:13px">Isi penambahan/pengurangan harga dalam <b>Rupiah</b>. Contoh: <b>500</b> = semua harga +Rp500 · <b>-200</b> = semua harga −Rp200. Isi <b>0</b> = harga modal apa adanya.</p>' +
+        '<form id="priceForm">' +
+          '<label class="ac-label">Penyesuaian harga (Rp) — bisa minus</label>' +
+          '<input class="ac-input" id="stPriceAdj" type="number" step="50" value="' + Number(st.priceAdjustRp != null ? st.priceAdjustRp : 0) + '" placeholder="Contoh: 500 atau -200"/>' +
+          '<label class="ac-label">Min deposit (Rp)</label>' +
+          '<input class="ac-input" id="stMinDep" type="number" min="1000" step="1000" value="' + Number(st.minDeposit || 1000) + '"/>' +
+          '<label class="ac-label">Max deposit (Rp)</label>' +
+          '<input class="ac-input" id="stMaxDep" type="number" min="1000" step="1000" value="' + Number(st.maxDeposit || 2000000) + '"/>' +
+          '<button class="ac-btn ac-btn-primary" type="submit" style="margin-top:14px">Simpan harga</button>' +
+        '</form>' +
+      '</div>' +
       '<div class="ac-card">' +
         '<h2 style="margin:0 0 12px">Ranking referral</h2>' +
         '<div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>#</th><th>User</th><th>Kode</th><th>Jumlah</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -1198,6 +1211,23 @@ html.dark .nx-th .moon{transform:none;opacity:1}
       if (!r.success) { setMsg("", r.error || "Gagal simpan"); return; }
       setMsg("Pengaturan toko disimpan", "");
       toast("Tersimpan");
+    };
+
+    $("priceForm").onsubmit = async function (e) {
+      e.preventDefault();
+      var r = await api("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          priceAdjustRp: Number($("stPriceAdj").value || 0),
+          markupPct: 0,
+          minDeposit: Number($("stMinDep").value || 1000),
+          maxDeposit: Number($("stMaxDep").value || 2000000)
+        })
+      });
+      if (!r.success) { setMsg("", r.error || "Gagal simpan"); return; }
+      setMsg("Pengaturan harga disimpan. Harga jual pakai markup baru.", "");
+      toast("Harga disimpan");
     };
   }
 
