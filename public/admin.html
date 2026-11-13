@@ -1163,21 +1163,175 @@ html.dark .nx-th .moon{transform:none;opacity:1}
       '</div>' +
       '<div class="ac-card" style="margin-bottom:14px">' +
         '<h2 style="margin:0 0 12px">Harga Nokos</h2>' +
-        '<p class="ac-muted" style="margin:0 0 12px;font-size:13px">Isi penambahan/pengurangan harga dalam <b>Rupiah</b>. Contoh: <b>500</b> = semua harga +Rp500 · <b>-200</b> = semua harga −Rp200. Isi <b>0</b> = harga modal apa adanya.</p>' +
+        '<p class="ac-muted" style="margin:0 0 12px;font-size:13px">Atur penambahan/pengurangan harga dalam <b>Rupiah</b> (bukan persen). Global berlaku semua negara; override per-negara menimpa global untuk negara itu saja.</p>' +
         '<form id="priceForm">' +
-          '<label class="ac-label">Penyesuaian harga (Rp) — bisa minus</label>' +
+          '<label class="ac-label">Penyesuaian global (Rp) — bisa minus</label>' +
           '<input class="ac-input" id="stPriceAdj" type="number" step="50" value="' + Number(st.priceAdjustRp != null ? st.priceAdjustRp : 0) + '" placeholder="Contoh: 500 atau -200"/>' +
           '<label class="ac-label">Min deposit (Rp)</label>' +
           '<input class="ac-input" id="stMinDep" type="number" min="1000" step="1000" value="' + Number(st.minDeposit || 1000) + '"/>' +
           '<label class="ac-label">Max deposit (Rp)</label>' +
           '<input class="ac-input" id="stMaxDep" type="number" min="1000" step="1000" value="' + Number(st.maxDeposit || 2000000) + '"/>' +
-          '<button class="ac-btn ac-btn-primary" type="submit" style="margin-top:14px">Simpan harga</button>' +
+          '<button class="ac-btn ac-btn-primary" type="submit" style="margin-top:14px">Simpan harga global</button>' +
         '</form>' +
+        '<hr style="border:none;border-top:1px solid var(--ac-border);margin:20px 0 14px"/>' +
+        '<h3 style="margin:0 0 8px;font-size:15px">Penyesuaian per negara</h3>' +
+        '<p class="ac-muted" style="margin:0 0 10px;font-size:12.5px">Cari negara Nokos → isi +/- Rp → Simpan. Kosongkan / 0 lalu simpan = hapus override (kembali ke global).</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+          '<input class="ac-input" id="ctySearch" type="search" placeholder="Cari negara (Indonesia, Russia, USA…)" style="flex:1;min-width:180px"/>' +
+          '<button class="ac-btn" type="button" id="btnLoadCty">Muat negara</button>' +
+        '</div>' +
+        '<div id="ctyListBox" class="ac-table-wrap" style="max-height:280px;overflow:auto;margin-bottom:12px">' +
+          '<div class="ac-empty" style="padding:16px">Klik <b>Muat negara</b> atau ketik pencarian.</div>' +
+        '</div>' +
+        '<div id="ctyOverrideBox">' +
+          '<label class="ac-label">Override aktif</label>' +
+          '<div id="ctyOverrideTable" class="ac-table-wrap"><div class="ac-empty" style="padding:12px">Belum ada override</div></div>' +
+        '</div>' +
       '</div>' +
       '<div class="ac-card">' +
         '<h2 style="margin:0 0 12px">Ranking referral</h2>' +
         '<div class="ac-table-wrap"><table class="ac-table"><thead><tr><th>#</th><th>User</th><th>Kode</th><th>Jumlah</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '</div>';
+
+    // --- country price adjust state ---
+    var countryMap = {}; // id -> {id, name, prefix}
+    var countryAdjust = Object.assign({}, (st.countryPriceAdjust || {}));
+    // normalize keys to string
+    Object.keys(countryAdjust).forEach(function (k) {
+      countryAdjust[String(k)] = Number(countryAdjust[k]) || 0;
+    });
+
+    function rpAdj(n) {
+      n = Number(n) || 0;
+      if (n === 0) return "0";
+      return (n > 0 ? "+" : "") + Number(n).toLocaleString("id-ID");
+    }
+
+    function renderOverrides() {
+      var keys = Object.keys(countryAdjust).filter(function (k) { return Number(countryAdjust[k]) !== 0; });
+      if (!keys.length) {
+        $("ctyOverrideTable").innerHTML = '<div class="ac-empty" style="padding:12px">Belum ada override per negara</div>';
+        return;
+      }
+      var html = '<table class="ac-table"><thead><tr><th>Negara</th><th>ID</th><th>Adjust</th><th></th></tr></thead><tbody>';
+      keys.sort(function (a, b) {
+        var na = (countryMap[a] && countryMap[a].name) || a;
+        var nb = (countryMap[b] && countryMap[b].name) || b;
+        return String(na).localeCompare(String(nb));
+      });
+      keys.forEach(function (id) {
+        var c = countryMap[id] || { name: "ID " + id, prefix: "" };
+        var adj = Number(countryAdjust[id]) || 0;
+        html += "<tr>" +
+          "<td><b>" + (c.name || "—") + "</b>" + (c.prefix ? ' <span class="ac-muted">' + c.prefix + "</span>" : "") + "</td>" +
+          '<td class="ac-mono">' + id + "</td>" +
+          '<td class="ac-num"><b style="color:' + (adj > 0 ? "var(--ac-ok)" : adj < 0 ? "var(--ac-bad)" : "inherit") + '">' + rpAdj(adj) + "</b></td>" +
+          '<td><button type="button" class="ac-btn" data-rm-cty="' + id + '" style="padding:4px 10px;font-size:12px">Hapus</button></td>' +
+          "</tr>";
+      });
+      html += "</tbody></table>";
+      $("ctyOverrideTable").innerHTML = html;
+      $("ctyOverrideTable").querySelectorAll("[data-rm-cty]").forEach(function (btn) {
+        btn.onclick = async function () {
+          var id = btn.getAttribute("data-rm-cty");
+          delete countryAdjust[id];
+          await saveCountryAdjust();
+        };
+      });
+    }
+
+    function renderCtyList(filter) {
+      filter = (filter || "").trim().toLowerCase();
+      var list = Object.keys(countryMap).map(function (k) { return countryMap[k]; });
+      if (filter) {
+        list = list.filter(function (c) {
+          return String(c.name || "").toLowerCase().indexOf(filter) >= 0 ||
+            String(c.id).indexOf(filter) >= 0 ||
+            String(c.prefix || "").indexOf(filter) >= 0;
+        });
+      }
+      list.sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); });
+      if (!list.length) {
+        $("ctyListBox").innerHTML = '<div class="ac-empty" style="padding:16px">' + (Object.keys(countryMap).length ? "Tidak ketemu" : "Belum ada data negara. Klik Muat negara.") + "</div>";
+        return;
+      }
+      var html = '<table class="ac-table"><thead><tr><th>Negara</th><th>ID</th><th>Adjust (Rp)</th><th></th></tr></thead><tbody>';
+      list.slice(0, 80).forEach(function (c) {
+        var id = String(c.id);
+        var cur = countryAdjust[id] != null ? countryAdjust[id] : "";
+        html += "<tr>" +
+          "<td><b>" + (c.name || "—") + "</b>" + (c.prefix ? ' <span class="ac-muted">' + c.prefix + "</span>" : "") + "</td>" +
+          '<td class="ac-mono">' + id + "</td>" +
+          '<td><input class="ac-input" type="number" step="50" data-cty-adj="' + id + '" value="' + cur + '" placeholder="0" style="width:110px;padding:6px 8px"/></td>' +
+          '<td><button type="button" class="ac-btn ac-btn-primary" data-save-cty="' + id + '" style="padding:4px 12px;font-size:12px">Set</button></td>' +
+          "</tr>";
+      });
+      if (list.length > 80) html += '<tr><td colspan="4" class="ac-muted" style="text-align:center;padding:8px">Menampilkan 80 pertama — ketik pencarian untuk filter</td></tr>';
+      html += "</tbody></table>";
+      $("ctyListBox").innerHTML = html;
+      $("ctyListBox").querySelectorAll("[data-save-cty]").forEach(function (btn) {
+        btn.onclick = async function () {
+          var id = btn.getAttribute("data-save-cty");
+          var inp = $("ctyListBox").querySelector('[data-cty-adj="' + id + '"]');
+          var val = Number(inp && inp.value !== "" ? inp.value : 0);
+          if (val === 0) delete countryAdjust[id];
+          else countryAdjust[id] = val;
+          await saveCountryAdjust();
+        };
+      });
+    }
+
+    async function saveCountryAdjust() {
+      // clean zeros
+      var payload = {};
+      Object.keys(countryAdjust).forEach(function (k) {
+        var n = Number(countryAdjust[k]);
+        if (n !== 0 && !isNaN(n)) payload[k] = n;
+      });
+      countryAdjust = Object.assign({}, payload);
+      var r = await api("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ countryPriceAdjust: payload, markupPct: 0 })
+      });
+      if (!r.success) { setMsg("", r.error || "Gagal simpan override negara"); toast("Gagal"); return; }
+      setMsg("Override harga per negara disimpan", "");
+      toast("Override disimpan");
+      renderOverrides();
+      renderCtyList($("ctySearch").value);
+    }
+
+    async function loadCountries() {
+      $("ctyListBox").innerHTML = '<div class="ac-empty" style="padding:16px">Memuat negara dari Nokos…</div>';
+      try {
+        var r = await fetch("/api/nokos", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "getCountries" })
+        });
+        var j = await r.json();
+        var arr = (j && j.success && (j.data || j.countries)) || (Array.isArray(j) ? j : null);
+        if (!arr && j && j.data && Array.isArray(j.data.data)) arr = j.data.data;
+        if (!Array.isArray(arr) || !arr.length) throw new Error((j && j.error) || "Gagal ambil daftar negara");
+        countryMap = {};
+        arr.forEach(function (c) {
+          var id = String(c.id != null ? c.id : c.country != null ? c.country : c.code);
+          countryMap[id] = { id: id, name: c.name || c.country_name || ("Negara " + id), prefix: c.prefix || c.phone_code || "" };
+        });
+        renderCtyList($("ctySearch").value);
+        renderOverrides();
+        toast("Negara dimuat (" + Object.keys(countryMap).length + ")");
+      } catch (e) {
+        $("ctyListBox").innerHTML = '<div class="ac-empty" style="padding:16px;color:var(--ac-bad)">Gagal muat: ' + (e.message || e) + '. Coba lagi atau cek proxy /api/nokos.</div>';
+      }
+    }
+
+    $("btnLoadCty").onclick = loadCountries;
+    $("ctySearch").oninput = function () { renderCtyList($("ctySearch").value); };
+    // auto-load if already have overrides so names show
+    if (Object.keys(countryAdjust).length) loadCountries();
+    else renderOverrides();
 
     $("refForm").onsubmit = async function (e) {
       e.preventDefault();
@@ -1226,8 +1380,8 @@ html.dark .nx-th .moon{transform:none;opacity:1}
         })
       });
       if (!r.success) { setMsg("", r.error || "Gagal simpan"); return; }
-      setMsg("Pengaturan harga disimpan. Harga jual pakai markup baru.", "");
-      toast("Harga disimpan");
+      setMsg("Pengaturan harga global disimpan.", "");
+      toast("Harga global disimpan");
     };
   }
 
