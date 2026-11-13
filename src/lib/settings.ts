@@ -11,7 +11,10 @@ export type BonusTier = {
 };
 
 export type StoreSettings = {
+  /** @deprecated — diganti priceAdjustRp */
   markupPct: number;
+  /** Penambahan/pengurangan harga tetap (Rp). Contoh: 500 atau -200 */
+  priceAdjustRp: number;
   minDeposit: number;
   maxDeposit: number;
   depositStep: number;
@@ -24,16 +27,14 @@ export type StoreSettings = {
   waCs: string;
   bonusTiers: BonusTier[];
   referralEnabled: boolean;
-  /** Bonus % ke referrer saat referred top-up */
   referralBonusPct: number;
-  /** Bonus Rp ke user baru saat daftar pakai referral */
   referralSignupBonus: number;
-  /** Bonus Rp ke pengajak saat ada yang daftar pakai kodenya */
   referralInviterBonus: number;
 };
 
 const DEFAULTS: StoreSettings = {
   markupPct: 0,
+  priceAdjustRp: 0,
   minDeposit: 1000,
   maxDeposit: 2000000,
   depositStep: 1000,
@@ -97,6 +98,11 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
   const markup = Number(
     s.markupPct ?? (s as { markup_pct?: number }).markup_pct ?? DEFAULTS.markupPct
   );
+  const adj = Number(
+    s.priceAdjustRp ??
+      (s as { price_adjust_rp?: number }).price_adjust_rp ??
+      DEFAULTS.priceAdjustRp
+  );
   const min = Number(
     s.minDeposit ?? (s as { min_deposit?: number }).min_deposit ?? DEFAULTS.minDeposit
   );
@@ -110,7 +116,10 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
 
   const server = s.defaultServer === "s1" ? "s1" : "s2";
 
-  let waCs = String(s.waCs ?? (s as { wa_cs?: string }).wa_cs ?? DEFAULTS.waCs).replace(/\D/g, "");
+  let waCs = String(s.waCs ?? (s as { wa_cs?: string }).wa_cs ?? DEFAULTS.waCs).replace(
+    /\D/g,
+    ""
+  );
   if (waCs.startsWith("0")) waCs = "62" + waCs.slice(1);
   if (!waCs) waCs = DEFAULTS.waCs;
 
@@ -120,6 +129,9 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
 
   return {
     markupPct: Number.isFinite(markup) ? Math.min(100, Math.max(0, markup)) : 0,
+    priceAdjustRp: Number.isFinite(adj)
+      ? Math.max(-100000, Math.min(100000, Math.round(adj)))
+      : 0,
     minDeposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 1000,
     maxDeposit: Number.isFinite(max) ? Math.max(min || 1000, Math.round(max)) : 2000000,
     depositStep: Number.isFinite(step) ? Math.max(1, Math.round(step)) : 1000,
@@ -157,7 +169,6 @@ export function getSettings(): StoreSettings {
   return normalize(env || DEFAULTS);
 }
 
-/** Load settings from Redis into memory (call on admin GET) */
 export async function loadSettings(): Promise<StoreSettings> {
   if (hasRedis()) {
     try {

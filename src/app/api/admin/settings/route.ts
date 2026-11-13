@@ -15,8 +15,8 @@ export async function GET(req: NextRequest) {
 
   const settings = await loadSettings();
 
-  // Leaderboard referral sederhana dari Redis referralCount
-  let leaderboard: { username: string; id: string; referralCode: string; count: number }[] = [];
+  let leaderboard: { username: string; id: string; referralCode: string; count: number }[] =
+    [];
   try {
     const users = await listUsers();
     if (hasRedis()) {
@@ -68,6 +68,7 @@ export async function POST(req: NextRequest) {
       "siteName",
       "waCs",
       "markupPct",
+      "priceAdjustRp",
       "minDeposit",
       "maxDeposit",
     ];
@@ -78,6 +79,11 @@ export async function POST(req: NextRequest) {
         // @ts-expect-error index
         partial[k] = body[k];
       }
+    }
+
+    // kalau admin set priceAdjustRp, matikan markup % biar tidak dobel
+    if (partial.priceAdjustRp !== undefined) {
+      partial.markupPct = 0;
     }
 
     const next = await saveSettings(partial);
