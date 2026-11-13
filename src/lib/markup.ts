@@ -3,6 +3,7 @@ import { getSettings } from "./settings";
 /** Penyesuaian harga global (Rp). */
 export function storePriceAdjust(): number {
   const s = getSettings();
+  if (s.priceMode === "api") return 0;
   const adj = Number(s.priceAdjustRp ?? 0);
   return Number.isFinite(adj) ? Math.round(adj) : 0;
 }
@@ -10,18 +11,23 @@ export function storePriceAdjust(): number {
 /** Penyesuaian per negara (Rp). */
 export function countryPriceAdjust(countryId?: string | number | null): number {
   if (countryId == null || countryId === "") return 0;
-  const map = getSettings().countryPriceAdjust || {};
+  const s = getSettings();
+  if (s.priceMode === "api") return 0;
+  const map = s.countryPriceAdjust || {};
   const n = Number(map[String(countryId)] ?? 0);
   return Number.isFinite(n) ? Math.round(n) : 0;
 }
 
 export function storeMarkupPct(): number {
-  return Number(getSettings().markupPct || 0);
+  const s = getSettings();
+  if (s.priceMode === "api") return 0;
+  return Number(s.markupPct || 0);
 }
 
 /**
- * Harga jual = modal + globalRp + countryRp
- * (_legacyPct diabaikan; tetap ada biar call site lama aman)
+ * Harga jual:
+ * - priceMode=api → harga normal = modal dari REST API (tanpa adjust)
+ * - priceMode=adjust → modal + globalRp + countryRp (atau % legacy)
  */
 export function applyMarkup(
   base: number,
@@ -29,6 +35,13 @@ export function applyMarkup(
   countryId?: string | number | null
 ): number {
   const b = Math.round(Number(base) || 0);
+  const s = getSettings();
+
+  // Harga normal: ikut REST API apa adanya
+  if (s.priceMode === "api") {
+    return Math.max(0, b);
+  }
+
   const globalAdj = storePriceAdjust();
   const countryAdj = countryPriceAdjust(countryId);
   const pct = storeMarkupPct();
