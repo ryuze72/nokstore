@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminPassword, getSettings, setSettings, type BonusTier } from "@/lib/settings";
+import {
+  adminPassword,
+  loadSettings,
+  saveSettings,
+  type BonusTier,
+  type StoreSettings,
+} from "@/lib/settings";
 import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/admin-session";
 
+export const runtime = "nodejs";
+
 export async function GET() {
-  const s = getSettings();
+  const s = await loadSettings();
   return NextResponse.json({ success: true, data: s });
 }
 
@@ -35,7 +43,10 @@ export async function POST(req: NextRequest) {
           const parts = line.split(/[,|\s]+/).map((x) => x.trim()).filter(Boolean);
           const min = Number(parts[0]);
           const second = parts[1] || "";
-          if (second.toLowerCase().includes("%") || (!second.toLowerCase().startsWith("rp") && Number(second) <= 50)) {
+          if (
+            second.toLowerCase().includes("%") ||
+            (!second.toLowerCase().startsWith("rp") && Number(second) <= 50)
+          ) {
             return { min, bonusPct: Number(String(second).replace("%", "")) };
           }
           return { min, bonus: Number(String(second).replace(/[^\d]/g, "")) };
@@ -43,12 +54,24 @@ export async function POST(req: NextRequest) {
         .filter((t: BonusTier) => Number.isFinite(t.min));
     }
 
-    const next = setSettings({
+    const partial: Partial<StoreSettings> = {
       markupPct:
         body.markupPct !== undefined
           ? Number(body.markupPct)
           : body.markup_pct !== undefined
             ? Number(body.markup_pct)
+            : undefined,
+      priceAdjustRp:
+        body.priceAdjustRp !== undefined
+          ? Number(body.priceAdjustRp)
+          : body.price_adjust_rp !== undefined
+            ? Number(body.price_adjust_rp)
+            : undefined,
+      countryPriceAdjust:
+        body.countryPriceAdjust !== undefined
+          ? body.countryPriceAdjust
+          : body.country_price_adjust !== undefined
+            ? body.country_price_adjust
             : undefined,
       minDeposit:
         body.minDeposit !== undefined
@@ -77,13 +100,30 @@ export async function POST(req: NextRequest) {
         body.referralBonusPct !== undefined
           ? Number(body.referralBonusPct)
           : undefined,
-    });
+      referralSignupBonus:
+        body.referralSignupBonus !== undefined
+          ? Number(body.referralSignupBonus)
+          : undefined,
+      referralInviterBonus:
+        body.referralInviterBonus !== undefined
+          ? Number(body.referralInviterBonus)
+          : undefined,
+    };
+
+    // bersihkan undefined biar tidak overwrite
+    for (const k of Object.keys(partial) as (keyof StoreSettings)[]) {
+      if (partial[k] === undefined) delete partial[k];
+    }
+
+    if (partial.priceAdjustRp !== undefined || partial.countryPriceAdjust) {
+      partial.markupPct = 0;
+    }
+
+    const next = await saveSettings(partial);
 
     return NextResponse.json({
       success: true,
       data: next,
-      note: "Tersimpan di memori server. Untuk permanen: set env STORE_SETTINGS di Vercel = JSON di bawah, lalu redeploy.",
-      env_json: JSON.stringify(next),
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Error";
