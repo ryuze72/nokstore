@@ -11,10 +11,11 @@ export type BonusTier = {
 };
 
 export type StoreSettings = {
-  /** @deprecated — diganti priceAdjustRp */
   markupPct: number;
-  /** Penambahan/pengurangan harga tetap (Rp). Contoh: 500 atau -200 */
+  /** Penyesuaian harga global (Rp) semua negara */
   priceAdjustRp: number;
+  /** Penyesuaian per countryId → Rp (+/-) */
+  countryPriceAdjust: Record<string, number>;
   minDeposit: number;
   maxDeposit: number;
   depositStep: number;
@@ -35,6 +36,7 @@ export type StoreSettings = {
 const DEFAULTS: StoreSettings = {
   markupPct: 0,
   priceAdjustRp: 0,
+  countryPriceAdjust: {},
   minDeposit: 1000,
   maxDeposit: 2000000,
   depositStep: 1000,
@@ -94,6 +96,18 @@ function normalizeTiers(raw: unknown): BonusTier[] {
   return out.length ? out : DEFAULTS.bonusTiers;
 }
 
+function normalizeCountryAdjust(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const id = String(k).trim();
+    const n = Math.round(Number(v));
+    if (!id || !Number.isFinite(n) || n === 0) continue;
+    out[id] = Math.max(-100000, Math.min(100000, n));
+  }
+  return out;
+}
+
 function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
   const markup = Number(
     s.markupPct ?? (s as { markup_pct?: number }).markup_pct ?? DEFAULTS.markupPct
@@ -132,6 +146,9 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     priceAdjustRp: Number.isFinite(adj)
       ? Math.max(-100000, Math.min(100000, Math.round(adj)))
       : 0,
+    countryPriceAdjust: normalizeCountryAdjust(
+      s.countryPriceAdjust ?? (s as { country_price_adjust?: unknown }).country_price_adjust
+    ),
     minDeposit: Number.isFinite(min) ? Math.max(1000, Math.round(min)) : 1000,
     maxDeposit: Number.isFinite(max) ? Math.max(min || 1000, Math.round(max)) : 2000000,
     depositStep: Number.isFinite(step) ? Math.max(1, Math.round(step)) : 1000,
@@ -195,6 +212,14 @@ export function setSettings(partial: Partial<StoreSettings>): StoreSettings {
 export async function saveSettings(
   partial: Partial<StoreSettings>
 ): Promise<StoreSettings> {
+  // merge country map kalau dikirim partial map
+  if (partial.countryPriceAdjust) {
+    const cur = getSettings().countryPriceAdjust || {};
+    partial = {
+      ...partial,
+      countryPriceAdjust: { ...cur, ...partial.countryPriceAdjust },
+    };
+  }
   const next = setSettings(partial);
   if (hasRedis()) {
     try {
@@ -204,6 +229,19 @@ export async function saveSettings(
     }
   }
   return next;
+}
+
+/** Set/hapus adjust 1 negara (0 = hapus override) */
+export async function setCountryPriceAdjust(
+  countryId: string | number,
+  amountRp: number
+): Promise<StoreSettings> {
+  const id = String(countryId);
+  const cur = { ...getSettings().countryPriceAdjust };
+  const n = Math.round(Number(amountRp) || 0);
+  if (!n) delete cur[id];
+  else cur[id] = Math.max(-100000, Math.min(100000, n));
+  return saveSettings({ countryPriceAdjust: cur });
 }
 
 export function calcDepositBonus(amount: number, tiers?: BonusTier[]): number {

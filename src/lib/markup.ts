@@ -1,32 +1,49 @@
 import { getSettings } from "./settings";
 
-/** Penyesuaian harga tetap (Rp). Bisa + atau − */
+/** Penyesuaian harga global (Rp). */
 export function storePriceAdjust(): number {
   const s = getSettings();
-  const adj = Number((s as { priceAdjustRp?: number }).priceAdjustRp ?? 0);
+  const adj = Number(s.priceAdjustRp ?? 0);
   return Number.isFinite(adj) ? Math.round(adj) : 0;
 }
 
-/** @deprecated — diganti priceAdjustRp */
+/** Penyesuaian per negara (Rp). */
+export function countryPriceAdjust(countryId?: string | number | null): number {
+  if (countryId == null || countryId === "") return 0;
+  const map = getSettings().countryPriceAdjust || {};
+  const n = Number(map[String(countryId)] ?? 0);
+  return Number.isFinite(n) ? Math.round(n) : 0;
+}
+
 export function storeMarkupPct(): number {
   return Number(getSettings().markupPct || 0);
 }
 
 /**
- * Harga jual = modal + penyesuaian Rp (bisa minus).
- * Argumen ke-2 (pct) dibiarkan biar call site lama tidak error build.
+ * Harga jual = modal + globalRp + countryRp
+ * (_legacyPct diabaikan; tetap ada biar call site lama aman)
  */
-export function applyMarkup(base: number, _legacyPct?: number): number {
+export function applyMarkup(
+  base: number,
+  _legacyPct?: number,
+  countryId?: string | number | null
+): number {
   const b = Math.round(Number(base) || 0);
-  const adj = storePriceAdjust();
+  const globalAdj = storePriceAdjust();
+  const countryAdj = countryPriceAdjust(countryId);
   const pct = storeMarkupPct();
-  let price = b + adj;
-  if (!adj && pct) {
+
+  let price = b + globalAdj + countryAdj;
+  // migrasi: hanya jika belum ada adjust Rp sama sekali
+  if (!globalAdj && !countryAdj && pct) {
     price = Math.ceil(b * (1 + pct / 100));
   }
   return Math.max(0, Math.round(price));
 }
 
-export function markupAmount(base: number): number {
-  return applyMarkup(base) - Math.round(Number(base) || 0);
+export function markupAmount(
+  base: number,
+  countryId?: string | number | null
+): number {
+  return applyMarkup(base, undefined, countryId) - Math.round(Number(base) || 0);
 }
