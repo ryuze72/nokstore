@@ -3,7 +3,8 @@
  * Docs: https://nokos.co.id/api-docs
  */
 
-import { applyMarkup, storeMarkupPct } from "./markup";
+import { applyMarkup } from "./markup";
+import { loadSettings } from "./settings";
 
 const BASE = process.env.NOKOS_API_BASE || "https://nokos.co.id/api/";
 const API_KEY = process.env.NOKOS_API_KEY || "";
@@ -22,6 +23,14 @@ let countriesCache: {
   data: { id: number; name: string; prefix: string }[];
 } | null = null;
 const CACHE_MS = 5 * 60 * 1000;
+
+async function ensureSettings() {
+  try {
+    await loadSettings();
+  } catch (e) {
+    console.error("[nokos.ensureSettings]", e);
+  }
+}
 
 async function request(
   action: string,
@@ -279,6 +288,8 @@ export async function getPrices(
     usd_idr_rate: number;
   }>
 > {
+  await ensureSettings();
+
   const r = await request("getPrices", {
     params: { service, country, server },
   });
@@ -286,7 +297,6 @@ export async function getPrices(
 
   const nokosMarkup = Number(r.markup ?? 0);
   const rate = Number(r.usd_idr_rate ?? 16000);
-  const storePct = storeMarkupPct();
   const prices = (r.prices || {}) as Record<
     string,
     Record<string, { cost?: number; count?: number }>
@@ -299,13 +309,15 @@ export async function getPrices(
       const cost = Number(info?.cost ?? 0);
       const count = Number(info?.count ?? 0);
       const costIdr = toIdr(cost, rate);
+      const countryId = Number(cid);
       rows.push({
-        countryId: Number(cid),
+        countryId,
         service: svc,
         costUsd: cost,
         count,
         costIdr,
-        priceIdr: storePct > 0 ? applyMarkup(costIdr, storePct) : costIdr,
+        // SELALU pakai adjust Rp (global + per-negara); % cuma fallback di applyMarkup
+        priceIdr: applyMarkup(costIdr, undefined, countryId),
       });
     }
   }
@@ -315,7 +327,7 @@ export async function getPrices(
     data: {
       rows,
       markup: nokosMarkup,
-      store_markup_pct: storePct,
+      store_markup_pct: 0,
       usd_idr_rate: rate,
     },
   };
@@ -336,11 +348,14 @@ export async function getNumber(opts: {
   server?: "s1" | "s2";
   idempotencyKey?: string;
 }) {
+  await ensureSettings();
+
+  const countryId = opts.country ?? 6;
   const r = await request("getNumber", {
     method: "POST",
     body: {
       service: opts.service,
-      country: opts.country ?? 6,
+      country: countryId,
       operator: opts.operator || "any",
       server: opts.server || "s2",
     },
@@ -354,7 +369,6 @@ export async function getNumber(opts: {
   const costPrice = Number(
     r.price ?? r.cost ?? (r.data as any)?.price ?? (r.data as any)?.cost ?? 0
   );
-  const storePct = storeMarkupPct();
 
   const activationId = Number(
     r.activation_id ??
@@ -371,13 +385,15 @@ export async function getNumber(opts: {
     console.warn("[nokos.getNumber] phone kosong. raw keys:", Object.keys(r));
   }
 
+  const sell = applyMarkup(costPrice, undefined, countryId);
+
   const data = {
     activation_id: activationId,
     phone,
     price: costPrice,
     cost_price: costPrice,
-    sell_price: storePct > 0 ? applyMarkup(costPrice, storePct) : costPrice,
-    profit: storePct > 0 ? applyMarkup(costPrice, storePct) - costPrice : 0,
+    sell_price: sell,
+    profit: sell - costPrice,
     expires_at: String(
       r.expires_at ?? r.expires ?? (r.data as any)?.expires_at ?? ""
     ),
