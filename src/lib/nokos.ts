@@ -14,6 +14,15 @@ export type NokosResponse<T = unknown> = {
   error?: string;
 };
 
+// Cache in-memory per instance (Vercel) — kurangi beban login/catalog
+let servicesCache: { at: number; data: { code: string; name: string }[] } | null =
+  null;
+let countriesCache: {
+  at: number;
+  data: { id: number; name: string; prefix: string }[];
+} | null = null;
+const CACHE_MS = 5 * 60 * 1000;
+
 async function request(
   action: string,
   opts: {
@@ -57,18 +66,34 @@ async function request(
     ).toString();
   }
 
-  const res = await fetch(url.toString(), init);
-  let json: Record<string, unknown>;
+  // Hard timeout 12s — jangan gantung serverless
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    json = await res.json();
-  } catch {
-    return { success: false, error: `Invalid JSON response (${res.status})` };
-  }
+    const res = await fetch(url.toString(), { ...init, signal: ctrl.signal });
+    let json: Record<string, unknown>;
+    try {
+      json = await res.json();
+    } catch {
+      return { success: false, error: `Invalid JSON response (${res.status})` };
+    }
 
-  if (!res.ok && json.success !== false) {
-    return { success: false, error: (json.error as string) || `HTTP ${res.status}` };
+    if (!res.ok && json.success !== false) {
+      return {
+        success: false,
+        error: (json.error as string) || `HTTP ${res.status}`,
+      };
+    }
+    return json;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "fetch failed";
+    if (/abort/i.test(msg)) {
+      return { success: false, error: "Timeout koneksi ke Nokos" };
+    }
+    return { success: false, error: msg };
+  } finally {
+    clearTimeout(timer);
   }
-  return json;
 }
 
 export type PriceRow = {
@@ -85,7 +110,6 @@ function toIdr(costUsd: number, rate: number) {
 }
 
 function pickBalance(r: Record<string, unknown>): number {
-  // berbagai bentuk respons Nokos
   const candidates = [
     r.balance,
     r.saldo,
@@ -102,11 +126,7 @@ function pickBalance(r: Record<string, unknown>): number {
   return 0;
 }
 
-/** Ambil string dari banyak kemungkinan field (termasuk nested data) */
-function pickString(
-  r: Record<string, unknown>,
-  keys: string[]
-): string {
+function pickString(r: Record<string, unknown>, keys: string[]): string {
   const sources: Record<string, unknown>[] = [r];
   if (r.data && typeof r.data === "object") {
     sources.push(r.data as Record<string, unknown>);
@@ -126,7 +146,6 @@ function pickString(
   return "";
 }
 
-/** Ambil nomor telepon dari response Nokos (banyak kemungkinan field) */
 function pickPhone(r: Record<string, unknown>): string {
   const raw = pickString(r, [
     "phone",
@@ -140,11 +159,9 @@ function pickPhone(r: Record<string, unknown>): string {
     "phoneNumberFull",
     "full_phone",
   ]);
-  // buang leading +
   return raw.replace(/^\+/, "").replace(/\s+/g, "");
 }
 
-/** Ambil kode OTP dari response getStatus */
 function pickOtpCode(r: Record<string, unknown>): string | undefined {
   const code = pickString(r, [
     "code",
@@ -160,10 +177,8 @@ function pickOtpCode(r: Record<string, unknown>): string | undefined {
   ]);
   if (code) return code;
 
-  // kadang OTP ada di dalam sms / text
   const sms = pickString(r, ["sms", "text", "message", "full_sms", "fullSms"]);
   if (sms) {
-    // cari 4-8 digit berturut-turut
     const m = sms.match(/\b(\d{4,8})\b/);
     if (m) return m[1];
   }
@@ -184,6 +199,10 @@ export async function getBalance(): Promise<
 export async function getServices(): Promise<
   NokosResponse<{ code: string; name: string }[]>
 > {
+  if (servicesCache && Date.now() - servicesCache.at < CACHE_MS) {
+    return { success: true, data: servicesCache.data };
+  }
+
   const r = await request("getServices");
   if (!r.success) return { success: false, error: r.error as string };
 
@@ -192,31 +211,45 @@ export async function getServices(): Promise<
   if (Array.isArray(raw)) {
     list = raw as { code: string; name: string }[];
   } else if (raw && typeof raw === "object") {
-    list = Object.values(raw as Record<string, { code?: string; name?: string }>).map(
-      (s, i) => ({
-        code: s.code || Object.keys(raw as object)[i] || "",
-        name: s.name || s.code || "",
-      })
-    );
+    list = Object.values(
+      raw as Record<string, { code?: string; name?: string }>
+    ).map((s, i) => ({
+      code: s.code || Object.keys(raw as object)[i] || "",
+      name: s.name || s.code || "",
+    }));
   }
+  // Hanya field tipis — hemat JSON ke HP
+  list = list
+    .map((s) => ({
+      code: String(s.code || ""),
+      name: String(s.name || s.code || ""),
+    }))
+    .filter((s) => s.code);
   list.sort((a, b) => a.name.localeCompare(b.name));
+  servicesCache = { at: Date.now(), data: list };
   return { success: true, data: list };
 }
 
 export async function getCountries(): Promise<
   NokosResponse<{ id: number; name: string; prefix: string }[]>
 > {
+  if (countriesCache && Date.now() - countriesCache.at < CACHE_MS) {
+    return { success: true, data: countriesCache.data };
+  }
+
   const r = await request("getCountries");
   if (!r.success) return { success: false, error: r.error as string };
 
   const raw = r.countries;
   let list: { id: number; name: string; prefix: string }[] = [];
   if (Array.isArray(raw)) {
-    list = (raw as { id?: number; name?: string; prefix?: string }[]).map((c) => ({
-      id: Number(c.id),
-      name: c.name || "",
-      prefix: c.prefix || "",
-    }));
+    list = (raw as { id?: number; name?: string; prefix?: string }[]).map(
+      (c) => ({
+        id: Number(c.id),
+        name: c.name || "",
+        prefix: c.prefix || "",
+      })
+    );
   } else if (raw && typeof raw === "object") {
     list = Object.entries(raw as Record<string, string>).map(([id, name]) => ({
       id: Number(id),
@@ -230,6 +263,7 @@ export async function getCountries(): Promise<
     const [item] = list.splice(idx, 1);
     list.unshift(item);
   }
+  countriesCache = { at: Date.now(), data: list };
   return { success: true, data: list };
 }
 
@@ -313,7 +347,6 @@ export async function getNumber(opts: {
     idempotencyKey: opts.idempotencyKey,
   });
 
-  // log raw response biar gampang debug di Vercel logs
   console.log("[nokos.getNumber] raw:", JSON.stringify(r));
 
   if (!r.success) return { success: false, error: r.error as string };
@@ -363,9 +396,7 @@ export async function getStatus(id: number | string) {
   if (!r.success) return { success: false, error: r.error as string };
 
   const status = String(
-    r.status ??
-      (r.data as any)?.status ??
-      "STATUS_WAIT_CODE"
+    r.status ?? (r.data as any)?.status ?? "STATUS_WAIT_CODE"
   );
 
   const code = pickOtpCode(r);
@@ -377,7 +408,6 @@ export async function getStatus(id: number | string) {
       status,
       code: code || undefined,
       sms: sms || undefined,
-      // ikut kirim phone kalau ada (berguna untuk resume order)
       phone: pickPhone(r) || undefined,
     },
   };
