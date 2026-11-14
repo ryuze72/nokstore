@@ -1,0 +1,38 @@
+name: Restore SPA HTML
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-spa.yml'
+      - '.github/data/spa/**'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild admin.html and index.html from base64 chunks
+        run: |
+          python3 << 'PY'
+          import base64, pathlib
+          root = pathlib.Path('.github/data/spa')
+          for name in ('admin', 'index'):
+              parts = sorted(root.glob(f'{name}_*.b64'))
+              if not parts:
+                  raise SystemExit(f'missing chunks for {name}')
+              b64 = ''.join(p.read_text().strip() for p in parts)
+              data = base64.b64decode(b64)
+              out = pathlib.Path('public') / f'{name}.html'
+              out.write_bytes(data)
+              print(name, 'wrote', len(data), 'bytes from', len(parts), 'chunks')
+              assert data.startswith(b'<!DOCTYPE'), name
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/admin.html public/index.html
+          git diff --staged --quiet && echo No changes && exit 0
+          git commit -m "fix: restore admin.html + index.html (NokosReceh brand + NR logo)"
+          git push
