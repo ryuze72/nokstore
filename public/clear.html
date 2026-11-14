@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Bersihkan cache — NokosReceh</title>
+<style>
+body{font-family:-apple-system,system-ui,sans-serif;background:#0b0f1a;color:#eef2ff;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px;text-align:center}
+h1{font-size:20px;margin:0 0 8px}
+p{color:#9aa3c0;font-size:14px;line-height:1.5}
+.ok{color:#4ade80;font-weight:700}
+</style>
+</head>
+<body>
+<div>
+  <h1>Membersihkan cache…</h1>
+  <p id="msg">Mohon tunggu sebentar</p>
+</div>
+<script>
+(async function () {
+  var msg = document.getElementById("msg");
+  try {
+    if ("serviceWorker" in navigator) {
+      var regs = await navigator.serviceWorker.getRegistrations();
+      for (var i = 0; i < regs.length; i++) await regs[i].unregister();
+    }
+    if (window.caches) {
+      var keys = await caches.keys();
+      for (var j = 0; j < keys.length; j++) await caches.delete(keys[j]);
+    }
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+    } catch (e) {}
+    msg.innerHTML = '<span class="ok">Berhasil.</span> Membuka toko…';
+  } catch (e) {
+    msg.textContent = "Selesai (sebagian). Membuka toko…";
+  }
+  setTimeout(function () {
+    location.replace("/?from=clear&t=" + Date.now());
+  }, 600);
+})();
+</script>
+</body>
+</html>
