@@ -1,4 +1,4 @@
-/* Self-clearing SW — uninstall + purge all caches */
+/* NokosReceh SW — self-destruct, no client navigate (hindari stuck iOS) */
 self.addEventListener("install", function (e) {
   self.skipWaiting();
 });
@@ -8,13 +8,9 @@ self.addEventListener("activate", function (e) {
       return Promise.all(keys.map(function (k) { return caches.delete(k); }));
     }).then(function () {
       return self.registration.unregister();
-    }).then(function () {
-      return self.clients.matchAll({ type: "window" }).then(function (clients) {
-        clients.forEach(function (c) {
-          try { c.navigate(c.url); } catch (err) {}
-        });
-      });
     })
   );
 });
-self.addEventListener("fetch", function () {});
+self.addEventListener("fetch", function (e) {
+  // network only, jangan cache
+});
