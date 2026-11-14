@@ -2148,10 +2148,6 @@ section[id^=tab]>*{animation:nxRise .65s var(--ease) backwards}
 .svc-list>*,#histList>*{animation:nxRise .5s var(--ease) backwards}
 .sheet-bd{animation:nxFade .35s ease backwards}
 .sheet{animation:nxSheet .6s var(--spring) backwards}
-.auth-card{animation:nxRise .8s var(--ease) .15s backwards}
-.auth-logo{animation:nxBob 6s ease-in-out infinite}
-.auth-perks .perk{animation:nxBob 5s ease-in-out infinite}
-.auth-perks .perk:nth-child(2){animation-delay:-1.6s}.auth-perks .perk:nth-child(3){animation-delay:-3.2s}
 .wallet>.nx-sheen{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.3) 50%,transparent 62%);transform:translateX(-120%);animation:nxSheen 7s 1.2s ease-in-out infinite}
 .w-sim{animation:nxBob 4s ease-in-out infinite}
 .nx-scene{display:block;width:100%;max-width:330px;margin:14px auto 0;overflow:visible}
@@ -2194,20 +2190,33 @@ html.dark .auth-card::before{background:linear-gradient(140deg,rgba(255,255,255,
 .topbar.nx-sc{box-shadow:0 10px 30px -18px rgba(0,0,0,.45)}
 @keyframes nxIc{45%{transform:translateY(-3px) scale(1.22)}}
 .nav-item.active .i{animation:nxIc .5s var(--spring)}
-.nx-live{position:relative;width:100%;max-width:400px;height:66px;margin:-6px 0 18px}
-.nx-n{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:20px;background:var(--card);box-shadow:var(--sh),inset 0 0 0 1px var(--line);opacity:0;animation:nxCyc 9s var(--ease) infinite both}
-.nx-n:nth-child(2){animation-delay:3s}.nx-n:nth-child(3){animation-delay:6s}
-.nx-n i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 17px var(--disp);font-style:normal;color:#fff;background:var(--c)}
-.nx-n div{flex:1;min-width:0;line-height:1.25}.nx-n b{display:block;font-size:15px}.nx-n small{color:var(--muted);font-size:13px}
-.nx-n em{font:800 22px var(--disp);font-style:normal;letter-spacing:.08em;color:var(--ok);font-variant-numeric:tabular-nums}
-@keyframes nxCyc{0%{opacity:0;transform:translateY(16px) scale(.95)}5%,28%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-16px) scale(.95)}}
 .nx-foot{margin-top:22px;font-size:12px;color:var(--muted);text-align:center}
 #otpDone{position:relative}
 .nx-cf{position:absolute;left:50%;top:38%;width:8px;height:12px;margin:-6px;border-radius:2px;background:var(--c);pointer-events:none;z-index:3;animation:nxCf 1s cubic-bezier(.15,.8,.3,1) forwards}
 @keyframes nxCf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
 @keyframes nxCode{from{transform:scale(.7);opacity:0;filter:blur(6px)}}
 .otp-code.nx-in{animation:nxCode .7s var(--spring)}
-@media (prefers-reduced-motion:reduce){.nx-n{animation:none}.nx-n:first-child{opacity:1}.nx-rp,.nx-cf{display:none}.otp-code.nx-in,.nav-item.active .i{animation:none}.wallet{transform:none!important}}
+@media (prefers-reduced-motion:reduce){.nx-rp,.nx-cf{display:none}.otp-code.nx-in,.nav-item.active .i{animation:none}.wallet{transform:none!important}}
+</style>
+<style id="nx-pro2">
+/* v5 — login tenang tanpa gerak; animasi hanya hidup setelah masuk ke aplikasi */
+#authPage .ticker{display:none}
+#authPage .auth-card,#authPage .auth-logo,#authPage .auth-logo-mark,#authPage .perk{animation:none!important}
+.nx-aur{transition:opacity 1.4s ease}
+html:not(.nx-app) .nx-aur{opacity:0}
+html:not(.nx-app) .nx-aur i{animation-play-state:paused}
+#tabBeli>.ticker{display:none}
+section[id^=tab]>.wallet{background-size:220% 220%;animation:nxRise .65s var(--ease) backwards,nxMesh 18s ease-in-out infinite alternate}
+@keyframes nxMesh{to{background-position:100% 100%}}
+#otpWait .spinner{position:relative;width:14px;height:14px;margin:30px auto 26px;border:0;border-radius:50%;background:var(--accent);animation:none}
+#otpWait .spinner::before,#otpWait .spinner::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:nxSonar 2.4s var(--ease) infinite}
+#otpWait .spinner::after{animation-delay:1.2s}
+@keyframes nxSonar{0%{transform:scale(1);opacity:.6}100%{transform:scale(6);opacity:0}}
+.nav-ind{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,transparent),color-mix(in srgb,var(--accent2) 24%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent),0 6px 16px -8px var(--accent)}
+.step b,.how li b{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 6px 14px -6px var(--accent)}
+.nx-pwa{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:12px 14px;border-radius:20px;animation:nxRise .6s var(--ease) backwards}
+.nx-pwa div{flex:1;min-width:0;line-height:1.25}.nx-pwa b{display:block;font-size:15px}.nx-pwa small{color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){#otpWait .spinner::before,#otpWait .spinner::after{animation:none}.nx-pwa{animation:none}}
 </style>
 </head>
 <body>
@@ -4195,10 +4204,7 @@ t.ready.then(function(){d.documentElement.animate({clipPath:['circle(0px at '+x+
 var d=document,R=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* notifikasi OTP live di halaman login */
 var card=d.querySelector('.auth-card'),ap=d.getElementById('authPage');
-if(card&&ap){var L=d.createElement('div');L.className='nx-live';L.setAttribute('aria-hidden','true');
-L.innerHTML=[['#25d366','W','WhatsApp','482 917'],['#2aabee','T','Telegram','903 164'],['#ea4335','G','Google','271 058']].map(function(s){return'<div class="nx-n"><i style="--c:'+s[0]+'">'+s[1]+'</i><div><b>'+s[2]+'</b><small>Kode OTP masuk</small></div><em>'+s[3]+'</em></div>'}).join('');
-card.parentNode.insertBefore(L,card);
-var F=d.createElement('p');F.className='nx-foot';F.textContent='© '+new Date().getFullYear()+' NokosReceh. Nomor virtual untuk verifikasi OTP.';ap.appendChild(F)}
+if(card&&ap){var F=d.createElement('p');F.className='nx-foot';F.textContent='© '+new Date().getFullYear()+' NokosReceh. Nomor virtual untuk verifikasi OTP.';ap.appendChild(F)}
 /* riak sentuhan pada tombol */
 d.addEventListener('pointerdown',function(e){if(R)return;var b=e.target.closest&&e.target.closest('.btn,.auth-submit,.w-btn');if(!b||b.disabled)return;var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,i=d.createElement('i');i.className='nx-rp';i.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';b.appendChild(i);setTimeout(function(){i.remove()},650)},{passive:true});
 /* topbar berbayang saat scroll */
@@ -4210,6 +4216,27 @@ if(w&&!R&&matchMedia('(hover:hover)').matches){w.addEventListener('pointermove',
 var burst=function(box){var C=['#4da3ff','#7c5cff','#34c759','#ff9f0a','#ff375f'];for(var i=0;i<18;i++){var p=d.createElement('i'),a=Math.PI*2*i/18+Math.random()*.4,v=70+Math.random()*80;p.className='nx-cf';p.style.cssText='--c:'+C[i%5]+';--x:'+Math.cos(a)*v+'px;--y:'+(Math.sin(a)*v-30)+'px;--r:'+(Math.random()*540-270)+'deg';box.appendChild(p);setTimeout((function(q){return function(){q.remove()}})(p),1050)}};
 var od=d.getElementById('otpDone'),oc=d.getElementById('otpCode'),was=false;
 if(od&&oc){new MutationObserver(function(){var on=getComputedStyle(od).display!=='none';if(on&&!was){oc.classList.remove('nx-in');void oc.offsetWidth;oc.classList.add('nx-in');try{if(navigator.vibrate)navigator.vibrate([25,50,25])}catch(e){}if(!R)burst(od)}was=on}).observe(od,{attributes:true,attributeFilter:['style','class']})}
+}catch(e){}})();
+</script>
+<script id="nx-pro2-js">
+(function(){try{
+var d=document,h=d.documentElement,R=matchMedia('(prefers-reduced-motion:reduce)').matches,app=d.getElementById('app');
+/* tandai sudah login: efek gerak hanya hidup di dalam aplikasi */
+if(app){var sync=function(){h.classList.toggle('nx-app',getComputedStyle(app).display!=='none')};sync();new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['style','class']})}
+/* saldo berhitung naik saat berubah */
+var cu=function(el){if(!el||R)return;var cur=0,raf,ob=new MutationObserver(run);
+function run(){if(el.children.length)return;var t=el.textContent,m=t.match(/\d[\d.]*/);if(!m||/\d,\d/.test(t)){cur=0;return}var n=parseInt(m[0].replace(/\./g,''),10);if(isNaN(n)||n===cur)return;var pre=t.slice(0,m.index),suf=t.slice(m.index+m[0].length),from=cur,t0=performance.now();cancelAnimationFrame(raf);
+(function f(now){var p=Math.min(1,(now-t0)/800),v=Math.round(from+(n-from)*(1-Math.pow(1-p,4)));cur=v;el.textContent=p<1?pre+v.toLocaleString('id-ID')+suf:t;ob.takeRecords();if(p<1)raf=requestAnimationFrame(f)})(t0)}
+ob.observe(el,{childList:true,characterData:true,subtree:true});run()};
+['wBal','chipBalance','profBalance'].forEach(function(i){cu(d.getElementById(i))});
+/* ajakan pasang ke layar utama (Chrome/Android/desktop) */
+var ip=null,main=d.querySelector('main');
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();ip=e;try{if(localStorage.getItem('nx_pwa'))return}catch(x){}
+if(!main||d.getElementById('nxPwa'))return;var c=d.createElement('div');c.id='nxPwa';c.className='nx-pwa glass';
+c.innerHTML='<svg class="i" style="width:26px;height:26px;color:var(--accent)"><use href="#ic-download"/></svg><div><b>Pasang NokosReceh</b><small>Buka lebih cepat dari layar utama.</small></div><button type="button" class="btn btn-primary btn-sm">Pasang</button><button type="button" class="icon-btn" aria-label="Tutup"><svg class="i"><use href="#ic-x"/></svg></button>';
+var b=c.querySelectorAll('button');b[0].onclick=function(){ip.prompt();ip.userChoice.then(function(){c.remove()})};
+b[1].onclick=function(){c.remove();try{localStorage.setItem('nx_pwa','1')}catch(x){}};main.insertBefore(c,main.firstChild)});
+addEventListener('appinstalled',function(){var c=d.getElementById('nxPwa');if(c)c.remove()});
 }catch(e){}})();
 </script>
 </body>
