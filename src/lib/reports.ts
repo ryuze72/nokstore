@@ -32,21 +32,32 @@ function rid() {
   return `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Upstash sering mengembalikan object yang sudah di-JSON-parse, bukan string mentah. */
+function parseReport(s: unknown): UserReport | null {
+  try {
+    if (s == null) return null;
+    if (typeof s === "object") {
+      const o = s as UserReport;
+      if (o && typeof o.id === "string") return o;
+      return null;
+    }
+    if (typeof s === "string") {
+      const o = JSON.parse(s) as UserReport;
+      if (o && typeof o.id === "string") return o;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function listReports(limit = 100): Promise<UserReport[]> {
   const n = Math.min(MAX, Math.max(1, limit));
   if (hasRedis()) {
     try {
       const r = getRedis()!;
-      const raw = (await r.lrange(KEY, 0, n - 1)) as string[];
-      return (raw || [])
-        .map((s) => {
-          try {
-            return JSON.parse(typeof s === "string" ? s : String(s)) as UserReport;
-          } catch {
-            return null;
-          }
-        })
-        .filter(Boolean) as UserReport[];
+      const raw = (await r.lrange(KEY, 0, n - 1)) as unknown[];
+      return (raw || []).map(parseReport).filter(Boolean) as UserReport[];
     } catch (e) {
       console.error("[reports.list]", e);
       throw new Error("Gagal baca laporan dari Redis");
@@ -86,6 +97,7 @@ export async function createReport(input: {
   if (hasRedis()) {
     try {
       const r = getRedis()!;
+      // Simpan sebagai string JSON eksplisit agar konsisten di semua client Redis
       await r.lpush(KEY, JSON.stringify(item));
       await r.ltrim(KEY, 0, MAX - 1);
       return item;
