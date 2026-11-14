@@ -34,6 +34,15 @@
 <meta name="theme-color" content="#e8eefc" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#05070e" media="(prefers-color-scheme: dark)"/>
 <meta name="description" content="NokosReceh — nomor virtual & OTP WhatsApp, Telegram, dan 400+ layanan."/>
+<meta name="robots" content="index,follow,max-image-preview:large"/>
+<meta name="application-name" content="NokosReceh"/>
+<meta name="referrer" content="strict-origin-when-cross-origin"/>
+<meta name="format-detection" content="telephone=no"/>
+<meta property="og:type" content="website"/><meta property="og:site_name" content="NokosReceh"/><meta property="og:locale" content="id_ID"/>
+<meta property="og:title" content="NokosReceh — Nomor Virtual & OTP"/>
+<meta property="og:description" content="Terima kode OTP WhatsApp, Telegram, dan 400+ layanan tanpa nomor pribadi. Refund otomatis."/>
+<meta name="twitter:card" content="summary"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"NokosReceh","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","inLanguage":"id","description":"Nomor virtual untuk menerima kode OTP WhatsApp, Telegram, dan 400+ layanan lain tanpa memakai nomor pribadi."}</script>
 <link rel="manifest" href="/manifest.json"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
@@ -2165,8 +2174,44 @@ section[id^=tab]>*{animation:nxRise .65s var(--ease) backwards}
 @media (prefers-reduced-motion:reduce){.nx-aur i,.nx-scene *,.wallet>.nx-sheen,.w-sim,.auth-logo,.auth-perks .perk,.sheet,.sheet-bd,.auth-card,section[id^=tab]>*,.svc-list>*,#histList>*{animation:none!important}.nx-splash{display:none}}
 
 /* stagger */
-section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child(3){animation-delay:0.18s}section[id^=tab]>:nth-child(4){animation-delay:0.24s}section[id^=tab]>:nth-child(5){animation-delay:0.30s}section[id^=tab]>:nth-child(6){animation-delay:0.36s}section[id^=tab]>:nth-child(7){animation-delay:0.42s}section[id^=tab]>:nth-child(8){animation-delay:0.48s}section[id^=tab]>:nth-child(9){animation-delay:0.54s}section[id^=tab]>:nth-child(10){animation-delay:0.60s}.svc-list>:nth-child(1),#histList>:nth-child(1){animation-delay:0.075s}.svc-list>:nth-child(2),#histList>:nth-child(2){animation-delay:0.110s}.svc-list>:nth-child(3),#histList>:nth-child(3){animation-delay:0.145s}.svc-list>:nth-child(4),#histList>:nth-child(4){animation-delay:0.180s}.svc-list>:nth-child(5),#histList>:nth-child(5){animation-delay:0.215s}.svc-list>:nth-child(6),#histList>:nth-child(6){animation-delay:0.250s}.svc-list>:nth-child(7),#histList>:nth-child(7){animation-delay:0.285s}.svc-list>:nth-child(8),#histList>:nth-child(8){animation-delay:0.320s}.svc-list>:nth-child(9),#histList>:nth-child(9){animation-delay:0.355s}.svc-list>:nth-child(10),#histList>:nth-child(10){animation-delay:0.390s}.svc-list>:nth-child(11),#histList>:nth-child(11){animation-delay:0.425s}.svc-list>:nth-child(12),#histList>:nth-child(12){animation-delay:0.460s}</style></head>
+section[id^=tab]>:nth-child(2){animation-delay:0.12s}section[id^=tab]>:nth-child(3){animation-delay:0.18s}section[id^=tab]>:nth-child(4){animation-delay:0.24s}section[id^=tab]>:nth-child(5){animation-delay:0.30s}section[id^=tab]>:nth-child(6){animation-delay:0.36s}section[id^=tab]>:nth-child(7){animation-delay:0.42s}section[id^=tab]>:nth-child(8){animation-delay:0.48s}section[id^=tab]>:nth-child(9){animation-delay:0.54s}section[id^=tab]>:nth-child(10){animation-delay:0.60s}.svc-list>:nth-child(1),#histList>:nth-child(1){animation-delay:0.075s}.svc-list>:nth-child(2),#histList>:nth-child(2){animation-delay:0.110s}.svc-list>:nth-child(3),#histList>:nth-child(3){animation-delay:0.145s}.svc-list>:nth-child(4),#histList>:nth-child(4){animation-delay:0.180s}.svc-list>:nth-child(5),#histList>:nth-child(5){animation-delay:0.215s}.svc-list>:nth-child(6),#histList>:nth-child(6){animation-delay:0.250s}.svc-list>:nth-child(7),#histList>:nth-child(7){animation-delay:0.285s}.svc-list>:nth-child(8),#histList>:nth-child(8){animation-delay:0.320s}.svc-list>:nth-child(9),#histList>:nth-child(9){animation-delay:0.355s}.svc-list>:nth-child(10),#histList>:nth-child(10){animation-delay:0.390s}.svc-list>:nth-child(11),#histList>:nth-child(11){animation-delay:0.425s}.svc-list>:nth-child(12),#histList>:nth-child(12){animation-delay:0.460s}</style><style id="nx-pro">
+/* NokosReceh v4 — font lintas platform, notifikasi OTP live, respons sentuhan, momen kode masuk */
+:root{--font:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--disp:"Plus Jakarta Sans","Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
+.w-bal,.otp-code,.ticket-phone,#chipBalance,#profBalance{font-variant-numeric:tabular-nums}
+.w-bal{font-family:var(--disp);font-weight:800;letter-spacing:-.045em}
+.hero h1,.page-head h2,.auth-card h2{text-wrap:balance}
+.wallet{box-shadow:0 30px 50px -26px rgba(42,75,214,.75),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .35s var(--ease);will-change:transform}
+.auth-card{position:relative}
+.auth-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,rgba(255,255,255,.75),transparent 42%,color-mix(in srgb,var(--accent2) 55%,transparent));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+html.dark .auth-card::before{background:linear-gradient(140deg,rgba(255,255,255,.28),transparent 42%,color-mix(in srgb,var(--accent2) 70%,transparent))}
+.btn-primary,.auth-submit{background-image:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 12px 26px -12px color-mix(in srgb,var(--accent) 85%,transparent)}
+.btn,.auth-submit,.w-btn,.icon-btn,.nav-item,.server-opt,.svc-row{transition:scale .22s var(--spring),background-color .25s,box-shadow .25s,color .25s}
+.btn:active,.auth-submit:active,.w-btn:active,.icon-btn:active,.nav-item:active,.server-opt:active,.svc-row:active{scale:.95}
+.btn,.auth-submit,.w-btn{position:relative;overflow:hidden}
+.nx-rp{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:nxRp .6s var(--ease) forwards}
+@keyframes nxRp{to{transform:scale(1);opacity:0}}
+.topbar{transition:box-shadow .3s}
+.topbar.nx-sc{box-shadow:0 10px 30px -18px rgba(0,0,0,.45)}
+@keyframes nxIc{45%{transform:translateY(-3px) scale(1.22)}}
+.nav-item.active .i{animation:nxIc .5s var(--spring)}
+.nx-live{position:relative;width:100%;max-width:400px;height:66px;margin:-6px 0 18px}
+.nx-n{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:20px;background:var(--card);box-shadow:var(--sh),inset 0 0 0 1px var(--line);opacity:0;animation:nxCyc 9s var(--ease) infinite both}
+.nx-n:nth-child(2){animation-delay:3s}.nx-n:nth-child(3){animation-delay:6s}
+.nx-n i{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font:800 17px var(--disp);font-style:normal;color:#fff;background:var(--c)}
+.nx-n div{flex:1;min-width:0;line-height:1.25}.nx-n b{display:block;font-size:15px}.nx-n small{color:var(--muted);font-size:13px}
+.nx-n em{font:800 22px var(--disp);font-style:normal;letter-spacing:.08em;color:var(--ok);font-variant-numeric:tabular-nums}
+@keyframes nxCyc{0%{opacity:0;transform:translateY(16px) scale(.95)}5%,28%{opacity:1;transform:none}34%,100%{opacity:0;transform:translateY(-16px) scale(.95)}}
+.nx-foot{margin-top:22px;font-size:12px;color:var(--muted);text-align:center}
+#otpDone{position:relative}
+.nx-cf{position:absolute;left:50%;top:38%;width:8px;height:12px;margin:-6px;border-radius:2px;background:var(--c);pointer-events:none;z-index:3;animation:nxCf 1s cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes nxCf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+@keyframes nxCode{from{transform:scale(.7);opacity:0;filter:blur(6px)}}
+.otp-code.nx-in{animation:nxCode .7s var(--spring)}
+@media (prefers-reduced-motion:reduce){.nx-n{animation:none}.nx-n:first-child{opacity:1}.nx-rp,.nx-cf{display:none}.otp-code.nx-in,.nav-item.active .i{animation:none}.wallet{transform:none!important}}
+</style>
+</head>
 <body>
+<noscript><p style="padding:24px;font:16px/1.5 system-ui,sans-serif;text-align:center">Aktifkan JavaScript di browser untuk memakai NokosReceh.</p></noscript>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient>
 <clipPath id="lgc"><rect width="64" height="64" rx="19"/></clipPath>
@@ -4145,5 +4190,27 @@ t.ready.then(function(){d.documentElement.animate({clipPath:['circle(0px at '+x+
 })();
 </script>
 
+<script id="nx-pro-js">
+(function(){try{
+var d=document,R=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* notifikasi OTP live di halaman login */
+var card=d.querySelector('.auth-card'),ap=d.getElementById('authPage');
+if(card&&ap){var L=d.createElement('div');L.className='nx-live';L.setAttribute('aria-hidden','true');
+L.innerHTML=[['#25d366','W','WhatsApp','482 917'],['#2aabee','T','Telegram','903 164'],['#ea4335','G','Google','271 058']].map(function(s){return'<div class="nx-n"><i style="--c:'+s[0]+'">'+s[1]+'</i><div><b>'+s[2]+'</b><small>Kode OTP masuk</small></div><em>'+s[3]+'</em></div>'}).join('');
+card.parentNode.insertBefore(L,card);
+var F=d.createElement('p');F.className='nx-foot';F.textContent='© '+new Date().getFullYear()+' NokosReceh. Nomor virtual untuk verifikasi OTP.';ap.appendChild(F)}
+/* riak sentuhan pada tombol */
+d.addEventListener('pointerdown',function(e){if(R)return;var b=e.target.closest&&e.target.closest('.btn,.auth-submit,.w-btn');if(!b||b.disabled)return;var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,i=d.createElement('i');i.className='nx-rp';i.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';b.appendChild(i);setTimeout(function(){i.remove()},650)},{passive:true});
+/* topbar berbayang saat scroll */
+var tb=d.querySelector('.topbar');if(tb)addEventListener('scroll',function(){tb.classList.toggle('nx-sc',scrollY>6)},{passive:true});
+/* kartu saldo miring mengikuti pointer (desktop) */
+var w=d.querySelector('.wallet');
+if(w&&!R&&matchMedia('(hover:hover)').matches){w.addEventListener('pointermove',function(e){var r=w.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;w.style.transform='perspective(900px) rotateX('+(-y*6)+'deg) rotateY('+(x*8)+'deg)'});w.addEventListener('pointerleave',function(){w.style.transform=''})}
+/* momen kode OTP masuk: kode membesar, confetti, getar */
+var burst=function(box){var C=['#4da3ff','#7c5cff','#34c759','#ff9f0a','#ff375f'];for(var i=0;i<18;i++){var p=d.createElement('i'),a=Math.PI*2*i/18+Math.random()*.4,v=70+Math.random()*80;p.className='nx-cf';p.style.cssText='--c:'+C[i%5]+';--x:'+Math.cos(a)*v+'px;--y:'+(Math.sin(a)*v-30)+'px;--r:'+(Math.random()*540-270)+'deg';box.appendChild(p);setTimeout((function(q){return function(){q.remove()}})(p),1050)}};
+var od=d.getElementById('otpDone'),oc=d.getElementById('otpCode'),was=false;
+if(od&&oc){new MutationObserver(function(){var on=getComputedStyle(od).display!=='none';if(on&&!was){oc.classList.remove('nx-in');void oc.offsetWidth;oc.classList.add('nx-in');try{if(navigator.vibrate)navigator.vibrate([25,50,25])}catch(e){}if(!R)burst(od)}was=on}).observe(od,{attributes:true,attributeFilter:['style','class']})}
+}catch(e){}})();
+</script>
 </body>
 </html>
