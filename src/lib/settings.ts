@@ -50,7 +50,7 @@ const DEFAULTS: StoreSettings = {
   defaultServer: "s2",
   announcement: "",
   maintenance: false,
-  siteName: "NokStore",
+  siteName: "NokosReceh",
   depositNote: "Scan QRIS di bawah",
   waCs: "6281234567890",
   bonusTiers: [
