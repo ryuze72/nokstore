@@ -1655,5 +1655,77 @@ if(nav){var go=function(){if(!matchMedia('(max-width:860px)').matches)return;var
 new MutationObserver(go).observe(nav,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});setTimeout(go,300)}
 }catch(e){}})();
 </script>
+
+<script id="nxAdminEase">
+/* Sesuai admin baru: badge Laporan OPEN + Order, petunjuk order kosong */
+(function () {
+  try {
+    var d = document;
+    function badge(page, n, color) {
+      var a = d.querySelector('#nav a[data-page="' + page + '"]');
+      if (!a) return;
+      var b = a.querySelector('.nx-badge');
+      if (!n || n <= 0) {
+        if (b) b.remove();
+        return;
+      }
+      if (!b) {
+        b = d.createElement('span');
+        b.className = 'nx-badge';
+        b.style.cssText =
+          'margin-left:6px;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:' +
+          (color || '#e0254a') +
+          ';color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1';
+        a.appendChild(b);
+      }
+      b.textContent = String(n > 99 ? '99+' : n);
+    }
+    async function refresh() {
+      try {
+        var r = await fetch('/api/admin/reports', { credentials: 'include' });
+        var j = await r.json();
+        var list = (j && j.data) || [];
+        var open = list.filter(function (x) {
+          return String(x.status || 'OPEN').toUpperCase() === 'OPEN';
+        }).length;
+        badge('reports', open, '#e0254a');
+      } catch (e) {}
+      try {
+        var r2 = await fetch('/api/admin/orders', { credentials: 'include' });
+        var j2 = await r2.json();
+        var rows = (j2 && j2.data) || [];
+        badge('orders', rows.length, '#0a6cff');
+        // petunjuk kosong di panel order
+        if (j2 && j2.source === 'redis' && rows.length === 0) {
+          var content = d.getElementById('content');
+          if (content && !content.querySelector('.nx-empty-hint')) {
+            var title = (d.getElementById('pageTitle') || {}).textContent || '';
+            if (/order/i.test(title) || content.textContent.indexOf('Order') >= 0) {
+              var p = d.createElement('p');
+              p.className = 'nx-empty-hint ac-muted';
+              p.style.cssText = 'margin:12px 0;font-size:13px';
+              p.textContent =
+                'Belum ada order di server. Order baru (setelah update Redis) akan muncul di sini otomatis.';
+              content.appendChild(p);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    // setelah login / ganti halaman
+    setTimeout(refresh, 1500);
+    setInterval(refresh, 30000);
+    var content = d.getElementById('content');
+    if (content) {
+      new MutationObserver(function () {
+        setTimeout(refresh, 600);
+      }).observe(content, { childList: true });
+    }
+  } catch (e) {
+    console.warn('nxAdminEase', e);
+  }
+})();
+</script>
+
 </body>
 </html>
