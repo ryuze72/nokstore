@@ -5,7 +5,7 @@
 /* ANTI-STUCK: hapus SW + cache lama (sekali) */
 (function(){
   try {
-    var K = "nok_sw_bust_v4";
+    var K = "nok_sw_bust_v7";
     if (sessionStorage.getItem(K)) return;
     sessionStorage.setItem(K, "1");
     var needReload = false;
@@ -4239,6 +4239,94 @@ b[1].onclick=function(){c.remove();try{localStorage.setItem('nx_pwa','1')}catch(
 addEventListener('appinstalled',function(){var c=d.getElementById('nxPwa');if(c)c.remove()});
 }catch(e){}})();
 </script>
+
+<style>
+#nxLegalBar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(8,12,22,.88);backdrop-filter:blur(10px);border-top:1px solid rgba(127,127,160,.2);font-size:12px}
+#nxLegalBar a{color:#9ec1ff;text-decoration:none;padding:4px 8px}
+#nxLegalBar a:active{opacity:.7}
+#nxLegalModal{display:none;position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center;padding:12px}
+#nxLegalModal.show{display:flex}
+#nxLegalModal .box{width:min(520px,100%);max-height:78vh;overflow:auto;background:var(--card,#121826);color:var(--text,#eef2ff);border-radius:18px 18px 12px 12px;padding:16px 16px 20px;border:1px solid rgba(127,127,160,.25)}
+#nxLegalModal h3{margin:0 0 10px;font-size:17px}
+#nxLegalModal h4{margin:14px 0 6px;font-size:14px}
+#nxLegalModal p,#nxLegalModal li{font-size:13px;line-height:1.5;color:#b7c0d9}
+#nxLegalModal ul{padding-left:18px;margin:0}
+#nxLegalModal .x{float:right;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer}
+body.nx-has-legal{padding-bottom:52px}
+</style>
+<div id="nxLegalBar" aria-label="Tautan bantuan">
+  <a href="#" data-nx-legal="cara">Cara pakai</a>
+  <a href="#" data-nx-legal="faq">FAQ</a>
+  <a href="#" data-nx-legal="syarat">Syarat</a>
+  <a href="#" data-nx-legal="privasi">Privasi</a>
+  <a href="#" id="nxCsLink" target="_blank" rel="noopener">CS WhatsApp</a>
+</div>
+<div id="nxLegalModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <button type="button" class="x" id="nxLegalClose" aria-label="Tutup">×</button>
+    <h3 id="nxLegalTitle">Bantuan</h3>
+    <div id="nxLegalBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  try{
+    document.body.classList.add('nx-has-legal');
+    var modal=document.getElementById('nxLegalModal');
+    var title=document.getElementById('nxLegalTitle');
+    var body=document.getElementById('nxLegalBody');
+    var cs=document.getElementById('nxCsLink');
+    var DOC={
+      cara:'<h4>Cara pakai NokosReceh</h4><ol style="padding-left:18px;color:#b7c0d9;font-size:13px;line-height:1.55">'+
+        '<li>Daftar / masuk akun.</li>'+
+        '<li>Isi saldo lewat QRIS.</li>'+
+        '<li>Pilih layanan & negara, lalu beli nomor.</li>'+
+        '<li>Pakai nomor di aplikasi tujuan, tunggu OTP di sini.</li>'+
+        '<li>OTP masuk → salin kode. Jika gagal, batalkan sesuai ketentuan.</li></ol>',
+      faq:'<h4>FAQ</h4><p><b>OTP tidak masuk?</b> Tunggu beberapa menit, pastikan nomor dipakai di app yang benar. Bisa batal & refund sesuai status.</p>'+
+        '<p><b>Saldo belum masuk?</b> Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum, hubungi CS dengan bukti transfer.</p>'+
+        '<p><b>Bisa ganti device?</b> Ya — login akun yang sama. Riwayat order tersimpan di server.</p>'+
+        '<p><b>Nomor untuk apa?</b> Verifikasi OTP yang sah. Dilarang penipuan, spam, atau aktivitas ilegal.</p>',
+      syarat:'<h4>Syarat & Ketentuan (ringkas)</h4><ul>'+
+        '<li>NokosReceh menyediakan nomor virtual sementara untuk menerima OTP.</li>'+
+        '<li>Saldo bersifat kredit layanan, pemakaian mengikuti harga yang tertera saat order.</li>'+
+        '<li>Keberhasilan OTP bergantung provider & aplikasi tujuan; tidak dijamin 100%.</li>'+
+        '<li>Refund mengikuti status order (batal sebelum OTP / gagal sesuai sistem).</li>'+
+        '<li>Dilarang memakai layanan untuk penipuan, phishing, spam, atau pelanggaran hukum.</li>'+
+        '<li>Kami dapat menonaktifkan akun yang menyalahgunakan layanan.</li>'+
+        '<li>Kontak resmi lewat CS WhatsApp di situs ini.</li></ul>',
+      privasi:'<h4>Kebijakan Privasi (ringkas)</h4><ul>'+
+        '<li>Data yang diproses: username, saldo, riwayat order/deposit, dan data yang kamu kirim saat laporan (mis. WhatsApp).</li>'+
+        '<li>Dipakai untuk operasi layanan, dukungan, dan keamanan.</li>'+
+        '<li>Pembayaran & provider nomor adalah pihak ketiga terkait transaksi.</li>'+
+        '<li>Kami tidak menjual data pribadi untuk iklan.</li>'+
+        '<li>Permintaan hapus akun: hubungi CS.</li></ul>'
+    };
+    function open(k){
+      title.textContent={cara:'Cara pakai',faq:'FAQ',syarat:'Syarat & Ketentuan',privasi:'Privasi'}[k]||'Bantuan';
+      body.innerHTML=DOC[k]||'';
+      modal.classList.add('show');
+    }
+    function close(){modal.classList.remove('show')}
+    document.getElementById('nxLegalClose').onclick=close;
+    modal.addEventListener('click',function(e){if(e.target===modal)close()});
+    document.getElementById('nxLegalBar').addEventListener('click',function(e){
+      var a=e.target.closest('[data-nx-legal]');
+      if(!a)return;
+      e.preventDefault();
+      open(a.getAttribute('data-nx-legal'));
+    });
+    // CS dari settings publik
+    fetch('/api/settings').then(function(r){return r.json()}).then(function(j){
+      var wa=(j&&j.data&&j.data.waCs)||'';
+      wa=String(wa).replace(/\D/g,'');
+      if(wa){cs.href='https://wa.me/'+wa;cs.textContent='CS WhatsApp'}
+      else {cs.style.display='none'}
+    }).catch(function(){cs.style.display='none'});
+  }catch(e){}
+})();
+</script>
+
 <script src="/store.js" defer></script>
 </body>
 </html>
