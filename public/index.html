@@ -4359,6 +4359,131 @@ addEventListener('appinstalled',function(){var c=d.getElementById('nxPwa');if(c)
 })();
 </script>
 
+<style id="nx-v5">
+/* NokosReceh v5 — alur animasi hero, ikon menu, popup & toast */
+@keyframes v5St{0%{opacity:0;transform:translateY(12px) scale(.96)}4%,21%{opacity:1;transform:none}25%,100%{opacity:0;transform:translateY(-10px) scale(.98)}}
+@keyframes v5Chip{0%,24%{background:var(--accent);color:#fff;box-shadow:0 8px 18px -8px var(--accent)}26%,100%{background:var(--fill);color:var(--muted);box-shadow:none}}
+@keyframes v5Coin{0%,1%{opacity:0;transform:translateY(-44px)}7%{opacity:1;transform:translateY(0)}12%,100%{opacity:0;transform:translateY(0)}}
+@keyframes v5Off{0%,8%{opacity:1}10%,100%{opacity:0}}
+@keyframes v5On{0%,8%{opacity:0}11%,22%{opacity:1}25%,100%{opacity:0}}
+@keyframes v5Press{0%,9%{transform:scale(1)}12%{transform:scale(.9)}16%,100%{transform:scale(1)}}
+@keyframes v5Scan{0%{transform:translateY(0);opacity:0}3%{opacity:1}15%{transform:translateY(88px);opacity:1}17%,100%{opacity:0}}
+@keyframes v5Pop{0%,15%{transform:scale(0)}19%,22%{transform:scale(1)}25%,100%{transform:scale(0)}}
+@keyframes v5Dg{0%,3%{opacity:0;transform:translateY(8px)}7%,21%{opacity:1;transform:none}25%,100%{opacity:0}}
+@keyframes v5Go{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+.nx-flow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:340px;margin:10px auto 0}
+.nx-flow span{display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 2px 8px;border-radius:14px;background:var(--fill);color:var(--muted);font:600 11px/1.15 var(--font);text-align:center;animation:v5Chip 12s infinite}
+.nx-flow span:nth-child(2){animation-delay:3s}.nx-flow span:nth-child(3){animation-delay:6s}.nx-flow span:nth-child(4){animation-delay:9s}
+.nx-flow .i{width:19px;height:19px}
+.nx-story{display:block;width:100%;max-width:340px;margin:12px auto 0;overflow:visible}
+.nx-story text{font-family:var(--disp)}
+.nx-story .st{opacity:0;transform-box:fill-box;transform-origin:center;animation:v5St 12s infinite}
+.nx-story .s2{animation-delay:3s}.nx-story .s3{animation-delay:6s}.nx-story .s4{animation-delay:9s}
+.nx-story .coin{animation:v5Coin 12s infinite}
+.nx-story .off{animation:v5Off 12s infinite}.nx-story .on{opacity:0;animation:v5On 12s infinite}
+.nx-story .s2 .press{transform-box:fill-box;transform-origin:center;animation:v5Press 12s 3s infinite}
+.nx-story .s2 .on{animation-delay:3s}
+.nx-story .scan{animation:v5Scan 12s 6s infinite;opacity:0}
+.nx-story .pop{transform:scale(0);transform-box:fill-box;transform-origin:center;animation:v5Pop 12s infinite}
+.nx-story .s3 .pop{animation-delay:6s}.nx-story .s4 .pop{animation-delay:9s}
+.nx-story .dg{opacity:0;animation:v5Dg 12s infinite;animation-delay:calc(9s + var(--k)*.12s)}
+.nx-story .arr{animation:v5Go 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.nx-story *,.nx-flow span{animation:none!important}.nx-story .st{opacity:0}.nx-story .s4{opacity:1}.nx-story .s4 .pop,.nx-story .dg{opacity:1;transform:none}.nx-flow span:nth-child(4){background:var(--accent);color:#fff}}
+
+/* menu profil */
+.menu .mrow .mic{border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px -8px rgba(0,0,0,.45)}
+.menu .mrow .mic[data-c=blue]{background:linear-gradient(135deg,#4da3ff,#2f6bff)}
+.menu .mrow .mic[data-c=amber]{background:linear-gradient(135deg,#ffb340,#ff8a00)}
+.menu .mrow .mic[data-c=green]{background:linear-gradient(135deg,#3fe07a,#1fa855)}
+.menu .mrow .mic[data-c=violet]{background:linear-gradient(135deg,#a58bff,#6c4dff)}
+.menu .mrow .mic[data-c=pink]{background:linear-gradient(135deg,#ff7aa8,#ff3b7f)}
+.menu .mrow .mic[data-c=teal]{background:linear-gradient(135deg,#3fd9c5,#0a9fb0)}
+.menu a.mrow::after{content:"";width:16px;height:16px;margin-left:auto;flex:none;opacity:.4;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat}
+.menu .mrow{transition:transform .35s var(--spring),background .2s}.menu .mrow:active{transform:scale(.975)}
+
+/* popup */
+.sheet-bd{background:linear-gradient(180deg,rgba(10,14,30,.25),rgba(10,14,30,.55))!important;-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.sheet{border-top-left-radius:30px!important;border-top-right-radius:30px!important;border:1px solid rgba(255,255,255,.28);border-bottom:0;box-shadow:0 -24px 60px -20px rgba(40,50,120,.5),inset 0 1px 0 rgba(255,255,255,.5)}
+.sheet-handle{background:linear-gradient(90deg,var(--accent),#7c5cff)!important;opacity:.55;width:44px!important}
+.sheet h3{letter-spacing:-.03em}
+.sheet .btn:active,.sheet button:active{transform:scale(.96)}
+.sheet .btn{transition:transform .3s var(--spring),filter .2s}
+.toast{display:block;padding-right:24px!important;overflow:hidden;border:1px solid rgba(255,255,255,.16)}
+.toast::before{content:"";display:inline-block;width:20px;height:20px;margin-right:10px;vertical-align:-5px;border-radius:50%;background:#30d158 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat;box-shadow:0 0 0 4px rgba(48,209,88,.25)}
+.toast.bad::before{background-color:#ff453a;box-shadow:0 0 0 4px rgba(255,69,58,.25);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E")}
+.toast::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,var(--accent),#7c5cff);transform-origin:left;animation:v5Bar 2.6s linear forwards}
+@keyframes v5Bar{to{transform:scaleX(0)}}
+</style>
+<script id="nx-v5">
+(function(){try{
+var d=document;
+/* ---------- 1. Hero: alur top up → beli nomor → bayar QRIS → OTP ---------- */
+function qr(){var s=7,x0=0,p='',n=11;function cell(i,j){var f=function(a,b){return a<3&&b<3};
+ if(f(i,j)||f(i,n-1-j)||f(n-1-i,j))return !((i==1&&j==1)||(i==1&&j==n-2)||(i==n-2&&j==1));
+ return (i*7+j*13+i*j)%3===0}
+ for(var i=0;i<n;i++)for(var j=0;j<n;j++)if(cell(i,j))p+='M'+(j*s)+' '+(i*s)+'h6v6h-6z';return p}
+var T=function(x,y,sz,w,fill,t,extra){return '<text x="'+x+'" y="'+y+'" font-size="'+sz+'" font-weight="'+w+'" fill="'+fill+'" '+(extra||'')+'>'+t+'</text>'};
+var card='style="fill:var(--card);stroke:var(--line)"';
+var S='<svg class="nx-story" viewBox="0 0 320 176" aria-hidden="true"><defs><linearGradient id="v5g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient><linearGradient id="v5w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#8a5cff"/></linearGradient></defs>'
+/* tahap 1: saldo */
++'<g class="st s1"><rect x="56" y="30" width="208" height="112" rx="22" fill="url(#v5w)"/><ellipse cx="90" cy="30" rx="110" ry="30" fill="#fff" opacity=".14"/>'
++T(76,64,11,600,'#fff','Saldo deposit','fill-opacity=".8"')
++'<g class="off">'+T(76,102,30,800,'#fff','Rp0')+'</g><g class="on" style="animation-delay:0s">'+T(76,102,30,800,'#fff','Rp25.000')+'</g>'
++'<rect x="76" y="116" width="86" height="16" rx="8" fill="#fff" fill-opacity=".22"/>'+T(88,127.5,9.5,700,'#fff','Top up via QRIS')
++'<g class="coin"><circle cx="236" cy="62" r="15" fill="#ffd24a"/><circle cx="236" cy="62" r="10.5" fill="none" stroke="#e8a400" stroke-width="2"/>'+T(231.5,66.5,12,800,'#b97b00','$')+'</g></g>'
+/* tahap 2: pilih layanan & beli */
++'<g class="st s2"><rect x="58" y="22" width="204" height="132" rx="22" '+card+' stroke-width="1.2"/>'
++'<circle cx="92" cy="58" r="17" fill="#25d366"/><path d="M85 52.5c0 6 5.5 11.5 11.5 11.5l3-2.8-3.3-2-1.6 1.4c-1.6-.7-3.1-2.2-3.8-3.8l1.4-1.6-2-3.3z" fill="#fff"/>'
++T(118,54,10,600,'var(--muted)','Nomor dipakai untuk')+T(118,70,15,800,'var(--ink)','WhatsApp')
++'<g class="on">'+T(76,98,10,600,'var(--muted)','Nomor kamu')+T(76,114,17,800,'var(--ink)','+62 812 ••• 4471','style="font-variant-numeric:tabular-nums"')+'</g>'
++'<g class="off">'+T(76,106,11,600,'var(--muted)','Server Plus · stok tersedia')+'</g>'
++'<g class="press"><rect x="76" y="124" width="168" height="22" rx="11" fill="url(#v5g)"/>'+T(124,139,11,700,'#fff','Beli nomor')+'</g></g>'
+/* tahap 3: bayar QRIS */
++'<g class="st s3"><rect x="104" y="16" width="112" height="112" rx="20" fill="#fff" stroke="var(--line)" stroke-width="1.2"/><g transform="translate(121 33)"><path d="'+qr()+'" fill="#1a1d2e"/></g>'
++'<rect class="scan" x="110" y="33" width="100" height="3" rx="1.5" fill="url(#v5g)"/>'
++T(160,148,12,800,'var(--ink)','Bayar QRIS · Rp3.500','text-anchor="middle"')+T(160,164,9.5,600,'var(--muted)','Scan dari e-wallet atau m-banking','text-anchor="middle"')
++'<g class="pop"><circle cx="204" cy="116" r="15" fill="#30d158" stroke="var(--card)" stroke-width="3"/><path d="m197 116 5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g>'
+/* tahap 4: OTP */
++'<g class="st s4"><rect x="46" y="38" width="228" height="86" rx="24" fill="url(#v5g)"/><ellipse cx="90" cy="38" rx="110" ry="26" fill="#fff" opacity=".16"/>'
++T(70,66,11,600,'#fff','Kode OTP WhatsApp','fill-opacity=".85"');
+var dg='482917';for(var i=0;i<6;i++)S+=T(70+i*30,106,30,800,'#fff',dg[i],'class="dg" style="--k:'+i+'"');
+S+='<g class="pop"><circle cx="262" cy="46" r="15" fill="#30d158" stroke="var(--bg)" stroke-width="3"/><path d="m255 46 5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g></svg>'
++'<div class="nx-flow" aria-label="Alur: top up, beli nomor, bayar QRIS, terima OTP"><span><svg class="i"><use href="#ic-wallet"/></svg>Top up</span><span><svg class="i"><use href="#ic-cart"/></svg>Beli nomor</span><span><svg class="i"><use href="#nx-qr"/></svg>Bayar QRIS</span><span><svg class="i"><use href="#ic-msg"/></svg>Terima OTP</span></div>';
+d.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'
++'<symbol id="nx-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></symbol>'
++'<symbol id="nx-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></symbol>'
++'<symbol id="nx-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>'
++'<symbol id="nx-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>'
++'<symbol id="nx-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/></symbol>'
++'<symbol id="nx-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>'
++'<symbol id="nx-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/></symbol></defs></svg>');
+d.querySelectorAll('.nx-scene').forEach(function(e){e.remove()});
+var h=d.querySelector('.hero');if(h)h.insertAdjacentHTML('beforeend',S);
+
+/* ---------- 2. Menu profil: semua item punya ikon ---------- */
+var EM={'📖':['nx-book','blue'],'❓':['ic-help','amber'],'📄':['nx-doc','violet'],'🔒':['nx-lock','green'],'💬':['nx-chat','teal']};
+var BY={user:'blue',receipt:'amber',help:'violet',download:'pink',bell:'pink'};
+function ic(el,id,c){el.innerHTML='<svg class="i"><use href="#'+id+'"/></svg>';if(c)el.setAttribute('data-c',c)}
+function fix(){d.querySelectorAll('.menu .mic').forEach(function(m){
+ var t=m.textContent.trim(),u=m.querySelector('use');
+ if(!u&&EM[t]){ic(m,EM[t][0],EM[t][1]);return}
+ if(u){var id=(u.getAttribute('href')||'').slice(1);
+  if(id&&!d.getElementById(id)){ic(m,'nx-spark','pink');return}
+  var inp=m.parentNode&&m.parentNode.querySelector&&m.parentNode.querySelector('input');
+  if(inp&&inp.id==='setSound'){ic(m,'nx-sound','pink');return}
+  if(inp&&inp.id==='setNotif'){ic(m,'ic-bell','teal');return}
+  var k=id.replace('ic-','');if(BY[k]&&!m.hasAttribute('data-c'))m.setAttribute('data-c',BY[k])}
+ else if(!t){ic(m,'nx-spark','pink')}
+})}
+fix();var pm=d.querySelector('.menu');if(pm)new MutationObserver(fix).observe(pm,{childList:true,subtree:true});
+
+/* ---------- 3. Toast: tanda gagal otomatis merah ---------- */
+var tt=d.getElementById('toast');
+if(tt)new MutationObserver(function(){tt.classList.toggle('bad',/gagal|error|tidak|habis|kurang|salah|batal/i.test(tt.textContent));
+ tt.style.animation='none';void tt.offsetWidth;tt.style.animation=''}).observe(tt,{childList:true,characterData:true,subtree:true});
+}catch(e){}})();
+</script>
+
 <script src="/store.js" defer></script>
 </body>
 </html>
