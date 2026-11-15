@@ -10,6 +10,11 @@ import {
   userFromToken,
   getUser,
 } from "@/lib/users";
+import {
+  createOrder,
+  listOrdersByUser,
+  updateOrderByActivation,
+} from "@/lib/orders";
 
 export const runtime = "nodejs";
 
@@ -105,7 +110,6 @@ export async function POST(req: NextRequest) {
         const wallet = Number(fresh?.balance ?? sessionUser.balance ?? 0);
         const estimate = Number(body.estimate_price || body.price || 0);
 
-
         if (estimate > 0 && wallet < estimate) {
           result = {
             success: false,
@@ -168,6 +172,29 @@ export async function POST(req: NextRequest) {
         }
 
         const phone = String(order.data?.phone || "").replace(/^\+/, "");
+        const activationId = order.data?.activation_id
+          ? String(order.data.activation_id)
+          : undefined;
+
+        // Simpan order permanen (Redis) agar riwayat lintas device + admin
+        let storeOrderId: string | undefined;
+        try {
+          const saved = await createOrder({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            service: String(body.service),
+            serviceName: body.serviceName ? String(body.serviceName) : undefined,
+            country: body.country ? Number(body.country) : 6,
+            phone,
+            activationId,
+            price: charge,
+            status: "WAIT_CODE",
+          });
+          storeOrderId = saved.id;
+        } catch (e) {
+          console.error("[getNumber] save order", e);
+        }
+
         result = {
           ...order,
           data: {
@@ -176,16 +203,32 @@ export async function POST(req: NextRequest) {
             price: charge,
             wallet_balance: deb.balance,
             charged_from: "user_deposit",
+            store_order_id: storeOrderId,
           },
         };
         break;
       }
-      case "getStatus":
+      case "getStatus": {
         if (!body.id) {
           return NextResponse.json({ success: false, error: "id wajib" }, { status: 400 });
         }
-        result = await nokos.getStatus(body.id as string | number);
+        const st = await nokos.getStatus(body.id as string | number);
+        result = st;
+        // sinkron status/OTP ke Redis bila ada kode
+        try {
+          const d = st && typeof st === "object" ? (st as { data?: Record<string, unknown> }).data : null;
+          const code = d && (d.sms_code || d.code || d.otp);
+          if (code) {
+            await updateOrderByActivation(String(body.id), {
+              status: "DONE",
+              otp: String(code),
+            });
+          }
+        } catch {
+          /* ignore */
+        }
         break;
+      }
       case "setStatus":
         if (!body.id || body.status === undefined) {
           return NextResponse.json({ success: false, error: "id & status wajib" }, { status: 400 });
@@ -227,6 +270,11 @@ export async function POST(req: NextRequest) {
           const fresh = await getUser(sessionUser.id);
           walletBalance = Number(fresh?.balance ?? sessionUser.balance ?? 0);
         }
+        try {
+          await updateOrderByActivation(String(body.id), { status: "REFUNDED" });
+        } catch {
+          /* ignore */
+        }
         result = {
           success: true,
           data: { ...(cancelRes.data as object), wallet_balance: walletBalance },
@@ -234,6 +282,14 @@ export async function POST(req: NextRequest) {
           wallet_balance: walletBalance,
           wallet: walletBalance,
         };
+        break;
+      }
+      case "listMyOrders": {
+        if (!sessionUser) {
+          return NextResponse.json({ success: false, error: "Login dulu" }, { status: 401 });
+        }
+        const rows = await listOrdersByUser(sessionUser.id, body.limit ? Number(body.limit) : 50);
+        result = { success: true, data: rows, total: rows.length };
         break;
       }
       case "getHistory":
