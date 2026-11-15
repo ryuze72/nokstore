@@ -4484,6 +4484,84 @@ if(tt)new MutationObserver(function(){tt.classList.toggle('bad',/gagal|error|tid
 }catch(e){}})();
 </script>
 
+<style id="nxm-css">
+.nxm{display:block;width:100%;height:auto;overflow:visible}
+.nxm .e,.nxm .mo,.nxm .zz{display:none}
+.nxm[data-m=idle] :is(.e-idle,.m-idle),.nxm[data-m=happy] :is(.e-happy,.m-happy),.nxm[data-m=sad] :is(.e-sad,.m-sad),.nxm[data-m=wow] :is(.e-wow,.m-wow),.nxm[data-m=sleep] :is(.e-sleep,.m-sleep,.zz){display:inline}
+.nxm .bob{animation:nxmBob 3.6s ease-in-out infinite}
+.nxm[data-m=sleep] .bob{animation-duration:6s}
+.nxm .blink{transform-box:fill-box;transform-origin:center;animation:nxmBlink 5s infinite}
+.nxm .sig{animation:nxmSig 1.8s ease-in-out infinite}
+.nxm[data-m=wow] .sig,.nxm[data-m=happy] .sig{animation-duration:.6s}
+.nxm .arm{transform-box:fill-box;transform-origin:center}
+.nxm[data-m=happy] .arm.r,.nxm[data-m=wow] .arm.r{animation:nxmWave .5s ease-in-out 4}
+.nxm[data-m=sad] .arm{transform:translateY(8px)}
+.nxm .zz{font:800 13px sans-serif;fill:#7c5cff;animation:nxmZ 2.4s ease-in-out infinite}
+@keyframes nxmBob{50%{transform:translateY(-4px)}}
+@keyframes nxmBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes nxmSig{50%{opacity:.35;transform:scale(.8)}}
+@keyframes nxmWave{50%{transform:translate(2px,-26px)}}
+@keyframes nxmZ{50%{transform:translate(4px,-8px);opacity:.3}}
+.nxm-fab{position:fixed;right:14px;bottom:var(--nxm-b,calc(24px + env(safe-area-inset-bottom,0px)));z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none}
+.nxm-btn{pointer-events:auto;width:62px;height:72px;padding:6px;border-radius:24px;background:var(--card,var(--ac-solid,#fff));border:1px solid var(--line,var(--ac-border,rgba(70,80,120,.2)));box-shadow:0 14px 30px -12px rgba(60,70,160,.55);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.nxm-btn:active{transform:scale(.92)}
+.nxm-bub{pointer-events:auto;display:none;align-items:flex-start;gap:8px;max-width:min(260px,calc(100vw - 100px));padding:10px 10px 10px 14px;border-radius:18px 18px 4px 18px;background:var(--card,var(--ac-solid,#fff));color:var(--ink,var(--ac-ink,#111));border:1px solid var(--line,var(--ac-border,rgba(70,80,120,.2)));box-shadow:0 14px 30px -14px rgba(60,70,160,.5);font:600 13.5px/1.4 var(--font,var(--ac-font,sans-serif))}
+.nxm-bub.on{display:flex;animation:nxmIn .4s cubic-bezier(.34,1.56,.64,1)}
+.nxm-bub button{flex:none;width:22px;height:22px;border-radius:50%;color:var(--muted,var(--ac-muted,#666));font-size:15px;line-height:1}
+@keyframes nxmIn{from{opacity:0;transform:translateY(8px) scale(.92)}}
+.nxm-hero{position:absolute;right:6px;top:6px;width:68px;pointer-events:none}
+.nxm-login{width:92px;margin:0 auto 6px}
+@media (prefers-reduced-motion:reduce){.nxm *,.nxm-bub.on{animation:none!important}}
+</style>
+<script id="nxm-js">
+(function(){if(window.NxMascot)return;
+var d=document,n=0,R=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function svg(m){var g='nxmg'+(++n),T='fill="none" stroke="#1a1d2e" stroke-width="4" stroke-linecap="round"';
+return '<svg class="nxm" viewBox="0 0 120 150" data-m="'+(m||'idle')+'" aria-hidden="true"><defs><linearGradient id="'+g+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><g class="bob">'
++'<g class="ant"><path d="M60 24V10" stroke="#7c5cff" stroke-width="4" stroke-linecap="round"/><circle class="sig" cx="60" cy="8" r="5.5" fill="#ffd24a"/></g>'
++'<ellipse cx="44" cy="138" rx="12" ry="6" fill="#5b63e8"/><ellipse cx="76" cy="138" rx="12" ry="6" fill="#5b63e8"/>'
++'<circle class="arm l" cx="14" cy="86" r="9" fill="#6f8bff"/><circle class="arm r" cx="106" cy="86" r="9" fill="#6f8bff"/>'
++'<rect x="18" y="24" width="84" height="110" rx="27" fill="url(#'+g+')"/><rect x="19" y="25" width="82" height="108" rx="26" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>'
++'<rect x="26" y="33" width="68" height="80" rx="19" fill="#fff" fill-opacity=".95"/>'
++'<g class="e e-idle"><ellipse class="blink" cx="46" cy="66" rx="6" ry="8.5" fill="#1a1d2e"/><ellipse class="blink" cx="74" cy="66" rx="6" ry="8.5" fill="#1a1d2e"/><circle cx="48" cy="63" r="2" fill="#fff"/><circle cx="76" cy="63" r="2" fill="#fff"/></g>'
++'<g class="e e-happy"><path d="M39 69q7-12 14 0M67 69q7-12 14 0" '+T+'/></g>'
++'<g class="e e-sad"><ellipse cx="46" cy="68" rx="5.5" ry="7" fill="#1a1d2e"/><ellipse cx="74" cy="68" rx="5.5" ry="7" fill="#1a1d2e"/><path d="M38 55l16 5M82 55l-16 5" stroke="#1a1d2e" stroke-width="3" stroke-linecap="round"/></g>'
++'<g class="e e-wow"><ellipse cx="46" cy="65" rx="7.5" ry="10" fill="#1a1d2e"/><ellipse cx="74" cy="65" rx="7.5" ry="10" fill="#1a1d2e"/><circle cx="48.5" cy="61" r="2.8" fill="#fff"/><circle cx="76.5" cy="61" r="2.8" fill="#fff"/></g>'
++'<g class="e e-sleep"><path d="M39 68h14M67 68h14" '+T+'/></g><text class="zz" x="86" y="46">z</text>'
++'<circle cx="35" cy="85" r="5.5" fill="#ff9fb8" opacity=".55"/><circle cx="85" cy="85" r="5.5" fill="#ff9fb8" opacity=".55"/>'
++'<path class="mo m-idle" d="M52 84q8 7 16 0" fill="none" stroke="#1a1d2e" stroke-width="3.5" stroke-linecap="round"/>'
++'<path class="mo m-happy" d="M47 80q13 18 26 0z" fill="#ff5c7a" stroke="#1a1d2e" stroke-width="3" stroke-linejoin="round"/>'
++'<path class="mo m-sad" d="M52 91q8-8 16 0" fill="none" stroke="#1a1d2e" stroke-width="3.5" stroke-linecap="round"/>'
++'<ellipse class="mo m-wow" cx="60" cy="88" rx="5.5" ry="7.5" fill="#ff5c7a" stroke="#1a1d2e" stroke-width="3"/>'
++'<path class="mo m-sleep" d="M55 87h10" fill="none" stroke="#1a1d2e" stroke-width="3.5" stroke-linecap="round"/>'
++'<rect x="46" y="104" width="28" height="4" rx="2" fill="#7c5cff" opacity=".35"/></g></svg>'}
+function mood(s,m,ms){if(!s)return;clearTimeout(s._t);s.setAttribute('data-m',m);if(ms)s._t=setTimeout(function(){s.setAttribute('data-m','idle')},ms)}
+function helper(o){o=o||{};try{if(sessionStorage.getItem('nxm_off'))return}catch(e){}
+var f=d.createElement('div');f.className='nxm-fab';
+f.innerHTML='<div class="nxm-bub" role="status" aria-live="polite"><span></span><button type="button" aria-label="Tutup">×</button></div><button type="button" class="nxm-btn" aria-label="Noko, maskot NokosReceh">'+svg('idle')+'</button>';
+d.body.appendChild(f);
+var b=f.firstChild,tx=b.firstChild,s=f.querySelector('.nxm'),tips=o.tips||[],ti=0,bt,idle,asleep=0;
+function say(t,m,ms){clearTimeout(bt);tx.textContent=t;b.classList.add('on');mood(s,m||'happy',2600);bt=setTimeout(function(){b.classList.remove('on')},ms||5200)}
+function wake(){if(asleep){asleep=0;mood(s,'happy',1500)}clearTimeout(idle);idle=setTimeout(function(){asleep=1;b.classList.remove('on');mood(s,'sleep')},90000)}
+b.lastChild.onclick=function(){clearTimeout(bt);b.classList.remove('on')};
+f.querySelector('.nxm-btn').onclick=function(){say(tips.length?tips[ti++%tips.length]:'Halo, aku Noko!','happy')};
+['pointerdown','keydown','touchstart'].forEach(function(ev){d.addEventListener(ev,wake,{passive:true})});wake();
+if(tips.length)setInterval(function(){if(!d.hidden&&!asleep&&!b.classList.contains('on'))say(tips[ti++%tips.length],'idle',6000)},55000);
+if(o.greet)setTimeout(function(){say(o.greet,'happy')},o.delay||1500);
+return{say:say,mood:function(m,ms){mood(s,m,ms)},el:f}}
+window.NxMascot={svg:svg,mood:mood,helper:helper}})();
+</script>
+
+<script id="nxm-index">
+(function(){try{var d=document,N=window.NxMascot;if(!N)return;
+var h=d.querySelector('.hero');if(h){h.style.position='relative';var w=d.createElement('div');w.className='nxm-hero';w.setAttribute('aria-hidden','true');w.innerHTML=N.svg('happy');h.appendChild(w);var hs=w.firstChild;setTimeout(function(){N.mood(hs,'idle')},2600);setInterval(function(){if(!d.hidden)N.mood(hs,'happy',2400)},14000)}
+document.documentElement.style.setProperty('--nxm-b','calc(var(--nav,96px) + 30px + env(safe-area-inset-bottom,0px))');
+var m=N.helper({greet:'Halo, aku Noko! Top up saldo dulu, lalu pilih layanan.',delay:2600,tips:['Top up saldo lewat QRIS, saldo masuk otomatis.','Pilih layanan lalu server, nomor langsung dibelikan.','Kode OTP tidak masuk? Saldo kembali otomatis.','Pasang NokosReceh di layar utama biar lebih cepat.']});
+var p=d.getElementById('otpPill');if(p&&m)new MutationObserver(function(){var t=p.textContent;if(/diterima/i.test(t))m.say('Kode OTP masuk! Salin lalu pakai.','wow',6000);else if(/kedaluwarsa/i.test(t))m.say('Kode kedaluwarsa. Saldo dikembalikan otomatis.','sad',6000)}).observe(p,{childList:true,characterData:true,subtree:true});
+var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.textContent)m.mood(/gagal|error|tidak|habis|kurang|salah|batal/i.test(t.textContent)?'sad':'happy',2400)}).observe(t,{childList:true,characterData:true,subtree:true});
+}catch(e){}})();
+</script>
+
 <script src="/store.js" defer></script>
 </body>
 </html>
