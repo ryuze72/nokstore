@@ -2341,7 +2341,14 @@ section[id^=tab]>.wallet{background-size:220% 220%;animation:nxRise .65s var(--e
 <div id="bonusBox" class="panel glass" style="padding:16px;margin-top:16px;display:none"><div class="svc-label">Bonus top up</div><div id="bonusList" style="font-size:13px;color:var(--muted);margin-top:8px"></div></div>
 <div class="menu glass"><div id="profMenu"></div>
 <label class="mrow"><span class="mic"><svg class="i"><use href="#ic-bell"/></svg></span><span class="mtx"><b>Suara OTP</b><small>Bunyi saat kode masuk</small></span><input type="checkbox" id="setSound"/></label>
-<label class="mrow"><span class="mic"><svg class="i"><use href="#ic-bell"/></svg></span><span class="mtx"><b>Notifikasi browser</b><small>Kabari saat OTP diterima</small></span><input type="checkbox" id="setNotif"/></label></div>
+<label class="mrow"><span class="mic"><svg class="i"><use href="#ic-bell"/></svg></span><span class="mtx"><b>Notifikasi browser</b><small>Kabari saat OTP diterima</small></span><input type="checkbox" id="setNotif"/></label>
+
+<a class="mrow" href="#" data-nx-legal="cara" style="text-decoration:none;color:inherit"><span class="mic">📖</span><span class="mtx"><b>Cara pakai</b><small>Langkah beli nomor & OTP</small></span></a>
+<a class="mrow" href="#" data-nx-legal="faq" style="text-decoration:none;color:inherit"><span class="mic">❓</span><span class="mtx"><b>FAQ</b><small>Pertanyaan umum</small></span></a>
+<a class="mrow" href="#" data-nx-legal="syarat" style="text-decoration:none;color:inherit"><span class="mic">📄</span><span class="mtx"><b>Syarat & Ketentuan</b><small>Aturan layanan</small></span></a>
+<a class="mrow" href="#" data-nx-legal="privasi" style="text-decoration:none;color:inherit"><span class="mic">🔒</span><span class="mtx"><b>Privasi</b><small>Data & keamanan</small></span></a>
+<a class="mrow" href="#" id="nxCsLink" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="mic">💬</span><span class="mtx"><b>CS WhatsApp</b><small>Hubungi bantuan</small></span></a>
+</div>
 <button type="button" class="btn btn-danger btn-block" style="margin-top:16px" id="btnLogoutAsk"><svg class="i"><use href="#ic-logout"/></svg>Keluar dari akun</button>
 </section>
   </main>
@@ -4240,10 +4247,8 @@ addEventListener('appinstalled',function(){var c=d.getElementById('nxPwa');if(c)
 }catch(e){}})();
 </script>
 
+
 <style>
-#nxLegalBar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:rgba(8,12,22,.88);backdrop-filter:blur(10px);border-top:1px solid rgba(127,127,160,.2);font-size:12px}
-#nxLegalBar a{color:#9ec1ff;text-decoration:none;padding:4px 8px}
-#nxLegalBar a:active{opacity:.7}
 #nxLegalModal{display:none;position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center;padding:12px}
 #nxLegalModal.show{display:flex}
 #nxLegalModal .box{width:min(520px,100%);max-height:78vh;overflow:auto;background:var(--card,#121826);color:var(--text,#eef2ff);border-radius:18px 18px 12px 12px;padding:16px 16px 20px;border:1px solid rgba(127,127,160,.25)}
@@ -4252,14 +4257,14 @@ addEventListener('appinstalled',function(){var c=d.getElementById('nxPwa');if(c)
 #nxLegalModal p,#nxLegalModal li{font-size:13px;line-height:1.5;color:#b7c0d9}
 #nxLegalModal ul{padding-left:18px;margin:0}
 #nxLegalModal .x{float:right;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer}
-body.nx-has-legal{padding-bottom:52px}
+#nxHelpTip{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(12px);z-index:45;max-width:min(340px,92vw);padding:10px 14px;border-radius:14px;background:rgba(12,16,28,.92);color:#eef2ff;font-size:12.5px;line-height:1.4;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.35);border:1px solid rgba(127,140,180,.25);opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease}
+#nxHelpTip.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#nxHelpTip b{color:#9ec1ff}
+#nxHelpTip button{margin-top:6px;border:0;background:transparent;color:#9ec1ff;font:inherit;font-weight:600;cursor:pointer}
 </style>
-<div id="nxLegalBar" aria-label="Tautan bantuan">
-  <a href="#" data-nx-legal="cara">Cara pakai</a>
-  <a href="#" data-nx-legal="faq">FAQ</a>
-  <a href="#" data-nx-legal="syarat">Syarat</a>
-  <a href="#" data-nx-legal="privasi">Privasi</a>
-  <a href="#" id="nxCsLink" target="_blank" rel="noopener">CS WhatsApp</a>
+<div id="nxHelpTip" role="status">Butuh bantuan atau mau lihat fitur lain?<br/>Cek menu <b>Akun / Profil</b>
+<button type="button" id="nxHelpTipGo">Buka profil</button>
+<button type="button" id="nxHelpTipX" aria-label="Tutup" style="margin-left:8px;opacity:.7">Tutup</button>
 </div>
 <div id="nxLegalModal" role="dialog" aria-modal="true">
   <div class="box">
@@ -4271,11 +4276,9 @@ body.nx-has-legal{padding-bottom:52px}
 <script>
 (function(){
   try{
-    document.body.classList.add('nx-has-legal');
     var modal=document.getElementById('nxLegalModal');
     var title=document.getElementById('nxLegalTitle');
     var body=document.getElementById('nxLegalBody');
-    var cs=document.getElementById('nxCsLink');
     var DOC={
       cara:'<h4>Cara pakai NokosReceh</h4><ol style="padding-left:18px;color:#b7c0d9;font-size:13px;line-height:1.55">'+
         '<li>Daftar / masuk akun.</li>'+
@@ -4294,7 +4297,7 @@ body.nx-has-legal{padding-bottom:52px}
         '<li>Refund mengikuti status order (batal sebelum OTP / gagal sesuai sistem).</li>'+
         '<li>Dilarang memakai layanan untuk penipuan, phishing, spam, atau pelanggaran hukum.</li>'+
         '<li>Kami dapat menonaktifkan akun yang menyalahgunakan layanan.</li>'+
-        '<li>Kontak resmi lewat CS WhatsApp di situs ini.</li></ul>',
+        '<li>Kontak resmi lewat CS WhatsApp di menu Akun.</li></ul>',
       privasi:'<h4>Kebijakan Privasi (ringkas)</h4><ul>'+
         '<li>Data yang diproses: username, saldo, riwayat order/deposit, dan data yang kamu kirim saat laporan (mis. WhatsApp).</li>'+
         '<li>Dipakai untuk operasi layanan, dukungan, dan keamanan.</li>'+
@@ -4310,19 +4313,48 @@ body.nx-has-legal{padding-bottom:52px}
     function close(){modal.classList.remove('show')}
     document.getElementById('nxLegalClose').onclick=close;
     modal.addEventListener('click',function(e){if(e.target===modal)close()});
-    document.getElementById('nxLegalBar').addEventListener('click',function(e){
-      var a=e.target.closest('[data-nx-legal]');
+    document.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('[data-nx-legal]');
       if(!a)return;
       e.preventDefault();
       open(a.getAttribute('data-nx-legal'));
     });
-    // CS dari settings publik
+    // CS dari settings
     fetch('/api/settings').then(function(r){return r.json()}).then(function(j){
       var wa=(j&&j.data&&j.data.waCs)||'';
       wa=String(wa).replace(/\D/g,'');
-      if(wa){cs.href='https://wa.me/'+wa;cs.textContent='CS WhatsApp'}
+      var cs=document.getElementById('nxCsLink');
+      if(!cs)return;
+      if(wa){cs.href='https://wa.me/'+wa}
       else {cs.style.display='none'}
-    }).catch(function(){cs.style.display='none'});
+    }).catch(function(){});
+    // Tip sekali: cek menu profil
+    var tip=document.getElementById('nxHelpTip');
+    var tipKey='nx_help_tip_v1';
+    function hideTip(){if(tip)tip.classList.remove('show');try{localStorage.setItem(tipKey,'1')}catch(e){}}
+    function showTip(){
+      try{if(localStorage.getItem(tipKey))return}catch(e){}
+      if(!tip)return;
+      setTimeout(function(){tip.classList.add('show')},1800);
+      setTimeout(hideTip,9000);
+    }
+    var go=document.getElementById('nxHelpTipGo');
+    var xx=document.getElementById('nxHelpTipX');
+    if(go)go.onclick=function(){
+      hideTip();
+      var btn=document.querySelector('.nav-item[data-tab="profil"]');
+      if(btn)btn.click();
+    };
+    if(xx)xx.onclick=hideTip;
+    // tampilkan tip setelah app terlihat (sudah login)
+    var app=document.getElementById('app');
+    if(app){
+      var obs=new MutationObserver(function(){
+        if(getComputedStyle(app).display!=='none'){showTip();obs.disconnect()}
+      });
+      obs.observe(app,{attributes:true,attributeFilter:['style','class']});
+      if(getComputedStyle(app).display!=='none')showTip();
+    } else showTip();
   }catch(e){}
 })();
 </script>
