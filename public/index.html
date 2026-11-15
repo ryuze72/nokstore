@@ -5,7 +5,7 @@
 /* ANTI-STUCK: hapus SW + cache lama (sekali) */
 (function(){
   try {
-    var K = "nok_sw_bust_v7";
+    var K = "nok_sw_bust_v8";
     if (sessionStorage.getItem(K)) return;
     sessionStorage.setItem(K, "1");
     var needReload = false;
@@ -2218,6 +2218,83 @@ section[id^=tab]>.wallet{background-size:220% 220%;animation:nxRise .65s var(--e
 .nx-pwa div{flex:1;min-width:0;line-height:1.25}.nx-pwa b{display:block;font-size:15px}.nx-pwa small{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){#otpWait .spinner::before,#otpWait .spinner::after{animation:none}.nx-pwa{animation:none}}
 </style>
+
+<style id="nx-click-fix">
+/* Pastikan konten & nav bisa diklik; overlay tidak menelan pointer */
+html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#app,main,.bottom-nav,.bottom-nav-in,.nav-item,.btn,.icon-btn,button,a,input,select,textarea,label,.sheet,.modal,.ticket-phone{
+  pointer-events:auto !important;
+}
+.bottom-nav{z-index:80 !important;pointer-events:none !important}
+.bottom-nav-in,.bottom-nav .nav-item{pointer-events:auto !important}
+/* Mascot: kecil, tidak menutupi area tengah */
+.nxm-fab{z-index:55 !important;pointer-events:none !important;position:fixed !important;right:auto;bottom:auto;left:auto;top:auto;margin:0;gap:6px !important}
+.nxm-fab .nxm-btn,.nxm-fab .nxm-bub{pointer-events:auto !important}
+.nxm-btn{width:48px !important;height:56px !important;cursor:grab;touch-action:none;user-select:none}
+.nxm-btn:active{cursor:grabbing}
+.nxm-fab.nxm-dragging .nxm-btn{cursor:grabbing;transform:scale(1.05)}
+.nxm-fab.nxm-edge-left .nxm-bub{border-radius:18px 18px 18px 4px}
+.nxm-fab.nxm-edge-right .nxm-bub{border-radius:18px 18px 4px 18px}
+.nxm-bub{max-width:min(220px,70vw) !important;font-size:12.5px !important}
+/* Tip bantuan: di atas nav, auto-tutup, tidak blokir */
+#nxHelpTip{z-index:70 !important;bottom:calc(var(--nav,96px) + 10px + env(safe-area-inset-bottom,0px)) !important;pointer-events:none !important}
+#nxHelpTip.show{pointer-events:auto !important}
+/* Aurora/latar tidak menangkap klik */
+.nx-aur,.nx-cursor,body::before,body::after{pointer-events:none !important}
+/* Splash tidak blokir setelah selesai */
+#nxSplash.done,#nxSplash[hidden]{display:none !important;pointer-events:none !important}
+/* Modal legal hanya aktif saat .show */
+#nxLegalModal{pointer-events:none}
+#nxLegalModal.show{pointer-events:auto}
+/* Perhalus tombol */
+.btn,.nav-item,.icon-btn{min-height:44px}
+.btn:active,.nav-item:active{transform:scale(.97)}
+/* Kartu negara/layanan lebih lega di HP */
+.country-card,.svc-card,.ticket{min-height:52px}
+/* Hindari seleksi tak sengaja saat tap */
+.bottom-nav,.topbar{-webkit-user-select:none;user-select:none}
+</style>
+
+
+<style id="nx-public-polish">
+/* ~30 pembaruan tampilan toko */
+:root{--radius-card:18px;--shadow-soft:0 10px 28px -16px rgba(40,60,140,.35)}
+.topbar{backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+.hero h1,.hero .title{letter-spacing:-.03em;line-height:1.15}
+.wallet,.bal-card,.glass,.panel,.menu,.country-card,.svc-card,.ticket{
+  border-radius:var(--radius-card) !important;
+  box-shadow:var(--shadow-soft);
+}
+.wallet{border:1px solid color-mix(in srgb,var(--accent,#4da3ff) 18%,transparent)}
+.btn-primary,.btn.btn-primary{box-shadow:0 10px 22px -10px var(--accent,#4da3ff)}
+.btn-primary:hover{filter:brightness(1.05)}
+.country-card,.svc-card{transition:transform .18s ease,box-shadow .18s ease}
+.country-card:active,.svc-card:active{transform:scale(.985)}
+.bottom-nav-in{border-radius:28px !important;padding:6px !important}
+.nav-item{border-radius:22px !important;font-weight:600}
+.nav-item.active{background:color-mix(in srgb,var(--accent,#4da3ff) 16%,transparent)}
+input.input,.input{border-radius:14px !important;min-height:46px}
+.sheet{border-radius:22px 22px 16px 16px !important}
+.sheet-handle{width:42px;height:4px;border-radius:99px;background:rgba(127,127,160,.35);margin:0 auto 10px}
+#toast,.toast{border-radius:999px !important;font-weight:600}
+.pill{border-radius:999px;font-weight:600}
+.avatar,#profAv{box-shadow:0 8px 18px -10px rgba(60,80,160,.45)}
+.mrow{border-radius:14px;transition:background .15s}
+.mrow:active{background:rgba(127,127,160,.1)}
+.ticket-phone{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#otpCode,.otp-code{font-variant-numeric:tabular-nums;letter-spacing:.12em}
+.amounts .btn,.chip{border-radius:999px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:rgba(127,127,160,.35);border-radius:99px}
+@media (max-width:480px){
+  .hero{padding-top:8px}
+  .country-card{padding:12px 14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{scroll-behavior:auto !important;animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+
 </head>
 <body>
 <noscript><p style="padding:24px;font:16px/1.5 system-ui,sans-serif;text-align:center">Aktifkan JavaScript di browser untuk memakai NokosReceh.</p></noscript>
@@ -4335,8 +4412,8 @@ addEventListener('appinstalled',function(){var c=d.getElementById('nxPwa');if(c)
     function showTip(){
       try{if(localStorage.getItem(tipKey))return}catch(e){}
       if(!tip)return;
-      setTimeout(function(){tip.classList.add('show')},1800);
-      setTimeout(hideTip,9000);
+      setTimeout(function(){tip.classList.add('show')},2200);
+      setTimeout(hideTip,6500);
     }
     var go=document.getElementById('nxHelpTipGo');
     var xx=document.getElementById('nxHelpTipX');
@@ -4556,10 +4633,109 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
 (function(){try{var d=document,N=window.NxMascot;if(!N)return;
 var h=d.querySelector('.hero');if(h){h.style.position='relative';var w=d.createElement('div');w.className='nxm-hero';w.setAttribute('aria-hidden','true');w.innerHTML=N.svg('happy');h.appendChild(w);var hs=w.firstChild;setTimeout(function(){N.mood(hs,'idle')},2600);setInterval(function(){if(!d.hidden)N.mood(hs,'happy',2400)},14000)}
 document.documentElement.style.setProperty('--nxm-b','calc(var(--nav,96px) + 30px + env(safe-area-inset-bottom,0px))');
-var m=N.helper({greet:'Halo, aku Noko! Top up saldo dulu, lalu pilih layanan.',delay:2600,tips:['Top up saldo lewat QRIS, saldo masuk otomatis.','Pilih layanan lalu server, nomor langsung dibelikan.','Kode OTP tidak masuk? Saldo kembali otomatis.','Pasang NokosReceh di layar utama biar lebih cepat.']});
+var m=N.helper({greet:'Halo! Geser aku ke pinggir biar tidak menghalangi.',delay:3200,tips:['Top up saldo lewat QRIS, saldo masuk otomatis.','Pilih layanan lalu server, nomor langsung dibelikan.','Kode OTP tidak masuk? Saldo kembali otomatis.','Pasang NokosReceh di layar utama biar lebih cepat.']});
 var p=d.getElementById('otpPill');if(p&&m)new MutationObserver(function(){var t=p.textContent;if(/diterima/i.test(t))m.say('Kode OTP masuk! Salin lalu pakai.','wow',6000);else if(/kedaluwarsa/i.test(t))m.say('Kode kedaluwarsa. Saldo dikembalikan otomatis.','sad',6000)}).observe(p,{childList:true,characterData:true,subtree:true});
 var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.textContent)m.mood(/gagal|error|tidak|habis|kurang|salah|batal/i.test(t.textContent)?'sad':'happy',2400)}).observe(t,{childList:true,characterData:true,subtree:true});
 }catch(e){}})();
+</script>
+
+
+<script id="nxm-drag">
+(function(){
+  try{
+    var d=document;
+    function pad(){
+      return {
+        t: 8 + (parseInt(getComputedStyle(d.documentElement).getPropertyValue('env(safe-area-inset-top)'))||0),
+        b: 8 + (d.querySelector('.bottom-nav') ? 88 : 24) + (parseInt(getComputedStyle(d.documentElement).getPropertyValue('env(safe-area-inset-bottom)'))||0),
+        s: 6
+      };
+    }
+    function snap(f, x, y){
+      var p=pad(), r=f.getBoundingClientRect(), w=r.width||56, h=r.height||64;
+      var vw=innerWidth, vh=innerHeight;
+      y=Math.max(p.t, Math.min(vh - h - p.b, y));
+      var mid=x + w/2;
+      var leftEdge=p.s, rightEdge=vw - w - p.s;
+      if(mid < vw/2){ x=leftEdge; f.classList.add('nxm-edge-left'); f.classList.remove('nxm-edge-right'); }
+      else { x=rightEdge; f.classList.add('nxm-edge-right'); f.classList.remove('nxm-edge-left'); }
+      f.style.left=Math.round(x)+'px';
+      f.style.top=Math.round(y)+'px';
+      f.style.right='auto';
+      f.style.bottom='auto';
+      try{ localStorage.setItem('nxm_pos', JSON.stringify({x:Math.round(x),y:Math.round(y),edge: mid<vw/2?'left':'right'})); }catch(e){}
+    }
+    function placeDefault(f){
+      var p=pad(), w=56, h=64;
+      var x=innerWidth - w - p.s;
+      var y=innerHeight - h - p.b - 8;
+      try{
+        var raw=localStorage.getItem('nxm_pos');
+        if(raw){
+          var o=JSON.parse(raw);
+          if(typeof o.x==='number' && typeof o.y==='number'){ snap(f,o.x,o.y); return; }
+        }
+      }catch(e){}
+      snap(f,x,y);
+    }
+    function bind(f){
+      if(!f || f.__drag) return;
+      f.__drag=1;
+      var btn=f.querySelector('.nxm-btn');
+      if(!btn) return;
+      var dragging=false, moved=false, sx=0,sy=0,ox=0,oy=0;
+      function down(e){
+        var pt=e.touches?e.touches[0]:e;
+        dragging=true; moved=false;
+        sx=pt.clientX; sy=pt.clientY;
+        var r=f.getBoundingClientRect();
+        ox=r.left; oy=r.top;
+        f.classList.add('nxm-dragging');
+        e.preventDefault();
+      }
+      function move(e){
+        if(!dragging) return;
+        var pt=e.touches?e.touches[0]:e;
+        var dx=pt.clientX-sx, dy=pt.clientY-sy;
+        if(Math.abs(dx)>6||Math.abs(dy)>6) moved=true;
+        f.style.left=Math.round(ox+dx)+'px';
+        f.style.top=Math.round(oy+dy)+'px';
+        f.style.right='auto'; f.style.bottom='auto';
+        if(e.cancelable) e.preventDefault();
+      }
+      function up(e){
+        if(!dragging) return;
+        dragging=false;
+        f.classList.remove('nxm-dragging');
+        var r=f.getBoundingClientRect();
+        snap(f, r.left, r.top);
+        // jika cuma tap (tidak digeser), biarkan klik asli (tips)
+        if(moved){
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+      btn.addEventListener('mousedown', down);
+      btn.addEventListener('touchstart', down, {passive:false});
+      window.addEventListener('mousemove', move, {passive:false});
+      window.addEventListener('touchmove', move, {passive:false});
+      window.addEventListener('mouseup', up);
+      window.addEventListener('touchend', up);
+      placeDefault(f);
+      window.addEventListener('resize', function(){
+        var r=f.getBoundingClientRect();
+        snap(f, r.left, r.top);
+      });
+    }
+    function boot(){
+      var f=d.querySelector('.nxm-fab');
+      if(f){ bind(f); return; }
+      setTimeout(boot, 400);
+    }
+    if(d.readyState==='loading') d.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 500); });
+    else setTimeout(boot, 500);
+  }catch(e){ console.warn('nxm-drag', e); }
+})();
 </script>
 
 <script src="/store.js" defer></script>
