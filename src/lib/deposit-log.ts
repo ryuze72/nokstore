@@ -1,6 +1,6 @@
 /**
  * Permanent deposit log in Redis (admin list + per-user history).
- * Separate from pending QRIS bind (deposits.ts).
+ * QRIS berlaku 30 menit; setelah itu status → GAGAL_BAYAR.
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -15,11 +15,14 @@ export type DepositLog = {
   gateway: string;
   createdAt: string;
   paidAt?: string;
+  expiresAt?: string;
 };
 
 const LIST = "deposits:log";
 const USER = (uid: string) => `deposits:user:${uid}`;
 const MAX = 300;
+/** QRIS timeout */
+export const QRIS_TTL_MS = 30 * 60 * 1000;
 
 declare global {
   // eslint-disable-next-line no-var
@@ -48,6 +51,22 @@ function parse(s: unknown): DepositLog | null {
   return null;
 }
 
+/** PENDING lewat 30 menit → GAGAL_BAYAR */
+export function applyQrisExpiry(item: DepositLog): DepositLog {
+  const st = String(item.status || "").toUpperCase();
+  if (st === "PAID" || st === "SUCCESS" || st === "GAGAL_BAYAR" || st === "EXPIRED" || st === "FAILED") {
+    return item;
+  }
+  const created = new Date(item.createdAt || 0).getTime();
+  const exp = item.expiresAt
+    ? new Date(item.expiresAt).getTime()
+    : created + QRIS_TTL_MS;
+  if (Number.isFinite(created) && Date.now() > exp) {
+    return { ...item, status: "GAGAL_BAYAR" };
+  }
+  return item;
+}
+
 export async function logDeposit(input: {
   trxId: string;
   userId: string;
@@ -56,8 +75,12 @@ export async function logDeposit(input: {
   payAmount?: number;
   status?: string;
   gateway?: string;
+  expiresAt?: string;
 }): Promise<DepositLog> {
-  const now = new Date().toISOString();
+  const now = Date.now();
+  const createdAt = new Date(now).toISOString();
+  const expiresAt =
+    input.expiresAt || new Date(now + QRIS_TTL_MS).toISOString();
   const item: DepositLog = {
     id: input.trxId,
     trxId: String(input.trxId).slice(0, 80),
@@ -67,7 +90,8 @@ export async function logDeposit(input: {
     payAmount: input.payAmount != null ? Math.round(Number(input.payAmount)) : undefined,
     status: String(input.status || "PENDING"),
     gateway: String(input.gateway || "kipay"),
-    createdAt: now,
+    createdAt,
+    expiresAt,
   };
 
   if (hasRedis()) {
@@ -88,7 +112,7 @@ export async function logDeposit(input: {
 
 export async function updateDepositLog(
   trxId: string,
-  patch: Partial<Pick<DepositLog, "status" | "paidAt" | "payAmount">>
+  patch: Partial<Pick<DepositLog, "status" | "paidAt" | "payAmount" | "expiresAt">>
 ): Promise<void> {
   const tid = String(trxId);
   if (hasRedis()) {
@@ -121,30 +145,49 @@ export async function updateDepositLog(
 
 export async function listDeposits(limit = 100): Promise<DepositLog[]> {
   const n = Math.min(MAX, Math.max(1, limit));
+  let list: DepositLog[] = [];
   if (hasRedis()) {
     try {
       const r = getRedis()!;
       const raw = (await r.lrange(LIST, 0, n - 1)) as unknown[];
-      return (raw || []).map(parse).filter(Boolean) as DepositLog[];
+      list = (raw || []).map(parse).filter(Boolean) as DepositLog[];
     } catch (e) {
       console.error("[deposit-log.list]", e);
       return [];
     }
+  } else {
+    list = mem().slice(0, n);
   }
-  return mem().slice(0, n);
+  // Terapkan expiry 30 menit (tampilan + opsional persist GAGAL_BAYAR)
+  const out: DepositLog[] = [];
+  for (const item of list) {
+    const next = applyQrisExpiry(item);
+    if (next.status === "GAGAL_BAYAR" && item.status !== "GAGAL_BAYAR") {
+      try {
+        await updateDepositLog(item.trxId, { status: "GAGAL_BAYAR" });
+      } catch {
+        /* ignore */
+      }
+    }
+    out.push(next);
+  }
+  return out;
 }
 
 export async function listDepositsByUser(userId: string, limit = 50): Promise<DepositLog[]> {
   const n = Math.min(50, Math.max(1, limit));
   const uid = String(userId);
+  let list: DepositLog[] = [];
   if (hasRedis()) {
     try {
       const r = getRedis()!;
       const raw = (await r.lrange(USER(uid), 0, n - 1)) as unknown[];
-      return (raw || []).map(parse).filter(Boolean) as DepositLog[];
+      list = (raw || []).map(parse).filter(Boolean) as DepositLog[];
     } catch {
       return [];
     }
+  } else {
+    list = mem().filter((x) => x.userId === uid).slice(0, n);
   }
-  return mem().filter((x) => x.userId === uid).slice(0, n);
+  return list.map(applyQrisExpiry);
 }
