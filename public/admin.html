@@ -206,6 +206,12 @@ td.cp:hover{color:var(--brand)}
 }
 </style>
 
+
+<style id="nx-admin-ready">
+#pageSub{max-width:42rem}
+.badge.ok{font-weight:700}
+</style>
+
 </head>
 <body>
 <div id="loginView" class="login">
@@ -331,7 +337,30 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
   function when(iso) { try { return new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return iso || "—"; } }
   function toast(m) { var t = $("toast"); t.textContent = m; t.style.display = "block"; t.style.animation = "none"; void t.offsetWidth; t.style.animation = ""; clearTimeout(toast._t); toast._t = setTimeout(function () { t.style.display = "none"; }, 2800); }
   function setMsg(ok, err) { var o = $("pageOk"), e = $("pageErr"); o.textContent = ok || ""; o.style.display = ok ? "block" : "none"; e.textContent = err || ""; e.style.display = err ? "block" : "none"; }
-  function badge(s) { s = String(s || "").toUpperCase(); var c = ""; if (/OK|PAID|SUCCESS|ACTIVE|DONE/.test(s)) c = "ok"; else if (/WAIT|PENDING|PROCESS|OPEN/.test(s)) c = "warn"; else if (/CANCEL|REFUND|BAN|SUSPEND|FAIL/.test(s)) c = "bad"; return '<span class="badge ' + c + '">' + esc(s || "—") + "</span>"; }
+  function badge(s) {
+    var raw = String(s || "");
+    var u = raw.toUpperCase();
+    var label = raw || "—";
+    var c = "";
+    if (/OTP_SUCCESS|SUKSES OTP|STATUS_OK|^OK$|PAID|SUCCESS|ACTIVE|DONE/.test(u) && !/CANCEL|EXPIRE|TIMEOUT/.test(u)) {
+      c = "ok";
+      if (/OTP|DONE|STATUS_OK|^OK$/.test(u)) label = "Sukses OTP";
+      if (/PAID/.test(u)) label = "Lunas";
+    } else if (/EXPIRE|TIMEOUT|WAKTU HABIS|STATUS_CANCEL|NO_CODE/.test(u)) {
+      c = "bad";
+      label = "Waktu habis";
+    } else if (/WAIT|PENDING|PROCESS|OPEN|MENUNGGU/.test(u)) {
+      c = "warn";
+      if (/WAIT/.test(u)) label = "Menunggu OTP";
+    } else if (/REFUND/.test(u)) {
+      c = "bad";
+      label = "Refund";
+    } else if (/CANCEL|BAN|SUSPEND|FAIL/.test(u)) {
+      c = "bad";
+      if (/CANCEL/.test(u)) label = "Dibatalkan";
+    }
+    return '<span class="badge ' + c + '">' + esc(label) + "</span>";
+  }
   function empty(cols, t) { return '<tr><td colspan="' + cols + '" data-label=""><div class="empty">' + t + "</div></td></tr>"; }
   function table(head, rows, cols, text) { return '<div class="tw"><table><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + (rows || empty(cols || head.length, text || "Belum ada data")) + "</tbody></table></div>"; }
   function post(url, body) { return api(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
@@ -402,19 +431,100 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       (x.lowNokos ? '<div class="alert bad"><b>Saldo Nokos menipis</b> — isi saldo provider agar order tidak gagal.</div>' : "") +
       (!x.db ? '<div class="alert warn"><b>Penyimpanan: ' + esc(x.store || "memory") + "</b> — user permanen lewat Redis. Order permanen butuh database valid.</div>" : "") +
       '<div class="sec">Hari ini</div><div class="grid">' + st("Order", s.ordersToday || 0) + st("Omzet", rp(s.revenueToday)) + st("Profit", rp(s.profitToday)) + st("Deposit lunas", s.depositsPaidToday || 0) + "</div>" +
-      '<div class="sec">Saldo & user</div><div class="grid">' + st("Saldo Nokos", x.nokosBalance == null ? "—" : rp(x.nokosBalance), x.lowNokos ? "warn" : "") + st("Total user", x.usersTotal || s.usersTotal || 0) + st("User baru (7h)", s.users7 || 0) + st("Gateway paid", x.byfastPaidSum == null ? "—" : rp(x.byfastPaidSum)) + "</div>" +
+      '<div class="sec">Saldo & user</div><div class="grid">' + st("Saldo Nokos", x.nokosBalance == null ? "—" : rp(x.nokosBalance), x.lowNokos ? "warn" : "") + st("Total user", x.usersTotal || s.usersTotal || 0) + st("User baru (7h)", s.users7 || 0) + st("Deposit gateway", "KiPay") + "</div>" +
+      '<div id="provBox" class="card"><h2>Provider (Nokos & KiPay)</h2><div class="empty">Memuat saldo provider…</div></div>' +
       '<div class="card"><h2>Order 7 hari terakhir</h2>' + chart + "</div>" +
       '<div class="card"><h2>Layanan terlaris</h2>' + table(["Layanan", "Jumlah"], top, 2, "Belum ada order") + "</div>";
+    // load provider balances
+    try {
+      var pj = await api("/api/admin/providers");
+      var pd = (pj && pj.data) || {};
+      var nk = pd.nokos || {}, kp = pd.kipay || {}, st2 = pd.store || {};
+      var box = $("provBox");
+      if (box) {
+        box.innerHTML = "<h2>Provider (Nokos & KiPay)</h2><div class='grid'>" +
+          st("Saldo Nokos.co.id", nk.balance == null ? (nk.error || "—") : rp(nk.balance), nk.balance != null && nk.balance < 50000 ? "warn" : "") +
+          st("KiPay", kp.configured ? ("OK · " + (kp.mode || "prod")) : "Belum set key") +
+          st("Total saldo user", st2.totalUserBalances == null ? "—" : rp(st2.totalUserBalances)) +
+          "</div><p class='muted' style='margin:12px 0 0;font-size:12.5px'>" + esc(nk.note || "Saldo Nokos = modal provider, bukan saldo user.") + " · " + esc(kp.note || "") + "</p>";
+      }
+    } catch (e) {
+      var b2 = $("provBox");
+      if (b2) b2.innerHTML = "<h2>Provider</h2><div class='alert warn'>Gagal muat provider: " + esc(e.message || e) + "</div>";
+    }
   }
   async function renderOrders() {
     var j = await api("/api/admin/orders");
-    var rows = (j.data || []).map(function (o) { return "<tr><td>" + when(o.createdAt) + "</td><td>" + esc(o.username || (o.user && o.user.username) || "—") + "</td><td>" + esc(o.serviceName || o.service || "—") + "</td><td class='mono cp'>" + esc(o.phone || "—") + "</td><td class='num'>" + rp(o.price) + "</td><td>" + badge(o.status) + "</td></tr>"; }).join("");
-    $("content").innerHTML = (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") + '<div class="card">' + table(["Waktu", "User", "Layanan", "Nomor", "Harga", "Status"], rows, 6, "Belum ada order") + "</div>";
+    var rows = (j.data || []).map(function (o) {
+      var st = o.statusLabel || o.status || "—";
+      var otp = o.otp || o.code || "";
+      var su = String(o.status || "").toUpperCase();
+      var can = o.canRefund !== false && !otp && !/OTP_SUCCESS|DONE|REFUND|EXPIRE|TIMEOUT|CANCEL/i.test(su);
+      if (otp) st = "Sukses OTP";
+      else if (/EXPIRE|TIMEOUT|NO_CODE|WAKTU HABIS/i.test(su + " " + st)) st = "Waktu habis";
+      else if (/REFUND/i.test(su)) st = "Refund";
+      else if (/WAIT/i.test(su)) st = "Menunggu OTP";
+      var otpCell = otp
+        ? '<b class="mono cp" style="letter-spacing:.06em">' + esc(String(otp)) + "</b>"
+        : '<span class="muted">—</span>';
+      var act = can
+        ? '<button type="button" class="btn s bad" data-refund="1" data-id="' + esc(o.id || "") + '" data-aid="' + esc(o.activationId || o.activation_id || "") + '" data-uid="' + esc(o.userId || "") + '" data-price="' + esc(String(o.price || 0)) + '">Refund</button>'
+        : (otp ? '<span class="muted" style="font-size:12px">OTP masuk</span>'
+          : (/EXPIRE|TIMEOUT|WAKTU HABIS/i.test(String(st)) ? '<span class="muted" style="font-size:12px">Waktu habis</span>'
+          : '<span class="muted">—</span>'));
+      return "<tr><td>" + when(o.createdAt) + "</td><td>" + esc(o.username || (o.user && o.user.username) || "—") + "</td><td>" + esc(o.serviceName || o.service || "—") + "</td><td class='mono cp'>" + esc(o.phone || "—") + "</td><td class='num'>" + rp(o.price) + "</td><td>" + otpCell + "</td><td>" + badge(st) + "</td><td>" + act + "</td></tr>";
+    }).join("");
+    $("content").innerHTML = (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") +
+      '<div class="card"><h2>Order toko</h2><p class="muted" style="margin:0 0 12px;font-size:13px">OTP tampil jika sudah masuk. Refund hanya sebelum OTP.</p>' +
+      table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Status", "Aksi"], rows, 8, "Belum ada order") + "</div>";
+    $("content").querySelectorAll("[data-refund]").forEach(function (btn) {
+      btn.onclick = async function () {
+        if (!confirm("Refund order ini ke saldo user? Hanya jika OTP belum masuk.")) return;
+        btn.disabled = true;
+        try {
+          var r = await post("/api/admin/orders", {
+            action: "cancel",
+            id: btn.getAttribute("data-id"),
+            activationId: btn.getAttribute("data-aid"),
+            userId: btn.getAttribute("data-uid"),
+            price: Number(btn.getAttribute("data-price") || 0)
+          });
+          if (!r.success) { toast(r.error || "Gagal refund"); btn.disabled = false; return; }
+          toast("Refund berhasil");
+          renderOrders();
+        } catch (e) {
+          toast(e.message || "Gagal");
+          btn.disabled = false;
+        }
+      };
+    });
   }
   async function renderDeposits() {
     var j = await api("/api/admin/deposits");
-    var rows = (j.data || []).map(function (x) { return "<tr><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='mono cp'>" + esc(x.trxId || x.id || "—") + "</td></tr>"; }).join("");
-    $("content").innerHTML = (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") + '<div class="card">' + table(["Waktu", "User", "Nominal", "Status", "Ref"], rows, 5, "Belum ada deposit") + "</div>";
+    var rows = (j.data || []).map(function (x) {
+      return "<tr><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp'>" + esc(x.trxId || x.id || "—") + "</td></tr>";
+    }).join("");
+    $("content").innerHTML = (j.note || j.warning ? '<div class="alert info">' + esc(j.note || j.warning || "") + "</div>" : "") +
+      '<div class="card"><h2>Kredit manual</h2><p class="muted" style="margin:0 0 10px;font-size:13px">Isi saldo user tanpa QRIS (mis. transfer luar sistem).</p>' +
+      '<form id="manualDep" class="row" style="align-items:flex-end;gap:10px">' +
+      '<div style="flex:1;min-width:140px"><label class="l">User ID</label><input id="mdUid" placeholder="id user" required/></div>' +
+      '<div style="flex:1;min-width:120px"><label class="l">Nominal (Rp)</label><input id="mdAmt" type="number" min="1000" step="1000" required/></div>' +
+      '<div style="flex:1;min-width:120px"><label class="l">Catatan</label><input id="mdNote" placeholder="opsional"/></div>' +
+      '<button class="btn p" type="submit">Kredit</button></form></div>' +
+      '<div class="card"><h2>Riwayat deposit</h2>' + table(["Waktu", "User", "Nominal", "Status", "Gateway", "Ref"], rows, 6, "Belum ada deposit") + "</div>";
+    var f = $("manualDep");
+    if (f) f.onsubmit = async function (e) {
+      e.preventDefault();
+      var r = await post("/api/admin/deposits", {
+        action: "manualConfirm",
+        userId: $("mdUid").value.trim(),
+        amount: Number($("mdAmt").value || 0),
+        note: $("mdNote").value.trim()
+      });
+      if (!r.success) return toast(r.error || "Gagal");
+      toast("Kredit OK · saldo " + rp((r.data && r.data.balance) || 0));
+      renderDeposits();
+    };
   }
   function fmtPw(pw) {
     pw = String(pw || ""); if (!pw) return '<span class="muted">—</span>';
