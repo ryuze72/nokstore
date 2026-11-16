@@ -3764,16 +3764,59 @@ html{scroll-behavior:smooth}
   setTimeout(function(){ try { syncOrdersFromServer(); } catch(e){} }, 600);
   window.addEventListener("focus", function(){ try { syncOrdersFromServer(); } catch(e){} });
   window.addEventListener("nok-orders-synced", function(){ try { syncOrdersFromServer(); } catch(e){} });
-  /* Admin impersonate */
+  /* Admin impersonate — langsung masuk akun user */
   try {
-    var _al = new URL(location.href).searchParams.get("admin_login");
+    var _usp = new URL(location.href).searchParams;
+    var _al = _usp.get("admin_login") || _usp.get("token");
     if (_al && _al.length > 10) {
-      try { localStorage.setItem("nok_token", _al); localStorage.setItem("nokstore_token", _al); } catch (e) {}
+      try {
+        localStorage.setItem("nok_token", _al);
+        localStorage.setItem("nokstore_token", _al);
+        sessionStorage.setItem("nok_token", _al);
+      } catch (e) {}
       state.token = _al;
+      state.loggedIn = true;
       if (typeof setToken === "function") setToken(_al);
-      history.replaceState(null, "", location.pathname);
-      // refresh profile
-      setTimeout(function () { try { location.reload(); } catch (e) {} }, 50);
+      history.replaceState(null, "", location.pathname + location.hash);
+      // Ambil profil + saldo lalu tampilkan toko (tanpa form login)
+      (async function () {
+        try {
+          var me = await api("me", { token: _al }).catch(function () { return null; });
+          if (!me || !me.success) {
+            // fallback auth/me
+            try {
+              var r = await fetch("/api/auth", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "x-auth-token": _al },
+                body: JSON.stringify({ action: "me", token: _al })
+              });
+              me = await r.json();
+            } catch (e2) {}
+          }
+          var u = (me && (me.data || me.user)) || null;
+          if (u) {
+            state.username = u.username || state.username;
+            state.uid = u.id || state.uid;
+            state.balance = Number(u.balance || 0);
+            state.loggedIn = true;
+            try { if (typeof paintBalance === "function") paintBalance(state.balance); } catch (e3) {}
+            try { if (typeof showApp === "function") showApp(true); } catch (e4) {}
+            try { if (typeof setTab === "function") setTab("beli"); } catch (e5) {}
+            try { if (typeof loadMe === "function") loadMe(); } catch (e6) {}
+            try { syncBalanceLive(true); } catch (e7) {}
+            try { syncOrdersFromServer(); } catch (e8) {}
+            try { toast("Masuk sebagai " + (u.username || "user")); } catch (e9) {}
+          } else {
+            // reload sekali agar state token terbaca boot
+            if (!sessionStorage.getItem("nx_imp_reload")) {
+              sessionStorage.setItem("nx_imp_reload", "1");
+              location.reload();
+            }
+          }
+        } catch (e) {
+          location.reload();
+        }
+      })();
     }
   } catch (e) {}
   /* Referral dari link ?ref=username */
