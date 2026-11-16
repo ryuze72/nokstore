@@ -18,6 +18,7 @@ import {
   isOtpReceived,
 } from "@/lib/orders";
 import { logDeposit, updateDepositLog } from "@/lib/deposit-log";
+import { logOrder, logTopup, logLedger } from "@/lib/riwayat-log";
 
 export const runtime = "nodejs";
 
@@ -174,6 +175,17 @@ export async function POST(req: NextRequest) {
           break;
         }
 
+        try {
+          await logLedger({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            type: "debit",
+            amount: charge,
+            balanceAfter: deb.balance,
+            reason: "order",
+          });
+        } catch { /* ignore */ }
+
         const phone = String(order.data?.phone || "").replace(/^\+/, "");
         const activationId = order.data?.activation_id
           ? String(order.data.activation_id)
@@ -193,6 +205,19 @@ export async function POST(req: NextRequest) {
             status: "WAIT_CODE",
           });
           storeOrderId = saved.id;
+          try {
+            await logOrder({
+              userId: sessionUser.id,
+              username: sessionUser.username,
+              action: "create",
+              orderId: saved.id,
+              activationId,
+              phone,
+              service: String(body.service),
+              price: charge,
+              status: "WAIT_CODE",
+            });
+          } catch { /* ignore */ }
         } catch (e) {
           console.error("[getNumber] save order", e);
         }
@@ -224,6 +249,21 @@ export async function POST(req: NextRequest) {
               status: "OTP_SUCCESS",
               otp: String(code),
             });
+            try {
+              const o = await findOrderByActivation(String(body.id));
+              await logOrder({
+                userId: o?.userId || sessionUser?.id || "",
+                username: o?.username || sessionUser?.username,
+                action: "otp",
+                orderId: o?.id,
+                activationId: String(body.id),
+                phone: o?.phone,
+                service: o?.service,
+                price: o?.price,
+                status: "OTP_SUCCESS",
+                otp: String(code),
+              });
+            } catch { /* ignore */ }
           }
         } catch {
           /* ignore */
@@ -296,6 +336,17 @@ export async function POST(req: NextRequest) {
           );
           refunded = Boolean(cr.success);
           if (typeof cr.balance === "number") walletBalance = cr.balance;
+          try {
+            await logLedger({
+              userId: sessionUser.id,
+              username: sessionUser.username,
+              type: "credit",
+              amount: price,
+              balanceAfter: cr.balance,
+              reason: "order_refund",
+              ref: String(body.id),
+            });
+          } catch { /* ignore */ }
         }
         if (walletBalance == null) {
           const fresh = await getUser(sessionUser.id);
@@ -303,6 +354,14 @@ export async function POST(req: NextRequest) {
         }
         try {
           await updateOrderByActivation(String(body.id), { status: "REFUNDED" });
+          await logOrder({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            action: "refund",
+            activationId: String(body.id),
+            price,
+            status: "REFUNDED",
+          });
         } catch {
           /* ignore */
         }
@@ -434,6 +493,15 @@ export async function POST(req: NextRequest) {
             status: "PENDING",
             gateway: "kipay",
           });
+          await logTopup({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            action: "create",
+            trxId: trx,
+            amount: credit,
+            status: "PENDING",
+            gateway: "kipay",
+          });
         } catch (e) {
           console.error("[createDeposit] log", e);
         }
@@ -495,6 +563,26 @@ export async function POST(req: NextRequest) {
               paidAt: new Date().toISOString(),
               payAmount: st.data.amount,
             });
+            await logTopup({
+              userId: sessionUser?.id || auto.userId || "",
+              username: sessionUser?.username,
+              action: "paid",
+              trxId,
+              amount: creditBase + bonus,
+              status: "PAID",
+              gateway: "kipay",
+            });
+            if (credited > 0) {
+              await logLedger({
+                userId: sessionUser?.id || auto.userId || "",
+                username: sessionUser?.username,
+                type: "credit",
+                amount: credited,
+                balanceAfter: userBalance,
+                reason: "deposit",
+                ref: trxId,
+              });
+            }
           } catch (e) {
             console.error("[checkDeposit] log", e);
           }
