@@ -14,6 +14,8 @@ import {
   createOrder,
   listOrdersByUser,
   updateOrderByActivation,
+  findOrderByActivation,
+  isOtpReceived,
 } from "@/lib/orders";
 import { logDeposit, updateDepositLog } from "@/lib/deposit-log";
 
@@ -219,7 +221,7 @@ export async function POST(req: NextRequest) {
           const code = d && (d.sms_code || d.code || d.otp);
           if (code) {
             await updateOrderByActivation(String(body.id), {
-              status: "DONE",
+              status: "OTP_SUCCESS",
               otp: String(code),
             });
           }
@@ -240,6 +242,36 @@ export async function POST(req: NextRequest) {
         }
         if (!sessionUser) {
           return NextResponse.json({ success: false, error: "Login dulu" }, { status: 401 });
+        }
+        const stored = await findOrderByActivation(String(body.id));
+        if (isOtpReceived(stored)) {
+          result = {
+            success: false,
+            error: "OTP sudah masuk. Order tidak bisa di-refund.",
+            refunded: false,
+            status: "OTP_SUCCESS",
+          };
+          break;
+        }
+        try {
+          const live = await nokos.getStatus(body.id as string | number);
+          const d = live && live.success ? live.data : null;
+          const liveCode = d && (d.code || (d as { otp?: string }).otp);
+          if (liveCode) {
+            await updateOrderByActivation(String(body.id), {
+              status: "OTP_SUCCESS",
+              otp: String(liveCode),
+            });
+            result = {
+              success: false,
+              error: "OTP sudah masuk. Order tidak bisa di-refund.",
+              refunded: false,
+              status: "OTP_SUCCESS",
+            };
+            break;
+          }
+        } catch {
+          /* lanjut */
         }
         const price = Number(body.price || body.refund || 0);
         const cancelRes = await nokos.cancelActivation(body.id as string | number);
