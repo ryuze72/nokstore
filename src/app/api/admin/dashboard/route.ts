@@ -18,6 +18,14 @@ function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   ]);
 }
 
+/** Omzet hanya order yang OTP sukses */
+function isOmzetOrder(o: { status?: string; otp?: string }) {
+  const st = String(o.status || "").toUpperCase();
+  if (st === "OTP_SUCCESS" || st === "STATUS_OK" || st === "OK") return true;
+  if (o.otp && String(o.otp).trim()) return true;
+  return false;
+}
+
 export async function GET() {
   try {
     const settings = getSettings();
@@ -55,11 +63,18 @@ export async function GET() {
     const day7 = new Date(day0.getTime() - 7 * 86400000);
     const t0 = day0.getTime();
 
+    // Semua order (untuk hitungan order)
     const ordersToday = orders.filter((o) => new Date(o.createdAt).getTime() >= t0);
     const orders7 = orders.filter((o) => new Date(o.createdAt).getTime() >= day7.getTime());
 
-    const revenueToday = ordersToday.reduce((s, o) => s + Number(o.price || 0), 0);
-    const revenue7 = orders7.reduce((s, o) => s + Number(o.price || 0), 0);
+    // Omzet HANYA OTP sukses — batal/refund/wait tidak masuk
+    const omzetAll = orders.filter(isOmzetOrder);
+    const omzetToday = omzetAll.filter((o) => new Date(o.createdAt).getTime() >= t0);
+    const omzet7 = omzetAll.filter((o) => new Date(o.createdAt).getTime() >= day7.getTime());
+
+    const revenueToday = omzetToday.reduce((s, o) => s + Number(o.price || 0), 0);
+    const revenue7 = omzet7.reduce((s, o) => s + Number(o.price || 0), 0);
+    const revenue30 = omzetAll.reduce((s, o) => s + Number(o.price || 0), 0);
 
     const depositsPaidToday = deposits.filter(
       (d) =>
@@ -71,12 +86,15 @@ export async function GET() {
       ordersToday: ordersToday.length,
       orders7: orders7.length,
       orders30: orders.length,
+      /** Order OTP sukses saja */
+      omzetOrdersToday: omzetToday.length,
+      omzetOrders7: omzet7.length,
       revenueToday,
       revenue7,
-      revenue30: orders.reduce((s, o) => s + Number(o.price || 0), 0),
+      revenue30,
       profitToday: revenueToday,
       profit7: revenue7,
-      profit30: orders.reduce((s, o) => s + Number(o.price || 0), 0),
+      profit30: revenue30,
       depositsToday: deposits.filter(
         (d) => new Date(d.createdAt || 0).getTime() >= t0
       ).length,
@@ -93,20 +111,20 @@ export async function GET() {
       chart: [] as { date: string; orders: number; revenue: number }[],
     };
 
-    // chart 7 hari
     for (let i = 6; i >= 0; i--) {
       const d = new Date(day0.getTime() - i * 86400000);
       const key = d.toISOString().slice(0, 10);
       const dayOrders = orders.filter((o) => String(o.createdAt || "").slice(0, 10) === key);
+      const dayOmzet = dayOrders.filter(isOmzetOrder);
       stats.chart.push({
         date: key,
         orders: dayOrders.length,
-        revenue: dayOrders.reduce((s, o) => s + Number(o.price || 0), 0),
+        revenue: dayOmzet.reduce((s, o) => s + Number(o.price || 0), 0),
       });
     }
 
     const svcMap = new Map<string, number>();
-    for (const o of orders) {
+    for (const o of omzetAll) {
       const k = o.serviceName || o.service || "?";
       svcMap.set(k, (svcMap.get(k) || 0) + 1);
     }
@@ -136,6 +154,7 @@ export async function GET() {
           maintenance: settings.maintenance,
           markupPct: settings.markupPct,
         },
+        omzetNote: "Omzet hanya dihitung dari order dengan OTP sukses. Order batal/refund tidak termasuk.",
       },
     });
   } catch (e) {
