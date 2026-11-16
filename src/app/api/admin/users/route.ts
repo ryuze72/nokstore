@@ -13,6 +13,7 @@ import { setUserRole, deleteUser } from "@/lib/user-extras";
 import { writeAudit } from "@/lib/audit";
 import * as byfast from "@/lib/byfast";
 import * as nokos from "@/lib/nokos";
+import { createUserSession } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -65,6 +66,38 @@ export async function POST(req: NextRequest) {
 
     if (action === "listUsers" || action === "list") {
       return NextResponse.json({ success: true, data: await listUsers() });
+    }
+
+    if (action === "impersonate" || action === "loginAs") {
+      const userId = String(body.userId || body.id || "").trim();
+      if (!userId) {
+        return NextResponse.json({ success: false, error: "userId wajib" }, { status: 400 });
+      }
+      const user = await getUserPublic(userId);
+      if (!user) {
+        return NextResponse.json({ success: false, error: "User tidak ditemukan" }, { status: 404 });
+      }
+      if (user.status === "BANNED" || user.status === "SUSPENDED") {
+        return NextResponse.json(
+          { success: false, error: "Akun sedang di-suspend/ban" },
+          { status: 400 }
+        );
+      }
+      const token = await createUserSession(user.id);
+      await writeAudit({
+        actor: "admin",
+        action: "user.impersonate",
+        target: user.id,
+        after: { username: user.username },
+      });
+      return NextResponse.json({
+        success: true,
+        data: {
+          token,
+          user,
+          redirect: "/?impersonate=1",
+        },
+      });
     }
 
     if (action === "creditUser" || action === "assignDeposit") {
