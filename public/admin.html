@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<!-- NX_BUILD_FINAL 2026-11-16 nav-fix + loginAs + kipay + settings-redis -->
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
@@ -369,12 +370,14 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
   var bar = d.createElement("i"); bar.className = "bar"; d.body.appendChild(bar); var pend = 0, bt;
   async function api(url, opts) {
     opts = opts || {}; var my = tok, get = !opts.method;
-    pend++; clearTimeout(bt); bt = setTimeout(function () { if (pend > 0) bar.classList.add("on"); }, 250);
+    pend++; clearTimeout(bt); bt = setTimeout(function () { if (pend > 0) bar.classList.add("on"); }, 120);
     try {
-      var r = await fetch(url, Object.assign({ credentials: "include" }, opts)), j;
+      var fo = Object.assign({ credentials: "include" }, opts);
+      if (window.__adminAbort && !fo.signal) fo.signal = window.__adminAbort.signal;
+      var r = await fetch(url, fo), j;
       try { j = await r.json(); } catch (e) { j = { success: false, error: "Respons tidak valid" }; }
       if (r.status === 401) { showApp(false); throw new Error("Unauthorized"); }
-      if (get && my !== tok) throw STALE;   /* respons halaman lama dibuang, tidak menimpa halaman baru */
+      if (get && my !== tok) throw STALE;
       return j;
     } finally { pend = Math.max(0, pend - 1); if (!pend) { clearTimeout(bt); bar.classList.remove("on"); } }
   }
@@ -391,7 +394,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       var r = await fetch("/api/admin/auth/login", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("loginUser").value.trim(), password: $("loginPass").value }) });
       var j = await r.json();
       if (!j.success) { err.textContent = j.error || "Login gagal"; err.style.display = "block"; return; }
-      showApp(true); go(hashPage() || "dashboard");
+      showApp(true); var _ip = hashPage(); if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} } go((_ip && P[_ip]) ? _ip : "dashboard");
     } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; }
     finally { btn.disabled = false; btn.textContent = "Masuk"; }
   };
@@ -400,14 +403,37 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
   /* navigasi: satu pintu go(), setiap navigasi menaikkan token sehingga render lama otomatis batal */
   function hashPage() { var h = (location.hash || "").slice(1); return P[h] ? h : ""; }
   function go(p, soft) {
-    page = p; tok++; $("content").classList.toggle("noanim", !!soft);
-    if (!soft) { try { history.replaceState(null, "", "#" + p); } catch (e) {} scrollTo(0, 0); }
-    render();
+    if (!P[p]) p = "dashboard";
+    if (p === page && soft) { render(true); return; }
+    page = p;
+    tok++;
+    try { if (window.__adminAbort) window.__adminAbort.abort(); } catch (e) {}
+    try { window.__adminAbort = new AbortController(); } catch (e) { window.__adminAbort = null; }
+    $("content").classList.toggle("noanim", !!soft);
+    if (!soft) {
+      try { history.replaceState(null, "", "#" + p); } catch (e) {}
+      try { sessionStorage.setItem("nx_admin_page", p); } catch (e) {}
+      scrollTo(0, 0);
+    }
+    render(!!soft);
   }
-  $("nav").onclick = function (e) { var a = e.target.closest("a[data-page]"); if (!a) return; e.preventDefault(); if (a.dataset.page === page && !$("content").querySelector(".sk")) return go(page, true); go(a.dataset.page); };
+  $("nav").onclick = function (e) {
+    var a = e.target.closest("a[data-page]");
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var target = a.dataset.page;
+    if (!target || !P[target]) return;
+    if (target === page) return go(page, true);
+    go(target, false);
+  };
   $("btnNotif").onclick = function () { go("notifications"); };
   $("btnRefresh").onclick = function () { go(page, true); };
-  addEventListener("hashchange", function () { var p = hashPage(); if (p && p !== page && $("appView").style.display !== "none") go(p); });
+  addEventListener("hashchange", function () {
+    var p = hashPage();
+    if (!p) { try { p = sessionStorage.getItem("nx_admin_page") || ""; } catch (e) {} }
+    if (p && P[p] && p !== page && $("appView").style.display !== "none") go(p, false);
+  });
   d.addEventListener("keydown", function (e) { if (e.ctrlKey || e.metaKey || e.altKey || $("appView").style.display === "none" || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !/^[1-7]$/.test(e.key)) return; go(Object.keys(P)[+e.key - 1]); });
   var tmr; $("autoSel").onchange = function () { try { localStorage.setItem("nx_auto", this.value); } catch (e) {} arm(); };
   try { $("autoSel").value = localStorage.getItem("nx_auto") || "0"; } catch (e) {}
@@ -444,7 +470,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       if (box) {
         box.innerHTML = "<h2>Provider (Nokos & KiPay)</h2><div class='grid'>" +
           st("Saldo Nokos.co.id", nk.balance == null ? (nk.error || "—") : rp(nk.balance), nk.balance != null && nk.balance < 50000 ? "warn" : "") +
-          st("KiPay", kp.configured ? ("OK · " + (kp.mode || "prod")) : "Belum set key") +
+          st("Saldo KiPay", kp.balance == null ? (kp.configured ? "—" : "Belum set") : rp(kp.balance), kp.balance != null && kp.balance < 10000 ? "warn" : "") +
           st("Total saldo user", st2.totalUserBalances == null ? "—" : rp(st2.totalUserBalances)) +
           "</div><p class='muted' style='margin:12px 0 0;font-size:12.5px'>" + esc(nk.note || "Saldo Nokos = modal provider, bukan saldo user.") + " · " + esc(kp.note || "") + "</p>";
       }
@@ -534,7 +560,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
   async function renderUsers() {
     var j = await api("/api/admin/users"), st = j.stats || {}, users = j.data || [];
     var rows = users.map(function (u) {
-      return '<tr data-id="' + esc(u.id) + '"><td><strong>' + esc(u.username || "—") + '</strong></td><td class="mono" style="font-size:12px">' + esc(u.id || "—") + '</td><td class="mono">' + fmtPw(u.password) + '<br><button type="button" class="btn s" data-act="resetpw">Ganti password</button></td><td class="num"><strong>' + rp(u.balance) + "</strong></td><td>" + badge(u.status) + '</td><td><div class="row"><button type="button" class="btn s p" data-act="credit">+ Saldo</button><button type="button" class="btn s" data-act="suspend">Suspend</button><button type="button" class="btn s ok" data-act="active">Aktif</button></div></td></tr>';
+      return '<tr data-id="' + esc(u.id) + '"><td><strong>' + esc(u.username || "—") + '</strong></td><td class="mono" style="font-size:12px">' + esc(u.id || "—") + '</td><td class="mono">' + fmtPw(u.password) + '<br><button type="button" class="btn s" data-act="resetpw">Ganti password</button></td><td class="num"><strong>' + rp(u.balance) + "</strong></td><td>" + badge(u.status) + '</td><td><div class="row" style="flex-wrap:wrap;gap:6px"><button type="button" class="btn s p" data-act="loginAs">Loginkan akun</button><button type="button" class="btn s" data-act="credit">+ Saldo</button><button type="button" class="btn s" data-act="suspend">Suspend</button><button type="button" class="btn s ok" data-act="active">Aktif</button></div></td></tr>';
     }).join("");
     function s(l, v) { return '<div class="stat"><div class="lbl">' + l + '</div><div class="val num">' + v + "</div></div>"; }
     $("content").innerHTML = '<div class="alert info">Password disimpan polos sesuai permintaan toko. Jaga akses admin agar tidak bocor.</div><div class="grid">' + s("Total user", st.total || users.length) + s("Aktif", st.active || 0) + s("Suspend/Ban", st.suspended || 0) + s("Total saldo user", rp(st.totalBalance || 0)) + '</div><div class="card">' + table(["Username", "User ID", "Password", "Saldo", "Status", "Aksi"], rows, 6, "Belum ada user") + "</div>";
@@ -542,6 +568,22 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       btn.onclick = async function () {
         var id = btn.closest("tr").getAttribute("data-id"), act = btn.getAttribute("data-act");
         try {
+          if (act === "loginAs") {
+            if (!confirm("Buka toko sebagai user ini di tab baru?")) return;
+            btn.disabled = true;
+            var ri = await post("/api/admin/users", { action: "impersonate", userId: id });
+            btn.disabled = false;
+            if (!ri.success) return toast(ri.error || "Gagal login");
+            var tokU = (ri.data && ri.data.token) || "";
+            if (!tokU) return toast("Token kosong");
+            try {
+              localStorage.setItem("nok_token", tokU);
+              localStorage.setItem("nokstore_token", tokU);
+            } catch (e) {}
+            window.open("/?admin_login=" + encodeURIComponent(tokU), "_blank");
+            toast("Sesi user dibuka di tab baru");
+            return;
+          }
           if (act === "credit") {
             var amt = prompt("Tambah saldo (Rp):", "10000"); if (!amt) return;
             var n = Math.round(Number(String(amt).replace(/\D/g, ""))); if (!n || n <= 0) return toast("Nominal tidak valid");
@@ -635,8 +677,8 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     if (Object.keys(cadj).length) loadCty(); else ovr();
     function syncMode() { var a = $("pmApi").checked, b = $("priceAdjustBox"); b.style.opacity = a ? ".45" : "1"; b.style.pointerEvents = a ? "none" : ""; }
     $("pmApi").onchange = $("pmAdjust").onchange = syncMode; syncMode();
-    $("refForm").onsubmit = async function (e) { e.preventDefault(); var r = await post("/api/admin/settings", { referralEnabled: $("refEnabled").checked, referralSignupBonus: Number($("refSignup").value || 0), referralInviterBonus: Number($("refInviter").value || 0), referralBonusPct: Number($("refPct").value || 0) }); if (!r.success) return setMsg("", r.error || "Gagal simpan"); setMsg("Pengaturan referral disimpan", ""); toast("Tersimpan"); };
-    $("storeForm").onsubmit = async function (e) { e.preventDefault(); var r = await post("/api/admin/settings", { maintenance: $("stMaint").checked, siteName: $("stName").value.trim(), announcement: $("stAnn").value.trim(), waCs: $("stWa").value.trim() }); if (!r.success) return setMsg("", r.error || "Gagal simpan"); setMsg("Pengaturan toko disimpan", ""); toast("Tersimpan"); };
+    $("refForm").onsubmit = async function (e) { e.preventDefault(); var r = await post("/api/admin/settings", { referralEnabled: $("refEnabled").checked, referralSignupBonus: Number($("refSignup").value || 0), referralInviterBonus: Number($("refInviter").value || 0), referralBonusPct: Number($("refPct").value || 0) }); if (!r.success) return setMsg("", r.error || "Gagal simpan"); setMsg("Pengaturan referral disimpan", ""); toast("Tersimpan di server"); };
+    $("storeForm").onsubmit = async function (e) { e.preventDefault(); var r = await post("/api/admin/settings", { maintenance: $("stMaint").checked, siteName: $("stName").value.trim(), announcement: $("stAnn").value.trim(), waCs: $("stWa").value.trim() }); if (!r.success) return setMsg("", r.error || "Gagal simpan"); setMsg("Pengaturan toko disimpan", ""); toast("Tersimpan di server"); };
     $("priceForm").onsubmit = async function (e) { e.preventDefault(); var mode = $("pmApi").checked ? "api" : "adjust"; var r = await post("/api/admin/settings", { priceMode: mode, priceAdjustRp: Number($("stPriceAdj").value || 0), markupPct: 0, minDeposit: Number($("stMinDep").value || 1000), maxDeposit: Number($("stMaxDep").value || 2000000) }); if (!r.success) return setMsg("", r.error || "Gagal simpan"); setMsg(mode === "api" ? "Mode harga normal (REST API) aktif." : "Penyesuaian harga custom disimpan.", ""); toast(mode === "api" ? "Harga normal aktif" : "Harga custom disimpan"); };
   }
 
@@ -676,14 +718,30 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     var x = td.textContent.trim(); navigator.clipboard.writeText(x).then(function () { toast("Disalin: " + x); }, function () { toast("Gagal menyalin"); });
   });
 
-  async function render() {
-    var my = tok; setNav(); $("content").innerHTML = '<div class="sk"><div class="g"><i></i><i></i><i></i><i></i></div><i class="t"></i></div>';
+  async function render(soft) {
+    var my = tok;
+    var want = page;
+    setNav();
+    if (!soft) {
+      $("content").innerHTML = '<div class="sk"><div class="g"><i></i><i></i><i></i><i></i></div><i class="t"></i><p class="muted" style="text-align:center;margin:8px 0 0;font-size:12px">Memuat ' + esc(P[want][0]) + '…</p></div>';
+    } else {
+      $("content").style.opacity = "0.72";
+    }
     try {
-      await ({ dashboard: renderDashboard, orders: renderOrders, deposits: renderDeposits, users: renderUsers, reports: renderReports, notifications: renderNotifications, settings: renderSettings }[page])();
-      if (my === tok) post_render();
+      var fn = ({ dashboard: renderDashboard, orders: renderOrders, deposits: renderDeposits, users: renderUsers, reports: renderReports, notifications: renderNotifications, settings: renderSettings })[want];
+      if (!fn) throw new Error("Halaman tidak dikenal");
+      await fn();
+      if (my !== tok || page !== want) return;
+      $("content").style.opacity = "1";
+      post_render();
     } catch (e) {
-      if (e === STALE || my !== tok || String(e.message) === "Unauthorized") return;
-      $("content").innerHTML = '<div class="err">' + esc(e.message || "Gagal muat") + "</div>";
+      if (e === STALE || my !== tok || page !== want || String(e.message) === "Unauthorized") {
+        $("content").style.opacity = "1";
+        return;
+      }
+      $("content").style.opacity = "1";
+      $("content").innerHTML = '<div class="err">' + esc(e.message || "Gagal muat") + '</div><p class="muted" style="margin-top:8px"><button type="button" class="btn s" id="btnRetryPage">Coba lagi</button></p>';
+      var br = $("btnRetryPage"); if (br) br.onclick = function () { go(page, true); };
     }
   }
 
@@ -709,7 +767,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
 
   /* mulai: cek sesi lalu buka halaman dari #hash */
   (async function () {
-    try { var j = await fetch("/api/admin/dashboard", { credentials: "include" }).then(function (r) { return r.status === 401 ? null : r.json(); }); if (j && j.success) { showApp(true); go(hashPage() || "dashboard"); return; } } catch (e) {}
+    try { var j = await fetch("/api/admin/dashboard", { credentials: "include" }).then(function (r) { return r.status === 401 ? null : r.json(); }); if (j && j.success) { showApp(true); var _ip = hashPage(); if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} } go((_ip && P[_ip]) ? _ip : "dashboard"); return; } } catch (e) {}
     showApp(false);
   })();
 })();
