@@ -121,11 +121,9 @@ export async function createTransaction(
     }
     if (!res.ok && res.json.success === false) {
       lastErr = String(res.json.error || res.json.message || `HTTP ${res.status}`);
-      // 4xx jangan retry
       if (res.status >= 400 && res.status < 500) break;
       continue;
     }
-    // 201 body is the transaction object (npm sdk) or { data: ... }
     const raw = (res.json.data || res.json) as Record<string, unknown>;
     if (!raw || (!raw.trx_id && !raw.id)) {
       lastErr = String(res.json.error || res.json.message || "Respons KiPay tanpa trx_id");
@@ -151,6 +149,59 @@ export async function getTransaction(trxId: string): Promise<KipayResult> {
     return { success: false, error: String(res.json.error || "Transaksi tidak ditemukan") };
   }
   return { success: true, data: mapTx(raw, trxId) };
+}
+
+/**
+ * Saldo wallet/settlement KiPay (jika endpoint tersedia di project key).
+ * Mencoba beberapa path umum; null jika API tidak expose saldo.
+ */
+export async function getBalance(): Promise<{
+  success: boolean;
+  balance: number | null;
+  currency?: string;
+  error?: string;
+  rawPath?: string;
+}> {
+  if (!KEY) {
+    return { success: false, balance: null, error: "KIPAY_PROJECT_KEY belum di-set" };
+  }
+  const paths = [
+    `/api/pay/${encodeURIComponent(keyPath())}/balance`,
+    `/api/pay/${encodeURIComponent(keyPath())}/wallet`,
+    `/api/pay/${encodeURIComponent(keyPath())}/account`,
+    `/api/pay/${encodeURIComponent(keyPath())}/me`,
+  ];
+  for (const path of paths) {
+    const res = await kipayFetch(path, { method: "GET", timeoutMs: 8000 });
+    if (!res.ok || !res.json) continue;
+    const root = res.json as Record<string, unknown>;
+    const d = (root.data || root) as Record<string, unknown>;
+    const candidates = [
+      d.balance,
+      d.wallet_balance,
+      d.available_balance,
+      d.settlement_balance,
+      d.saldo,
+      root.balance,
+    ];
+    for (const c of candidates) {
+      if (c == null || c === "") continue;
+      const n = Number(c);
+      if (Number.isFinite(n)) {
+        return {
+          success: true,
+          balance: n,
+          currency: String(d.currency || "IDR"),
+          rawPath: path,
+        };
+      }
+    }
+  }
+  return {
+    success: false,
+    balance: null,
+    error: "API KiPay tidak mengembalikan saldo (cek dashboard kipay.id)",
+  };
 }
 
 /** GET QR PNG bytes from KiPay */
