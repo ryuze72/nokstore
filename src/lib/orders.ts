@@ -65,8 +65,8 @@ export function isOtpReceived(o: { status?: string; otp?: string } | null | unde
     s === "DONE" ||
     s === "STATUS_OK" ||
     s === "OK" ||
-    s.includes("SUCCESS") ||
-    s.includes("OTP")
+    s === "SUCCESS" ||
+    s.includes("OTP_SUCCESS")
   );
 }
 
@@ -74,7 +74,16 @@ export function statusLabel(status?: string, otp?: string): string {
   if (otp && String(otp).trim()) return "Sukses OTP";
   const s = String(status || "").toUpperCase();
   if (s === "OTP_SUCCESS" || s === "DONE" || s === "STATUS_OK" || s === "OK") return "Sukses OTP";
-  if (s === "REFUNDED" || s === "CANCEL" || s === "CANCELLED") return "Refund";
+  if (
+    s.includes("EXPIRE") ||
+    s.includes("TIMEOUT") ||
+    s === "STATUS_CANCEL" ||
+    s === "NO_CODE" ||
+    s.includes("WAKTU")
+  )
+    return "Waktu habis";
+  if (s === "REFUNDED") return "Refund";
+  if (s === "CANCEL" || s === "CANCELLED") return "Dibatalkan";
   if (s === "WAIT_CODE" || s === "STATUS_WAIT_CODE" || s === "PENDING") return "Menunggu OTP";
   return status || "-";
 }
