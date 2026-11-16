@@ -1,8 +1,6 @@
-/* Bootstrap: admin notify + sync order history dari server */
+/* Bootstrap: admin notify + sync order history PER USER dari server */
 (function () {
-  if (document.querySelector('script[src="/admin-notify.js"]')) {
-    /* already */
-  } else {
+  if (!document.querySelector('script[src="/admin-notify.js"]')) {
     var s = document.createElement("script");
     s.src = "/admin-notify.js";
     s.defer = true;
@@ -11,6 +9,7 @@
 
   var TOKEN_KEY = "nok_token";
   var LOCAL_KEY = "nokstore_orders_v1";
+  var USER_ORDERS_PREFIX = "nokstore_orders_u_";
 
   function getToken() {
     try {
@@ -32,6 +31,7 @@
       status: o.status || "",
       otp: o.otp || "",
       code: o.otp || "",
+      userId: o.userId || "",
       createdAt: o.createdAt || Date.now(),
       at: o.createdAt || Date.now(),
     };
@@ -52,41 +52,31 @@
       var json = await res.json();
       if (!json || !json.success || !Array.isArray(json.data)) return;
 
+      // HANYA data server milik user ini — jangan merge localStorage lama (bocor antar akun)
       var server = json.data.map(mapServerOrder);
-      var local = [];
-      try {
-        local = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]") || [];
-      } catch (e) {
-        local = [];
-      }
-      if (!Array.isArray(local)) local = [];
-
-      var byId = {};
-      local.forEach(function (x) {
-        if (x && (x.id || x.activation_id)) byId[String(x.activation_id || x.id)] = x;
-      });
-      server.forEach(function (x) {
-        var k = String(x.activation_id || x.id);
-        byId[k] = Object.assign({}, byId[k] || {}, x);
-      });
-
-      var merged = Object.keys(byId).map(function (k) {
-        return byId[k];
-      });
-      merged.sort(function (a, b) {
+      server.sort(function (a, b) {
         return String(b.createdAt || b.at || "").localeCompare(String(a.createdAt || a.at || ""));
       });
 
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(merged.slice(0, 100)));
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(server.slice(0, 100)));
       try {
-        window.dispatchEvent(new CustomEvent("nok-orders-synced", { detail: { total: merged.length } }));
+        window.dispatchEvent(
+          new CustomEvent("nok-orders-synced", { detail: { total: server.length } })
+        );
       } catch (e) {}
     } catch (e) {
       console.warn("[order-sync]", e);
     }
   }
 
-  // jalankan setelah load + saat tab fokusus (ganti device / login ulang)
+  // Bersihkan cache riwayat global lama sekali (penyebab bocor antar akun)
+  try {
+    if (!localStorage.getItem("nok_orders_isolated_v1")) {
+      localStorage.removeItem(LOCAL_KEY);
+      localStorage.setItem("nok_orders_isolated_v1", "1");
+    }
+  } catch (e) {}
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       setTimeout(syncOrders, 800);
