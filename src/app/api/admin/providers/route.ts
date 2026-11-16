@@ -12,9 +12,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const [nok, userTotal] = await Promise.all([
+  const [nok, kip, userTotal] = await Promise.all([
     nokos.getBalance().catch((e) => ({
       success: false as const,
+      error: e instanceof Error ? e.message : "error",
+    })),
+    kipay.getBalance().catch((e) => ({
+      success: false as const,
+      balance: null as number | null,
       error: e instanceof Error ? e.message : "error",
     })),
     totalUserBalances().catch(() => 0),
@@ -22,6 +27,11 @@ export async function GET(req: NextRequest) {
 
   const nokosBalance =
     nok.success && nok.data ? Number(nok.data.balance || 0) : null;
+
+  const kipayBalance =
+    kip.success && kip.balance != null && Number.isFinite(Number(kip.balance))
+      ? Number(kip.balance)
+      : null;
 
   return NextResponse.json({
     success: true,
@@ -35,12 +45,15 @@ export async function GET(req: NextRequest) {
       },
       kipay: {
         ...kipay.publicConfig(),
-        // KiPay project key tidak selalu expose saldo wallet publik;
-        // tampilkan status konfigurasi + mode.
-        balance: null,
-        note: kipay.isConfigured()
-          ? "KiPay terhubung (QRIS). Saldo settlement cek dashboard kipay.id"
-          : "KIPAY_PROJECT_KEY belum di-set",
+        balance: kipayBalance,
+        currency: "IDR",
+        error: kipayBalance == null ? kip.error : undefined,
+        note:
+          kipayBalance != null
+            ? "Saldo wallet/settlement KiPay (live)"
+            : kipay.isConfigured()
+              ? "KiPay terhubung. Saldo API tidak tersedia — cek dashboard kipay.id"
+              : "KIPAY_PROJECT_KEY belum di-set",
       },
       store: {
         totalUserBalances: userTotal,
