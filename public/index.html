@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+<!-- NX_BUILD_FINAL 2026-11-16 saldo-live + orders-server + settings-redis -->
 <script>
 /* ANTI-STUCK: hapus SW + cache lama (sekali) */
 (function(){
@@ -2853,6 +2854,47 @@ html{scroll-behavior:smooth}
       try { new Notification("NokosReceh — OTP", { body: "Kode: " + code, tag: "otp-" + code }); } catch (e) {}
     }
   }
+  
+  function paintBalance(n) {
+    n = Math.max(0, Math.round(Number(n) || 0));
+    state.balance = n;
+    var els = ["chipBalance", "wBal", "balValue", "userBalance", "profileBal"];
+    for (var i = 0; i < els.length; i++) {
+      var el = $(els[i]);
+      if (el) el.textContent = rp(n);
+    }
+    // chip di header
+    try {
+      document.querySelectorAll("[data-balance],.chip-balance,.wallet-bal").forEach(function (n2) {
+        n2.textContent = rp(n);
+      });
+    } catch (e) {}
+  }
+  var __balSyncing = false;
+  async function syncBalanceLive(force) {
+    if (__balSyncing && !force) return;
+    var tok = state.token || (typeof getToken === "function" ? getToken() : "");
+    if (!tok) return;
+    __balSyncing = true;
+    try {
+      var b = await api("getBalance", { token: tok, _ts: Date.now() });
+      if (b && b.success && b.data && b.data.balance != null) {
+        var n = Number(b.data.balance);
+        if (force || state.balance !== n) paintBalance(n);
+      }
+    } catch (e) {}
+    __balSyncing = false;
+  }
+  // LIVE: langsung + tiap 5 detik + fokusus tab
+  setTimeout(function () { try { syncBalanceLive(true); } catch (e) {} }, 400);
+  /* NX_FORCE_BAL_BOOT */
+  setTimeout(function () { try { syncBalanceLive(true); } catch (e) {} }, 1500);
+  setInterval(function () { try { syncBalanceLive(true); } catch (e) {} }, 5000);
+  window.addEventListener("focus", function () { try { syncBalanceLive(true); } catch (e) {} });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) try { syncBalanceLive(true); } catch (e) {}
+  });
+
   async function api(action, params) {
     params = params || {};
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -3520,10 +3562,11 @@ html{scroll-behavior:smooth}
       state.loggedIn = true;
       state.username = (r.user && r.user.username) || user;
       state.uid = uidOf(r.user);
-      state.balance = (r.user && r.user.balance) || 0;
+      state.balance = (r.user && r.user.balance) || 0; try { paintBalance(state.balance); } catch(e){} setTimeout(function(){ syncBalanceLive(true); }, 300);
       state.referralCode = (r.user && r.user.referralCode) || r.referralCode || "";
       try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e2) {}
       try { await syncOrdersFromServer(); } catch (eSync) {}
+      try { await syncBalanceLive(true); } catch (eBal) {}
       toast(state.authMode === "login" ? "Berhasil masuk" : "Akun dibuat");
       if (state.authMode === "register") {
         try { localStorage.removeItem("nok_ref"); } catch (e1) {}
@@ -3721,6 +3764,18 @@ html{scroll-behavior:smooth}
   setTimeout(function(){ try { syncOrdersFromServer(); } catch(e){} }, 600);
   window.addEventListener("focus", function(){ try { syncOrdersFromServer(); } catch(e){} });
   window.addEventListener("nok-orders-synced", function(){ try { syncOrdersFromServer(); } catch(e){} });
+  /* Admin impersonate */
+  try {
+    var _al = new URL(location.href).searchParams.get("admin_login");
+    if (_al && _al.length > 10) {
+      try { localStorage.setItem("nok_token", _al); localStorage.setItem("nokstore_token", _al); } catch (e) {}
+      state.token = _al;
+      if (typeof setToken === "function") setToken(_al);
+      history.replaceState(null, "", location.pathname);
+      // refresh profile
+      setTimeout(function () { try { location.reload(); } catch (e) {} }, 50);
+    }
+  } catch (e) {}
   /* Referral dari link ?ref=username */
   try {
     var _u = new URL(location.href);
