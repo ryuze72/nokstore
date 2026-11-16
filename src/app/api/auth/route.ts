@@ -10,6 +10,7 @@ import {
   getAdminUsername,
   loginAdmin,
 } from "@/lib/admin-auth";
+import { logAuth } from "@/lib/riwayat-log";
 
 export const runtime = "nodejs";
 
@@ -53,9 +54,13 @@ export async function POST(req: NextRequest) {
         String(body.username || ""),
         String(body.password || "")
       );
-      if (!r.success) return NextResponse.json(r, { status: 400 });
+      if (!r.success) {
+        try {
+          await logAuth({ username: name, action: "register", ok: false, error: r.error });
+        } catch { /* ignore */ }
+        return NextResponse.json(r, { status: 400 });
+      }
 
-      // Kode referral sendiri (bukan username)
       const ownCode = await assignOwnReferralCode(r.user.id);
 
       let referrer: string | undefined;
@@ -63,6 +68,10 @@ export async function POST(req: NextRequest) {
         const att = await attachReferral(r.user.id, refCode);
         if (att.ok) referrer = att.referrer;
       }
+
+      try {
+        await logAuth({ userId: r.user.id, username: r.user.username, action: "register", ok: true });
+      } catch { /* ignore */ }
 
       return NextResponse.json({
         ...r,
@@ -83,11 +92,17 @@ export async function POST(req: NextRequest) {
           "unknown";
         const admin = await loginAdmin(username, password, ip);
         if (!admin.success) {
+          try {
+            await logAuth({ username, action: "login", ok: false, error: admin.error });
+          } catch { /* ignore */ }
           return NextResponse.json(
             { success: false, error: admin.error || "Username atau password salah" },
             { status: 401 }
           );
         }
+        try {
+          await logAuth({ userId: "admin", username: getAdminUsername(), action: "login", ok: true });
+        } catch { /* ignore */ }
         return NextResponse.json({
           success: true,
           isAdmin: true,
@@ -104,7 +119,15 @@ export async function POST(req: NextRequest) {
       }
 
       const r = await users.login(username, password);
-      if (!r.success) return NextResponse.json(r, { status: 401 });
+      if (!r.success) {
+        try {
+          await logAuth({ username, action: "login", ok: false, error: r.error });
+        } catch { /* ignore */ }
+        return NextResponse.json(r, { status: 401 });
+      }
+      try {
+        await logAuth({ userId: r.user.id, username: r.user.username, action: "login", ok: true });
+      } catch { /* ignore */ }
       const ownCode = await getOrCreateReferralCode(r.user.id);
       return NextResponse.json({
         ...r,
@@ -143,7 +166,6 @@ export async function POST(req: NextRequest) {
           { status: 404 }
         );
       }
-      // Jangan bocorkan username pengajak — cukup konfirmasi valid
       return NextResponse.json({
         success: true,
         data: { code: ref.referralCode, valid: true },
