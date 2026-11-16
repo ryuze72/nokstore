@@ -1,100 +1,56 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as byfast from "@/lib/byfast";
 import { creditUser } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
-import { col, getDb } from "@/lib/firebase";
-import { FieldValue } from "firebase-admin/firestore";
+import { listDeposits, logDeposit, updateDepositLog } from "@/lib/deposit-log";
+import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  const warnings: string[] = [];
-  let data: Record<string, unknown>[] = [];
-  let source = "none";
-
-  const db = getDb();
-  if (db) {
-    try {
-      // Coba dengan orderBy; jika index belum ada, fallback tanpa order
-      let snap;
-      try {
-        snap = await db
-          .collection(col.deposits)
-          .orderBy("createdAt", "desc")
-          .limit(100)
-          .get();
-      } catch {
-        snap = await db.collection(col.deposits).limit(100).get();
-        warnings.push("Firestore deposits: orderBy gagal (index?), pakai limit saja");
-      }
-      data = snap.docs.map((d) => {
-        const x = d.data();
-        return {
-          id: d.id,
-          trxId: x.trxId,
-          userId: x.userId,
-          amount: x.amount,
-          payAmount: x.payAmount,
-          status: x.status,
-          gateway: x.gateway,
-          createdAt: x.createdAt?.toDate?.()?.toISOString?.() || null,
-          user: x.username ? { username: x.username } : null,
-        };
-      });
-      // sort manual jika tanpa orderBy
-      data.sort((a, b) =>
-        String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
-      );
-      source = "firebase";
-    } catch (e) {
-      console.error("[deposits firebase]", e);
-      warnings.push(
-        "Firebase deposits gagal: " + (e instanceof Error ? e.message : "error")
-      );
-    }
-  } else {
-    warnings.push("Firebase belum aktif — deposit lokal kosong");
+export async function GET(req: NextRequest) {
+  const session = await requireAdminRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  // Fallback / tambahan dari ByFast (jangan gagalkan response)
   try {
-    const list = await byfast.listTransactions();
-    if (list.success && Array.isArray(list.data) && list.data.length) {
-      if (source === "none") {
-        data = list.data.map((t) => ({
-          id: t.trx_id,
-          trxId: t.trx_id,
-          amount: t.amount,
-          payAmount: t.pay_amount || t.amount,
-          status: ["success", "paid", "settlement"].includes(t.status)
-            ? "PAID"
-            : t.status === "expired"
-              ? "EXPIRED"
-              : "PENDING",
-          gateway: "byfast",
-          createdAt: t.created_at || t.paid_at || null,
-          user: null,
-        }));
-        source = "byfast";
-      }
-    } else if (!list.success) {
-      warnings.push("ByFast: " + (list.error || "gagal ambil transaksi"));
-    }
+    const rows = await listDeposits(150);
+    const data = rows.map((x) => ({
+      id: x.id || x.trxId,
+      trxId: x.trxId,
+      userId: x.userId,
+      amount: x.amount,
+      payAmount: x.payAmount ?? x.amount,
+      status: x.status,
+      gateway: x.gateway,
+      createdAt: x.createdAt,
+      paidAt: x.paidAt || null,
+      user: x.username ? { username: x.username } : null,
+      username: x.username || null,
+    }));
+    return NextResponse.json({
+      success: true,
+      data,
+      total: data.length,
+      source: "redis",
+    });
   } catch (e) {
-    warnings.push(
-      "ByFast network: " + (e instanceof Error ? e.message : "fetch failed")
-    );
+    console.error("[admin.deposits]", e);
+    return NextResponse.json({
+      success: true,
+      data: [],
+      total: 0,
+      warning: e instanceof Error ? e.message : "gagal baca deposit",
+      source: "error",
+    });
   }
-
-  return NextResponse.json({
-    success: true,
-    data,
-    source,
-    warning: warnings.length ? warnings.join(" · ") : undefined,
-  });
 }
 
 export async function POST(req: NextRequest) {
+  const session = await requireAdminRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
     const action = String(body.action || "");
@@ -103,6 +59,7 @@ export async function POST(req: NextRequest) {
       const userId = String(body.userId || "");
       const amount = Number(body.amount || 0);
       const trxId = String(body.trxId || `manual-${Date.now()}`);
+      const username = body.username ? String(body.username) : undefined;
       if (!userId || amount <= 0) {
         return NextResponse.json(
           { success: false, error: "userId & amount wajib" },
@@ -112,28 +69,19 @@ export async function POST(req: NextRequest) {
       const r = await creditUser(userId, amount, "deposit_manual", trxId, "admin");
       if (!r.success) return NextResponse.json(r, { status: 400 });
 
-      const db = getDb();
-      if (db) {
-        try {
-          await db.collection(col.deposits).doc(trxId).set(
-            {
-              trxId,
-              userId,
-              amount,
-              payAmount: amount,
-              status: "MANUAL",
-              gateway: "manual",
-              note: String(body.note || "manual confirm"),
-              creditedAt: FieldValue.serverTimestamp(),
-              paidAt: FieldValue.serverTimestamp(),
-              createdAt: FieldValue.serverTimestamp(),
-            },
-            { merge: true }
-          );
-        } catch (e) {
-          console.error("[deposit manual firestore]", e);
-        }
-      }
+      await logDeposit({
+        trxId,
+        userId,
+        username,
+        amount,
+        payAmount: amount,
+        status: "MANUAL",
+        gateway: "manual",
+      });
+      await updateDepositLog(trxId, {
+        status: "MANUAL",
+        paidAt: new Date().toISOString(),
+      });
 
       await writeAudit({
         actor: "admin",
@@ -143,16 +91,6 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json({ success: true, data: { balance: r.balance } });
-    }
-
-    if (action === "syncByfast") {
-      const list = await byfast.listTransactions();
-      // selalu 200 agar UI tidak crash
-      return NextResponse.json({
-        success: true,
-        data: list.data || [],
-        warning: list.success ? undefined : list.error,
-      });
     }
 
     return NextResponse.json({ success: false, error: "action tidak dikenal" }, { status: 400 });
