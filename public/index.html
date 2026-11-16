@@ -5,7 +5,7 @@
 /* ANTI-STUCK: hapus SW + cache lama (sekali) */
 (function(){
   try {
-    var K = "nok_sw_bust_v8";
+    var K = "nok_sw_bust_v9";
     if (sessionStorage.getItem(K)) return;
     sessionStorage.setItem(K, "1");
     var needReload = false;
@@ -30,79 +30,6 @@
 
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<script id="nx-boost">
-(function(){
-  "use strict";
-  try{
-    var W=window,D=document,H=D.documentElement,P=W.performance;
-    var raf=W.requestAnimationFrame?W.requestAnimationFrame.bind(W):function(f){return setTimeout(function(){f(Date.now())},16)};
-
-    /* 1) MutationObserver: callback digabung 1x/frame + rem otomatis kalau looping (penyebab utama freeze) */
-    var MO=W.MutationObserver;
-    if(MO&&!MO.__nx){
-      var NMO=function(cb){
-        var self=this,buf=[],q=0,win=0,hits=0,delay=0;
-        var real=new MO(function(r){
-          for(var i=0;i<r.length;i++)buf.push(r[i]);
-          if(q)return;q=1;
-          var t=P.now();
-          if(t-win>1000){delay=(hits>45||(delay&&hits>3))?250:0;hits=0;win=t;}
-          hits++;
-          var go=function(){q=0;var b=buf;buf=[];if(b.length){try{cb.call(self,b,self);}catch(e){console.error(e);}}};
-          if(delay)setTimeout(go,delay);else raf(go);
-        });
-        this.observe=function(n,o){return real.observe(n,o);};
-        this.disconnect=function(){buf=[];return real.disconnect();};
-        this.takeRecords=function(){var b=buf.concat(real.takeRecords());buf=[];return b;};
-      };
-      NMO.prototype=MO.prototype;NMO.__nx=1;W.MutationObserver=NMO;
-    }
-
-    /* 2) Governor kualitas: efek berat dimatikan otomatis kalau frame lambat (target 60fps) */
-    var tier=0;
-    function setTier(n){if(n<=tier)return;tier=n;H.classList.add('nx-lite');if(n>1)H.classList.add('nx-ultra');}
-    var nv=W.navigator||{},cn=nv.connection||{};
-    if((nv.deviceMemory&&nv.deviceMemory<=3)||(nv.hardwareConcurrency&&nv.hardwareConcurrency<=4)||cn.saveData)setTier(1);
-    function sample(ms){
-      var last=0,n=0,slow=0,end=P.now()+ms;
-      raf(function f(t){
-        if(last){n++;if(t-last>24)slow++;}
-        last=t;
-        if(P.now()<end&&!D.hidden)raf(f);
-        else if(n>20){var r=slow/n;if(r>.5)setTier(2);else if(r>.25)setTier(1);}
-      });
-    }
-    W.addEventListener('load',function(){setTimeout(function(){sample(2500);},1500);});
-    var lastS=-1e9;
-    W.addEventListener('scroll',function(){var t=P.now();if(t-lastS<15000)return;lastS=t;sample(1500);},{passive:true});
-
-    /* 3) Animasi dekoratif berhenti saat di luar layar / tab tidak aktif */
-    var io=null;
-    function watch(){
-      if(!W.IntersectionObserver)return;
-      io=io||new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)es[i].target.classList.toggle('nx-off',!es[i].isIntersecting);},{rootMargin:'120px'});
-      var l=D.querySelectorAll('.nx-scene,.nx-story,.nxm-hero,.nx-aur');
-      for(var i=0;i<l.length;i++)io.observe(l[i]);
-    }
-    D.addEventListener('visibilitychange',function(){H.classList.toggle('nx-hidden',D.hidden);});
-
-    /* 4) Gambar di-decode async supaya daftar panjang tidak memblok main thread */
-    function img(n){
-      if(n.nodeType!==1)return;
-      var l=n.tagName==='IMG'?[n]:(n.querySelectorAll?n.querySelectorAll('img:not([decoding])'):[]);
-      for(var i=0;i<l.length&&i<300;i++)l[i].decoding='async';
-    }
-    function ready(){
-      watch();setTimeout(watch,2500);
-      var im=D.images;for(var i=0;i<im.length;i++)im[i].decoding='async';
-      new W.MutationObserver(function(rs){
-        for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;for(var j=0;j<a.length;j++)img(a[j]);}
-      }).observe(D.body,{childList:true,subtree:true});
-    }
-    if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',ready);else ready();
-  }catch(e){}
-})();
-</script>
 <meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#e8eefc" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#05070e" media="(prefers-color-scheme: dark)"/>
@@ -2438,31 +2365,44 @@ main { content-visibility: auto; }
 })();
 </script>
 
-<style id="nx-boost-css">
-/* ===== Boost 60fps: hanya transform/opacity, repaint seminimal mungkin ===== */
-html.nx-hidden *,html.nx-hidden *::before,html.nx-hidden *::after,
-.nx-off,.nx-off *,.nx-off::before,.nx-off::after,.nx-off *::before,.nx-off *::after{animation-play-state:paused!important}
-/* gradient mesh yang bergeser = repaint penuh tiap frame: dihentikan, animasi masuk tetap */
-section[id^=tab]>.wallet{animation:nxRise .65s var(--ease) backwards!important}
-/* respons sentuhan instan + umpan tekan berbasis transform (GPU) */
-a,button,.btn,.nav-item,.mrow,.country-card,.svc-card,[role=button],input,select,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.btn:active,.nav-item:active,.svc-card:active,.country-card:active,.mrow:active{transform:scale(.97)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-/* daftar panjang: render hanya yang terlihat */
-.mrow,.svc-card,.country-card{content-visibility:auto;contain-intrinsic-size:auto 72px}
-main{contain-intrinsic-size:auto 900px}
-/* desktop: blur lebih ringan di bar yang menempel (dihitung ulang tiap scroll) */
-@media (min-width:901px){
-  .topbar,.bottom-nav-in{-webkit-backdrop-filter:blur(14px) saturate(160%)!important;backdrop-filter:blur(14px) saturate(160%)!important}
-}
-/* Tier LITE (otomatis di HP lemah / saat fps turun): tanpa blur & dekorasi berat */
-html.nx-lite *,html.nx-lite *::before,html.nx-lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.nx-lite .nx-aur,html.nx-lite .nx-sheen,html.nx-lite .nx-cursor{display:none!important}
-html.nx-lite .nxm .bob,html.nx-lite .nxm .zz,html.nx-lite .nxm .sig,html.nx-lite .nx-flow span{animation:none!important}
-html.nx-lite .wallet,html.nx-lite .mrow,html.nx-lite .svc-card,html.nx-lite .country-card,html.nx-lite .ticket{box-shadow:none!important}
-/* Tier ULTRA (fps masih rendah): tanpa transisi, bayangan, dan filter */
-html.nx-ultra *,html.nx-ultra *::before,html.nx-ultra *::after{transition:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important}
+
+<style id="nx-public-ready">
+/* Siap publik: stabilitas + aksesibilitas */
+html{scroll-behavior:smooth}
+:focus-visible{outline:2px solid #4da3ff;outline-offset:2px}
+.btn[disabled],button:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
+/* Jangan biarkan overlay menutupi klik konten */
+.nxm-fab{max-width:56px}
+.nxm-bub{z-index:56}
+/* Empty / offline hint */
+#nxOffline{display:none;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:200;padding:8px 14px;border-radius:999px;background:#b42318;color:#fff;font:600 12.5px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#nxOffline.on{display:block}
 </style>
+<script id="nx-public-ready-js">
+(function(){
+  try{
+    // Banner offline
+    var b=document.createElement('div');
+    b.id='nxOffline';
+    b.setAttribute('role','status');
+    b.textContent='Kamu offline — cek koneksi internet';
+    document.documentElement.appendChild(b);
+    function sync(){b.classList.toggle('on', !navigator.onLine)}
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    sync();
+    // Hindari double-submit tombol utama
+    document.addEventListener('click', function(e){
+      var btn=e.target.closest&&e.target.closest('button.btn,button.btn-primary,.btn');
+      if(!btn||btn.disabled||btn.dataset.nxBusy)return;
+      if(!/beli|top\s*up|bayar|daftar|masuk|login|order/i.test(btn.textContent||''))return;
+      btn.dataset.nxBusy='1';
+      setTimeout(function(){try{delete btn.dataset.nxBusy}catch(x){}}, 1800);
+    }, true);
+  }catch(e){}
+})();
+</script>
+
 </head>
 <body>
 <noscript><p style="padding:24px;font:16px/1.5 system-ui,sans-serif;text-align:center">Aktifkan JavaScript di browser untuk memakai NokosReceh.</p></noscript>
@@ -3120,6 +3060,38 @@ html.nx-ultra *,html.nx-ultra *::before,html.nx-ultra *::after{transition:none!i
     }
     if ($("confirmSheet")) $("confirmSheet").style.display = "flex";
   }
+  
+  async function syncOrdersFromServer() {
+    if (!state.token) return;
+    try {
+      var r = await api("listMyOrders", {
+        token: state.token || getToken(),
+        limit: 50
+      });
+      if (!r || !r.success || !Array.isArray(r.data)) return;
+      var mapped = r.data.map(function (o) {
+        return {
+          id: String(o.activationId || o.id || ""),
+          activation_id: o.activationId || o.id,
+          phone: o.phone || "",
+          service: o.service || "",
+          serviceName: o.serviceName || o.service || "",
+          price: Number(o.price || 0),
+          status: o.status === "OTP_SUCCESS" || o.otp ? "STATUS_OK" : (o.status === "WAIT_CODE" ? "STATUS_WAIT_CODE" : (o.status || "")),
+          code: o.otp || o.code || "",
+          otp: o.otp || o.code || "",
+          createdAt: o.createdAt || Date.now(),
+          at: o.createdAt || Date.now()
+        };
+      });
+      state.history = mapped;
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(mapped)); } catch (e) {}
+      try { renderHistory(); } catch (e) {}
+    } catch (e) {
+      console.warn("[syncOrders]", e);
+    }
+  }
+
   function renderHistory() {
     if (!$("histList")) return;
     if (state.histMode === "dep") { renderDeposits(); return; }
@@ -3551,6 +3523,7 @@ html.nx-ultra *,html.nx-ultra *::before,html.nx-ultra *::after{transition:none!i
       state.balance = (r.user && r.user.balance) || 0;
       state.referralCode = (r.user && r.user.referralCode) || r.referralCode || "";
       try { var raw = localStorage.getItem(LOCAL_KEY); if (raw) state.history = JSON.parse(raw); } catch (e2) {}
+      try { await syncOrdersFromServer(); } catch (eSync) {}
       toast(state.authMode === "login" ? "Berhasil masuk" : "Akun dibuat");
       if (state.authMode === "register") {
         try { localStorage.removeItem("nok_ref"); } catch (e1) {}
@@ -3745,6 +3718,9 @@ html.nx-ultra *,html.nx-ultra *::before,html.nx-ultra *::after{transition:none!i
     };
   });
   try { var _hr = localStorage.getItem(LOCAL_KEY); if (_hr) state.history = JSON.parse(_hr); } catch (e0) {}
+  setTimeout(function(){ try { syncOrdersFromServer(); } catch(e){} }, 600);
+  window.addEventListener("focus", function(){ try { syncOrdersFromServer(); } catch(e){} });
+  window.addEventListener("nok-orders-synced", function(){ try { syncOrdersFromServer(); } catch(e){} });
   /* Referral dari link ?ref=username */
   try {
     var _u = new URL(location.href);
@@ -3903,7 +3879,7 @@ html.nx-ultra *,html.nx-ultra *::before,html.nx-ultra *::after{transition:none!i
   var sch=0;
   function run(){sch=0;fixSvc();walk();}
   function q(){if(!sch)sch=requestAnimationFrame(run);}
-  new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.type==='characterData'){if(EMT.test(r.target.nodeValue||'')){q();return;}continue;}var a=r.addedNodes;for(var j=0;j<a.length;j++){var nd=a[j];if(nd.nodeType===1){q();return;}if(nd.nodeType===3&&EMT.test(nd.nodeValue||'')){q();return;}}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  new MutationObserver(q).observe(document.body,{childList:true,subtree:true,characterData:true});
   run();
 })();
 </script>
