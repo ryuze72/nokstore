@@ -2,7 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import * as nokos from "@/lib/nokos";
 import { creditUser } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
-import { listOrders, updateOrderByActivation } from "@/lib/orders";
+import {
+  listOrders,
+  updateOrderByActivation,
+  findOrderByActivation,
+  isOtpReceived,
+  statusLabel,
+} from "@/lib/orders";
 import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
@@ -20,23 +26,36 @@ export async function GET(req: NextRequest) {
   try {
     let rows = await listOrders(200);
 
-    // map ke bentuk yang diharapkan admin UI
-    let data = rows.map((x) => ({
-      id: x.id,
-      status: x.status,
-      phone: x.phone,
-      service: x.service,
-      serviceName: x.serviceName,
-      activationId: x.activationId,
-      username: x.username,
-      price: x.price,
-      userId: x.userId,
-      createdAt: x.createdAt,
-      otp: x.otp,
-      user: x.username ? { username: x.username } : null,
-    }));
+    let data = rows.map((x) => {
+      const label = statusLabel(x.status, x.otp);
+      return {
+        id: x.id,
+        status: isOtpReceived(x) ? "OTP_SUCCESS" : x.status,
+        statusLabel: label,
+        phone: x.phone,
+        service: x.service,
+        serviceName: x.serviceName,
+        activationId: x.activationId,
+        username: x.username,
+        price: x.price,
+        userId: x.userId,
+        createdAt: x.createdAt,
+        otp: x.otp,
+        canRefund: !isOtpReceived(x) && String(x.status || "").toUpperCase() !== "REFUNDED",
+        user: x.username ? { username: x.username } : null,
+      };
+    });
 
-    if (status) data = data.filter((r) => String(r.status || "") === status);
+    if (status) {
+      const st = status.toUpperCase();
+      data = data.filter((r) => {
+        const rs = String(r.status || "").toUpperCase();
+        if (st === "OTP_SUCCESS" || st === "SUKSES" || st === "DONE") {
+          return rs === "OTP_SUCCESS" || rs === "DONE" || r.statusLabel === "Sukses OTP";
+        }
+        return rs === st;
+      });
+    }
     if (q) {
       data = data.filter(
         (r) =>
@@ -80,6 +99,41 @@ export async function POST(req: NextRequest) {
       const userId = String(body.userId || "");
       const price = Number(body.price || 0);
 
+      const stored = await findOrderByActivation(activationId);
+      if (isOtpReceived(stored)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "OTP sudah masuk (Sukses OTP). Tidak bisa di-refund.",
+            status: "OTP_SUCCESS",
+          },
+          { status: 400 }
+        );
+      }
+
+      // Cek live Nokos
+      try {
+        const live = await nokos.getStatus(activationId);
+        const d = live && live.success ? live.data : null;
+        const code = d && (d.code || (d as { otp?: string }).otp);
+        if (code) {
+          await updateOrderByActivation(activationId, {
+            status: "OTP_SUCCESS",
+            otp: String(code),
+          });
+          return NextResponse.json(
+            {
+              success: false,
+              error: "OTP sudah masuk (Sukses OTP). Tidak bisa di-refund.",
+              status: "OTP_SUCCESS",
+            },
+            { status: 400 }
+          );
+        }
+      } catch {
+        /* lanjut */
+      }
+
       if (activationId) {
         try {
           await nokos.cancelActivation(activationId);
@@ -106,9 +160,18 @@ export async function POST(req: NextRequest) {
 
     if (action === "exportCsv") {
       const rows = await listOrders(1000);
-      const header = "id,username,service,phone,price,status,createdAt\n";
+      const header = "id,username,service,phone,price,status,statusLabel,createdAt\n";
       const lines = rows.map((r) =>
-        [r.id, r.username || "", r.service || "", r.phone || "", r.price || 0, r.status || "", r.createdAt || ""].join(",")
+        [
+          r.id,
+          r.username || "",
+          r.service || "",
+          r.phone || "",
+          r.price || 0,
+          r.status || "",
+          statusLabel(r.status, r.otp),
+          r.createdAt || "",
+        ].join(",")
       );
       return new NextResponse(header + lines.join("\n"), {
         headers: {
