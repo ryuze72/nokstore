@@ -55,6 +55,30 @@ function parseOrder(s: unknown): StoreOrder | null {
   }
 }
 
+/** OTP sudah diterima — tidak boleh refund */
+export function isOtpReceived(o: { status?: string; otp?: string } | null | undefined): boolean {
+  if (!o) return false;
+  if (o.otp && String(o.otp).trim()) return true;
+  const s = String(o.status || "").toUpperCase();
+  return (
+    s === "OTP_SUCCESS" ||
+    s === "DONE" ||
+    s === "STATUS_OK" ||
+    s === "OK" ||
+    s.includes("SUCCESS") ||
+    s.includes("OTP")
+  );
+}
+
+export function statusLabel(status?: string, otp?: string): string {
+  if (otp && String(otp).trim()) return "Sukses OTP";
+  const s = String(status || "").toUpperCase();
+  if (s === "OTP_SUCCESS" || s === "DONE" || s === "STATUS_OK" || s === "OK") return "Sukses OTP";
+  if (s === "REFUNDED" || s === "CANCEL" || s === "CANCELLED") return "Refund";
+  if (s === "WAIT_CODE" || s === "STATUS_WAIT_CODE" || s === "PENDING") return "Menunggu OTP";
+  return status || "-";
+}
+
 export async function createOrder(input: {
   userId: string;
   username: string;
@@ -129,6 +153,25 @@ export async function listOrdersByUser(userId: string, limit = 50): Promise<Stor
   return mem().filter((o) => o.userId === uid).slice(0, n);
 }
 
+export async function findOrderByActivation(activationId: string): Promise<StoreOrder | null> {
+  const aid = String(activationId || "");
+  if (!aid) return null;
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      const raw = (await r.lrange(LIST_KEY, 0, MAX - 1)) as unknown[];
+      const list = (raw || []).map(parseOrder).filter(Boolean) as StoreOrder[];
+      return (
+        list.find((o) => String(o.activationId || "") === aid || o.id === aid) || null
+      );
+    } catch (e) {
+      console.error("[orders.find]", e);
+      return null;
+    }
+  }
+  return mem().find((o) => String(o.activationId || "") === aid || o.id === aid) || null;
+}
+
 export async function updateOrderByActivation(
   activationId: string,
   patch: Partial<Pick<StoreOrder, "status" | "otp" | "phone">>
@@ -156,7 +199,6 @@ export async function updateOrderByActivation(
       if (list.length) {
         await r.rpush(LIST_KEY, ...list.map((x) => JSON.stringify(x)).reverse());
       }
-      // refresh user list
       const uid = list[idx].userId;
       const userList = list.filter((o) => o.userId === uid).slice(0, 100);
       await r.del(USER_KEY(uid));
