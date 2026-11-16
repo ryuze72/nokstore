@@ -1,6 +1,9 @@
 /**
  * Store settings (admin-editable).
- * Priority: Redis → runtime memory → env STORE_SETTINGS → defaults
+ * Priority: Redis (permanen) → runtime memory → env STORE_SETTINGS → defaults
+ *
+ * PENTING: selalu pakai loadSettings()/saveSettings() di API route.
+ * getSettings() hanya cache memori instance (bisa kosong setelah cold start).
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -195,6 +198,7 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
   };
 }
 
+/** Cache memori saja — jangan andalkan tanpa loadSettings() dulu. */
 export function getSettings(): StoreSettings {
   if (globalThis.__nokstore_settings) {
     return globalThis.__nokstore_settings;
@@ -203,6 +207,7 @@ export function getSettings(): StoreSettings {
   return normalize(env || DEFAULTS);
 }
 
+/** Baca pengaturan permanen dari Redis (sumber kebenaran). */
 export async function loadSettings(): Promise<StoreSettings> {
   if (hasRedis()) {
     try {
@@ -217,33 +222,59 @@ export async function loadSettings(): Promise<StoreSettings> {
       console.error("[settings.load]", e);
     }
   }
-  return getSettings();
+  // Belum ada di Redis → seed dari env/default lalu simpan agar tidak hilang
+  const seeded = normalize(fromEnv() || DEFAULTS);
+  globalThis.__nokstore_settings = seeded;
+  if (hasRedis()) {
+    try {
+      await getRedis()!.set(REDIS_KEY, JSON.stringify(seeded));
+    } catch (e) {
+      console.error("[settings.seed]", e);
+    }
+  }
+  return seeded;
 }
 
 export function setSettings(partial: Partial<StoreSettings>): StoreSettings {
-  const next = normalize({ ...getSettings(), ...partial });
+  const base = globalThis.__nokstore_settings || normalize(fromEnv() || DEFAULTS);
+  const next = normalize({ ...base, ...partial });
   globalThis.__nokstore_settings = next;
   return next;
 }
 
+/** Simpan permanen ke Redis. Merge dari Redis dulu, bukan dari env. */
 export async function saveSettings(
   partial: Partial<StoreSettings>
 ): Promise<StoreSettings> {
+  const current = await loadSettings();
+
   // merge country map kalau dikirim partial map
+  let mergedPartial = { ...partial };
   if (partial.countryPriceAdjust) {
-    const cur = getSettings().countryPriceAdjust || {};
-    partial = {
+    mergedPartial = {
       ...partial,
-      countryPriceAdjust: { ...cur, ...partial.countryPriceAdjust },
+      countryPriceAdjust: {
+        ...(current.countryPriceAdjust || {}),
+        ...partial.countryPriceAdjust,
+      },
     };
   }
-  const next = setSettings(partial);
+
+  const next = normalize({ ...current, ...mergedPartial });
+  globalThis.__nokstore_settings = next;
+
   if (hasRedis()) {
     try {
       await getRedis()!.set(REDIS_KEY, JSON.stringify(next));
+      // verifikasi tulis
+      const check = await getRedis()!.get<string>(REDIS_KEY);
+      if (!check) console.error("[settings.save] redis write kosong");
     } catch (e) {
       console.error("[settings.save]", e);
+      throw new Error("Gagal menyimpan pengaturan ke Redis");
     }
+  } else {
+    console.warn("[settings.save] Redis tidak tersedia — pengaturan hanya di memori instance");
   }
   return next;
 }
@@ -254,7 +285,7 @@ export async function setCountryPriceAdjust(
   amountRp: number
 ): Promise<StoreSettings> {
   const id = String(countryId);
-  const cur = { ...getSettings().countryPriceAdjust };
+  const cur = { ...(await loadSettings()).countryPriceAdjust };
   const n = Math.round(Number(amountRp) || 0);
   if (!n) delete cur[id];
   else cur[id] = Math.max(-100000, Math.min(100000, n));
