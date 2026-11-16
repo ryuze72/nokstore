@@ -343,7 +343,10 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     var u = raw.toUpperCase();
     var label = raw || "—";
     var c = "";
-    if (/OTP_SUCCESS|SUKSES OTP|STATUS_OK|^OK$|PAID|SUCCESS|ACTIVE|DONE/.test(u) && !/CANCEL|EXPIRE|TIMEOUT/.test(u)) {
+    if (/GAGAL_BAYAR|GAGAL DIBAYAR|GAGAL DI BAYAR|UNPAID|EXPIRED/.test(u)) {
+      c = "bad";
+      label = "Gagal di bayar";
+    } else if (/OTP_SUCCESS|SUKSES OTP|STATUS_OK|^OK$|PAID|SUCCESS|ACTIVE|DONE/.test(u) && !/CANCEL|EXPIRE|TIMEOUT|GAGAL/.test(u)) {
       c = "ok";
       if (/OTP|DONE|STATUS_OK|^OK$/.test(u)) label = "Sukses OTP";
       if (/PAID/.test(u)) label = "Lunas";
@@ -353,6 +356,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     } else if (/WAIT|PENDING|PROCESS|OPEN|MENUNGGU/.test(u)) {
       c = "warn";
       if (/WAIT/.test(u)) label = "Menunggu OTP";
+      if (/PENDING/.test(u)) label = "Menunggu bayar";
     } else if (/REFUND/.test(u)) {
       c = "bad";
       label = "Refund";
@@ -456,7 +460,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     $("content").innerHTML =
       (x.lowNokos ? '<div class="alert bad"><b>Saldo Nokos menipis</b> — isi saldo provider agar order tidak gagal.</div>' : "") +
       (!x.db ? '<div class="alert warn"><b>Penyimpanan: ' + esc(x.store || "memory") + "</b> — user permanen lewat Redis. Order permanen butuh database valid.</div>" : "") +
-      '<div class="sec">Hari ini</div><div class="grid">' + st("Order", s.ordersToday || 0) + st("Omzet", rp(s.revenueToday)) + st("Profit", rp(s.profitToday)) + st("Deposit lunas", s.depositsPaidToday || 0) + "</div>" +
+      '<div class="sec">Hari ini</div><div class="grid">' + st("Order", s.ordersToday || 0) + st("Omzet OTP", rp(s.revenueToday)) + st("Profit", rp(s.profitToday)) + st("Deposit lunas", s.depositsPaidToday || 0) + "</div>" +
       '<div class="sec">Saldo & user</div><div class="grid">' + st("Saldo Nokos", x.nokosBalance == null ? "—" : rp(x.nokosBalance), x.lowNokos ? "warn" : "") + st("Total user", x.usersTotal || s.usersTotal || 0) + st("User baru (7h)", s.users7 || 0) + st("Deposit gateway", "KiPay") + "</div>" +
       '<div id="provBox" class="card"><h2>Provider (Nokos & KiPay)</h2><div class="empty">Memuat saldo provider…</div></div>' +
       '<div class="card"><h2>Order 7 hari terakhir</h2>' + chart + "</div>" +
@@ -569,20 +573,28 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
         var id = btn.closest("tr").getAttribute("data-id"), act = btn.getAttribute("data-act");
         try {
           if (act === "loginAs") {
-            if (!confirm("Buka toko sebagai user ini di tab baru?")) return;
+            if (!confirm("Langsung masuk ke akun user ini di toko?")) return;
             btn.disabled = true;
-            var ri = await post("/api/admin/users", { action: "impersonate", userId: id });
-            btn.disabled = false;
-            if (!ri.success) return toast(ri.error || "Gagal login");
-            var tokU = (ri.data && ri.data.token) || "";
-            if (!tokU) return toast("Token kosong");
             try {
-              localStorage.setItem("nok_token", tokU);
-              localStorage.setItem("nokstore_token", tokU);
-            } catch (e) {}
-            window.open("/?admin_login=" + encodeURIComponent(tokU), "_blank");
-            toast("Sesi user dibuka di tab baru");
-            return;
+              var ri = await post("/api/admin/users", { action: "impersonate", userId: id });
+              if (!ri.success) { toast(ri.error || "Gagal login"); btn.disabled = false; return; }
+              var tokU = (ri.data && ri.data.token) || "";
+              if (!tokU) { toast("Token kosong"); btn.disabled = false; return; }
+              try {
+                localStorage.setItem("nok_token", tokU);
+                localStorage.setItem("nokstore_token", tokU);
+                sessionStorage.setItem("nok_token", tokU);
+                sessionStorage.setItem("nx_impersonate", "1");
+              } catch (e) {}
+              toast("Masuk ke akun user…");
+              // Langsung buka toko di tab ini (auto login)
+              location.href = "/?admin_login=" + encodeURIComponent(tokU) + "&autologin=1";
+              return;
+            } catch (e) {
+              toast((e && e.message) || "Gagal");
+              btn.disabled = false;
+              return;
+            }
           }
           if (act === "credit") {
             var amt = prompt("Tambah saldo (Rp):", "10000"); if (!amt) return;
