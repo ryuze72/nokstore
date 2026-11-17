@@ -139,6 +139,11 @@ td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weigh
 td .row{display:flex;flex-wrap:wrap}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{body::before,.nav,.side,.toast{display:none!important}.main{padding:0}}
+
+/* nx-admin-actions */
+.stat.warn .val{color:var(--warn)}.stat.ok .val{color:var(--ok)}.stat.bad .val{color:var(--bad)}
+td .btn.s{padding:6px 10px;font-size:12px;min-height:32px}
+@media(max-width:640px){td .row{flex-direction:column;align-items:stretch}td .btn.s{width:100%}}
 </style>
 
 <style id="nx-admin-bottom-nav">
@@ -518,11 +523,38 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
   }
   async function renderOrders() {
     var j = await api("/api/admin/orders");
-    var rows = (j.data || []).map(function (o) {
+    var list = j.data || [];
+    var nWait = list.filter(function (o) { var s = String(o.status||""); return !o.otp && /WAIT|PENDING/i.test(s); }).length;
+    var nOk = list.filter(function (o) { return o.otp || /OTP_SUCCESS|DONE/i.test(String(o.status||"")); }).length;
+    var nRf = list.filter(function (o) { return /REFUND/i.test(String(o.status||"")); }).length;
+
+    function orderActions(o) {
+      var su = String(o.status || "").toUpperCase();
+      var otp = o.otp || o.code || "";
+      var aid = esc(o.activationId || o.activation_id || o.id || "");
+      var id = esc(o.id || "");
+      var uid = esc(o.userId || "");
+      var price = esc(String(o.price || 0));
+      var canRefund = o.canRefund !== false && !otp && !/OTP_SUCCESS|DONE|REFUND|EXPIRE|TIMEOUT|CANCEL/i.test(su);
+      var btns = [];
+      if (o.phone) btns.push('<button type="button" class="btn s" data-act="copy" data-val="' + esc(o.phone) + '" title="Salin nomor">📋 Nomor</button>');
+      if (otp) {
+        btns.push('<button type="button" class="btn s ok" data-act="copy" data-val="' + esc(String(otp)) + '" title="Salin OTP">📋 OTP</button>');
+        btns.push('<span class="badge ok">Sukses OTP</span>');
+      } else if (!/REFUND|CANCEL/i.test(su)) {
+        btns.push('<button type="button" class="btn s p" data-act="checkOtp" data-aid="' + aid + '" data-id="' + id + '">Cek OTP</button>');
+        btns.push('<button type="button" class="btn s" data-act="markOtp" data-aid="' + aid + '" data-id="' + id + '">Tandai Sukses</button>');
+        if (canRefund) btns.push('<button type="button" class="btn s bad" data-act="refund" data-id="' + id + '" data-aid="' + aid + '" data-uid="' + uid + '" data-price="' + price + '">Refund</button>');
+      } else if (/REFUND/i.test(su)) {
+        btns.push('<span class="badge bad">Refund</span>');
+      }
+      return '<div class="row" style="flex-wrap:wrap;gap:6px">' + btns.join("") + "</div>";
+    }
+
+    var rows = list.map(function (o) {
       var st = o.statusLabel || o.status || "—";
       var otp = o.otp || o.code || "";
       var su = String(o.status || "").toUpperCase();
-      var can = o.canRefund !== false && !otp && !/OTP_SUCCESS|DONE|REFUND|EXPIRE|TIMEOUT|CANCEL/i.test(su);
       if (otp) st = "Sukses OTP";
       else if (/EXPIRE|TIMEOUT|NO_CODE|WAKTU HABIS/i.test(su + " " + st)) st = "Waktu habis";
       else if (/REFUND/i.test(su)) st = "Refund";
@@ -530,51 +562,121 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       var otpCell = otp
         ? '<b class="mono cp" style="letter-spacing:.06em">' + esc(String(otp)) + "</b>"
         : '<span class="muted">—</span>';
-      var act = can
-        ? '<button type="button" class="btn s bad" data-refund="1" data-id="' + esc(o.id || "") + '" data-aid="' + esc(o.activationId || o.activation_id || "") + '" data-uid="' + esc(o.userId || "") + '" data-price="' + esc(String(o.price || 0)) + '">Refund</button>'
-        : (otp ? '<span class="muted" style="font-size:12px">OTP masuk</span>'
-          : (/EXPIRE|TIMEOUT|WAKTU HABIS/i.test(String(st)) ? '<span class="muted" style="font-size:12px">Waktu habis</span>'
-          : '<span class="muted">—</span>'));
-      return "<tr><td>" + when(o.createdAt) + "</td><td>" + esc(o.username || (o.user && o.user.username) || "—") + "</td><td>" + esc(o.serviceName || o.service || "—") + "</td><td class='mono cp'>" + esc(o.phone || "—") + "</td><td class='num'>" + rp(o.price) + "</td><td>" + otpCell + "</td><td>" + badge(st) + "</td><td>" + act + "</td></tr>";
+      return "<tr><td>" + when(o.createdAt) + "</td><td>" + esc(o.username || (o.user && o.user.username) || "—") + "</td><td>" + esc(o.serviceName || o.service || "—") + "</td><td class='mono cp'>" + esc(o.phone || "—") + "</td><td class='num'>" + rp(o.price) + "</td><td>" + otpCell + "</td><td>" + badge(st) + "</td><td>" + orderActions(o) + "</td></tr>";
     }).join("");
-    $("content").innerHTML = (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") +
-      '<div class="card"><h2>Order toko</h2><p class="muted" style="margin:0 0 12px;font-size:13px">OTP tampil jika sudah masuk. Refund hanya sebelum OTP.</p>' +
-      table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Status", "Aksi"], rows, 8, "Belum ada order") + "</div>";
-    $("content").querySelectorAll("[data-refund]").forEach(function (btn) {
+
+    function st(l, v, c) { return '<div class="stat ' + (c||"") + '"><div class="lbl">' + l + '</div><div class="val num">' + v + "</div></div>"; }
+
+    $("content").innerHTML =
+      '<div class="grid">' +
+        st("Total", list.length) +
+        st("Menunggu OTP", nWait, "warn") +
+        st("Sukses OTP", nOk, "ok") +
+        st("Refund", nRf) +
+      "</div>" +
+      (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") +
+      '<div class="card"><h2>Order toko</h2>' +
+      '<p class="muted" style="margin:0 0 12px;font-size:13px">• <b>Cek OTP</b> = tarik status live dari Nokos<br>• <b>Tandai Sukses</b> = isi OTP manual<br>• <b>Refund</b> hanya jika OTP belum masuk</p>' +
+      table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Status", "Aksi"], rows, 8, "Belum ada order") +
+      "</div>";
+
+    $("content").querySelectorAll("button[data-act]").forEach(function (btn) {
       btn.onclick = async function () {
-        if (!confirm("Refund order ini ke saldo user? Hanya jika OTP belum masuk.")) return;
-        btn.disabled = true;
+        var act = btn.getAttribute("data-act");
         try {
-          var r = await post("/api/admin/orders", {
-            action: "cancel",
-            id: btn.getAttribute("data-id"),
-            activationId: btn.getAttribute("data-aid"),
-            userId: btn.getAttribute("data-uid"),
-            price: Number(btn.getAttribute("data-price") || 0)
-          });
-          if (!r.success) { toast(r.error || "Gagal refund"); btn.disabled = false; return; }
-          toast("Refund berhasil");
-          renderOrders();
+          if (act === "copy") {
+            var v = btn.getAttribute("data-val") || "";
+            try { await navigator.clipboard.writeText(v); toast("Disalin: " + v); } catch (e) { prompt("Salin:", v); }
+            return;
+          }
+          if (act === "checkOtp") {
+            btn.disabled = true; btn.textContent = "Cek…";
+            var r = await post("/api/admin/orders", {
+              action: "checkOtp",
+              activationId: btn.getAttribute("data-aid"),
+              id: btn.getAttribute("data-id")
+            });
+            btn.disabled = false; btn.textContent = "Cek OTP";
+            if (!r.success) return toast(r.error || "Gagal cek");
+            if (r.data && r.data.otp) { toast("OTP masuk: " + r.data.otp); renderOrders(); }
+            else toast("Belum ada OTP (masih menunggu)");
+            return;
+          }
+          if (act === "markOtp") {
+            var code = prompt("Masukkan kode OTP yang diterima user:");
+            if (code == null || !String(code).trim()) return;
+            btn.disabled = true;
+            var r2 = await post("/api/admin/orders", {
+              action: "markOtp",
+              activationId: btn.getAttribute("data-aid"),
+              id: btn.getAttribute("data-id"),
+              otp: String(code).trim()
+            });
+            btn.disabled = false;
+            if (!r2.success) return toast(r2.error || "Gagal");
+            toast("Ditandai Sukses OTP");
+            renderOrders();
+            return;
+          }
+          if (act === "refund") {
+            if (!confirm("Refund order ini ke saldo user?\nHanya jika OTP belum masuk.")) return;
+            btn.disabled = true;
+            var r3 = await post("/api/admin/orders", {
+              action: "refund",
+              id: btn.getAttribute("data-id"),
+              activationId: btn.getAttribute("data-aid"),
+              userId: btn.getAttribute("data-uid"),
+              price: Number(btn.getAttribute("data-price") || 0)
+            });
+            if (!r3.success) { toast(r3.error || "Gagal refund"); btn.disabled = false; return; }
+            toast("Refund berhasil");
+            renderOrders();
+            return;
+          }
         } catch (e) {
-          toast(e.message || "Gagal");
+          toast((e && e.message) || "Gagal");
           btn.disabled = false;
         }
       };
     });
   }
-  async function renderDeposits() {
+async function renderDeposits() {
     var j = await api("/api/admin/deposits");
-    var rows = (j.data || []).map(function (x) {
-      return "<tr><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp'>" + esc(x.trxId || x.id || "—") + "</td></tr>";
+    var list = j.data || [];
+    var nPend = list.filter(function (x) { return /PENDING|WAIT/i.test(String(x.status||"")); }).length;
+    var nPaid = list.filter(function (x) { return /PAID|SUCCESS|LUNAS/i.test(String(x.status||"")); }).length;
+    var nFail = list.filter(function (x) { return /GAGAL|EXPIRE|FAILED/i.test(String(x.status||"")); }).length;
+
+    var rows = list.map(function (x) {
+      var st = String(x.status || "");
+      var canPay = /PENDING|WAIT/i.test(st) && !/PAID|GAGAL|EXPIRE/i.test(st);
+      var act = canPay
+        ? '<button type="button" class="btn s ok" data-act="markPaid" data-trx="' + esc(x.trxId || x.id || "") + '" data-uid="' + esc(x.userId || "") + '" data-amt="' + esc(String(x.amount || 0)) + '">Tandai Lunas</button>'
+        : (/PAID/i.test(st) ? '<span class="badge ok">Lunas</span>' : '<span class="muted">—</span>');
+      act += ' <button type="button" class="btn s" data-act="copy" data-val="' + esc(x.trxId || x.id || "") + '">📋 Ref</button>';
+      return "<tr><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp' style='font-size:11px'>" + esc(x.trxId || x.id || "—") + "</td><td>" + act + "</td></tr>";
     }).join("");
-    $("content").innerHTML = (j.note || j.warning ? '<div class="alert info">' + esc(j.note || j.warning || "") + "</div>" : "") +
-      '<div class="card"><h2>Kredit manual</h2><p class="muted" style="margin:0 0 10px;font-size:13px">Isi saldo user tanpa QRIS (mis. transfer luar sistem).</p>' +
+
+    function st(l, v, c) { return '<div class="stat ' + (c||"") + '"><div class="lbl">' + l + '</div><div class="val num">' + v + "</div></div>"; }
+
+    $("content").innerHTML =
+      '<div class="grid">' +
+        st("Total", list.length) +
+        st("Pending", nPend, "warn") +
+        st("Lunas", nPaid, "ok") +
+        st("Gagal/Expired", nFail, "bad") +
+      "</div>" +
+      (j.note || j.warning ? '<div class="alert info">' + esc(j.note || j.warning || "") + "</div>" : "") +
+      '<div class="card"><h2>Kredit manual</h2><p class="muted" style="margin:0 0 10px;font-size:13px">Isi saldo user tanpa QRIS (transfer luar / koreksi).</p>' +
       '<form id="manualDep" class="row" style="align-items:flex-end;gap:10px">' +
-      '<div style="flex:1;min-width:140px"><label class="l">User ID</label><input id="mdUid" placeholder="id user" required/></div>' +
+      '<div style="flex:1;min-width:140px"><label class="l">User ID / Username</label><input id="mdUid" placeholder="id atau username" required/></div>' +
       '<div style="flex:1;min-width:120px"><label class="l">Nominal (Rp)</label><input id="mdAmt" type="number" min="1000" step="1000" required/></div>' +
       '<div style="flex:1;min-width:120px"><label class="l">Catatan</label><input id="mdNote" placeholder="opsional"/></div>' +
       '<button class="btn p" type="submit">Kredit</button></form></div>' +
-      '<div class="card"><h2>Riwayat deposit</h2>' + table(["Waktu", "User", "Nominal", "Status", "Gateway", "Ref"], rows, 6, "Belum ada deposit") + "</div>";
+      '<div class="card"><h2>Riwayat deposit</h2>' +
+      '<p class="muted" style="margin:0 0 10px;font-size:13px"><b>Tandai Lunas</b> = kredit manual untuk QRIS yang sudah dibayar di luar sistem. Pending &gt;30 mnt otomatis “Gagal di bayar”.</p>' +
+      table(["Waktu", "User", "Nominal", "Status", "Gateway", "Ref", "Aksi"], rows, 7, "Belum ada deposit") + "</div>";
+
     var f = $("manualDep");
     if (f) f.onsubmit = async function (e) {
       e.preventDefault();
@@ -588,8 +690,34 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       toast("Kredit OK · saldo " + rp((r.data && r.data.balance) || 0));
       renderDeposits();
     };
+
+    $("content").querySelectorAll("button[data-act]").forEach(function (btn) {
+      btn.onclick = async function () {
+        var act = btn.getAttribute("data-act");
+        if (act === "copy") {
+          var v = btn.getAttribute("data-val") || "";
+          try { await navigator.clipboard.writeText(v); toast("Disalin"); } catch (e) { prompt("Salin:", v); }
+          return;
+        }
+        if (act === "markPaid") {
+          if (!confirm("Tandai lunas & kredit saldo user?")) return;
+          btn.disabled = true;
+          var r = await post("/api/admin/deposits", {
+            action: "manualConfirm",
+            userId: btn.getAttribute("data-uid"),
+            amount: Number(btn.getAttribute("data-amt") || 0),
+            trxId: btn.getAttribute("data-trx"),
+            note: "admin-mark-paid"
+          });
+          btn.disabled = false;
+          if (!r.success) return toast(r.error || "Gagal");
+          toast("Ditandai lunas");
+          renderDeposits();
+        }
+      };
+    });
   }
-  function fmtPw(pw) {
+function fmtPw(pw) {
     pw = String(pw || ""); if (!pw) return '<span class="muted">—</span>';
     if (/^[a-f0-9]{64}$/i.test(pw)) return '<span class="muted" title="Hash lama">hash lama</span><br><small class="muted">User login 1x → jadi polos</small>';
     return '<b style="user-select:all">' + esc(pw) + "</b>";
@@ -647,19 +775,52 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
   }
   async function renderReports() {
     var j = await api("/api/admin/reports"), list = j.data || [];
+    var nOpen = list.filter(function (r) { return !/DONE|SELESAI|CLOSED/i.test(String(r.status||"")); }).length;
     var rows = list.map(function (r) {
       var wa = String(r.whatsapp || "").replace(/\D/g, "");
-      return '<tr data-id="' + esc(r.id) + '"><td>' + when(r.createdAt) + "</td><td><strong>" + esc(r.username || "—") + '</strong><div class="muted" style="font-size:11px">ID: ' + esc(r.userId || "—") + '</div></td><td class="mono">' + (r.passwordNote ? esc(r.passwordNote) : '<span class="muted">—</span>') + '</td><td class="mono"><a href="https://wa.me/' + wa + '" target="_blank" rel="noreferrer">' + esc(r.whatsapp || "—") + '</a></td><td class="num">' + rp(r.balance) + '</td><td style="max-width:220px;white-space:normal">' + esc(r.message || "—") + "</td><td>" + badge(r.status) + '</td><td><button type="button" class="btn s" data-act="done">Selesai</button></td></tr>';
+      var done = /DONE|SELESAI|CLOSED/i.test(String(r.status||""));
+      var acts = [];
+      if (wa) acts.push('<a class="btn s ok" href="https://wa.me/' + wa + '" target="_blank" rel="noreferrer">💬 WA</a>');
+      if (r.passwordNote || r.password) acts.push('<button type="button" class="btn s" data-act="copyPw" data-val="' + esc(r.passwordNote || r.password || "") + '">📋 Pass</button>');
+      if (r.userId) acts.push('<button type="button" class="btn s p" data-act="loginAs" data-uid="' + esc(r.userId) + '">Loginkan</button>');
+      if (!done) acts.push('<button type="button" class="btn s" data-act="done">Selesai</button>');
+      else acts.push('<span class="badge ok">Selesai</span>');
+      return '<tr data-id="' + esc(r.id) + '"><td>' + when(r.createdAt) + "</td><td><strong>" + esc(r.username || "—") + '</strong><div class="muted" style="font-size:11px">ID: ' + esc(r.userId || "—") + '</div></td><td class="mono">' + (r.passwordNote ? esc(r.passwordNote) : '<span class="muted">—</span>') + '</td><td class="mono">' + esc(r.whatsapp || "—") + '</td><td class="num">' + rp(r.balance) + '</td><td style="max-width:220px;white-space:normal">' + esc(r.message || "—") + "</td><td>" + badge(r.status) + '</td><td><div class="row" style="flex-wrap:wrap;gap:6px">' + acts.join("") + "</div></td></tr>";
     }).join("");
-    $("content").innerHTML = '<div class="alert info">Data dari fitur <b>Buat laporan</b>. Username & password diambil otomatis dari akun user; user hanya isi nomor WhatsApp.</div><div class="card">' + table(["Waktu", "Username / ID", "Password", "WhatsApp", "Saldo saat lapor", "Pesan", "Status", ""], rows, 8, "Belum ada laporan") + "</div>";
-    $("content").querySelectorAll("button[data-act=done]").forEach(function (btn) {
+    function st(l, v, c) { return '<div class="stat ' + (c||"") + '"><div class="lbl">' + l + '</div><div class="val num">' + v + "</div></div>"; }
+    $("content").innerHTML =
+      '<div class="grid">' + st("Total", list.length) + st("Belum selesai", nOpen, "warn") + st("Selesai", list.length - nOpen, "ok") + "</div>" +
+      '<div class="alert info">Data dari fitur <b>Buat laporan</b>. Username & password dari akun user; user isi nomor WhatsApp.</div>' +
+      '<div class="card">' + table(["Waktu", "Username / ID", "Password", "WhatsApp", "Saldo", "Pesan", "Status", "Aksi"], rows, 8, "Belum ada laporan") + "</div>";
+    $("content").querySelectorAll("button[data-act]").forEach(function (btn) {
       btn.onclick = async function () {
-        var r = await post("/api/admin/reports", { action: "setStatus", id: btn.closest("tr").getAttribute("data-id"), status: "DONE" });
-        if (!r.success) return toast(r.error || "Gagal"); toast("Ditandai selesai"); renderReports(); pollBadge();
+        var act = btn.getAttribute("data-act");
+        if (act === "copyPw") {
+          var v = btn.getAttribute("data-val") || "";
+          try { await navigator.clipboard.writeText(v); toast("Password disalin"); } catch (e) { prompt("Salin:", v); }
+          return;
+        }
+        if (act === "loginAs") {
+          var uid = btn.getAttribute("data-uid");
+          if (!confirm("Masuk ke akun user ini?")) return;
+          btn.disabled = true;
+          var ri = await post("/api/admin/users", { action: "impersonate", userId: uid });
+          btn.disabled = false;
+          if (!ri.success) return toast(ri.error || "Gagal");
+          var tokU = (ri.data && ri.data.token) || "";
+          if (!tokU) return toast("Token kosong");
+          try { localStorage.setItem("nok_token", tokU); localStorage.setItem("nokstore_token", tokU); } catch (e) {}
+          location.href = "/?admin_login=" + encodeURIComponent(tokU) + "&autologin=1";
+          return;
+        }
+        if (act === "done") {
+          var r = await post("/api/admin/reports", { action: "setStatus", id: btn.closest("tr").getAttribute("data-id"), status: "DONE" });
+          if (!r.success) return toast(r.error || "Gagal"); toast("Ditandai selesai"); renderReports(); pollBadge();
+        }
       };
     });
   }
-  async function renderNotifications() {
+async function renderNotifications() {
     var j = await api("/api/admin/notifications"), list = j.data || [];
     var hist = list.map(function (b) { return "<tr><td>" + when(b.createdAt) + "</td><td><strong>" + esc(b.title) + '</strong></td><td class="muted">' + esc(b.body) + "</td></tr>"; }).join("");
     $("content").innerHTML = '<div class="card"><h2>Cara kerja</h2><ol class="muted" style="margin:0;padding-left:18px;line-height:1.65;font-size:13px"><li>User <b>sudah daftar & login</b> di toko.</li><li>User menyalakan <b>Notifikasi browser</b> di pengaturan toko.</li><li>Saat tab toko terbuka, pesan muncul sebagai notifikasi browser + toast.</li></ol></div>' +
