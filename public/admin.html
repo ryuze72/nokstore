@@ -213,6 +213,39 @@ td.cp:hover{color:var(--brand)}
 .badge.ok{font-weight:700}
 </style>
 
+
+<style id="nx-admin-layout-fix">
+/* ===== Tata letak v2 admin ===== */
+:root{--nxm-b:calc(92px + env(safe-area-inset-bottom,0px)) !important}
+
+/* Akar masalah: backdrop-filter pada header membuat menu "fixed" menempel di header, bukan di bawah layar */
+.side{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:visible !important;
+  background:color-mix(in srgb,var(--bg) 92%,transparent) !important;box-shadow:0 1px 0 var(--border) !important}
+
+/* Menu bawah: 7 menu tidak lagi berdesakan, geser samping bila perlu */
+.nav{scroll-snap-type:x proximity;scroll-padding:0 12px}
+.nav a{flex:1 0 66px !important;min-width:66px;white-space:nowrap;scroll-snap-align:center}
+.nav a span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* Notifikasi: jangan tertutup menu bawah (nav kini tetap di bawah di semua lebar) */
+.toast{top:calc(72px + env(safe-area-inset-top,0px)) !important;bottom:auto !important}
+
+/* Maskot kecil di atas menu, menepi saat menggulir */
+.nxm-fab{right:12px !important;bottom:var(--nxm-b) !important;z-index:70 !important;transition:opacity .25s,transform .4s var(--ease)}
+.nxm-btn{width:44px !important;height:52px !important;padding:4px !important;border-radius:16px !important}
+.nxm-fab .nxm-bub{position:absolute;right:calc(100% + 8px);bottom:4px;width:max-content;max-width:min(240px,calc(100vw - 130px)) !important}
+.nx-scrolling .nxm-fab{opacity:0;transform:translateX(70px);pointer-events:none}
+
+/* Kontrol di atas halaman: rapi dua kolom di HP */
+.top .row{min-width:0}
+@media (max-width:860px){
+  .top{width:100%}
+  .top .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .top .row .btn,.top .row select{width:100% !important;min-width:0}
+}
+.side{z-index:90 !important}
+.main{width:100% !important;align-self:stretch;padding-bottom:calc(132px + env(safe-area-inset-bottom,0px)) !important}
+</style>
 </head>
 <body>
 <div id="loginView" class="login">
@@ -783,6 +816,14 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     showApp(false);
   })();
 })();
+</script>
+<script id="nx-admin-layout-fix-js">
+(function(){try{
+  var root=document.documentElement,t,nav=document.getElementById('nav');
+  addEventListener('scroll',function(){root.classList.add('nx-scrolling');clearTimeout(t);t=setTimeout(function(){root.classList.remove('nx-scrolling')},650)},{passive:true});
+  function center(){var a=nav&&nav.querySelector('a.active');if(a&&nav.scrollWidth>nav.clientWidth)nav.scrollTo({left:a.offsetLeft-(nav.clientWidth-a.offsetWidth)/2,behavior:'smooth'})}
+  if(nav)new MutationObserver(center).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+}catch(e){}})();
 </script>
 </body>
 </html>
