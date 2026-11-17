@@ -41,7 +41,9 @@ export async function GET(req: NextRequest) {
         userId: x.userId,
         createdAt: x.createdAt,
         otp: x.otp,
-        canRefund: !isOtpReceived(x) && String(x.status || "").toUpperCase() !== "REFUNDED",
+        canRefund:
+          !isOtpReceived(x) &&
+          String(x.status || "").toUpperCase() !== "REFUNDED",
         user: x.username ? { username: x.username } : null,
       };
     });
@@ -51,8 +53,16 @@ export async function GET(req: NextRequest) {
       data = data.filter((r) => {
         const rs = String(r.status || "").toUpperCase();
         if (st === "OTP_SUCCESS" || st === "SUKSES" || st === "DONE") {
-          return rs === "OTP_SUCCESS" || rs === "DONE" || r.statusLabel === "Sukses OTP";
+          return (
+            rs === "OTP_SUCCESS" ||
+            rs === "DONE" ||
+            r.statusLabel === "Sukses OTP"
+          );
         }
+        if (st === "WAIT" || st === "PENDING") {
+          return /WAIT|PENDING/i.test(rs) && !r.otp;
+        }
+        if (st === "REFUND") return /REFUND/i.test(rs);
         return rs === st;
       });
     }
@@ -62,7 +72,8 @@ export async function GET(req: NextRequest) {
           String(r.phone || "").includes(q) ||
           String(r.service || "").toLowerCase().includes(q) ||
           String(r.username || "").toLowerCase().includes(q) ||
-          String(r.activationId || "").includes(q)
+          String(r.activationId || "").includes(q) ||
+          String(r.otp || "").includes(q)
       );
     }
 
@@ -93,7 +104,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const action = String(body.action || "");
 
-    if (action === "cancel") {
+    // —— Refund / cancel ——
+    if (action === "cancel" || action === "refund") {
       const id = String(body.id || "");
       const activationId = String(body.activationId || body.activation_id || id);
       const userId = String(body.userId || "");
@@ -111,7 +123,6 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Cek live Nokos
       try {
         const live = await nokos.getStatus(activationId);
         const d = live && live.success ? live.data : null;
@@ -126,6 +137,7 @@ export async function POST(req: NextRequest) {
               success: false,
               error: "OTP sudah masuk (Sukses OTP). Tidak bisa di-refund.",
               status: "OTP_SUCCESS",
+              otp: String(code),
             },
             { status: 400 }
           );
@@ -158,9 +170,99 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true });
     }
 
+    // —— Cek status OTP di provider ——
+    if (action === "checkStatus" || action === "checkOtp") {
+      const activationId = String(
+        body.activationId || body.activation_id || body.id || ""
+      );
+      if (!activationId) {
+        return NextResponse.json(
+          { success: false, error: "activationId wajib" },
+          { status: 400 }
+        );
+      }
+
+      const live = await nokos.getStatus(activationId);
+      if (!live.success) {
+        return NextResponse.json({
+          success: false,
+          error: live.error || "Gagal cek status Nokos",
+        });
+      }
+
+      const d = live.data || {};
+      const code = d.code || (d as { otp?: string; sms_code?: string }).otp || (d as { sms_code?: string }).sms_code;
+      if (code) {
+        await updateOrderByActivation(activationId, {
+          status: "OTP_SUCCESS",
+          otp: String(code),
+        });
+        await writeAudit({
+          actor: "admin",
+          action: "order.otp_live",
+          target: activationId,
+          after: { otp: String(code) },
+        });
+        return NextResponse.json({
+          success: true,
+          data: {
+            status: "OTP_SUCCESS",
+            otp: String(code),
+            phone: d.phone,
+          },
+        });
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          status: d.status || "WAIT_CODE",
+          otp: null,
+          raw: d,
+        },
+      });
+    }
+
+    // —— Tandai Sukses OTP manual (isi kode manual) ——
+    if (action === "markOtp" || action === "setOtp") {
+      const activationId = String(
+        body.activationId || body.activation_id || body.id || ""
+      );
+      const otp = String(body.otp || body.code || "").trim();
+      if (!activationId) {
+        return NextResponse.json(
+          { success: false, error: "activationId wajib" },
+          { status: 400 }
+        );
+      }
+      if (!otp || otp.length < 3) {
+        return NextResponse.json(
+          { success: false, error: "Kode OTP wajib (min 3 karakter)" },
+          { status: 400 }
+        );
+      }
+
+      await updateOrderByActivation(activationId, {
+        status: "OTP_SUCCESS",
+        otp,
+      });
+      await writeAudit({
+        actor: "admin",
+        action: "order.mark_otp",
+        target: activationId,
+        after: { otp },
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: { status: "OTP_SUCCESS", otp },
+      });
+    }
+
     if (action === "exportCsv") {
       const rows = await listOrders(1000);
-      const header = "id,username,service,phone,price,status,statusLabel,createdAt\n";
+      const header =
+        "id,username,service,phone,price,status,statusLabel,otp,createdAt\n";
       const lines = rows.map((r) =>
         [
           r.id,
@@ -170,6 +272,7 @@ export async function POST(req: NextRequest) {
           r.price || 0,
           r.status || "",
           statusLabel(r.status, r.otp),
+          r.otp || "",
           r.createdAt || "",
         ].join(",")
       );
@@ -181,7 +284,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({ success: false, error: "action tidak dikenal" }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: "action tidak dikenal" },
+      { status: 400 }
+    );
   } catch (e) {
     const message = e instanceof Error ? e.message : "error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
