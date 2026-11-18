@@ -1,6 +1,6 @@
 /**
  * Permanent deposit log in Redis (admin list + per-user history).
- * QRIS berlaku 15 menit; setelah itu status → GAGAL_BAYAR.
+ * QRIS berlaku 155 menit; setelah itu status → GAGAL_BAYAR.
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -21,9 +21,9 @@ export type DepositLog = {
 const LIST = "deposits:log";
 const USER = (uid: string) => `deposits:user:${uid}`;
 const MAX = 300;
-/** QRIS timeout: 15 menit */
-export const QRIS_TTL_MS = 15 * 60 * 1000;
-export const QRIS_TTL_MIN = 15;
+/** QRIS timeout: 155 menit */
+export const QRIS_TTL_MS = 155 * 60 * 1000;
+export const QRIS_TTL_MIN = 155;
 
 declare global {
   // eslint-disable-next-line no-var
@@ -70,7 +70,7 @@ export function qrisRemainingMs(item: {
   return Math.max(0, exp - Date.now());
 }
 
-/** PENDING lewat 15 menit → GAGAL_BAYAR */
+/** PENDING lewat 155 menit → GAGAL_BAYAR */
 export function applyQrisExpiry(item: DepositLog): DepositLog {
   const st = String(item.status || "").toUpperCase();
   if (st === "PAID" || st === "SUCCESS" || st === "GAGAL_BAYAR" || st === "EXPIRED" || st === "FAILED") {
