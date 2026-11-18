@@ -152,6 +152,19 @@ td[data-label="Aksi"] .btn.s{min-height:40px;font-weight:700}
   td[data-label="Aksi"]{display:block!important;width:100%;border-top:1px dashed var(--border);padding-top:10px;margin-top:4px}
   td[data-label="Aksi"]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px}
 }
+
+/* Tombol aksi Order/Deposit — selalu kelihatan */
+.aksi-box{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:140px}
+.aksi-box .btn{min-height:40px;padding:8px 12px;font-size:13px;font-weight:700;border-radius:10px}
+.aksi-box .btn.p{background:var(--brand);color:#fff;border-color:transparent}
+.aksi-box .btn.ok{background:rgba(52,199,89,.15);color:var(--ok);border-color:rgba(52,199,89,.35)}
+.aksi-box .btn.bad{background:rgba(255,69,58,.12);color:var(--bad);border-color:rgba(255,69,58,.3)}
+@media(max-width:720px){
+  table.tbl td:last-child,.aksi-box{display:flex!important;width:100%}
+  .aksi-box{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+  .aksi-box .btn{flex:1 1 auto;min-width:30%}
+}
+
 </style>
 
 <style id="nx-admin-bottom-nav">
@@ -556,7 +569,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       } else if (/REFUND/i.test(su)) {
         btns.push('<span class="badge bad">Refund</span>');
       }
-      return '<div class="row" style="flex-wrap:wrap;gap:6px">' + btns.join("") + "</div>";
+      return '<div class="aksi-box">' + btns.join("") + "</div>";
     }
 
     var rows = list.map(function (o) {
@@ -583,8 +596,9 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
         st("Refund", nRf) +
       "</div>" +
       (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") +
-      '<div class="card"><h2>Order toko <span class="badge ok" style="font-size:10px;vertical-align:middle">v18-aksi</span></h2>' +
+      '<div class="card"><h2>Order toko <span class="badge ok" style="font-size:10px;vertical-align:middle">v19-aksi</span></h2>' +
       '<p class="muted" style="margin:0 0 12px;font-size:13px">• <b>Cek OTP</b> = tarik status live dari Nokos<br>• <b>Tandai Sukses</b> = isi OTP manual<br>• <b>Refund</b> hanya jika OTP belum masuk</p>' +
+      '<div class="card" style="margin-bottom:12px;padding:12px 14px;border:1px solid var(--line)"><b>Tombol aksi order</b> ada di kolom paling kanan (<b>Aksi</b>): <span class="badge">Cek OTP</span> <span class="badge">Tandai Sukses</span> <span class="badge bad">Refund</span> · geser tabel ke kanan di HP.</div>' + 
       table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Status", "Aksi"], rows, 8, "Belum ada order") +
       "</div>";
 
