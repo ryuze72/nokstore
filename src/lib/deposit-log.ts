@@ -1,6 +1,6 @@
 /**
  * Permanent deposit log in Redis (admin list + per-user history).
- * QRIS berlaku 30 menit; setelah itu status → GAGAL_BAYAR.
+ * QRIS berlaku 15 menit; setelah itu status → GAGAL_BAYAR.
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -21,8 +21,9 @@ export type DepositLog = {
 const LIST = "deposits:log";
 const USER = (uid: string) => `deposits:user:${uid}`;
 const MAX = 300;
-/** QRIS timeout */
-export const QRIS_TTL_MS = 30 * 60 * 1000;
+/** QRIS timeout: 15 menit */
+export const QRIS_TTL_MS = 15 * 60 * 1000;
+export const QRIS_TTL_MIN = 15;
 
 declare global {
   // eslint-disable-next-line no-var
@@ -51,17 +52,31 @@ function parse(s: unknown): DepositLog | null {
   return null;
 }
 
-/** PENDING lewat 30 menit → GAGAL_BAYAR */
-export function applyQrisExpiry(item: DepositLog): DepositLog {
+/** Sisa waktu (ms). 0 = habis. */
+export function qrisRemainingMs(item: {
+  createdAt?: string;
+  expiresAt?: string;
+  status?: string;
+}): number {
   const st = String(item.status || "").toUpperCase();
   if (st === "PAID" || st === "SUCCESS" || st === "GAGAL_BAYAR" || st === "EXPIRED" || st === "FAILED") {
-    return item;
+    return 0;
   }
   const created = new Date(item.createdAt || 0).getTime();
   const exp = item.expiresAt
     ? new Date(item.expiresAt).getTime()
     : created + QRIS_TTL_MS;
-  if (Number.isFinite(created) && Date.now() > exp) {
+  if (!Number.isFinite(exp)) return 0;
+  return Math.max(0, exp - Date.now());
+}
+
+/** PENDING lewat 15 menit → GAGAL_BAYAR */
+export function applyQrisExpiry(item: DepositLog): DepositLog {
+  const st = String(item.status || "").toUpperCase();
+  if (st === "PAID" || st === "SUCCESS" || st === "GAGAL_BAYAR" || st === "EXPIRED" || st === "FAILED") {
+    return item;
+  }
+  if (qrisRemainingMs(item) <= 0) {
     return { ...item, status: "GAGAL_BAYAR" };
   }
   return item;
@@ -158,7 +173,6 @@ export async function listDeposits(limit = 100): Promise<DepositLog[]> {
   } else {
     list = mem().slice(0, n);
   }
-  // Terapkan expiry 30 menit (tampilan + opsional persist GAGAL_BAYAR)
   const out: DepositLog[] = [];
   for (const item of list) {
     const next = applyQrisExpiry(item);
