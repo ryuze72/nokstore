@@ -144,6 +144,14 @@ td .row{display:flex;flex-wrap:wrap}}
 .stat.warn .val{color:var(--warn)}.stat.ok .val{color:var(--ok)}.stat.bad .val{color:var(--bad)}
 td .btn.s{padding:6px 10px;font-size:12px;min-height:32px}
 @media(max-width:640px){td .row{flex-direction:column;align-items:stretch}td .btn.s{width:100%}}
+
+/* aksi order mobile */
+td[data-label="Aksi"] .row{gap:8px;margin-top:6px}
+td[data-label="Aksi"] .btn.s{min-height:40px;font-weight:700}
+@media(max-width:860px){
+  td[data-label="Aksi"]{display:block!important;width:100%;border-top:1px dashed var(--border);padding-top:10px;margin-top:4px}
+  td[data-label="Aksi"]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px}
+}
 </style>
 
 <style id="nx-admin-bottom-nav">
@@ -575,7 +583,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
         st("Refund", nRf) +
       "</div>" +
       (j.note ? '<div class="alert info">' + esc(j.note) + "</div>" : "") +
-      '<div class="card"><h2>Order toko</h2>' +
+      '<div class="card"><h2>Order toko <span class="badge ok" style="font-size:10px;vertical-align:middle">v18-aksi</span></h2>' +
       '<p class="muted" style="margin:0 0 12px;font-size:13px">• <b>Cek OTP</b> = tarik status live dari Nokos<br>• <b>Tandai Sukses</b> = isi OTP manual<br>• <b>Refund</b> hanya jika OTP belum masuk</p>' +
       table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Status", "Aksi"], rows, 8, "Belum ada order") +
       "</div>";
@@ -654,7 +662,20 @@ async function renderDeposits() {
         ? '<button type="button" class="btn s ok" data-act="markPaid" data-trx="' + esc(x.trxId || x.id || "") + '" data-uid="' + esc(x.userId || "") + '" data-amt="' + esc(String(x.amount || 0)) + '">Tandai Lunas</button>'
         : (/PAID/i.test(st) ? '<span class="badge ok">Lunas</span>' : '<span class="muted">—</span>');
       act += ' <button type="button" class="btn s" data-act="copy" data-val="' + esc(x.trxId || x.id || "") + '">📋 Ref</button>';
-      return "<tr><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp' style='font-size:11px'>" + esc(x.trxId || x.id || "—") + "</td><td>" + act + "</td></tr>";
+      var leftMs = 0;
+      try {
+        var stU = String(x.status || "").toUpperCase();
+        if (/PENDING|WAIT/i.test(stU) && !/PAID|GAGAL|EXPIRE/i.test(stU)) {
+          var expT = x.expiresAt ? new Date(x.expiresAt).getTime() : (new Date(x.createdAt || 0).getTime() + 155*60*1000);
+          leftMs = Math.max(0, expT - Date.now());
+        }
+      } catch (e) {}
+      function mmss(ms){ ms=Math.max(0,ms|0); var s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor((s%3600)/60); s=s%60; var mm=(m<10?"0":"")+m, ss=(s<10?"0":"")+s; return h>0?(h+":"+mm+":"+ss):(mm+":"+ss); }
+      var timerCell = leftMs > 0
+        ? '<b class="mono" style="color:' + (leftMs<=60000?"var(--bad)":leftMs<=180000?"var(--warn)":"var(--brand)") + '">' + mmss(leftMs) + '</b><div class="muted" style="font-size:11px">sisa</div>'
+        : (/PAID|LUNAS|SUCCESS/i.test(String(x.status||"")) ? '<span class="badge ok">Lunas</span>'
+          : (/GAGAL|EXPIRE/i.test(String(x.status||"")) ? '<span class="badge bad">Habis</span>' : '<span class="muted">—</span>'));
+      return "<tr data-exp="" + (x.expiresAt || "") + "" data-created="" + (x.createdAt || "") + "" data-st="" + esc(x.status||"") + ""><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='num'>" + timerCell + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp' style='font-size:11px'>" + esc(x.trxId || x.id || "—") + "</td><td>" + act + "</td></tr>";
     }).join("");
 
     function st(l, v, c) { return '<div class="stat ' + (c||"") + '"><div class="lbl">' + l + '</div><div class="val num">' + v + "</div></div>"; }
@@ -675,7 +696,7 @@ async function renderDeposits() {
       '<button class="btn p" type="submit">Kredit</button></form></div>' +
       '<div class="card"><h2>Riwayat deposit</h2>' +
       '<p class="muted" style="margin:0 0 10px;font-size:13px"><b>Tandai Lunas</b> = kredit manual untuk QRIS yang sudah dibayar di luar sistem. Pending &gt;30 mnt otomatis “Gagal di bayar”.</p>' +
-      table(["Waktu", "User", "Nominal", "Status", "Gateway", "Ref", "Aksi"], rows, 7, "Belum ada deposit") + "</div>";
+      table(["Waktu", "User", "Nominal", "Status", "Timer", "Gateway", "Ref", "Aksi"], rows, 8, "Belum ada deposit") + "</div>";
 
     var f = $("manualDep");
     if (f) f.onsubmit = async function (e) {
@@ -716,7 +737,36 @@ async function renderDeposits() {
         }
       };
     });
+    startDepTimerTick();
   }
+
+  var depTickTimer = null;
+  function startDepTimerTick() {
+    if (depTickTimer) clearInterval(depTickTimer);
+    depTickTimer = setInterval(function () {
+      if (page !== "deposits") { clearInterval(depTickTimer); depTickTimer = null; return; }
+      var rows = document.querySelectorAll("#content tr[data-exp]");
+      if (!rows.length) return;
+      var needReload = false;
+      rows.forEach(function (tr) {
+        var st = String(tr.getAttribute("data-st") || "");
+        if (!/PENDING|WAIT/i.test(st)) return;
+        var exp = tr.getAttribute("data-exp");
+        var created = tr.getAttribute("data-created");
+        var expT = exp ? new Date(exp).getTime() : (new Date(created || 0).getTime() + 155*60*1000);
+        var left = Math.max(0, expT - Date.now());
+        var cell = tr.cells[4];
+        if (!cell) return;
+        if (left <= 0) { needReload = true; return; }
+        var s = Math.floor(left/1000), h = Math.floor(s/3600), m = Math.floor((s%3600)/60); s = s % 60;
+        var txt = h>0 ? (h+":"+(m<10?"0":"")+m+":"+(s<10?"0":"")+s) : ((m<10?"0":"")+m+":"+(s<10?"0":"")+s);
+        var col = left<=60000 ? "var(--bad)" : left<=180000 ? "var(--warn)" : "var(--brand)";
+        cell.innerHTML = '<b class="mono" style="color:'+col+'">'+txt+'</b><div class="muted" style="font-size:11px">sisa</div>';
+      });
+      if (needReload) renderDeposits();
+    }, 1000);
+  }
+
 function fmtPw(pw) {
     pw = String(pw || ""); if (!pw) return '<span class="muted">—</span>';
     if (/^[a-f0-9]{64}$/i.test(pw)) return '<span class="muted" title="Hash lama">hash lama</span><br><small class="muted">User login 1x → jadi polos</small>';
