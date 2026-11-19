@@ -1,6 +1,7 @@
 /**
- * Nokos API client — auto-switch ke Nokos Pusat (provider_1) bila key tersedia.
- * Fallback: nokos.co.id
+ * Nokos API client
+ * Provider 1 (s1) = nokos.co.id
+ * Provider 2 (s2) = nokospusat.com (provider_1 API)
  */
 
 import { applyMarkup } from "./markup";
@@ -10,9 +11,15 @@ import * as pusat from "./nokospusat";
 const BASE = process.env.NOKOS_API_BASE || "https://nokos.co.id/api/";
 const API_KEY = process.env.NOKOS_API_KEY || "";
 
-function preferPusat() {
+/** s1 = coid, s2 = pusat */
+function preferPusat(server?: string | null) {
   if (process.env.NOKOS_SUPPLIER === "coid") return false;
-  return pusat.isConfigured();
+  if (process.env.NOKOS_SUPPLIER === "pusat") return pusat.isConfigured();
+  const s = String(server || "s1").toLowerCase();
+  if (s === "s2" || s === "pusat" || s === "p2" || s === "provider_2") {
+    return pusat.isConfigured();
+  }
+  return false;
 }
 
 export type NokosResponse<T = unknown> = {
@@ -21,9 +28,11 @@ export type NokosResponse<T = unknown> = {
   error?: string;
 };
 
-let servicesCache: { at: number; data: { code: string; name: string }[] } | null = null;
+let servicesCache: { at: number; key: string; data: { code: string; name: string }[] } | null =
+  null;
 let countriesCache: {
   at: number;
+  key: string;
   data: { id: number; name: string; prefix: string }[];
 } | null = null;
 const CACHE_MS = 5 * 60 * 1000;
@@ -195,36 +204,44 @@ function pickOtpCode(r: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
-export async function getBalance(): Promise<
-  NokosResponse<{ balance: number; raw?: unknown }>
+export async function getBalance(server?: string): Promise<
+  NokosResponse<{ balance: number; raw?: unknown; supplier?: string }>
 > {
-  if (preferPusat()) {
+  if (preferPusat(server)) {
     const r = await pusat.getBalance();
-    if (r.success) return { success: true, data: { balance: r.data?.balance ?? 0, raw: r.data } };
+    if (r.success)
+      return {
+        success: true,
+        data: { balance: r.data?.balance ?? 0, raw: r.data, supplier: "pusat" },
+      };
     return { success: false, error: r.error };
   }
   const r = await request("getBalance");
   if (r.success === false) {
     return { success: false, error: String(r.error || "gagal getBalance") };
   }
-  return { success: true, data: { balance: pickBalance(r), raw: r } };
+  return { success: true, data: { balance: pickBalance(r), raw: r, supplier: "coid" } };
 }
 
-export async function getServices(): Promise<
-  NokosResponse<{ code: string; name: string }[]>
-> {
-  if (preferPusat()) {
+export async function getServices(
+  server?: string
+): Promise<NokosResponse<{ code: string; name: string }[]>> {
+  const key = preferPusat(server) ? "pusat" : "coid";
+  if (servicesCache && servicesCache.key === key && Date.now() - servicesCache.at < CACHE_MS) {
+    return { success: true, data: servicesCache.data };
+  }
+
+  if (preferPusat(server)) {
     const r = await pusat.getServices();
     if (!r.success) return { success: false, error: r.error };
     const list = (r.data || []).map((s) => ({
       code: s.id || s.code,
       name: s.name,
     }));
+    servicesCache = { at: Date.now(), key, data: list };
     return { success: true, data: list };
   }
-  if (servicesCache && Date.now() - servicesCache.at < CACHE_MS) {
-    return { success: true, data: servicesCache.data };
-  }
+
   const r = await request("getServices");
   if (!r.success) return { success: false, error: r.error as string };
   const raw = r.services;
@@ -243,14 +260,19 @@ export async function getServices(): Promise<
     .map((s) => ({ code: String(s.code || ""), name: String(s.name || s.code || "") }))
     .filter((s) => s.code);
   list.sort((a, b) => a.name.localeCompare(b.name));
-  servicesCache = { at: Date.now(), data: list };
+  servicesCache = { at: Date.now(), key, data: list };
   return { success: true, data: list };
 }
 
-export async function getCountries(): Promise<
-  NokosResponse<{ id: number; name: string; prefix: string }[]>
-> {
-  if (preferPusat()) {
+export async function getCountries(
+  server?: string
+): Promise<NokosResponse<{ id: number; name: string; prefix: string }[]>> {
+  const key = preferPusat(server) ? "pusat" : "coid";
+  if (countriesCache && countriesCache.key === key && Date.now() - countriesCache.at < CACHE_MS) {
+    return { success: true, data: countriesCache.data };
+  }
+
+  if (preferPusat(server)) {
     const svcs = await pusat.getServices();
     const wa =
       (svcs.data || []).find((s) => /whatsapp/i.test(s.name)) || (svcs.data || [])[0];
@@ -259,18 +281,15 @@ export async function getCountries(): Promise<
     }
     const r = await pusat.getCountries(wa.id);
     if (!r.success) return { success: false, error: r.error };
-    return {
-      success: true,
-      data: (r.data || []).map((c) => ({
-        id: c.id || Number(c.country_code) || 6,
-        name: c.name,
-        prefix: c.prefix || "",
-      })),
-    };
+    const data = (r.data || []).map((c) => ({
+      id: c.id || Number(c.country_code) || 6,
+      name: c.name,
+      prefix: c.prefix || "",
+    }));
+    countriesCache = { at: Date.now(), key, data };
+    return { success: true, data };
   }
-  if (countriesCache && Date.now() - countriesCache.at < CACHE_MS) {
-    return { success: true, data: countriesCache.data };
-  }
+
   const r = await request("getCountries");
   if (!r.success) return { success: false, error: r.error as string };
   const raw = r.countries;
@@ -294,14 +313,14 @@ export async function getCountries(): Promise<
     const [item] = list.splice(idx, 1);
     list.unshift(item);
   }
-  countriesCache = { at: Date.now(), data: list };
+  countriesCache = { at: Date.now(), key, data: list };
   return { success: true, data: list };
 }
 
 export async function getPrices(
   service?: string,
   country?: number,
-  server: "s1" | "s2" = "s2"
+  server: "s1" | "s2" = "s1"
 ): Promise<
   NokosResponse<{
     rows: PriceRow[];
@@ -310,7 +329,7 @@ export async function getPrices(
     usd_idr_rate: number;
   }>
 > {
-  if (preferPusat() && service) {
+  if (preferPusat(server) && service) {
     const cheap = await pusat.getCheapestPrice(String(service), country ?? 6);
     if (!cheap.success || !cheap.data) {
       return { success: false, error: cheap.error || "Tidak ada harga Pusat" };
@@ -367,8 +386,8 @@ export async function getPrices(
   };
 }
 
-export async function getAvailability(country = 6, server: "s1" | "s2" = "s2") {
-  if (preferPusat()) {
+export async function getAvailability(country = 6, server: "s1" | "s2" = "s1") {
+  if (preferPusat(server)) {
     return { success: true, data: { note: "pusat-offers", country, server } };
   }
   const r = await request("getAvailability", { params: { country, server } });
@@ -383,7 +402,8 @@ export async function getNumber(opts: {
   server?: "s1" | "s2";
   idempotencyKey?: string;
 }) {
-  if (preferPusat()) {
+  const server = opts.server || "s1";
+  if (preferPusat(server)) {
     const order = await pusat.createOrder({
       serviceId: opts.service,
       countryCode: opts.country ?? 6,
@@ -415,7 +435,7 @@ export async function getNumber(opts: {
       service: opts.service,
       country: countryId,
       operator: opts.operator || "any",
-      server: opts.server || "s2",
+      server: server === "s1" ? "s1" : "s2",
     },
     idempotencyKey: opts.idempotencyKey,
   });
@@ -444,29 +464,27 @@ export async function getNumber(opts: {
       sell_price: sell,
       profit: sell - costPrice,
       expires_at: String(r.expires_at ?? r.expires ?? (r.data as any)?.expires_at ?? ""),
+      supplier: "coid",
     },
   };
 }
 
 export async function getStatus(id: number | string) {
-  if (preferPusat() || !/^\d+$/.test(String(id))) {
-    if (pusat.isConfigured()) {
-      const r = await pusat.getOrder(String(id));
-      if (r.success && r.data) {
-        return {
-          success: true,
-          data: {
-            status: r.data.status,
-            code: r.data.otp,
-            sms: undefined as string | undefined,
-            phone: r.data.phone,
-          },
-        };
-      }
-      if (!/^\d+$/.test(String(id))) {
-        return { success: false, error: r.error || "Gagal status Pusat" };
-      }
+  // ID non-numerik → Pusat
+  if (!/^\d+$/.test(String(id)) && pusat.isConfigured()) {
+    const r = await pusat.getOrder(String(id));
+    if (r.success && r.data) {
+      return {
+        success: true,
+        data: {
+          status: r.data.status,
+          code: r.data.otp,
+          sms: undefined as string | undefined,
+          phone: r.data.phone,
+        },
+      };
     }
+    return { success: false, error: r.error || "Gagal status Pusat" };
   }
   const r = await request("getStatus", { params: { id } });
   console.log("[nokos.getStatus]", id, JSON.stringify(r));
@@ -486,7 +504,7 @@ export async function getStatus(id: number | string) {
 }
 
 export async function setStatus(id: number | string, status: number) {
-  if (preferPusat() && !/^\d+$/.test(String(id))) {
+  if (!/^\d+$/.test(String(id))) {
     return { success: true, data: { note: "pusat-no-setStatus" } };
   }
   const r = await request("setStatus", { method: "POST", body: { id, status } });
@@ -495,12 +513,8 @@ export async function setStatus(id: number | string, status: number) {
 }
 
 export async function cancelActivation(id: number | string) {
-  if (pusat.isConfigured() && !/^\d+$/.test(String(id))) {
+  if (!/^\d+$/.test(String(id)) && pusat.isConfigured()) {
     return pusat.cancelOrder(String(id));
-  }
-  if (preferPusat() && pusat.isConfigured()) {
-    const r = await pusat.cancelOrder(String(id));
-    if (r.success) return r;
   }
   const r = await request("cancelActivation", { method: "POST", body: { id } });
   if (!r.success) return { success: false, error: r.error as string };
