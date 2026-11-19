@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const token = tokenOf(req, body);
     const sessionUser = await userFromToken(token);
     let result: unknown;
-    const server = ((body.server as string) || "s1") as "s1" | "s2";
+    const server = ((body.server as string) || "s2") as "s1" | "s2";
 
     switch (action) {
       case "getBalance": {
@@ -73,10 +73,10 @@ export async function POST(req: NextRequest) {
         break;
       }
       case "getServices":
-        result = await nokos.getServices(server);
+        result = await nokos.getServices();
         break;
       case "getCountries":
-        result = await nokos.getCountries(server);
+        result = await nokos.getCountries();
         break;
       case "getPrices": {
         const raw = await nokos.getPrices(
