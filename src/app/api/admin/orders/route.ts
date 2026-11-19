@@ -13,6 +13,14 @@ import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
+type StatusData = {
+  code?: string;
+  otp?: string;
+  sms_code?: string;
+  phone?: string;
+  status?: string;
+};
+
 export async function GET(req: NextRequest) {
   const session = await requireAdminRequest(req);
   if (!session) {
@@ -125,8 +133,8 @@ export async function POST(req: NextRequest) {
 
       try {
         const live = await nokos.getStatus(activationId);
-        const d = live && live.success ? live.data : null;
-        const code = d && (d.code || (d as { otp?: string }).otp);
+        const d = (live && live.success ? live.data : null) as StatusData | null;
+        const code = d && (d.code || d.otp || d.sms_code);
         if (code) {
           await updateOrderByActivation(activationId, {
             status: "OTP_SUCCESS",
@@ -190,8 +198,8 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      const d = live.data || {};
-      const code = d.code || (d as { otp?: string; sms_code?: string }).otp || (d as { sms_code?: string }).sms_code;
+      const d = (live.data || {}) as StatusData;
+      const code = d.code || d.otp || d.sms_code;
       if (code) {
         await updateOrderByActivation(activationId, {
           status: "OTP_SUCCESS",
