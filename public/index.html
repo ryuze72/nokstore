@@ -29,9 +29,16 @@
 })();
 </script>
 
+<script>
+(function(){try{
+  var t=localStorage.getItem('nok_theme');
+  if(t==='dark') document.documentElement.classList.add('dark');
+  else document.documentElement.classList.remove('dark');
+}catch(e){document.documentElement.classList.remove('dark');}})();
+</script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="color-scheme" content="light dark"/>
+<meta name="color-scheme" content="light"/>
 <meta name="theme-color" content="#e8eefc" media="(prefers-color-scheme: light)"/>
 <meta name="theme-color" content="#05070e" media="(prefers-color-scheme: dark)"/>
 <meta name="description" content="NokosReceh — nomor virtual & OTP WhatsApp, Telegram, dan 400+ layanan."/>
@@ -2443,20 +2450,6 @@ html,body{touch-action:manipulation;overflow-x:hidden}
 </style>
 
 
-<style id="pusat-ui">
-.nx-pusat-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px;align-items:center}
-.nx-pusat-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;background:linear-gradient(135deg,rgba(124,58,237,.14),rgba(249,115,22,.12));border:1px solid rgba(124,58,237,.28);color:var(--text,#111)}
-.nx-pusat-chip b{color:#7c3aed}
-.nx-pusat-btn{min-height:40px;padding:8px 14px;border-radius:12px;font-weight:700;font-size:13px;border:1px solid rgba(124,58,237,.35);background:rgba(124,58,237,.1);color:#6d28d9;cursor:pointer}
-.nx-pusat-btn:active{transform:scale(.97)}
-.nx-pusat-btn.primary{background:#7c3aed;color:#fff;border-color:transparent}
-
-
-
-.confirm-row .tag-pusat{background:rgba(124,58,237,.12);color:#6d28d9;padding:2px 8px;border-radius:6px;font-size:11px}
-</style>
-
-
 <style id="nav-fix-crop">
 /* Cegah navigasi & konten terpotong */
 .bottom-nav{height:auto !important}
@@ -2473,6 +2466,74 @@ body{padding-bottom:0;overflow-x:hidden}
 /* profil menu tidak ketiban nav */
 #tabProfil .menu-list, #tabProfil .profile-menu{padding-bottom:24px}
 </style>
+
+
+<style id="anti-freeze-v2">
+/* Default: jangan blok sentuhan */
+html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#nxBootWatch,#nxSplash,.nx-splash,#nxOffline,.a2hs,.nx-aur,.bg,
+.ticker[aria-hidden="true"]{pointer-events:none !important}
+/* Overlay/modal hanya aktif saat .show / .open */
+#nxLegalModal:not(.show):not(.open),
+#sheetAuth:not(.show):not(.open),
+#sheetConfirm:not(.show):not(.open),
+#sheetTopup:not(.show):not(.open),
+#sheetDeposit:not(.show):not(.open),
+.sheet:not(.show):not(.open),
+.modal:not(.show):not(.open),
+.overlay:not(.show):not(.open){
+  pointer-events:none !important;
+  visibility:hidden !important;
+}
+/* Mascot tidak menelan klik area besar */
+#mascot,#nxMascot,.mascot{pointer-events:auto;z-index:30}
+/* Nav selalu bisa diklik */
+.bottom-nav,.bottom-nav-in,.nav-item{pointer-events:auto !important;z-index:60}
+header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
+/* Kurangi animasi berat di mobile agar tidak jank/freeze */
+@media (max-width:768px){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.08s !important;
+  }
+  body::before{animation:none !important}
+}
+</style>
+<script id="anti-freeze-v2-js">
+(function(){
+  /* Matikan service worker lama (sering bikin freeze/cache jelek) */
+  try{
+    if(navigator.serviceWorker){
+      navigator.serviceWorker.getRegistrations().then(function(rs){
+        rs.forEach(function(r){ r.unregister(); });
+      });
+    }
+    if(window.caches){
+      caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k); }); });
+    }
+  }catch(e){}
+
+  /* Paksa tutup overlay zombie yang menahan klik */
+  function killZombieOverlays(){
+    try{
+      document.querySelectorAll('.sheet,.modal,.overlay,#nxLegalModal,#nxSplash,#nxBootWatch').forEach(function(el){
+        if(!el.classList.contains('show') && !el.classList.contains('open')){
+          el.style.pointerEvents='none';
+        }
+      });
+    }catch(e){}
+  }
+  killZombieOverlays();
+  setInterval(killZombieOverlays, 2000);
+
+  /* Pastikan body bisa scroll & klik */
+  try{
+    document.documentElement.style.overflowX='hidden';
+    document.body.style.pointerEvents='auto';
+  }catch(e){}
+})();
+</script>
 
 </head>
 <body>
@@ -2494,15 +2555,18 @@ body{padding-bottom:0;overflow-x:hidden}
   function show(){
     if(shown) return; shown=true;
     var el=document.getElementById("nxBootWatch");
-    if(el) el.style.display="block";
+    if(el){
+      el.style.display="block";
+      el.style.pointerEvents="auto"; /* hanya saat error benar */
+    }
   }
   setTimeout(function(){
     try {
       var textLen = (document.body && document.body.innerText || "").replace(/\s+/g," ").trim().length;
-      var hasUi = !!(document.getElementById("app") || document.querySelector(".login") || document.getElementById("loginView"));
+      var hasUi = !!(document.getElementById("app") || document.querySelector(".login") || document.getElementById("loginView") || document.querySelector(".bottom-nav") || document.getElementById("tabBeli") || document.querySelector(".nav-item"));
       if (!hasUi || textLen < 30) show();
-    } catch(e) { show(); }
-  }, 5000);
+    } catch(e) { /* jangan paksa show kalau error kecil */ }
+  }, 8000);
   document.addEventListener("DOMContentLoaded", function(){
     var b=document.getElementById("nxWipeBoot");
     if(!b) return;
@@ -2610,15 +2674,12 @@ body{padding-bottom:0;overflow-x:hidden}
       <div class="panel glass">
         <button type="button" class="svc-row" id="btnSvc"><div class="svc-icon" id="svcIcon"><svg class="i" style="width:24px;height:24px"><use href="#ic-phone"/></svg></div><div class="svc-meta"><div class="svc-label">Nomor dipakai untuk</div><div class="svc-name" id="svcName">Pilih</div></div><span class="chev">Ganti</span></button>
         <button type="button" class="svc-fav" id="btnSvcFav"><svg class="i"><use href="#ic-star"/></svg><span>Jadikan favorit</span></button>
-        <div class="sub-label">Pilih provider</div>
+        <div class="sub-label">Pilih server</div>
         <div class="server-seg">
-          <button type="button" class="server-opt active" data-server="s1"><b>Provider 1</b><small>nokos.co.id</small></button>
-          <button type="button" class="server-opt" data-server="s2"><b>Provider 2</b><small>Nokos Pusat</small></button>
+          <button type="button" class="server-opt active" data-server="s1"><b>Server Plus</b><small>Hemat, stok besar</small></button>
+          <button type="button" class="server-opt" data-server="s2"><b>Server Express</b><small>Lebih cepat</small></button>
         </div>
-        <p class="nx-provider-hint" style="font-size:12px;opacity:.8;margin:8px 0 0;line-height:1.4">
-  <b>Provider 1</b> = nokos.co.id &nbsp;·&nbsp; <b>Provider 2</b> = Nokos Pusat
-</p>
-      </div>
+        </div>
       <div class="sub-label">Pintasan layanan</div>
       <div class="quick" id="quickList"></div>
       <div class="step"><b>2</b>Pilih negara lalu beli</div>
@@ -2724,7 +2785,7 @@ body{padding-bottom:0;overflow-x:hidden}
 <details><summary>Bagaimana cara top up?</summary><p>Tekan Top up, pilih nominal, lalu scan QRIS. Saldo masuk otomatis setelah pembayaran terdeteksi.</p></details>
 <details><summary>Saldo tidak cukup?</summary><p>Order ditolak jika harga melebihi saldo deposit kamu. Top up dulu sebelum membeli.</p></details>
 <details><summary>OTP tidak masuk?</summary><p>Tunggu di tab OTP. Kamu bisa membatalkan untuk refund selama masih menunggu.</p></details>
-<details><summary>Apa beda Provider 1 dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details></div>
+<details><summary>Apa beda Server Plus dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details></div>
 <button type="button" class="btn btn-ghost btn-block" style="margin-top:12px" data-close>Tutup</button></div></div>
 <div id="logoutSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Keluar dari akun?</h3><p class="sheet-sub">Kamu perlu masuk lagi untuk membeli nomor dan melihat kode OTP.</p>
 <p class="auth-error" id="lgNote" style="display:none">Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p>
@@ -2761,7 +2822,7 @@ body{padding-bottom:0;overflow-x:hidden}
   var prefs = { sound: true, notif: false };
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(SET_KEY) || "{}")); } catch (e) {}
   var state = {
-    supplier: "pusat",
+    
     authMode: "login", pendingRef: "", loggedIn: false, username: null, balance: 0,
     services: [], service: { code: "wa", name: "WhatsApp" }, server: "s1", priceFail: false, priceMsg: "",
     priceRows: [], sort: "price", countrySearch: "", activation: null, otp: null,
@@ -2992,12 +3053,13 @@ body{padding-bottom:0;overflow-x:hidden}
     var els = ["chipBalance", "wBal", "balValue", "userBalance", "profileBal"];
     for (var i = 0; i < els.length; i++) {
       var el = $(els[i]);
-      if (el) el.textContent = rp(n);
+      /* FIX: jangan tulis ulang kalau teksnya sama (sebelumnya dipaksa tiap 5 detik -> memicu semua observer) */
+      if (el && el.textContent !== rp(n)) el.textContent = rp(n);
     }
     // chip di header
     try {
       document.querySelectorAll("[data-balance],.chip-balance,.wallet-bal").forEach(function (n2) {
-        n2.textContent = rp(n);
+        if (n2.textContent !== rp(n)) n2.textContent = rp(n);
       });
     } catch (e) {}
   }
@@ -3226,8 +3288,7 @@ body{padding-bottom:0;overflow-x:hidden}
       body.innerHTML =
         '<div class="confirm-row"><span>Layanan</span><b>' + esc(state.service.name) + "</b></div>" +
         '<div class="confirm-row"><span>Negara</span><b>' + esc(countryLabel(countryId, countryName)) + "</b></div>" +
-        '<div class="confirm-row"><span>Provider</span><b class="tag-pusat">Nokos Pusat · P1 Hemat</b></div>' +
-        '<div class="confirm-row"><span>Provider</span><b>' + (state.supplier === "pusat" ? "Otomatis termurah" : (state.server === "s1" ? "Provider 1 · nokos.co.id" : "Provider 2 · Nokos Pusat")) + "</b></div>" +
+        '<div class="confirm-row"><span>Provider</span><b>' + (state.server === "s1" ? "Server Plus" : "Server Express") + "</b></div>" +
         '<div class="confirm-row"><span>Harga</span><b>' + rp(price) + "</b></div>" +
         '<div class="confirm-row"><span>Saldo sekarang</span><b>' + rp(state.balance) + "</b></div>" +
         '<div class="confirm-row"><span>Estimasi setelah</span><b>' + rp(after) + "</b></div>";
@@ -3405,7 +3466,7 @@ body{padding-bottom:0;overflow-x:hidden}
     if ($("btnConfirmBuy")) $("btnConfirmBuy").disabled = true;
     try {
       var r = await api("getNumber", {
-        service: state.service.code, country: countryId, server: state.server, supplier: "pusat", provider: "provider_1",
+        service: state.service.code, country: countryId, server: state.server,
         estimate_price: price, idempotencyKey: "ord-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
       });
       if (!r.success) { showError(r.error || "Gagal order"); return; }
@@ -3865,18 +3926,27 @@ body{padding-bottom:0;overflow-x:hidden}
     { i: "help", t: "Pusat Bantuan", d: "Chat admin dan pertanyaan umum", go: "help" }
   ];
   function openSheet(id) {
+    /* tutup semua sheet lain dulu biar tidak numpuk / freeze klik */
+    try {
+      document.querySelectorAll(".sheet,.modal,[id^=\"sheet\"]").forEach(function(n){
+        if (n.id === id) return;
+        n.style.display = "none";
+        n.style.pointerEvents = "none";
+        try { n.classList.remove("open"); n.classList.remove("show"); } catch (e) {}
+      });
+    } catch (e) {}
     var el = $(id);
     if (!el) return;
     el.style.display = "flex";
     el.style.pointerEvents = "auto";
-    try { el.classList.add("open"); } catch (e) {}
+    try { el.classList.add("open"); el.classList.add("show"); } catch (e) {}
   }
   function closeSheet(id) {
     var el = $(id);
     if (!el) return;
     el.style.display = "none";
     el.style.pointerEvents = "none";
-    try { el.classList.remove("open"); } catch (e) {}
+    try { el.classList.remove("open"); el.classList.remove("show"); } catch (e) {}
   }
   var deferredInstall = null;
   function standalone() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; }
@@ -4040,11 +4110,20 @@ body{padding-bottom:0;overflow-x:hidden}
 /* tema (default terang), sinkron kartu dompet, indikator nav */
 (function(){
   var K='nok_theme',root=document.documentElement;
-  function apply(){var t=localStorage.getItem(K);root.classList.toggle('dark',t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches));}
+  /* Default CERAH. Gelap hanya jika user pernah memilih. Tersimpan selamanya. */
+  function apply(){
+    var t=localStorage.getItem(K);
+    var dark = (t === 'dark');
+    root.classList.toggle('dark', dark);
+    try{ root.style.colorScheme = dark ? 'dark' : 'light'; }catch(e){}
+  }
   apply();
   var btn=document.getElementById('btnTheme');
-  if(window.matchMedia)try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',apply);}catch(e){}
-  if(btn)btn.onclick=function(){localStorage.setItem(K,root.classList.contains('dark')?'light':'dark');apply();};
+  if(btn)btn.onclick=function(){
+    var next = root.classList.contains('dark') ? 'light' : 'dark';
+    localStorage.setItem(K, next);
+    apply();
+  };
   function sync(){
     var b=document.getElementById('chipBalance'),u=document.getElementById('chipUser');
     var wb=document.getElementById('wBal'),wu=document.getElementById('wUser');
@@ -4174,9 +4253,11 @@ body{padding-bottom:0;overflow-x:hidden}
     list.forEach(fix);
   }
   var sch=0;
-  function run(){sch=0;fixSvc();walk();}
+  /* FIX FREEZE/JANK: observer diputus selama run() menulis DOM, supaya perubahan buatan sendiri tidak memicu pemindaian penuh seluruh halaman lagi. */
+  var ecfg={childList:true,subtree:true,characterData:true},eo=new MutationObserver(function(){q()});
+  function run(){sch=0;eo.disconnect();try{fixSvc();walk();}catch(e){}eo.observe(document.body,ecfg);}
   function q(){if(!sch)sch=requestAnimationFrame(run);}
-  new MutationObserver(q).observe(document.body,{childList:true,subtree:true,characterData:true});
+  eo.observe(document.body,ecfg);
   run();
 })();
 </script>
@@ -4954,7 +5035,7 @@ var S='<svg class="nx-story" viewBox="0 0 320 176" aria-hidden="true"><defs><lin
 +'<circle cx="92" cy="58" r="17" fill="#25d366"/><path d="M85 52.5c0 6 5.5 11.5 11.5 11.5l3-2.8-3.3-2-1.6 1.4c-1.6-.7-3.1-2.2-3.8-3.8l1.4-1.6-2-3.3z" fill="#fff"/>'
 +T(118,54,10,600,'var(--muted)','Nomor dipakai untuk')+T(118,70,15,800,'var(--ink)','WhatsApp')
 +'<g class="on">'+T(76,98,10,600,'var(--muted)','Nomor kamu')+T(76,114,17,800,'var(--ink)','+62 812 ••• 4471','style="font-variant-numeric:tabular-nums"')+'</g>'
-+'<g class="off">'+T(76,106,11,600,'var(--muted)','Provider 1 · stok tersedia')+'</g>'
++'<g class="off">'+T(76,106,11,600,'var(--muted)','Server Plus · stok tersedia')+'</g>'
 +'<g class="press"><rect x="76" y="124" width="168" height="22" rx="11" fill="url(#v5g)"/>'+T(124,139,11,700,'#fff','Beli nomor')+'</g></g>'
 /* tahap 3: bayar QRIS */
 +'<g class="st s3"><rect x="104" y="16" width="112" height="112" rx="20" fill="#fff" stroke="var(--line)" stroke-width="1.2"/><g transform="translate(121 33)"><path d="'+qr()+'" fill="#1a1d2e"/></g>'
@@ -4981,7 +5062,8 @@ var h=d.querySelector('.hero');if(h)h.insertAdjacentHTML('beforeend',S);
 /* ---------- 2. Menu profil: semua item punya ikon ---------- */
 var EM={'📖':['nx-book','blue'],'❓':['ic-help','amber'],'📄':['nx-doc','violet'],'🔒':['nx-lock','green'],'💬':['nx-chat','teal']};
 var BY={user:'blue',receipt:'amber',help:'violet',download:'pink',bell:'pink'};
-function ic(el,id,c){el.innerHTML='<svg class="i"><use href="#'+id+'"/></svg>';if(c)el.setAttribute('data-c',c)}
+/* FIX FREEZE: tulis ulang hanya kalau ikonnya memang beda. Dulu innerHTML selalu ditulis ulang -> memicu MutationObserver -> fix() -> innerHTML lagi -> loop microtask tanpa akhir. */
+function ic(el,id,c){var u=el.querySelector('use');if(!(u&&u.getAttribute('href')==='#'+id&&el.children.length===1&&!el.firstChild.nodeValue))el.innerHTML='<svg class="i"><use href="#'+id+'"/></svg>';if(c&&el.getAttribute('data-c')!==c)el.setAttribute('data-c',c)}
 function fix(){d.querySelectorAll('.menu .mic').forEach(function(m){
  var t=m.textContent.trim(),u=m.querySelector('use');
  if(!u&&EM[t]){ic(m,EM[t][0],EM[t][1]);return}
@@ -4993,7 +5075,9 @@ function fix(){d.querySelectorAll('.menu .mic').forEach(function(m){
   var k=id.replace('ic-','');if(BY[k]&&!m.hasAttribute('data-c'))m.setAttribute('data-c',BY[k])}
  else if(!t){ic(m,'nx-spark','pink')}
 })}
-fix();var pm=d.querySelector('.menu');if(pm)new MutationObserver(fix).observe(pm,{childList:true,subtree:true});
+fix();var pm=d.querySelector('.menu');
+/* FIX FREEZE: observer dijalankan lewat rAF (tidak bisa menghabiskan microtask) dan diputus saat fix() menulis DOM, jadi tidak memicu dirinya sendiri. */
+if(pm){var mcfg={childList:true,subtree:true},mq=0,mo=new MutationObserver(function(){if(mq)return;mq=requestAnimationFrame(function(){mq=0;mo.disconnect();try{fix()}catch(e){}mo.observe(pm,mcfg)})});mo.observe(pm,mcfg)}
 
 /* ---------- 3. Toast: tanda gagal otomatis merah ---------- */
 var tt=d.getElementById('toast');
@@ -5158,7 +5242,7 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
         }
       }
       btn.addEventListener('mousedown', down);
-      btn.addEventListener('touchstart', down, {passive:false});
+      btn.addEventListener('touchstart', down, {passive:true});
       /* drag off */
       /* drag off */
       window.addEventListener('mouseup', up);
@@ -5216,61 +5300,31 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
 </script>
 
 
-<script id="pusat-ui-js">
+
+<script id="unlock-ui">
 (function(){
-  function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function(){
+  function unlock(){
     try{
-      var box=document.getElementById('serverBox');
-      if(box){ /* provider selectable */ }
-      var note=document.getElementById('pusatNote');
-      if(note) note.style.display='block';
-      var btn=document.getElementById('btnPusatInfo');
-      if(btn){
-        btn.addEventListener('click', function(){
-          alert('Nokos Pusat · Provider 1\n\n• Harga diambil dari penawaran termurah yang ada stok\n• Server dipilih otomatis (tidak perlu Plus/Express)\n• OTP masuk → tidak bisa refund\n• Saldo supplier terpisah dari saldo toko kamu');
-        });
-      }
-      // Chip di topbar dekat saldo jika ada
-      var top=document.querySelector('.topbar .bal, #balanceText, .balance-chip, #topBalance');
-      if(top && !document.getElementById('pusatTopChip')){
-        var c=document.createElement('span');
-        c.id='pusatTopChip';
-        c.className='nx-pusat-chip';
-        c.style.marginLeft='8px';
-        c.innerHTML='P1 Hemat';
-        top.parentNode && top.parentNode.insertBefore(c, top.nextSibling);
-      }
+      document.documentElement.style.pointerEvents='auto';
+      document.body.style.pointerEvents='auto';
+      document.body.style.overflow='';
+      document.body.style.position='';
+      document.querySelectorAll('.sheet,.modal,[id^="sheet"],#nxLegalModal,#nxSplash').forEach(function(el){
+        var open = el.classList.contains('open')||el.classList.contains('show');
+        if(!open){
+          el.style.pointerEvents='none';
+          if(el.id==='nxSplash'||el.id==='nxBootWatch'){ /* keep */ }
+        }
+      });
+      var boot=document.getElementById('nxBootWatch');
+      if(boot && boot.style.display!=='block'){ boot.style.pointerEvents='none'; }
     }catch(e){}
-  });
-})();
-</script>
-
-
-<script id="provider-switch">
-(function(){
-  function setActive(s){
-    document.querySelectorAll(".server-opt[data-server]").forEach(function(b){
-      b.classList.toggle("active", b.getAttribute("data-server")===s);
-    });
   }
-  document.addEventListener("click", function(e){
-    var b=e.target && e.target.closest && e.target.closest(".server-opt[data-server]");
-    if(!b) return;
-    var s=b.getAttribute("data-server")||"s1";
-    try{ if(window.state) window.state.server=s; }catch(err){}
-    setActive(s);
-    try{
-      if(typeof loadCatalog==="function") loadCatalog();
-      else if(typeof loadServices==="function") loadServices();
-      else if(typeof refreshCatalog==="function") refreshCatalog();
-    }catch(err){}
-  }, true);
-  // init active
-  document.addEventListener("DOMContentLoaded", function(){
-    var s=(window.state && state.server)||"s1";
-    setActive(s);
-  });
+  unlock();
+  document.addEventListener('DOMContentLoaded', unlock);
+  window.addEventListener('load', unlock);
+  setTimeout(unlock, 500);
+  setTimeout(unlock, 2000);
 })();
 </script>
 
