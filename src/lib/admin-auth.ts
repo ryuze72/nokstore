@@ -35,14 +35,14 @@ export function getAdminUsername(): string {
 }
 
 export function getAdminPlainPassword(): string {
-  return process.env.ADMIN_PASSWORD || "admin1123";
+  return process.env.ADMIN_PASSWORD || "admin24434";
 }
 
 export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
-/** Cek password: plain dulu (admin1123), lalu bcrypt hash kalau ada */
+/** Cek password: plain dulu, lalu bcrypt hash kalau ada */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const plain = getAdminPlainPassword();
   if (password === plain) return true;
