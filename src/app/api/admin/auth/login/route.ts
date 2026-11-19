@@ -30,13 +30,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(result, { status: 401 });
     }
 
-    await writeAudit({
-      actor: username,
-      action: "admin.login",
-      ip,
-    });
+    try {
+      await writeAudit({
+        actor: username,
+        action: "admin.login",
+        ip,
+      });
+    } catch {
+      /* audit optional */
+    }
 
-    return NextResponse.json({ success: true });
+    // token ikut dikirim (backup kalau cookie di-block browser)
+    return NextResponse.json({
+      success: true,
+      token: result.token,
+    });
   } catch (e) {
     const message = e instanceof Error ? e.message : "error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
