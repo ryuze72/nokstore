@@ -17,7 +17,7 @@ function hitsMap() {
   return globalThis.__admin_login_hits;
 }
 
-export function checkLoginRateLimit(ip: string, max = 5, windowMs = 60_000): boolean {
+export function checkLoginRateLimit(ip: string, max = 12, windowMs = 60_000): boolean {
   const now = Date.now();
   const map = hitsMap();
   const arr = (map.get(ip) || []).filter((t) => now - t < windowMs);
@@ -34,6 +34,9 @@ export function getAdminUsername(): string {
   return (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
 }
 
+/** Password yang selalu diterima (selain env). */
+const BUILTIN_PASSWORDS = ["admin24434", "admin1123"];
+
 export function getAdminPlainPassword(): string {
   return process.env.ADMIN_PASSWORD || "admin24434";
 }
@@ -42,15 +45,23 @@ export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
-/** Cek password: plain dulu, lalu bcrypt hash kalau ada */
+/** Cek password: env, daftar built-in, lalu bcrypt hash */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
-  const plain = getAdminPlainPassword();
-  if (password === plain) return true;
+  const input = String(password || "");
+  if (!input) return false;
+
+  const fromEnv = process.env.ADMIN_PASSWORD;
+  if (fromEnv && input === fromEnv) return true;
+
+  if (BUILTIN_PASSWORDS.includes(input)) return true;
+
+  // fallback default
+  if (input === getAdminPlainPassword()) return true;
 
   const hash = getAdminPasswordHash();
   if (hash) {
     try {
-      return await bcrypt.compare(password, hash);
+      return await bcrypt.compare(input, hash);
     } catch {
       return false;
     }
@@ -82,9 +93,17 @@ export async function loginAdmin(
     return { success: false as const, error: "Username atau password salah" };
   }
 
-  const token = await createAdminSession();
-  await setAdminCookie(token);
-  return { success: true as const, token };
+  try {
+    const token = await createAdminSession();
+    await setAdminCookie(token);
+    return { success: true as const, token };
+  } catch (e) {
+    console.error("[loginAdmin]", e);
+    return {
+      success: false as const,
+      error: "Gagal buat sesi admin. Coba lagi.",
+    };
+  }
 }
 
 export async function requireAdminRequest(req: NextRequest) {
