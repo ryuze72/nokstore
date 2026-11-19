@@ -280,7 +280,7 @@ td.cp:hover{color:var(--brand)}
   <form class="lcard" id="loginForm">
     <h1>Admin Console</h1><p>NokosReceh · akses terbatas</p>
     <label class="l">Username</label><input id="loginUser" autocomplete="username" placeholder="admin" required/>
-    <label class="l">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="admin24434" required/>
+    <label class="l">Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="admin1123" required/>
     <div id="loginErr" class="err" style="display:none"></div>
     <button class="btn p blk" id="loginBtn" type="submit">Masuk</button>
     <p style="margin-top:14px"><a href="/" class="muted">← Kembali ke toko</a></p>
@@ -438,6 +438,12 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     pend++; clearTimeout(bt); bt = setTimeout(function () { if (pend > 0) bar.classList.add("on"); }, 120);
     try {
       var fo = Object.assign({ credentials: "include" }, opts);
+      try {
+        var _tok = localStorage.getItem("nx_admin_token") || sessionStorage.getItem("nx_admin_token") || "";
+        if (_tok) {
+          fo.headers = Object.assign({}, fo.headers || {}, { "x-admin-token": _tok });
+        }
+      } catch (e) {}
       if (window.__adminAbort && !fo.signal) fo.signal = window.__adminAbort.signal;
       var r = await fetch(url, fo), j;
       try { j = await r.json(); } catch (e) { j = { success: false, error: "Respons tidak valid" }; }
@@ -446,7 +452,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       return j;
     } finally { pend = Math.max(0, pend - 1); if (!pend) { clearTimeout(bt); bar.classList.remove("on"); } }
   }
-  function showApp(on) { $("loginView").style.display = on ? "none" : "flex"; $("appView").style.display = on ? "flex" : "none"; if (on) boot(); }
+  function showApp(on) { if (on) window.__adminLoggedIn = true; $("loginView").style.display = on ? "none" : "flex"; $("appView").style.display = on ? "flex" : "none"; if (on) { try { boot(); } catch(e) {} try { if (typeof go === "function" && !page) go("dashboard"); } catch(e) {} } }
 
   /* tema */
   try { var th = localStorage.getItem("nok_admin_theme"); if (th === "dark" || (!th && matchMedia("(prefers-color-scheme: dark)").matches)) d.documentElement.classList.add("dark"); } catch (e) {}
@@ -458,9 +464,18 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     try {
       var r = await fetch("/api/admin/auth/login", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("loginUser").value.trim(), password: $("loginPass").value }) });
       var j = await r.json();
-      if (!j.success) { err.textContent = j.error || "Login gagal"; err.style.display = "block"; btn.disabled = false; btn.textContent = "Masuk"; return; }
+      if (!j.success) { err.textContent = (j.error || "Login gagal") + " — coba password: admin1123"; err.style.display = "block"; btn.disabled = false; btn.textContent = "Masuk"; return; }
       try { if (j.token) { localStorage.setItem("nx_admin_token", j.token); sessionStorage.setItem("nx_admin_token", j.token); } } catch (e) {}
-      showApp(true); var _ip = hashPage(); if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} } go((_ip && P[_ip]) ? _ip : "dashboard");
+      window.__adminLoggedIn = true;
+      try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e) {}
+      showApp(true);
+      try {
+        var _ip = hashPage();
+        if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} }
+        go((_ip && P[_ip]) ? _ip : "dashboard");
+      } catch (e2) {
+        try { go("dashboard"); } catch (e3) {}
+      }
     } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }
     finally { btn.disabled = false; btn.textContent = "Masuk"; }
   };
@@ -1040,8 +1055,13 @@ async function renderNotifications() {
 
   /* mulai: cek sesi lalu buka halaman dari #hash */
   (async function () {
-    try { var j = await fetch("/api/admin/dashboard", { credentials: "include" }).then(function (r) { return r.status === 401 ? null : r.json(); }); if (j && j.success) { showApp(true); var _ip = hashPage(); if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} } go((_ip && P[_ip]) ? _ip : "dashboard"); return; } } catch (e) {}
-    showApp(false);
+    try {
+      var _h = { "Content-Type": "application/json" };
+      try { var _t = localStorage.getItem("nx_admin_token") || sessionStorage.getItem("nx_admin_token") || ""; if (_t) _h["x-admin-token"] = _t; } catch (e) {}
+      var j = await fetch("/api/admin/dashboard", { credentials: "include", headers: _h }).then(function (r) { return r.status === 401 ? null : r.json(); });
+      if (j && j.success) { showApp(true); var _ip = hashPage(); if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} } go((_ip && P[_ip]) ? _ip : "dashboard"); return; }
+    } catch (e) {}
+    if (!window.__adminLoggedIn) showApp(false);
   })();
 })();
 </script>
@@ -1054,22 +1074,23 @@ async function renderNotifications() {
 }catch(e){}})();
 </script>
 
-<script id="admin-token-header">
+
+<script id="admin-auth-hard">
 (function(){
-  var _f=window.fetch;
-  window.fetch=function(input, init){
-    init=init||{};
-    var url=typeof input==="string"?input:(input&&input.url)||"";
-    if(String(url).indexOf("/api/admin")===0 || String(url).indexOf("/api/admin")!==-1){
-      try{
-        var t=localStorage.getItem("nx_admin_token")||sessionStorage.getItem("nx_admin_token")||"";
-        if(t){
-          var h=new Headers(init.headers||{});
-          if(!h.get("x-admin-token")) h.set("x-admin-token", t);
-          init.headers=h;
-          if(init.credentials==null) init.credentials="include";
+  var _f = window.fetch;
+  window.fetch = function(input, init){
+    init = init || {};
+    var url = typeof input === "string" ? input : (input && input.url) || "";
+    if (String(url).indexOf("/api/admin") !== -1) {
+      try {
+        var t = localStorage.getItem("nx_admin_token") || sessionStorage.getItem("nx_admin_token") || "";
+        if (t) {
+          var h = new Headers(init.headers || {});
+          if (!h.get("x-admin-token")) h.set("x-admin-token", t);
+          init.headers = h;
         }
-      }catch(e){}
+        if (init.credentials == null) init.credentials = "include";
+      } catch (e) {}
     }
     return _f.call(this, input, init);
   };
