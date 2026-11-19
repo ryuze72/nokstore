@@ -6,7 +6,7 @@
 /* ANTI-STUCK: hapus SW + cache lama (sekali) */
 (function(){
   try {
-    var K = "nok_sw_bust_v10";
+    var K = "nok_sw_bust_v20";
     if (sessionStorage.getItem(K)) return;
     sessionStorage.setItem(K, "1");
     var needReload = false;
@@ -2416,10 +2416,51 @@ html{scroll-behavior:smooth}
 })();
 </script>
 
+
+<style id="anti-freeze-hard">
+/* HARD ANTI-FREEZE: semua overlay default tidak makan sentuhan */
+#nxBootWatch,#nxSplash,.nx-splash,#nxLegalModal,#nxHelpTip,#nxOffline,.a2hs,.net-pill,.nx-aur,.bg{
+  pointer-events:none !important;
+}
+#nxLegalModal.show{pointer-events:auto !important}
+.sheet-bd{display:none !important;pointer-events:none !important}
+.sheet-bd.open{display:flex !important;pointer-events:auto !important}
+/* Form login & tombol WAJIB bisa diklik */
+#authForm,#authSubmit,.auth-submit,.auth-card,input,button,a,select,textarea,
+.btn,.nav-item,.icon-btn,.auth-switch,[type="submit"]{
+  pointer-events:auto !important;
+  position:relative;
+  z-index:20;
+  touch-action:manipulation !important;
+  -webkit-user-select:auto !important;
+  user-select:auto !important;
+}
+/* Maskot jangan blok layar */
+.nxm-fab,.nxm-root,[id*="NxMascot"],[class*="nxm-"]{
+  pointer-events:none !important;
+}
+.nxm-fab .nxm-btn,.nxm-fab button{pointer-events:auto !important}
+html,body{touch-action:manipulation;overflow-x:hidden}
+</style>
+
+
+<style id="pusat-ui">
+.nx-pusat-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px;align-items:center}
+.nx-pusat-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;background:linear-gradient(135deg,rgba(124,58,237,.14),rgba(249,115,22,.12));border:1px solid rgba(124,58,237,.28);color:var(--text,#111)}
+.nx-pusat-chip b{color:#7c3aed}
+.nx-pusat-btn{min-height:40px;padding:8px 14px;border-radius:12px;font-weight:700;font-size:13px;border:1px solid rgba(124,58,237,.35);background:rgba(124,58,237,.1);color:#6d28d9;cursor:pointer}
+.nx-pusat-btn:active{transform:scale(.97)}
+.nx-pusat-btn.primary{background:#7c3aed;color:#fff;border-color:transparent}
+#serverBox.pusat-mode .server-opt{opacity:.45;pointer-events:none}
+#serverBox.pusat-mode .nx-pusat-note{display:block}
+.nx-pusat-note{display:none;font-size:12px;opacity:.8;margin-top:6px;line-height:1.4}
+.confirm-row .tag-pusat{background:rgba(124,58,237,.12);color:#6d28d9;padding:2px 8px;border-radius:6px;font-size:11px}
+</style>
+
 </head>
 <body>
 
-<div id="nxBootWatch" style="display:none;position:fixed;inset:0;z-index:99999;background:#0b0e1a;color:#f4f6ff;padding:28px 20px;font-family:system-ui,sans-serif;text-align:center">
+<div id="nxBootWatch" style="display:none;pointer-events:none;position:fixed;inset:0;z-index:99999;background:#0b0e1a;color:#f4f6ff;padding:28px 20px;font-family:system-ui,sans-serif;text-align:center">
   <div style="max-width:360px;margin:20vh auto 0">
     <div style="font-size:40px;margin-bottom:12px">!</div>
     <h1 style="font-size:20px;margin:0 0 10px">Koneksi macet</h1>
@@ -2557,6 +2598,11 @@ html{scroll-behavior:smooth}
           <button type="button" class="server-opt active" data-server="s1"><b>Server Plus</b><small>Hemat, stok besar</small></button>
           <button type="button" class="server-opt" data-server="s2"><b>Server Express</b><small>Lebih cepat</small></button>
         </div>
+        <div class="nx-pusat-bar" id="pusatBar">
+          <span class="nx-pusat-chip">🔥 <b>Provider 1</b> · Harga hemat aktif</span>
+          <button type="button" class="nx-pusat-btn" id="btnPusatInfo">Info provider</button>
+        </div>
+        <p class="nx-pusat-note" id="pusatNote">Mode Nokos Pusat: server dipilih otomatis dari penawaran <b>termurah berstok</b> (provider_1).</p>
       </div>
       <div class="sub-label">Pintasan layanan</div>
       <div class="quick" id="quickList"></div>
@@ -2700,6 +2746,7 @@ html{scroll-behavior:smooth}
   var prefs = { sound: true, notif: false };
   try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem(SET_KEY) || "{}")); } catch (e) {}
   var state = {
+    supplier: "pusat",
     authMode: "login", pendingRef: "", loggedIn: false, username: null, balance: 0,
     services: [], service: { code: "wa", name: "WhatsApp" }, server: "s1", priceFail: false, priceMsg: "",
     priceRows: [], sort: "price", countrySearch: "", activation: null, otp: null,
@@ -3164,12 +3211,13 @@ html{scroll-behavior:smooth}
       body.innerHTML =
         '<div class="confirm-row"><span>Layanan</span><b>' + esc(state.service.name) + "</b></div>" +
         '<div class="confirm-row"><span>Negara</span><b>' + esc(countryLabel(countryId, countryName)) + "</b></div>" +
-        '<div class="confirm-row"><span>Server</span><b>' + (state.server === "s1" ? "Plus" : "Express") + "</b></div>" +
+        '<div class="confirm-row"><span>Provider</span><b class="tag-pusat">Nokos Pusat · P1 Hemat</b></div>' +
+        '<div class="confirm-row"><span>Server</span><b>' + (state.supplier === "pusat" ? "Otomatis termurah" : (state.server === "s1" ? "Plus" : "Express")) + "</b></div>" +
         '<div class="confirm-row"><span>Harga</span><b>' + rp(price) + "</b></div>" +
         '<div class="confirm-row"><span>Saldo sekarang</span><b>' + rp(state.balance) + "</b></div>" +
         '<div class="confirm-row"><span>Estimasi setelah</span><b>' + rp(after) + "</b></div>";
     }
-    if ($("confirmSheet")) $("confirmSheet").style.display = "flex"; try{ if(this.classList) this.classList.add("open"); }catch(e){};
+    if ($("confirmSheet")) var __s=$("confirmSheet"); if(__s){ __s.style.display="flex"; __s.classList.add("open"); __s.style.pointerEvents="auto"; }; try{ if(this.classList) this.classList.add("open"); }catch(e){};
   }
   
   async function syncOrdersFromServer() {
@@ -3342,7 +3390,7 @@ html{scroll-behavior:smooth}
     if ($("btnConfirmBuy")) $("btnConfirmBuy").disabled = true;
     try {
       var r = await api("getNumber", {
-        service: state.service.code, country: countryId, server: state.server,
+        service: state.service.code, country: countryId, server: state.server, supplier: "pusat", provider: "provider_1",
         estimate_price: price, idempotencyKey: "ord-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8)
       });
       if (!r.success) { showError(r.error || "Gagal order"); return; }
@@ -3360,7 +3408,7 @@ html{scroll-behavior:smooth}
       if ($("otpServiceLabel")) $("otpServiceLabel").textContent = state.service.name + " · " + countryLabel(countryId, countryName);
       if ($("otpWait")) $("otpWait").style.display = "block";
       if ($("otpDone")) $("otpDone").style.display = "none"; otpPill("wait");
-      if ($("confirmSheet")) $("confirmSheet").style.display = "none";
+      if ($("confirmSheet")) var __s=$("confirmSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; };
       state.pendingBuy = null;
       setTab("otp");
       state.history = [{
@@ -3497,7 +3545,7 @@ html{scroll-behavior:smooth}
   }
   function openDeposit() {
     if (!$("depositSheet")) return;
-    $("depositSheet").style.display = "flex"; try{ if(this.classList) this.classList.add("open"); }catch(e){};
+    var __s=$("depositSheet"); if(__s){ __s.style.display="flex"; __s.classList.add("open"); __s.style.pointerEvents="auto"; }; try{ if(this.classList) this.classList.add("open"); }catch(e){};
     if ($("qrisBox")) $("qrisBox").style.display = "none";
     state.qris = null;
     if ($("depositAmount")) $("depositAmount").value = state.depositAmount;
@@ -3604,7 +3652,7 @@ html{scroll-behavior:smooth}
         if (r.data.wallet != null) state.balance = Number(r.data.wallet);
         if ($("chipBalance")) $("chipBalance").textContent = rp(state.balance);
         if ($("wBal")) $("wBal").textContent = rp(state.balance);
-        if ($("depositSheet")) $("depositSheet").style.display = "none";
+        if ($("depositSheet")) var __s=$("depositSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; };
         state.qris = null; loadMe(); return;
       }
       if (r.data && r.data.status === "expired") { showError("QRIS kedaluwarsa"); state.qris = null; return; }
@@ -3613,7 +3661,7 @@ html{scroll-behavior:smooth}
   }
   function openSvcSheet() {
     if (!$("svcSheet")) return;
-    $("svcSheet").style.display = "flex"; try{ if(this.classList) this.classList.add("open"); }catch(e){};
+    var __s=$("svcSheet"); if(__s){ __s.style.display="flex"; __s.classList.add("open"); __s.style.pointerEvents="auto"; }; try{ if(this.classList) this.classList.add("open"); }catch(e){};
     if ($("svcSearch")) $("svcSearch").value = "";
     drawSvcList("");
   }
@@ -3633,7 +3681,7 @@ html{scroll-behavior:smooth}
     $("svcList").querySelectorAll("[data-code]").forEach(function (btn) {
       btn.onclick = function () {
         pickService(btn.getAttribute("data-code"), btn.getAttribute("data-name"));
-        $("svcSheet").style.display = "none";
+        var __s=$("svcSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; };
       };
     });
   }
@@ -3723,18 +3771,18 @@ html{scroll-behavior:smooth}
   if ($("btnTopup")) $("btnTopup").onclick = openDeposit;
   if ($("btnTopup2")) $("btnTopup2").onclick = openDeposit;
   if ($("btnCloseDeposit")) $("btnCloseDeposit").onclick = function () {
-    if ($("depositSheet")) $("depositSheet").style.display = "none";
+    if ($("depositSheet")) var __s=$("depositSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; };
     if (depositTimer) clearTimeout(depositTimer);
   };
   if ($("btnCreateQris")) $("btnCreateQris").onclick = createQris;
   if ($("btnSvc")) $("btnSvc").onclick = openSvcSheet;
-  if ($("svcSheet")) $("svcSheet").onclick = function (e) { if (e.target === $("svcSheet")) $("svcSheet").style.display = "none"; };
-  if ($("depositSheet")) $("depositSheet").onclick = function (e) { if (e.target === $("depositSheet")) $("depositSheet").style.display = "none"; };
+  if ($("svcSheet")) $("svcSheet").onclick = function (e) { if (e.target === $("svcSheet")) var __s=$("svcSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; }; };
+  if ($("depositSheet")) $("depositSheet").onclick = function (e) { if (e.target === $("depositSheet")) var __s=$("depositSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; }; };
   if ($("confirmSheet")) $("confirmSheet").onclick = function (e) {
-    if (e.target === $("confirmSheet")) { $("confirmSheet").style.display = "none"; state.pendingBuy = null; }
+    if (e.target === $("confirmSheet")) { var __s=$("confirmSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; }; state.pendingBuy = null; }
   };
   if ($("btnCancelConfirm")) $("btnCancelConfirm").onclick = function () {
-    if ($("confirmSheet")) $("confirmSheet").style.display = "none";
+    if ($("confirmSheet")) var __s=$("confirmSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; };
     state.pendingBuy = null;
   };
   if ($("btnConfirmBuy")) $("btnConfirmBuy").onclick = doBuy;
@@ -3844,7 +3892,7 @@ html{scroll-behavior:smooth}
     if (n) n.style.display = state.activation && state.otp && state.otp.status === "STATUS_WAIT_CODE" ? "block" : "none";
     openSheet("logoutSheet");
   };
-  if ($("btnLogout")) $("btnLogout").addEventListener("click", function () { $("logoutSheet").style.display = "none"; });
+  if ($("btnLogout")) $("btnLogout").addEventListener("click", function () { var __s=$("logoutSheet"); if(__s){ __s.style.display="none"; __s.classList.remove("open"); __s.style.pointerEvents="none"; }; });
   if ($("btnGoBuy")) $("btnGoBuy").onclick = function () { setTab("beli"); };
   if ($("btnCopyFull")) $("btnCopyFull").onclick = function () { copyText(state.activation ? String(state.activation.phone || "") : "", "Nomor disalin"); };
   if ($("btnCopyLocal")) $("btnCopyLocal").onclick = function () {
@@ -5083,8 +5131,8 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
       }
       btn.addEventListener('mousedown', down);
       btn.addEventListener('touchstart', down, {passive:false});
-      window.addEventListener('mousemove', move, {passive:false});
-      window.addEventListener('touchmove', move, {passive:false});
+      /* drag off */
+      /* drag off */
       window.addEventListener('mouseup', up);
       window.addEventListener('touchend', up);
       placeDefault(f);
@@ -5107,23 +5155,66 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
 <script src="/store.js" defer></script>
 
 <script>
-/* anti-freeze boot */
+/* anti-freeze boot v2 */
 (function(){
-  function killOverlays(){
+  function wipe(){
     try{
-      var splash=document.getElementById("nxSplash")||document.querySelector(".nx-splash");
-      if(splash){splash.classList.add("done");splash.setAttribute("hidden","");splash.style.display="none";splash.style.pointerEvents="none";}
-      document.querySelectorAll(".sheet-bd").forEach(function(el){
-        var d=el.style.display;
-        if(!d||d==="none"){el.style.pointerEvents="none";}
+      document.querySelectorAll('#nxBootWatch,#nxSplash,.nx-splash,#nxOffline,.a2hs').forEach(function(el){
+        el.style.display='none';
+        el.style.pointerEvents='none';
+        el.hidden=true;
+        el.classList && el.classList.add('done');
       });
+      document.querySelectorAll('.sheet-bd').forEach(function(el){
+        if(!el.classList.contains('open')){
+          el.style.display='none';
+          el.style.pointerEvents='none';
+        }
+      });
+      var legal=document.getElementById('nxLegalModal');
+      if(legal && !legal.classList.contains('show')){
+        legal.style.display='none';
+        legal.style.pointerEvents='none';
+      }
     }catch(e){}
   }
-  killOverlays();
-  setTimeout(killOverlays,800);
-  setTimeout(killOverlays,2000);
-  setTimeout(killOverlays,4000);
-  document.addEventListener("touchstart",function(){}, {passive:true});
+  wipe();
+  [100,500,1000,2000,4000].forEach(function(ms){ setTimeout(wipe, ms); });
+  // kalau user tap apa saja di 3 detik pertama → pastikan overlay mati
+  function onFirstTap(){ wipe(); document.removeEventListener('touchstart', onFirstTap, true); document.removeEventListener('click', onFirstTap, true); }
+  document.addEventListener('touchstart', onFirstTap, {capture:true,passive:true});
+  document.addEventListener('click', onFirstTap, {capture:true,passive:true});
+})();
+</script>
+
+
+<script id="pusat-ui-js">
+(function(){
+  function ready(fn){ if(document.readyState!=='loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+  ready(function(){
+    try{
+      var box=document.getElementById('serverBox');
+      if(box){ box.classList.add('pusat-mode'); }
+      var note=document.getElementById('pusatNote');
+      if(note) note.style.display='block';
+      var btn=document.getElementById('btnPusatInfo');
+      if(btn){
+        btn.addEventListener('click', function(){
+          alert('Nokos Pusat · Provider 1\n\n• Harga diambil dari penawaran termurah yang ada stok\n• Server dipilih otomatis (tidak perlu Plus/Express)\n• OTP masuk → tidak bisa refund\n• Saldo supplier terpisah dari saldo toko kamu');
+        });
+      }
+      // Chip di topbar dekat saldo jika ada
+      var top=document.querySelector('.topbar .bal, #balanceText, .balance-chip, #topBalance');
+      if(top && !document.getElementById('pusatTopChip')){
+        var c=document.createElement('span');
+        c.id='pusatTopChip';
+        c.className='nx-pusat-chip';
+        c.style.marginLeft='8px';
+        c.innerHTML='P1 Hemat';
+        top.parentNode && top.parentNode.insertBefore(c, top.nextSibling);
+      }
+    }catch(e){}
+  });
 })();
 </script>
 
