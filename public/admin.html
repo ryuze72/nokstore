@@ -165,6 +165,8 @@ td[data-label="Aksi"] .btn.s{min-height:40px;font-weight:700}
   .aksi-box .btn{flex:1 1 auto;min-width:30%}
 }
 
+#loginErr.err{display:block;margin:10px 0;padding:10px 12px;border-radius:10px;background:rgba(255,59,48,.12);color:#ff3b30;font-weight:600;font-size:13px}
+.err{color:#ff3b30}
 </style>
 
 <style id="nx-admin-bottom-nav">
@@ -456,9 +458,9 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
     try {
       var r = await fetch("/api/admin/auth/login", { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: $("loginUser").value.trim(), password: $("loginPass").value }) });
       var j = await r.json();
-      if (!j.success) { err.textContent = j.error || "Login gagal"; err.style.display = "block"; return; }
+      if (!j.success) { err.textContent = j.error || "Login gagal"; err.style.display = "block"; btn.disabled = false; btn.textContent = "Masuk"; return; }
       showApp(true); var _ip = hashPage(); if (!_ip) { try { _ip = sessionStorage.getItem("nx_admin_page") || ""; } catch(e){} } go((_ip && P[_ip]) ? _ip : "dashboard");
-    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; }
+    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }
     finally { btn.disabled = false; btn.textContent = "Masuk"; }
   };
   $("btnLogout").onclick = async function () { try { await fetch("/api/admin/auth/logout", { method: "POST", credentials: "include" }); } catch (e) {} showApp(false); };
