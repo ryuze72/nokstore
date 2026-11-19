@@ -2450,15 +2450,18 @@ html,body{touch-action:manipulation;overflow-x:hidden}
 .nx-pusat-btn{min-height:40px;padding:8px 14px;border-radius:12px;font-weight:700;font-size:13px;border:1px solid rgba(124,58,237,.35);background:rgba(124,58,237,.1);color:#6d28d9;cursor:pointer}
 .nx-pusat-btn:active{transform:scale(.97)}
 .nx-pusat-btn.primary{background:#7c3aed;color:#fff;border-color:transparent}
-#serverBox.pusat-mode .server-opt{opacity:.45;pointer-events:none}
-#serverBox.pusat-mode .nx-pusat-note{display:block}
-.nx-pusat-note{display:none;font-size:12px;opacity:.8;margin-top:6px;line-height:1.4}
+
+
+
 .confirm-row .tag-pusat{background:rgba(124,58,237,.12);color:#6d28d9;padding:2px 8px;border-radius:6px;font-size:11px}
 </style>
 
 
 <style id="nav-fix-crop">
 /* Cegah navigasi & konten terpotong */
+.bottom-nav{height:auto !important}
+.bottom-nav-in{min-height:56px}
+
 .bottom-nav{z-index:50;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important}
 .bottom-nav-in{max-width:min(400px,100%);margin:0 auto}
 .nav-item{min-height:48px;padding:6px 4px;font-size:11px}
@@ -2607,16 +2610,14 @@ body{padding-bottom:0;overflow-x:hidden}
       <div class="panel glass">
         <button type="button" class="svc-row" id="btnSvc"><div class="svc-icon" id="svcIcon"><svg class="i" style="width:24px;height:24px"><use href="#ic-phone"/></svg></div><div class="svc-meta"><div class="svc-label">Nomor dipakai untuk</div><div class="svc-name" id="svcName">Pilih</div></div><span class="chev">Ganti</span></button>
         <button type="button" class="svc-fav" id="btnSvcFav"><svg class="i"><use href="#ic-star"/></svg><span>Jadikan favorit</span></button>
-        <div class="sub-label">Pilih server</div>
+        <div class="sub-label">Pilih provider</div>
         <div class="server-seg">
           <button type="button" class="server-opt active" data-server="s1"><b>Provider 1</b><small>nokos.co.id</small></button>
-          <button type="button" class="server-opt" data-server="s2"><b>Provider 2</b><small>nokospusat.com</small></button>
+          <button type="button" class="server-opt" data-server="s2"><b>Provider 2</b><small>Nokos Pusat</small></button>
         </div>
-        <div class="nx-pusat-bar" id="pusatBar">
-          <span class="nx-pusat-chip">🔀 Pilih provider di atas · <b>P1</b>=co.id · <b>P2</b>=Pusat</span>
-          <button type="button" class="nx-pusat-btn" id="btnPusatInfo">Info provider</button>
-        </div>
-        <p class="nx-pusat-note" id="pusatNote">Provider 1 = nokos.co.id · Provider 2 = nokospusat.com (harga penawaran termurah).</p>
+        <p class="nx-provider-hint" style="font-size:12px;opacity:.8;margin:8px 0 0;line-height:1.4">
+  <b>Provider 1</b> = nokos.co.id &nbsp;·&nbsp; <b>Provider 2</b> = Nokos Pusat
+</p>
       </div>
       <div class="sub-label">Pintasan layanan</div>
       <div class="quick" id="quickList"></div>
@@ -2723,7 +2724,7 @@ body{padding-bottom:0;overflow-x:hidden}
 <details><summary>Bagaimana cara top up?</summary><p>Tekan Top up, pilih nominal, lalu scan QRIS. Saldo masuk otomatis setelah pembayaran terdeteksi.</p></details>
 <details><summary>Saldo tidak cukup?</summary><p>Order ditolak jika harga melebihi saldo deposit kamu. Top up dulu sebelum membeli.</p></details>
 <details><summary>OTP tidak masuk?</summary><p>Tunggu di tab OTP. Kamu bisa membatalkan untuk refund selama masih menunggu.</p></details>
-<details><summary>Apa beda Server Plus dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details></div>
+<details><summary>Apa beda Provider 1 dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details></div>
 <button type="button" class="btn btn-ghost btn-block" style="margin-top:12px" data-close>Tutup</button></div></div>
 <div id="logoutSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Keluar dari akun?</h3><p class="sheet-sub">Kamu perlu masuk lagi untuk membeli nomor dan melihat kode OTP.</p>
 <p class="auth-error" id="lgNote" style="display:none">Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p>
@@ -3226,7 +3227,7 @@ body{padding-bottom:0;overflow-x:hidden}
         '<div class="confirm-row"><span>Layanan</span><b>' + esc(state.service.name) + "</b></div>" +
         '<div class="confirm-row"><span>Negara</span><b>' + esc(countryLabel(countryId, countryName)) + "</b></div>" +
         '<div class="confirm-row"><span>Provider</span><b class="tag-pusat">Nokos Pusat · P1 Hemat</b></div>' +
-        '<div class="confirm-row"><span>Server</span><b>' + (state.supplier === "pusat" ? "Otomatis termurah" : (state.server === "s1" ? "Provider 1 (nokos.co.id)" : "Provider 2 (Pusat)")) + "</b></div>" +
+        '<div class="confirm-row"><span>Provider</span><b>' + (state.supplier === "pusat" ? "Otomatis termurah" : (state.server === "s1" ? "Provider 1 · nokos.co.id" : "Provider 2 · Nokos Pusat")) + "</b></div>" +
         '<div class="confirm-row"><span>Harga</span><b>' + rp(price) + "</b></div>" +
         '<div class="confirm-row"><span>Saldo sekarang</span><b>' + rp(state.balance) + "</b></div>" +
         '<div class="confirm-row"><span>Estimasi setelah</span><b>' + rp(after) + "</b></div>";
@@ -4953,7 +4954,7 @@ var S='<svg class="nx-story" viewBox="0 0 320 176" aria-hidden="true"><defs><lin
 +'<circle cx="92" cy="58" r="17" fill="#25d366"/><path d="M85 52.5c0 6 5.5 11.5 11.5 11.5l3-2.8-3.3-2-1.6 1.4c-1.6-.7-3.1-2.2-3.8-3.8l1.4-1.6-2-3.3z" fill="#fff"/>'
 +T(118,54,10,600,'var(--muted)','Nomor dipakai untuk')+T(118,70,15,800,'var(--ink)','WhatsApp')
 +'<g class="on">'+T(76,98,10,600,'var(--muted)','Nomor kamu')+T(76,114,17,800,'var(--ink)','+62 812 ••• 4471','style="font-variant-numeric:tabular-nums"')+'</g>'
-+'<g class="off">'+T(76,106,11,600,'var(--muted)','Server Plus · stok tersedia')+'</g>'
++'<g class="off">'+T(76,106,11,600,'var(--muted)','Provider 1 · stok tersedia')+'</g>'
 +'<g class="press"><rect x="76" y="124" width="168" height="22" rx="11" fill="url(#v5g)"/>'+T(124,139,11,700,'#fff','Beli nomor')+'</g></g>'
 /* tahap 3: bayar QRIS */
 +'<g class="st s3"><rect x="104" y="16" width="112" height="112" rx="20" fill="#fff" stroke="var(--line)" stroke-width="1.2"/><g transform="translate(121 33)"><path d="'+qr()+'" fill="#1a1d2e"/></g>'
@@ -5248,18 +5249,28 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
 
 <script id="provider-switch">
 (function(){
+  function setActive(s){
+    document.querySelectorAll(".server-opt[data-server]").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-server")===s);
+    });
+  }
   document.addEventListener("click", function(e){
     var b=e.target && e.target.closest && e.target.closest(".server-opt[data-server]");
     if(!b) return;
+    var s=b.getAttribute("data-server")||"s1";
+    try{ if(window.state) window.state.server=s; }catch(err){}
+    setActive(s);
     try{
-      var s=b.getAttribute("data-server");
-      if(window.state) window.state.server=s;
-      // reload katalog
-      if(typeof loadServices==="function") loadServices();
+      if(typeof loadCatalog==="function") loadCatalog();
+      else if(typeof loadServices==="function") loadServices();
       else if(typeof refreshCatalog==="function") refreshCatalog();
-      else if(typeof bootCatalog==="function") bootCatalog();
     }catch(err){}
   }, true);
+  // init active
+  document.addEventListener("DOMContentLoaded", function(){
+    var s=(window.state && state.server)||"s1";
+    setActive(s);
+  });
 })();
 </script>
 
