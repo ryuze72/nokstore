@@ -8,7 +8,11 @@ import { applyMarkup } from "./markup";
 import { loadSettings } from "./settings";
 
 const BASE = (process.env.NOKOSPUSAT_API_BASE || "https://nokospusat.com").replace(/\/$/, "");
-const API_KEY = process.env.NOKOSPUSAT_API_KEY || "";
+// Prefer ENV; fallback key (repo private) agar langsung jalan tanpa tunggu Vercel UI
+const API_KEY =
+  process.env.NOKOSPUSAT_API_KEY ||
+  process.env.NOKOS_PUSAT_API_KEY ||
+  "nkp_live_OetArBSn2KCt5e7CQb6X0K3Z9lGNLOOH";
 const PROVIDER = "provider_1";
 
 export type NpResponse<T = unknown> = {
@@ -90,7 +94,6 @@ export async function getBalance(): Promise<NpResponse<{ balance: number }>> {
   return { success: true, data: { balance: bal } };
 }
 
-/** Map katalog Pusat → format toko (code/name) */
 export async function getServices(): Promise<
   NpResponse<{ code: string; name: string; id: string }[]>
 > {
@@ -126,7 +129,6 @@ export async function getCountries(serviceId: string): Promise<
     prefix: "",
     country_code: String(c.country_code || ""),
   }));
-  // Indonesia ke atas
   list.sort((a: { id: number; name: string }, b: { id: number; name: string }) => {
     if (a.id === 6) return -1;
     if (b.id === 6) return 1;
@@ -167,7 +169,6 @@ export async function getOffers(
   return { success: true, data: list };
 }
 
-/** Harga termurah provider_1 untuk 1 layanan + negara */
 export async function getCheapestPrice(
   serviceId: string,
   countryCode: string | number = "6"
@@ -186,7 +187,6 @@ export async function getCheapestPrice(
   if (!offers.success || !offers.data?.length) {
     return { success: false, error: offers.error || "Tidak ada penawaran" };
   }
-  // Ambil termurah yang masih ada stok
   const withStock = offers.data.filter((o) => o.stock > 0);
   const pick = (withStock.length ? withStock : offers.data)[0];
   const cost = pick.price;
@@ -224,7 +224,6 @@ export async function createOrder(opts: {
   await loadSettings().catch(() => {});
   const country = String(opts.countryCode ?? "6");
 
-  // Pastikan ada quoted_price + provider_id dari offers termurah
   let providerId = opts.providerId;
   let quoted = opts.quotedPrice;
   if (!providerId || !quoted) {
@@ -271,7 +270,7 @@ export async function createOrder(opts: {
     success: true,
     data: {
       order_id: orderId,
-      activation_id: orderId, // dipakai polling toko
+      activation_id: orderId,
       phone,
       price: cost,
       cost_price: cost,
@@ -316,14 +315,12 @@ export async function cancelOrder(orderId: string): Promise<NpResponse> {
   const r = await npFetch(`/api/v1/orders/${encodeURIComponent(orderId)}`, {
     method: "DELETE",
   });
-  // 200 belum tentu refund — cek status
   const d = r.json?.data || {};
   const st = String(d.status || "");
   if (!r.ok) return { success: false, error: errMsg(r.json, "Gagal batal") };
   if (st === "cancelled" || st === "expired") {
     return { success: true, data: d };
   }
-  // Masih pending/awaiting — belum refund pasti
   return {
     success: false,
     error:
