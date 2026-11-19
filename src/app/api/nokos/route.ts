@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     const token = tokenOf(req, body);
     const sessionUser = await userFromToken(token);
     let result: unknown;
-    const server = (body.server as "s1" | "s2") || "s1";
+    const server = ((body.server as string) || "s1") as "s1" | "s2";
 
     switch (action) {
       case "getBalance": {
@@ -185,7 +185,9 @@ export async function POST(req: NextRequest) {
             balanceAfter: deb.balance,
             reason: "order",
           });
-        } catch { /* ignore */ }
+        } catch {
+          /* ignore */
+        }
 
         const phone = String(order.data?.phone || "").replace(/^\+/, "");
         const activationId = order.data?.activation_id
@@ -218,7 +220,9 @@ export async function POST(req: NextRequest) {
               price: charge,
               status: "WAIT_CODE",
             });
-          } catch { /* ignore */ }
+          } catch {
+            /* ignore */
+          }
         } catch (e) {
           console.error("[getNumber] save order", e);
         }
@@ -243,7 +247,10 @@ export async function POST(req: NextRequest) {
         const st = await nokos.getStatus(body.id as string | number);
         result = st;
         try {
-          const d = st && typeof st === "object" ? (st as { data?: Record<string, unknown> }).data : null;
+          const d =
+            st && typeof st === "object"
+              ? (st as { data?: Record<string, unknown> }).data
+              : null;
           const code = d && (d.sms_code || d.code || d.otp);
           if (code) {
             await updateOrderByActivation(String(body.id), {
@@ -264,7 +271,9 @@ export async function POST(req: NextRequest) {
                 status: "OTP_SUCCESS",
                 otp: String(code),
               });
-            } catch { /* ignore */ }
+            } catch {
+              /* ignore */
+            }
           }
         } catch {
           /* ignore */
@@ -347,7 +356,9 @@ export async function POST(req: NextRequest) {
               reason: "order_refund",
               ref: String(body.id),
             });
-          } catch { /* ignore */ }
+          } catch {
+            /* ignore */
+          }
         }
         if (walletBalance == null) {
           const fresh = await getUser(sessionUser.id);
@@ -435,10 +446,175 @@ export async function POST(req: NextRequest) {
         };
         break;
       }
+      case "createDeposit": {
+        if (!sessionUser) {
+          return NextResponse.json(
+            { success: false, error: "Login dulu sebelum top up" },
+            { status: 401 }
+          );
+        }
+        const conf = getSettings();
+        const credit = Number(body.amount);
+        if (!credit || credit < conf.minDeposit) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Nominal minimal Rp${conf.minDeposit.toLocaleString("id-ID")}`,
+            },
+            { status: 400 }
+          );
+        }
+        if (credit > conf.maxDeposit) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Nominal maksimal Rp${conf.maxDeposit.toLocaleString("id-ID")}`,
+            },
+            { status: 400 }
+          );
+        }
+
+        if (!kipay.isConfigured()) {
+          result = {
+            success: false,
+            error: "Payment gateway belum siap. Set KIPAY_PROJECT_KEY di Vercel.",
+          };
+          break;
+        }
+
+        const note = `nokstore:${sessionUser.id}:${Date.now()}`;
+        const dep = await kipay.createTransaction(Math.round(credit), note);
+        if (!dep.success || !dep.data) {
+          console.error("[createDeposit]", dep.error);
+          result = {
+            success: false,
+            error: dep.error || "Gagal membuat QRIS. Coba lagi.",
+          };
+          break;
+        }
+
+        const trx = dep.data.trx_id;
+        await bindDeposit(trx, sessionUser.id, credit);
+        try {
+          await logDeposit({
+            trxId: trx,
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            amount: credit,
+            payAmount: dep.data.amount,
+            status: "PENDING",
+            gateway: "kipay",
+          });
+          await logTopup({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            action: "create",
+            trxId: trx,
+            amount: credit,
+            status: "PENDING",
+            gateway: "kipay",
+          });
+        } catch (e) {
+          console.error("[createDeposit] log", e);
+        }
+
+        const qrImage = `/api/qris-image?trx=${encodeURIComponent(trx)}`;
+        result = {
+          success: true,
+          data: {
+            transaction_id: trx,
+            qris_url: qrImage,
+            qr_image: qrImage,
+            credit_amount: credit,
+            pay_amount: dep.data.amount,
+            requested_amount: dep.data.requested_amount,
+            unique_code: dep.data.unique_code,
+            fee_amount: dep.data.fee_amount,
+            expires_at: dep.data.expires_at,
+            gateway: "kipay",
+            user: sessionUser.username,
+            auto_credit: true,
+          },
+        };
+        break;
+      }
+      case "checkDeposit": {
+        if (!body.transaction_id) {
+          return NextResponse.json(
+            { success: false, error: "transaction_id wajib" },
+            { status: 400 }
+          );
+        }
+        const trxId = String(body.transaction_id);
+        const st = await kipay.getTransaction(trxId);
+        if (!st.success || !st.data) {
+          result = {
+            success: false,
+            error: st.error || "Gagal cek status pembayaran",
+          };
+          break;
+        }
+
+        let credited = 0;
+        let already = false;
+        let userBalance: number | undefined;
+        let bonus = 0;
+
+        if (st.data.status === "paid") {
+          const creditBase = Number(
+            body.credit_amount || st.data.requested_amount || 0
+          );
+          const auto = await autoCreditIfPaid(trxId, creditBase);
+          credited = auto.credited;
+          already = auto.already;
+          userBalance = auto.balance;
+          bonus = Number(auto.bonus || 0);
+          try {
+            await updateDepositLog(trxId, {
+              status: "PAID",
+              paidAt: new Date().toISOString(),
+              payAmount: st.data.amount,
+            });
+            await logTopup({
+              userId: sessionUser?.id || auto.userId || "",
+              username: sessionUser?.username,
+              action: "paid",
+              trxId,
+              amount: creditBase + bonus,
+              status: "PAID",
+              gateway: "kipay",
+            });
+            if (credited > 0) {
+              await logLedger({
+                userId: sessionUser?.id || auto.userId || "",
+                username: sessionUser?.username,
+                type: "credit",
+                amount: credited,
+                balanceAfter: userBalance,
+                reason: "deposit",
+                ref: trxId,
+              });
+            }
+          } catch (e) {
+            console.error("[checkDeposit] log", e);
+          }
+        }
+
+        result = {
+          success: true,
+          data: {
+            ...st.data,
+            credited,
+            already_credited: already,
+            wallet_balance: userBalance,
+            bonus,
+          },
+        };
+        break;
+      }
       default:
-        // keep remaining actions from previous version via fallthrough pattern
         return NextResponse.json(
-          { success: false, error: `action belum di-handle di patch: ${action}` },
+          { success: false, error: "action tidak dikenal" },
           { status: 400 }
         );
     }
