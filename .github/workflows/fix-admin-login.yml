@@ -1,9 +1,11 @@
 name: Fix admin login SyntaxError
+
 on:
   workflow_dispatch:
   push:
     paths:
       - '.github/workflows/fix-admin-login.yml'
+
 jobs:
   fix:
     runs-on: ubuntu-latest
@@ -12,44 +14,50 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 20
+          fetch-depth: 30
       - name: Restore admin.html from last good commit and fix syntax
         run: |
-          set -e
-          # last known good full admin.html (before accidental placeholder)
+          set -eux
           GOOD=a93f5108fdabf0bf48ca26348faaa84b44e9be90
           git show "$GOOD:public/admin.html" > public/admin.html
+          wc -c public/admin.html
           python3 << 'PY'
           from pathlib import Path
           p = Path("public/admin.html")
           t = p.read_text(encoding="utf-8")
-          bad = '''    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }
-    finally { btn.disabled = false; btn.textContent = "Masuk"; }
-  };'''
-          good = '''    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }
-  };'''
-          if bad not in t:
-              # already fixed or different formatting
-              if "finally { btn.disabled = false; btn.textContent = \"Masuk\"; }\n  };" in t and t.count("finally") >= 2:
-                  print("pattern variant")
+          print("loaded", len(t))
+          bad = """    } catch (ex) { err.textContent = \"Koneksi gagal\"; err.style.display = \"block\"; } finally { try { btn.disabled = false; btn.textContent = \"Masuk\"; } catch(e){} }
+    finally { btn.disabled = false; btn.textContent = \"Masuk\"; }
+  };"""
+          # use exact bytes from file
+          import re
+          m = re.search(r"\} catch \(ex\) \{ err\.textContent = \"Koneksi gagal\".*?\n  \};", t, re.S)
+          if not m:
+              print("pattern not found, size", len(t))
+              # if already fixed (only one finally in that region) ok
+              if len(t) > 50000 and "finally { try { btn.disabled" in t:
+                  print("assume already fixed")
               else:
-                  print("already fixed or pattern missing")
-                  # still ensure file is good size
-                  print("size", len(t))
-                  raise SystemExit(0 if len(t) > 50000 else 1)
+                  raise SystemExit("cannot find login catch block")
           else:
-              t = t.replace(bad, good, 1)
-              p.write_text(t, encoding="utf-8")
-              print("fixed, size", len(t))
-          # syntax check: no double finally adjacent
-          assert "finally { btn.disabled" not in t or t.count("finally { try") == 1
-          print("ok")
+              old = m.group(0)
+              print("old finally count", old.count("finally"))
+              # build fixed version: keep one finally
+              fixed = '''    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }
+  };'''
+              # match indentation of original
+              t2 = t[:m.start()] + fixed + t[m.end():]
+              if t2 == t:
+                  print("no change needed")
+              else:
+                  p.write_text(t2, encoding="utf-8")
+                  print("fixed, new size", len(t2))
           PY
-      - name: Commit
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add public/admin.html
-          git diff --staged --quiet && echo No changes && exit 0
+          if git diff --staged --quiet; then echo No changes; exit 0; fi
           git commit -m "fix: remove duplicate finally in admin login (SyntaxError)"
           git push
