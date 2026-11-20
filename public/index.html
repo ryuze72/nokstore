@@ -270,7 +270,8 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:38px;backgrou
 .icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);transition:transform .35s var(--spring)}
 .icon-btn:active{transform:scale(.88)}
 .icon-btn svg{width:19px;height:19px}
-@media(max-width:380px){.bname{display:none}}
+/* FIX: tombol "Lapor" menimpa tulisan NokosReceh di iPhone biasa (360-430px). Batas sebelumnya cuma 380px. */
+@media(max-width:439px){.bname{display:none}}
 
 /* kartu saldo */
 .wallet{position:relative;overflow:hidden;margin:14px 0 6px;padding:22px;border-radius:26px;color:#fff;background:linear-gradient(145deg,#0a84ff,#2a4bd6 58%,#5e3fd0);box-shadow:0 22px 40px -20px rgba(10,80,255,.7),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -2392,8 +2393,13 @@ html{scroll-behavior:smooth}
 :focus-visible{outline:2px solid #4da3ff;outline-offset:2px}
 .btn[disabled],button:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 /* Jangan biarkan overlay menutupi klik konten */
-.nxm-fab{max-width:56px}
+/* FIX bubble maskot: dulu wadah dijepit 56px (bubble jadi sempit 111px) dan bubble ikut alur layout sehingga maskot terdorong keluar layar.
+   Sekarang bubble melayang (absolute) di atas maskot: ukuran wadah tetap, maskot tidak bergeser, lebar bubble normal. */
+.nxm-fab{max-width:none}
 .nxm-bub{z-index:56}
+.nxm-fab .nxm-bub{position:absolute !important;right:0;left:auto;bottom:calc(100% + 8px);top:auto;width:max-content;max-width:min(240px,calc(100vw - 24px)) !important}
+.nxm-fab.nxm-edge-left .nxm-bub{left:0;right:auto}
+.nxm-fab.nxm-below .nxm-bub{bottom:auto;top:calc(100% + 8px)}
 /* Empty / offline hint */
 #nxOffline{display:none;position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:200;padding:8px 14px;border-radius:999px;background:#b42318;color:#fff;font:600 12.5px/1.3 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #nxOffline.on{display:block}
@@ -2479,7 +2485,6 @@ html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #sheetConfirm:not(.show):not(.open),
 #sheetTopup:not(.show):not(.open),
 #sheetDeposit:not(.show):not(.open),
-.sheet:not(.show):not(.open),
 .modal:not(.show):not(.open),
 .overlay:not(.show):not(.open){
   pointer-events:none !important;
@@ -2500,6 +2505,26 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
   body::before{animation:none !important}
 }
 </style>
+<style id="nx-sheet-fix">
+/* FIX POPUP "FREEZE": popup (sheet) harus berada di ATAS nav bawah (nav z-index 80) dan toast, kalau tidak tombol di dasar popup
+   (Konfirmasi beli, Batalkan, Tutup) tertutup nav dan latar penuh layar menelan semua ketukan. */
+.sheet-bd{z-index:100 !important}
+.sheet-bd .sheet{visibility:visible !important;pointer-events:auto !important}
+.toast,.nx-toast,.net-pill{z-index:130 !important}
+/* RINGAN DI HP: ganti warna aksen / tema tidak lagi menjalankan transisi pada SEMUA elemen sekaligus (itu yang bikin layar macet 1-2 detik) */
+html.nx-sw *,html.nx-sw *::before,html.nx-sw *::after{transition:none !important}
+@media (hover:none){
+  html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:none !important}
+}
+/* FIX tampilan HP: blur kaca dimatikan di layar <=900px (blok nx-60fps), tapi latar header/nav masih transparan, jadi teks daftar
+   di belakangnya terbaca menembus ("Syria" menimpa "Lapor", "Privasi" menimpa nav). Pakai latar hampir solid (tanpa biaya GPU). */
+@media (max-width:900px){
+  .topbar{background:rgba(243,246,255,.94) !important}
+  .bottom-nav-in{background:rgba(248,250,255,.94) !important}
+  html.dark .topbar{background:rgba(20,23,42,.94) !important}
+  html.dark .bottom-nav-in{background:rgba(27,31,54,.95) !important}
+}
+</style>
 <script id="anti-freeze-v2-js">
 (function(){
   /* Matikan service worker lama (sering bikin freeze/cache jelek) */
@@ -2517,7 +2542,8 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
   /* Paksa tutup overlay zombie yang menahan klik */
   function killZombieOverlays(){
     try{
-      document.querySelectorAll('.sheet,.modal,.overlay,#nxLegalModal,#nxSplash,#nxBootWatch').forEach(function(el){
+      /* FIX: '.sheet' dihapus dari daftar. Panel dalam popup tidak pernah punya class show/open (class-nya ada di .sheet-bd), jadi dulu semua panel popup dimatikan klik-nya. */
+      document.querySelectorAll('.modal,.overlay,#nxLegalModal,#nxSplash,#nxBootWatch').forEach(function(el){
         if(!el.classList.contains('show') && !el.classList.contains('open')){
           el.style.pointerEvents='none';
         }
@@ -2674,10 +2700,10 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
       <div class="panel glass">
         <button type="button" class="svc-row" id="btnSvc"><div class="svc-icon" id="svcIcon"><svg class="i" style="width:24px;height:24px"><use href="#ic-phone"/></svg></div><div class="svc-meta"><div class="svc-label">Nomor dipakai untuk</div><div class="svc-name" id="svcName">Pilih</div></div><span class="chev">Ganti</span></button>
         <button type="button" class="svc-fav" id="btnSvcFav"><svg class="i"><use href="#ic-star"/></svg><span>Jadikan favorit</span></button>
-        <div class="sub-label">Pilih server</div>
+        <div class="sub-label">Pilih provider</div>
         <div class="server-seg">
-          <button type="button" class="server-opt active" data-server="s1"><b>Server Plus</b><small>Hemat, stok besar</small></button>
-          <button type="button" class="server-opt" data-server="s2"><b>Server Express</b><small>Lebih cepat</small></button>
+          <button type="button" class="server-opt active" data-server="s1"><b>Provider Hemat</b></button>
+          <button type="button" class="server-opt" data-server="s2"><b>Provider Express</b></button>
         </div>
         </div>
       <div class="sub-label">Pintasan layanan</div>
@@ -2785,7 +2811,7 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
 <details><summary>Bagaimana cara top up?</summary><p>Tekan Top up, pilih nominal, lalu scan QRIS. Saldo masuk otomatis setelah pembayaran terdeteksi.</p></details>
 <details><summary>Saldo tidak cukup?</summary><p>Order ditolak jika harga melebihi saldo deposit kamu. Top up dulu sebelum membeli.</p></details>
 <details><summary>OTP tidak masuk?</summary><p>Tunggu di tab OTP. Kamu bisa membatalkan untuk refund selama masih menunggu.</p></details>
-<details><summary>Apa beda Server Plus dan Express?</summary><p>Plus lebih hemat dengan stok besar. Express lebih cepat.</p></details></div>
+<details><summary>Apa beda Provider Hemat dan Express?</summary><p>Hemat lebih murah dengan stok besar. Express lebih cepat.</p></details></div>
 <button type="button" class="btn btn-ghost btn-block" style="margin-top:12px" data-close>Tutup</button></div></div>
 <div id="logoutSheet" class="sheet-bd" style="display:none"><div class="sheet"><div class="sheet-handle"></div><h3>Keluar dari akun?</h3><p class="sheet-sub">Kamu perlu masuk lagi untuk membeli nomor dan melihat kode OTP.</p>
 <p class="auth-error" id="lgNote" style="display:none">Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p>
@@ -3288,7 +3314,7 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
       body.innerHTML =
         '<div class="confirm-row"><span>Layanan</span><b>' + esc(state.service.name) + "</b></div>" +
         '<div class="confirm-row"><span>Negara</span><b>' + esc(countryLabel(countryId, countryName)) + "</b></div>" +
-        '<div class="confirm-row"><span>Provider</span><b>' + (state.server === "s1" ? "Server Plus" : "Server Express") + "</b></div>" +
+        '<div class="confirm-row"><span>Provider</span><b>' + (state.server === "s1" ? "Provider Hemat" : "Provider Express") + "</b></div>" +
         '<div class="confirm-row"><span>Harga</span><b>' + rp(price) + "</b></div>" +
         '<div class="confirm-row"><span>Saldo sekarang</span><b>' + rp(state.balance) + "</b></div>" +
         '<div class="confirm-row"><span>Estimasi setelah</span><b>' + rp(after) + "</b></div>";
@@ -3928,7 +3954,8 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
   function openSheet(id) {
     /* tutup semua sheet lain dulu biar tidak numpuk / freeze klik */
     try {
-      document.querySelectorAll(".sheet,.modal,[id^=\"sheet\"]").forEach(function(n){
+      /* FIX: dulu selector ini ikut mengenai panel dalam ".sheet" (tanpa id) sehingga panel popup yang baru dibuka ikut di-display:none dan popup tampak kosong/macet. Sekarang hanya pembungkus popup (.sheet-bd) yang ditutup. */
+      document.querySelectorAll(".sheet-bd,.modal").forEach(function(n){
         if (n.id === id) return;
         n.style.display = "none";
         n.style.pointerEvents = "none";
@@ -3937,6 +3964,8 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
     } catch (e) {}
     var el = $(id);
     if (!el) return;
+    /* bersihkan sisa style inline pada panel dalam, kalau ada */
+    try { var inner = el.querySelector(".sheet"); if (inner) { inner.style.display = ""; inner.style.pointerEvents = ""; inner.style.visibility = ""; } } catch (e) {}
     el.style.display = "flex";
     el.style.pointerEvents = "auto";
     try { el.classList.add("open"); el.classList.add("show"); } catch (e) {}
@@ -3982,7 +4011,8 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
   }
   ["infoSheet", "helpSheet", "logoutSheet", "iosSheet"].forEach(function (id) {
     var sh = $(id); if (!sh) return;
-    sh.onclick = function (e) { if (e.target === sh || e.target.closest("[data-close]")) sh.style.display = "none"; };
+    /* FIX: tutup lewat closeSheet() supaya class "open" ikut dilepas. Dulu hanya display:none, lalu CSS ".sheet-bd.open{display:flex !important}" membuat popup tidak pernah bisa ditutup. */
+    sh.onclick = function (e) { if (e.target === sh || e.target.closest("[data-close]")) closeSheet(id); };
   });
   if ($("btnCopyId")) $("btnCopyId").onclick = function () { copyText(state.uid || state.username || "", "Disalin"); };
   if ($("btnLogoutAsk")) $("btnLogoutAsk").onclick = function () {
@@ -4476,6 +4506,8 @@ header,.topbar,.icon-btn,.btn{pointer-events:auto !important}
   pop.setAttribute('aria-label', 'Pilih warna aksen');
 
   function setAccent(k, save) {
+    root.classList.add('nx-sw'); clearTimeout(window.__nxSw);
+    window.__nxSw = setTimeout(function () { root.classList.remove('nx-sw'); }, 450);
     if (k === 'biru') root.removeAttribute('data-accent');
     else root.setAttribute('data-accent', k);
     [].forEach.call(pop.children, function (b) {
@@ -4779,7 +4811,7 @@ function run(){var t=el.textContent,n=parseInt(t.replace(/\D/g,''),10);if(!/\d/.
 ob.observe(el,cfg);run()}
 /* cu disabled */;
 var tb=d.getElementById('btnTheme');
-if(tb&&d.startViewTransition&&!R&&tb.onclick){var h0=tb.onclick;tb.onclick=function(e){var r=tb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,m=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+if(tb&&d.startViewTransition&&!R&&tb.onclick&&matchMedia('(hover:hover)').matches){var h0=tb.onclick;tb.onclick=function(e){var r=tb.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,m=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
 var t=d.startViewTransition(function(){h0.call(tb,e)});
 t.ready.then(function(){d.documentElement.animate({clipPath:['circle(0px at '+x+'px '+y+'px)','circle('+m+'px at '+x+'px '+y+'px)']},{duration:750,easing:'cubic-bezier(.22,1,.36,1)',pseudoElement:'::view-transition-new(root)'})}).catch(function(){})}}
 }catch(e){}})();
@@ -5035,7 +5067,7 @@ var S='<svg class="nx-story" viewBox="0 0 320 176" aria-hidden="true"><defs><lin
 +'<circle cx="92" cy="58" r="17" fill="#25d366"/><path d="M85 52.5c0 6 5.5 11.5 11.5 11.5l3-2.8-3.3-2-1.6 1.4c-1.6-.7-3.1-2.2-3.8-3.8l1.4-1.6-2-3.3z" fill="#fff"/>'
 +T(118,54,10,600,'var(--muted)','Nomor dipakai untuk')+T(118,70,15,800,'var(--ink)','WhatsApp')
 +'<g class="on">'+T(76,98,10,600,'var(--muted)','Nomor kamu')+T(76,114,17,800,'var(--ink)','+62 812 ••• 4471','style="font-variant-numeric:tabular-nums"')+'</g>'
-+'<g class="off">'+T(76,106,11,600,'var(--muted)','Server Plus · stok tersedia')+'</g>'
++'<g class="off">'+T(76,106,11,600,'var(--muted)','Provider Hemat · stok tersedia')+'</g>'
 +'<g class="press"><rect x="76" y="124" width="168" height="22" rx="11" fill="url(#v5g)"/>'+T(124,139,11,700,'#fff','Beli nomor')+'</g></g>'
 /* tahap 3: bayar QRIS */
 +'<g class="st s3"><rect x="104" y="16" width="112" height="112" rx="20" fill="#fff" stroke="var(--line)" stroke-width="1.2"/><g transform="translate(121 33)"><path d="'+qr()+'" fill="#1a1d2e"/></g>'
@@ -5184,6 +5216,7 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
       var leftEdge=p.s, rightEdge=vw - w - p.s;
       if(mid < vw/2){ x=leftEdge; f.classList.add('nxm-edge-left'); f.classList.remove('nxm-edge-right'); }
       else { x=rightEdge; f.classList.add('nxm-edge-right'); f.classList.remove('nxm-edge-left'); }
+      f.classList.toggle('nxm-below', y < 150);   /* maskot di dekat atas layar: bubble muncul di bawahnya */
       f.style.transform='';
       f.style.left=Math.round(x)+'px';
       f.style.top=Math.round(y)+'px';
@@ -5309,7 +5342,8 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
       document.body.style.pointerEvents='auto';
       document.body.style.overflow='';
       document.body.style.position='';
-      document.querySelectorAll('.sheet,.modal,[id^="sheet"],#nxLegalModal,#nxSplash').forEach(function(el){
+      /* FIX: '.sheet' (panel dalam popup) tidak ikut dimatikan klik-nya */
+      document.querySelectorAll('.modal,#nxLegalModal,#nxSplash').forEach(function(el){
         var open = el.classList.contains('open')||el.classList.contains('show');
         if(!open){
           el.style.pointerEvents='none';
@@ -5325,6 +5359,73 @@ var t=d.getElementById('toast');if(t&&m)new MutationObserver(function(){if(t.tex
   window.addEventListener('load', unlock);
   setTimeout(unlock, 500);
   setTimeout(unlock, 2000);
+})();
+</script>
+<script id="nx-provider-names">
+/* Nama provider: kiri "Provider Hemat", kanan "Provider Express". Keterangan domain dan legenda "Provider 1 = ... · Provider 2 = ..."
+   dihapus. Teks aslinya disuntik skrip luar (/store.js), dan bisa ditulis ulang kapan saja, jadi panel provider DIAWASI:
+   observer hanya pada panel itu (bukan seluruh halaman), ditunda lewat rAF, diputus selama menulis (tidak memicu dirinya sendiri),
+   penulisan idempoten, dan ada batas jumlah eksekusi supaya mustahil menjadi loop seperti bug freeze sebelumnya. */
+(function(){
+  var NAMES={s1:'Provider Hemat',s2:'Provider Express'};
+  var LEG=/Provider\s*[12]\s*=[\s\S]*Provider\s*[12]\s*=/i;
+  var CFG={childList:true,subtree:true,characterData:true};
+  var armed=null,obs=null,q=0,hits=0,t0=Date.now(),dead=false;
+  function findPanel(){
+    var b=document.querySelector('.server-opt[data-server]')||document.querySelector('[data-server]');
+    if(!b) return null;
+    return b.closest('.panel')||(b.parentNode&&b.parentNode.parentNode)||null;
+  }
+  function patch(panel){
+    var i,btns=panel.querySelectorAll('[data-server]');
+    for(i=0;i<btns.length;i++){
+      var btn=btns[i],nm=NAMES[btn.getAttribute('data-server')]; if(!nm) continue;
+      var ok=btn.childNodes.length===1&&btn.firstChild.nodeName==='B'&&btn.firstChild.textContent===nm;
+      if(!ok){ btn.textContent=''; var b=document.createElement('b'); b.textContent=nm; btn.appendChild(b); }
+    }
+    var labs=panel.querySelectorAll('.sub-label');
+    for(i=0;i<labs.length;i++){ if(/^\s*Pilih\s+server\s*$/i.test(labs[i].textContent)) labs[i].textContent='Pilih provider'; }
+    var all=panel.querySelectorAll('*'),hit=[];
+    for(i=0;i<all.length;i++){
+      var el=all[i]; if(el.closest('[data-server]')) continue;
+      var t=el.textContent||''; if(t.length<240&&LEG.test(t)) hit.push(el);
+    }
+    for(i=0;i<hit.length;i++){   /* hapus elemen terkecil yang memuat legenda */
+      var inner=false,k,ch=hit[i].querySelectorAll('*');
+      for(k=0;k<ch.length;k++){ if(LEG.test(ch[k].textContent||'')){ inner=true; break; } }
+      if(!inner&&hit[i].parentNode) hit[i].parentNode.removeChild(hit[i]);
+    }
+  }
+  function run(panel){
+    if(obs) obs.disconnect();
+    try{ patch(panel); }catch(e){}
+    if(obs&&!dead) obs.observe(panel,CFG);
+  }
+  function arm(panel){
+    armed=panel;
+    if(obs) obs.disconnect();
+    obs=new MutationObserver(function(){
+      if(q||dead) return;
+      q=requestAnimationFrame(function(){
+        q=0;
+        var now=Date.now(); if(now-t0>5000){ t0=now; hits=0; }
+        if(++hits>40){ obs.disconnect(); return; }   /* pengaman: kalau ada tarik-menarik dengan skrip lain, berhenti (timer 3 dtk tetap menjaga) */
+        run(armed);
+      });
+    });
+    run(panel);
+  }
+  function ensure(){
+    var p=findPanel(); if(!p) return;
+    if(p!==armed||!obs) arm(p); else run(p);
+  }
+  window.addEventListener('load',ensure);
+  [300,900,1800,4500].forEach(function(ms){ setTimeout(ensure,ms); });
+  setInterval(function(){ if(!document.hidden) ensure(); },3000);   /* jaring pengaman kalau seluruh panel dibangun ulang */
+  document.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('[data-server]')) setTimeout(ensure,60);
+  },true);
+  ensure();
 })();
 </script>
 
