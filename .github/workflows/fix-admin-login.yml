@@ -21,22 +21,30 @@ jobs:
           GOOD=a93f5108fdabf0bf48ca26348faaa84b44e9be90
           git show ${GOOD}:public/admin.html > public/admin.html
           wc -c public/admin.html
-          python3 -c "
+          cat > /tmp/fix_admin.py << 'ENDPY'
           from pathlib import Path
           import re
-          p = Path('public/admin.html')
-          t = p.read_text(encoding='utf-8')
-          print('loaded', len(t))
-          pat = r'\\} catch \\(ex\\) \\{ err\\.textContent = \\"Koneksi gagal\\".*?\\n  \\};'
+          p = Path("public/admin.html")
+          t = p.read_text(encoding="utf-8")
+          print("loaded", len(t))
+          # Match the broken try/catch/finally block with two finally clauses
+          pat = r"\} catch \(ex\) \{ err\.textContent = \"Koneksi gagal\".*?\n  \};"
           m = re.search(pat, t, re.S)
           if not m:
-              print('pattern missing')
+              print("pattern missing")
               raise SystemExit(0 if len(t) > 50000 else 1)
-          fixed = '    } catch (ex) { err.textContent = \"Koneksi gagal\"; err.style.display = \"block\"; } finally { try { btn.disabled = false; btn.textContent = \"Masuk\"; } catch(e){} }\\n  };'
-          t2 = t[:m.start()] + fixed + t[m.end():]
-          p.write_text(t2, encoding='utf-8')
-          print('fixed', len(t2))
-          "
+          fixed = (
+              '    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } '
+              'finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }\n  };'
+          )
+          t2 = t[: m.start()] + fixed + t[m.end() :]
+          p.write_text(t2, encoding="utf-8")
+          print("fixed", len(t2))
+          # verify no adjacent double finally
+          assert "finally { btn.disabled" not in t2
+          print("ok")
+          ENDPY
+          python3 /tmp/fix_admin.py
       - name: Commit
         run: |
           git config user.name github-actions[bot]
