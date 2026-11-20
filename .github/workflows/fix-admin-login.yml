@@ -27,21 +27,30 @@ jobs:
           p = Path("public/admin.html")
           t = p.read_text(encoding="utf-8")
           print("loaded", len(t))
-          # Match the broken try/catch/finally block with two finally clauses
+
+          # 1) remove duplicate finally
           pat = r"\} catch \(ex\) \{ err\.textContent = \"Koneksi gagal\".*?\n  \};"
           m = re.search(pat, t, re.S)
-          if not m:
-              print("pattern missing")
-              raise SystemExit(0 if len(t) > 50000 else 1)
-          fixed = (
-              '    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } '
-              'finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }\n  };'
-          )
-          t2 = t[: m.start()] + fixed + t[m.end() :]
-          p.write_text(t2, encoding="utf-8")
-          print("fixed", len(t2))
-          # verify no adjacent double finally
-          assert "finally { btn.disabled" not in t2
+          if m:
+              fixed = (
+                  '    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } '
+                  'finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }\n  };'
+              )
+              t = t[: m.start()] + fixed + t[m.end() :]
+              print("fixed finally")
+
+          # 2) fix broken HTML attr quotes: data-exp="" +  -> data-exp=\"" +
+          old = 'data-exp="" + (x.expiresAt || "") + "" data-created="" + (x.createdAt || "") + "" data-st="" + esc(x.status||"") + ""'
+          new = 'data-exp=\\"" + (x.expiresAt || "") + "\\" data-created=\\"" + (x.createdAt || "") + "\\" data-st=\\"" + esc(x.status||"") + "\\"'
+          if old in t:
+              t = t.replace(old, new)
+              print("fixed data-exp quotes")
+          else:
+              print("data-exp pattern not found (maybe already fixed)")
+
+          p.write_text(t, encoding="utf-8")
+          print("size", len(t))
+          assert "finally { btn.disabled" not in t
           print("ok")
           ENDPY
           python3 /tmp/fix_admin.py
@@ -51,5 +60,5 @@ jobs:
           git config user.email github-actions[bot]@users.noreply.github.com
           git add public/admin.html
           git diff --staged --quiet && echo No changes && exit 0
-          git commit -m "fix: remove duplicate finally in admin login (SyntaxError)"
+          git commit -m "fix: admin login SyntaxError (duplicate finally + broken data-exp quotes)"
           git push
