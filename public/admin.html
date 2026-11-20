@@ -706,7 +706,7 @@ async function renderDeposits() {
         ? '<b class="mono" style="color:' + (leftMs<=60000?"var(--bad)":leftMs<=180000?"var(--warn)":"var(--brand)") + '">' + mmss(leftMs) + '</b><div class="muted" style="font-size:11px">sisa</div>'
         : (/PAID|LUNAS|SUCCESS/i.test(String(x.status||"")) ? '<span class="badge ok">Lunas</span>'
           : (/GAGAL|EXPIRE/i.test(String(x.status||"")) ? '<span class="badge bad">Habis</span>' : '<span class="muted">—</span>'));
-      return "<tr data-exp="" + (x.expiresAt || "") + "" data-created="" + (x.createdAt || "") + "" data-st="" + esc(x.status||"") + ""><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='num'>" + timerCell + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp' style='font-size:11px'>" + esc(x.trxId || x.id || "—") + "</td><td>" + act + "</td></tr>";
+      return "<tr data-exp=\"" + (x.expiresAt || "") + "\" data-created=\"" + (x.createdAt || "") + "\" data-st=\"" + esc(x.status||"") + "\"><td>" + when(x.createdAt || x.paidAt) + "</td><td>" + esc(x.username || (x.user && x.user.username) || x.userId || "—") + "</td><td class='num'>" + rp(x.amount || x.credited || 0) + "</td><td>" + badge(x.status) + "</td><td class='num'>" + timerCell + "</td><td class='mono cp'>" + esc(x.gateway || "—") + "</td><td class='mono cp' style='font-size:11px'>" + esc(x.trxId || x.id || "—") + "</td><td>" + act + "</td></tr>";
     }).join("");
 
     function st(l, v, c) { return '<div class="stat ' + (c||"") + '"><div class="lbl">' + l + '</div><div class="val num">' + v + "</div></div>"; }
