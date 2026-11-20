@@ -14,50 +14,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 30
-      - name: Restore admin.html from last good commit and fix syntax
+          fetch-depth: 40
+      - name: Restore and fix admin.html
         run: |
           set -eux
           GOOD=a93f5108fdabf0bf48ca26348faaa84b44e9be90
-          git show "$GOOD:public/admin.html" > public/admin.html
+          git show ${GOOD}:public/admin.html > public/admin.html
           wc -c public/admin.html
-          python3 << 'PY'
+          python3 -c "
           from pathlib import Path
-          p = Path("public/admin.html")
-          t = p.read_text(encoding="utf-8")
-          print("loaded", len(t))
-          bad = """    } catch (ex) { err.textContent = \"Koneksi gagal\"; err.style.display = \"block\"; } finally { try { btn.disabled = false; btn.textContent = \"Masuk\"; } catch(e){} }
-    finally { btn.disabled = false; btn.textContent = \"Masuk\"; }
-  };"""
-          # use exact bytes from file
           import re
-          m = re.search(r"\} catch \(ex\) \{ err\.textContent = \"Koneksi gagal\".*?\n  \};", t, re.S)
+          p = Path('public/admin.html')
+          t = p.read_text(encoding='utf-8')
+          print('loaded', len(t))
+          pat = r'\\} catch \\(ex\\) \\{ err\\.textContent = \\"Koneksi gagal\\".*?\\n  \\};'
+          m = re.search(pat, t, re.S)
           if not m:
-              print("pattern not found, size", len(t))
-              # if already fixed (only one finally in that region) ok
-              if len(t) > 50000 and "finally { try { btn.disabled" in t:
-                  print("assume already fixed")
-              else:
-                  raise SystemExit("cannot find login catch block")
-          else:
-              old = m.group(0)
-              print("old finally count", old.count("finally"))
-              # build fixed version: keep one finally
-              fixed = '''    } catch (ex) { err.textContent = "Koneksi gagal"; err.style.display = "block"; } finally { try { btn.disabled = false; btn.textContent = "Masuk"; } catch(e){} }
-  };'''
-              # match indentation of original
-              t2 = t[:m.start()] + fixed + t[m.end():]
-              if t2 == t:
-                  print("no change needed")
-              else:
-                  p.write_text(t2, encoding="utf-8")
-                  print("fixed, new size", len(t2))
-          PY
-      - name: Commit and push
+              print('pattern missing')
+              raise SystemExit(0 if len(t) > 50000 else 1)
+          fixed = '    } catch (ex) { err.textContent = \"Koneksi gagal\"; err.style.display = \"block\"; } finally { try { btn.disabled = false; btn.textContent = \"Masuk\"; } catch(e){} }\\n  };'
+          t2 = t[:m.start()] + fixed + t[m.end():]
+          p.write_text(t2, encoding='utf-8')
+          print('fixed', len(t2))
+          "
+      - name: Commit
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
           git add public/admin.html
-          if git diff --staged --quiet; then echo No changes; exit 0; fi
+          git diff --staged --quiet && echo No changes && exit 0
           git commit -m "fix: remove duplicate finally in admin login (SyntaxError)"
           git push
