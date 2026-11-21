@@ -120,9 +120,9 @@ html.dark {
   margin: 0;
 }
 
-html,
-body {
-  height: 100%;
+/* FIX layout: body tidak boleh jadi wadah scroll sendiri (tinggi tetap + overflow) -> di iPhone muncul blok kosong menutupi tombol. Dokumen yang scroll. */
+html {
+  min-height: 100%;
 }
 
 html {
@@ -138,7 +138,7 @@ body {
   -webkit-font-smoothing: antialiased;
   line-height: 1.35;
   letter-spacing: -.012em;
-  overflow-x: hidden;
+  overflow-x: clip;
   font-size: 17px;
 }
 
@@ -2452,7 +2452,7 @@ html{scroll-behavior:smooth}
   pointer-events:none !important;
 }
 .nxm-fab .nxm-btn,.nxm-fab button{pointer-events:auto !important}
-html,body{touch-action:manipulation;overflow-x:hidden}
+html{touch-action:manipulation;overflow-x:hidden}body{touch-action:manipulation;overflow-x:clip}
 </style>
 
 
@@ -2468,7 +2468,7 @@ html,body{touch-action:manipulation;overflow-x:hidden}
 #tabBeli,#tabOtp,#tabRiwayat,#tabProfil,
 [id^="tab"]{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important}
 main,.app-main,#appMain,.page{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
-body{padding-bottom:0;overflow-x:hidden}
+body{padding-bottom:0;overflow-x:clip}
 /* profil menu tidak ketiban nav */
 #tabProfil .menu-list, #tabProfil .profile-menu{padding-bottom:24px}
 </style>
@@ -2523,6 +2523,15 @@ html.nx-sw *,html.nx-sw *::before,html.nx-sw *::after{transition:none !important
   .bottom-nav-in{background:rgba(248,250,255,.94) !important}
   html.dark .topbar{background:rgba(20,23,42,.94) !important}
   html.dark .bottom-nav-in{background:rgba(27,31,54,.95) !important}
+}
+/* FIX layar sangat kecil (<=359px): tombol "Top up saldo" terpecah 3 baris, maskot hero menimpa judul, nominal saldo menabrak tombol "Top Up". */
+@media (max-width:359px){
+  .w-btn,.bal-card .btn{white-space:nowrap;flex-shrink:0;padding-left:12px;padding-right:12px}
+  .w-bot{gap:8px;flex-wrap:wrap}
+  .w-bot p{min-width:0;flex:1 1 110px}
+  .nxm-hero{display:none}
+  .bal-card{padding:14px;gap:8px}
+  .bal-card b{font-size:21px}
 }
 </style>
 <script id="anti-freeze-v2-js">
