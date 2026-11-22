@@ -8,7 +8,7 @@ export function storePriceAdjust(): number {
   return Number.isFinite(adj) ? Math.round(adj) : 0;
 }
 
-/** Penyesuaian per negara (Rp). */
+/** Harga tetap per negara (Rp). Jika di-set, ini jadi harga jual akhir. */
 export function countryPriceAdjust(countryId?: string | number | null): number {
   if (countryId == null || countryId === "") return 0;
   const s = getSettings();
@@ -27,7 +27,9 @@ export function storeMarkupPct(): number {
 /**
  * Harga jual:
  * - priceMode=api → harga normal = modal dari REST API (tanpa adjust)
- * - priceMode=adjust → modal + globalRp + countryRp (atau % legacy)
+ * - priceMode=adjust:
+ *   - jika countryPriceAdjust di-set → harga jual = nilai itu (absolute)
+ *   - else → modal + globalRp (atau % legacy)
  */
 export function applyMarkup(
   base: number,
@@ -42,13 +44,18 @@ export function applyMarkup(
     return Math.max(0, b);
   }
 
+  const countryPrice = countryPriceAdjust(countryId);
+  // Perubahan harga per negara: pakai nilai absolute
+  if (countryPrice > 0) {
+    return countryPrice;
+  }
+
   const globalAdj = storePriceAdjust();
-  const countryAdj = countryPriceAdjust(countryId);
   const pct = storeMarkupPct();
 
-  let price = b + globalAdj + countryAdj;
+  let price = b + globalAdj;
   // migrasi: hanya jika belum ada adjust Rp sama sekali
-  if (!globalAdj && !countryAdj && pct) {
+  if (!globalAdj && pct) {
     price = Math.ceil(b * (1 + pct / 100));
   }
   return Math.max(0, Math.round(price));

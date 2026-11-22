@@ -1110,18 +1110,18 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       '<div class="fld"><label class="l" for="stMinDep">Min deposit (Rp)</label><input id="stMinDep" type="number" inputmode="numeric" min="1000" step="1000" value="' + Number(sx.minDeposit || 1000) + '"/></div>' +
       '<div class="fld"><label class="l" for="stMaxDep">Max deposit (Rp)</label><input id="stMaxDep" type="number" inputmode="numeric" min="1000" step="1000" value="' + Number(sx.maxDeposit || 2000000) + '"/></div></div>' +
       '<div class="fact"><button class="btn p" type="submit">' + ico("check") + "Simpan harga global</button></div></form>" +
-      '<div class="hr"></div><h3 class="sh">Penyesuaian per negara</h3><p class="muted" style="margin:0 0 12px;font-size:12.5px">Cari negara → isi +/- Rp → Set. Isi 0 untuk menghapus override.</p>' +
+      '<div class="hr"></div><h3 class="sh">Harga per negara</h3><p class="muted" style="margin:0 0 12px;font-size:12.5px">Cari negara → isi harga baru (Rp) → Set. Isi 0 untuk menghapus override.</p>' +
       '<div class="row" style="margin-bottom:12px"><div style="flex:1;min-width:180px"><input id="ctySearch" type="search" placeholder="Cari negara (Indonesia, Russia, USA…)"/></div><button class="btn" type="button" id="btnLoadCty">' + ico("down") + 'Muat negara</button></div>' +
       '<div id="ctyListBox" class="tw tall" style="margin-bottom:14px"><div class="empty">Klik <b>Muat negara</b> atau ketik pencarian.</div></div><label class="l">Override aktif</label><div id="ctyOverrideTable" class="tw"></div></div></div>' +
       '<div data-sec="rank"><div class="card">' + chead("trophy", "Ranking referral", "User dengan referral terbanyak") + table(["#", "User", "Kode", "Jumlah"], rows, 4, "Belum ada data referral") + "</div></div>";
 
     var cmap = {}, cadj = {}; Object.keys(sx.countryPriceAdjust || {}).forEach(function (k) { cadj[String(k)] = Number(sx.countryPriceAdjust[k]) || 0; });
-    function adjTxt(n) { n = Number(n) || 0; return n === 0 ? "0" : (n > 0 ? "+" : "") + n.toLocaleString("id-ID"); }
+    function adjTxt(n) { n = Number(n) || 0; return n.toLocaleString("id-ID"); }
     function ovr() {
       var ks = Object.keys(cadj).filter(function (k) { return cadj[k] !== 0; });
       if (!ks.length) { $("ctyOverrideTable").innerHTML = emptyBox("Belum ada override per negara", "tag"); return; }
       ks.sort(function (a, b) { return String((cmap[a] || {}).name || a).localeCompare(String((cmap[b] || {}).name || b)); });
-      $("ctyOverrideTable").innerHTML = table(["Negara", "ID", "Adjust", ""], ks.map(function (id) { var c = cmap[id] || { name: "ID " + id }; return "<tr><td><b>" + esc(c.name) + "</b> " + esc(c.prefix || "") + '</td><td class="mono">' + esc(id) + '</td><td class="num"><b style="color:' + (cadj[id] > 0 ? "var(--ok)" : "var(--bad)") + '">' + adjTxt(cadj[id]) + '</b></td><td><button type="button" class="btn s bad" data-rm="' + esc(id) + '">Hapus</button></td></tr>'; }).join(""), 4);
+      $("ctyOverrideTable").innerHTML = table(["Negara", "ID", "Harga", ""], ks.map(function (id) { var c = cmap[id] || { name: "ID " + id }; return "<tr><td><b>" + esc(c.name) + "</b> " + esc(c.prefix || "") + '</td><td class="mono">' + esc(id) + '</td><td class="num"><b style="color:' + "var(--ok)" + '">' + adjTxt(cadj[id]) + '</b></td><td><button type="button" class="btn s bad" data-rm="' + esc(id) + '">Hapus</button></td></tr>'; }).join(""), 4);
       labelize($("ctyOverrideTable"));
       $("ctyOverrideTable").querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { delete cadj[b.dataset.rm]; saveCty(); }; });
     }
@@ -1130,7 +1130,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       if (f) all = all.filter(function (c) { return String(c.name || "").toLowerCase().indexOf(f) >= 0 || String(c.id).indexOf(f) >= 0 || String(c.prefix || "").indexOf(f) >= 0; });
       all.sort(function (a, b) { return String(a.name || "").localeCompare(String(b.name || "")); });
       if (!all.length) { $("ctyListBox").innerHTML = emptyBox(Object.keys(cmap).length ? "Tidak ketemu" : "Belum ada data negara. Klik Muat negara.", "search"); return; }
-      $("ctyListBox").innerHTML = table(["Negara", "ID", "Adjust (Rp)", ""], all.slice(0, 80).map(function (c) { var id = String(c.id); return "<tr><td><b>" + esc(c.name) + "</b> " + esc(c.prefix || "") + '</td><td class="mono">' + esc(id) + '</td><td><input type="number" inputmode="numeric" step="50" data-adj="' + esc(id) + '" value="' + (cadj[id] != null ? cadj[id] : "") + '" placeholder="0" style="width:120px;min-height:38px;padding:6px 10px"/></td><td><button type="button" class="btn s p" data-set="' + esc(id) + '">Set</button></td></tr>'; }).join(""), 4);
+      $("ctyListBox").innerHTML = table(["Negara", "ID", "Harga (Rp)", ""], all.slice(0, 80).map(function (c) { var id = String(c.id); return "<tr><td><b>" + esc(c.name) + "</b> " + esc(c.prefix || "") + '</td><td class="mono">' + esc(id) + '</td><td><input type="text" inputmode="numeric" pattern="[0-9]*" data-adj="' + esc(id) + '" value="' + (cadj[id] != null ? cadj[id] : "") + '" placeholder="0" style="width:120px;min-height:38px;padding:6px 10px"/></td><td><button type="button" class="btn s p" data-set="' + esc(id) + '">Set</button></td></tr>'; }).join(""), 4);
       labelize($("ctyListBox"));
       $("ctyListBox").querySelectorAll("[data-set]").forEach(function (b) { b.onclick = function () { var id = b.dataset.set, i = $("ctyListBox").querySelector('[data-adj="' + id + '"]'), v = Number(i && i.value !== "" ? i.value : 0); if (v === 0) delete cadj[id]; else cadj[id] = v; saveCty(); }; });
     }

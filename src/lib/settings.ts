@@ -22,7 +22,7 @@ export type StoreSettings = {
   priceMode: PriceMode;
   /** Penyesuaian harga global (Rp) semua negara — hanya jika priceMode=adjust */
   priceAdjustRp: number;
-  /** Penyesuaian per countryId → Rp (+/-) */
+  /** Harga jual tetap per countryId → Rp (absolute, bukan penambahan) */
   countryPriceAdjust: Record<string, number>;
   minDeposit: number;
   maxDeposit: number;
