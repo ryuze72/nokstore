@@ -4,8 +4,8 @@
   "description": "Nomor virtual & OTP",
   "start_url": "/index.html",
   "display": "standalone",
-  "background_color": "#050505",
-  "theme_color": "#1565f0",
+  "background_color": "#ffffff",
+  "theme_color": "#6d28d9",
   "orientation": "portrait-primary",
   "lang": "id",
   "icons": [
@@ -20,6 +20,11 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }
