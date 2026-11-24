@@ -3,9 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NokosReceh — Nomor Virtual & OTP</title>
 <meta name="description" content="Terima kode OTP WhatsApp, Telegram, dan 400+ layanan tanpa nomor pribadi. Refund otomatis.">
-<meta name="theme-color" content="#f4f0ff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NokosReceh">
+<meta name="theme-color" content="#dbe9ff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NokosReceh">
 <link rel="manifest" href="/manifest.json"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
 <script>try{if(localStorage.nok_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>
@@ -2618,6 +2619,86 @@ html.dark .glass:not(.emp):not(.tk)::before {
 .om {
   min-width:0;
 }
+</style>
+<style id="lg">
+/* ===== LIQUID GLASS THEME ===== */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--bg:#dbe9ff;--ink:#091233;--mut:#46567f;--ac:#2b8cff;--ac2:#9a6bff;--o3:#35e0d0;--pk:#ff7ac8;--gl:rgba(255,255,255,.22);--sh:rgba(255,255,255,.5);--rim:rgba(255,255,255,.9);--ln:rgba(255,255,255,.5);--fill:rgba(255,255,255,.3);--hi:.95;--e:cubic-bezier(.2,1.15,.3,1);--sp:cubic-bezier(.3,1.5,.4,1)}
+html.dark{--bg:#04061a;--ink:#eef4ff;--mut:#a7b4dc;--gl:rgba(255,255,255,.06);--sh:rgba(255,255,255,.14);--rim:rgba(255,255,255,.4);--ln:rgba(255,255,255,.16);--fill:rgba(255,255,255,.1);--hi:.4}
+body{font-family:Inter,-apple-system,sans-serif;background:linear-gradient(165deg,#e4efff,#efe7ff 48%,#dffcff) fixed}
+html.dark body{background:linear-gradient(165deg,#04061a,#0c0827 55%,#031a24) fixed}
+h1,h2,h3,.dsp{font-family:Sora,"Plus Jakarta Sans",Inter,sans-serif;letter-spacing:-.04em}
+/* aurora cair */
+.aur{transition:transform 1.2s var(--e);transform:translate3d(calc(var(--px,0)*-30px),calc(var(--py,0)*-30px),0)}
+.aur i{width:62vmax;height:62vmax;opacity:.8;filter:blur(36px) saturate(1.5);border-radius:42% 58% 63% 37%/45% 38% 62% 55%;animation:lgDrift 24s ease-in-out infinite alternate,lgMorph 13s ease-in-out infinite}
+.aur i:nth-child(1){background:radial-gradient(circle at 35% 35%,#7fdcff,#3a7bff 45%,transparent 70%)}
+.aur i:nth-child(2){background:radial-gradient(circle,#c9a0ff,#ff7ac8 50%,transparent 72%)}
+.aur i:nth-child(3){background:radial-gradient(circle,#62f2dc,#2fb6ff 50%,transparent 72%);opacity:.7}
+html.dark .aur i{opacity:.42}
+@keyframes lgMorph{50%{border-radius:63% 37% 38% 62%/58% 62% 38% 42%}}
+@keyframes lgDrift{to{transform:translate3d(14vw,9vh,0) rotate(50deg) scale(1.2)}}
+/* kaca */
+.glass,.g,.pnl,.menu,.prof,.tk,.emp{background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 45%,rgba(255,255,255,.16)),var(--gl);border-radius:30px;-webkit-backdrop-filter:blur(28px) saturate(200%) brightness(1.06);backdrop-filter:blur(28px) saturate(200%) brightness(1.06);box-shadow:inset 0 1.5px 1px rgba(255,255,255,var(--hi)),inset 0 -1.5px 1px rgba(255,255,255,calc(var(--hi)*.3)),inset 0 0 26px rgba(255,255,255,.14),0 24px 44px -24px rgba(40,60,170,.5),0 2px 8px rgba(40,60,170,.08)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;pointer-events:none;background:conic-gradient(from var(--a),rgba(255,255,255,.95),rgba(120,200,255,.15) 25%,rgba(255,140,220,.5) 50%,rgba(120,200,255,.15) 75%,rgba(255,255,255,.95));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.75}
+.wal::before,.pnl::before,.tk::before,.tin::before{animation:lgSpin 12s linear infinite}
+@keyframes lgSpin{to{--a:360deg}}
+/* header melayang */
+.top{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;border:0!important}
+.top .w{margin-top:10px;padding:8px 10px 8px 18px;border-radius:999px;background:linear-gradient(145deg,rgba(255,255,255,.45),rgba(255,255,255,.08)),var(--gl);-webkit-backdrop-filter:blur(26px) saturate(200%);backdrop-filter:blur(26px) saturate(200%);box-shadow:inset 0 1.5px 1px rgba(255,255,255,var(--hi)),0 18px 36px -22px rgba(40,60,170,.55);transition:transform .6s var(--e)}
+.top.sc .w{transform:scale(.97) translateY(-2px)}
+.chipb{border-radius:999px;background:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,var(--hi))}
+/* kartu saldo = bola kaca cair */
+.wal{background:radial-gradient(120% 90% at 100% 0,rgba(255,255,255,.6),transparent 52%),radial-gradient(90% 80% at 0 100%,rgba(255,122,200,.5),transparent 60%),linear-gradient(150deg,rgba(43,140,255,.78),rgba(154,107,255,.72));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border-radius:38px;min-height:220px;animation:lgFloat 7s ease-in-out infinite;box-shadow:inset 0 2px 2px rgba(255,255,255,.85),inset 0 -14px 34px rgba(255,255,255,.14),0 44px 64px -34px rgba(43,140,255,.8)}
+.wal::before{border-radius:50%;animation:lgBlob 9s ease-in-out infinite alternate;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),rgba(255,255,255,.08) 60%,transparent 70%);padding:0;-webkit-mask:none;mask:none;opacity:1;width:260px;height:260px;right:-70px;top:-90px;left:auto;bottom:auto;inset:auto}
+@keyframes lgBlob{0%{border-radius:50%;transform:translate(0,0) scale(1)}50%{border-radius:62% 38% 46% 54%/48% 60% 40% 52%;transform:translate(-18px,16px) scale(1.12)}100%{border-radius:40% 60% 56% 44%/58% 42% 58% 42%;transform:translate(10px,26px) scale(.95)}}
+@keyframes lgFloat{50%{translate:0 -7px}}
+.wal .wn{font-size:clamp(38px,11vw,54px);text-shadow:0 4px 24px rgba(255,255,255,.35)}
+.wal .btn{background:rgba(255,255,255,.26);color:#fff;border:1px solid rgba(255,255,255,.5)}
+/* hero */
+.hero h1{font-size:clamp(36px,10vw,60px);line-height:1;letter-spacing:-.05em}
+.gt{background:linear-gradient(90deg,#2b8cff,#9a6bff,#ff7ac8,#35e0d0,#2b8cff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:lgFlow 6s linear infinite}
+@keyframes lgFlow{to{background-position:300% 0}}
+.step b{background:linear-gradient(145deg,rgba(255,255,255,.7),rgba(255,255,255,.15));color:var(--ac);box-shadow:inset 0 1.5px 1px #fff,0 8px 16px -8px var(--ac)}
+/* tombol licin */
+.btn{background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,.08)),var(--gl);border:1px solid rgba(255,255,255,.5);-webkit-backdrop-filter:blur(14px) saturate(180%);backdrop-filter:blur(14px) saturate(180%);border-radius:999px;box-shadow:inset 0 1.5px 1px rgba(255,255,255,var(--hi)),0 10px 20px -12px rgba(40,60,170,.5);transition:transform .55s var(--sp),box-shadow .3s}
+.btn:hover{transform:translateY(-3px) scale(1.04)}
+.btn:active{transform:scale(.93,.88);transition-duration:.12s}
+.btn.p{background:linear-gradient(165deg,rgba(255,255,255,.6),transparent 42%),linear-gradient(135deg,#2b8cff,#9a6bff);color:#fff;border-color:rgba(255,255,255,.6);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.9),0 16px 28px -12px #2b8cff}
+.btn.d{background:linear-gradient(165deg,rgba(255,255,255,.4),transparent 45%),rgba(255,70,90,.28);color:var(--bad)}
+.inp{background:rgba(255,255,255,.26);border:1px solid rgba(255,255,255,.55);border-radius:20px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 2px 7px rgba(30,50,120,.14),inset 0 1px 1px rgba(255,255,255,.7);transition:box-shadow .4s,transform .4s var(--e)}
+html.dark .inp{background:rgba(255,255,255,.07)}
+.inp:focus{transform:translateY(-1px);box-shadow:inset 0 2px 7px rgba(30,50,120,.1),0 0 0 4px rgba(43,140,255,.28),0 12px 30px -12px var(--ac)}
+.seg{border-radius:999px;background:rgba(255,255,255,.22);box-shadow:inset 0 2px 6px rgba(30,50,120,.14),inset 0 1px 1px rgba(255,255,255,.6)}
+.seg button.on{background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(255,255,255,.45));color:var(--ink);border-radius:999px;box-shadow:inset 0 1px 1px #fff,0 8px 16px -8px rgba(40,60,170,.6);transition:transform .5s var(--sp)}
+html.dark .seg button.on{background:linear-gradient(160deg,rgba(255,255,255,.32),rgba(255,255,255,.1))}
+.pill{background:rgba(255,255,255,.3);box-shadow:inset 0 1px 1px rgba(255,255,255,var(--hi))}
+#oList>*,.quick>*{transition:transform .5s var(--sp),box-shadow .4s}
+#oList>*:hover,.quick>*:hover{transform:translateY(-4px) scale(1.012)}
+.code{background:linear-gradient(90deg,#2b8cff,#9a6bff,#ff7ac8,#2b8cff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:lgFlow 5s linear infinite;filter:drop-shadow(0 8px 22px rgba(154,107,255,.45))}
+/* dock tab bar */
+.tin{max-width:420px;padding:7px;border-radius:999px;box-shadow:inset 0 1.5px 1px rgba(255,255,255,var(--hi)),0 30px 50px -20px rgba(40,60,170,.7)}
+.ind{top:7px;bottom:7px;left:7px;width:calc((100% - 14px)/4);background:linear-gradient(160deg,rgba(255,255,255,.85),rgba(255,255,255,.25)),rgba(255,255,255,.2);box-shadow:inset 0 1.5px 1px #fff,0 10px 20px -8px rgba(43,140,255,.7);transition:transform .7s var(--sp)}
+html.dark .ind{background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(255,255,255,.08))}
+.ind.lgs{animation:lgStretch .7s var(--e)}
+@keyframes lgStretch{35%{scale:1.4 .8}70%{scale:.94 1.08}}
+.tb{transition:color .3s,transform .5s var(--sp)}
+.tb:hover{transform:translateY(-4px)}
+.tb.on .i{animation:lgHop .65s var(--sp)}
+@keyframes lgHop{40%{transform:translateY(-7px) scale(1.2)}}
+/* sheet & toast */
+.bd{background:rgba(8,16,60,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sheet{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.14)),var(--gl);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border-radius:38px 38px 0 0;box-shadow:inset 0 2px 1px rgba(255,255,255,var(--hi)),0 -30px 60px -30px rgba(40,60,170,.6)}
+html.dark .sheet{background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.03)),rgba(10,14,40,.6)}
+.toast{border-radius:999px;-webkit-backdrop-filter:blur(24px) saturate(200%);backdrop-filter:blur(24px) saturate(200%)}
+/* transisi halaman: blur-in cair */
+main>section:not([hidden]),#vApp:not([hidden]),#vAuth:not([hidden]){animation:lgIn .85s var(--e) both}
+main>section:not([hidden])>*{animation:lgIn .85s var(--e) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes lgIn{from{opacity:0;transform:translateY(34px) scale(.95);filter:blur(16px)}}
+/* layout desktop: panel kiri lengket, daftar kanan */
+.lgG{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){html body .w{max-width:1120px}.lgG{grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start}.lgG>.lc{position:sticky;top:96px}.lgG>.lc>.wal{margin-top:0}.lgG>.rc>.hero{margin-top:0}.tin{max-width:460px}}
+@media(prefers-reduced-motion:reduce){.aur i,.wal,.wal::before,.glass::before,.gt,.code,main>section,main>section>*{animation:none!important}.aur{transition:none}}
+@media(prefers-reduced-transparency:reduce){.glass,.pnl,.menu,.prof,.tk,.emp,.sheet,.btn,.inp{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
 </style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
@@ -2976,5 +3057,24 @@ try{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform
 if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contains('in'))return;const b=d.createElement('div');b.className='a2 glass';b.innerHTML='<p><b>Pasang NokosReceh</b>Ketuk Bagikan, lalu "Tambah ke Layar Utama".</p><button class="btn sm">Nanti</button>';b.querySelector('button').onclick=()=>{try{localStorage.nok_a2hs=1}catch{}b.remove()};const h=$('#tBeli');h&&h.insertBefore(b,h.firstChild)},8000)}catch{}
 })();
 </script>
+<script>
+(()=>{const d=document,$=s=>d.querySelector(s),R=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* layout 2 kolom: kiri saldo+hero, kanan alur beli */
+const t=$('#tBeli');if(t&&!t.querySelector('.lc')){const lc=d.createElement('div'),rc=d.createElement('div');lc.className='lc';rc.className='rc';const wal=t.querySelector('.wal'),hero=t.querySelector('.hero'),act=$('#actBar');[...t.children].forEach(c=>{if(c===wal)lc.appendChild(c)});[...t.children].forEach(c=>{if(c!==act)rc.appendChild(c)});if(hero)lc.appendChild(hero);t.appendChild(lc);t.appendChild(rc);if(act)t.insertBefore(act,t.firstChild);t.classList.add('lgG');lc.after(rc)}
+/* jeda animasi masuk bertahap */
+d.querySelectorAll('main>section').forEach(s=>[...s.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,9))));
+if(R)return;
+/* parallax aurora: mouse + gyro */
+const A=$('.aur');let q=0,px=0,py=0;const up=()=>{q=0;A.style.setProperty('--px',px.toFixed(3));A.style.setProperty('--py',py.toFixed(3))};
+const mv=(x,y)=>{px=x;py=y;if(!q)q=requestAnimationFrame(up)};
+addEventListener('pointermove',e=>mv(e.clientX/innerWidth-.5,e.clientY/innerHeight-.5),{passive:true});
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;mv(Math.max(-.5,Math.min(.5,e.gamma/60)),Math.max(-.5,Math.min(.5,(e.beta-45)/90)))},{passive:true});
+/* tetesan cair di tab bar: melar saat pindah */
+const ind=$('.ind');d.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.tb')&&ind){ind.classList.remove('lgs');void ind.offsetWidth;ind.classList.add('lgs')}});
+/* tombol magnetik (desktop) */
+if(matchMedia('(hover:hover)').matches)d.addEventListener('pointermove',e=>{const b=e.target.closest&&e.target.closest('.btn.p,.ib');if(!b)return;const r=b.getBoundingClientRect();b.style.translate=((e.clientX-r.left-r.width/2)*.12)+'px '+((e.clientY-r.top-r.height/2)*.18)+'px'},{passive:true}),d.addEventListener('pointerout',e=>{const b=e.target.closest&&e.target.closest('.btn.p,.ib');if(b)b.style.translate=''},{passive:true});
+})();
+</script>
+
 <script src="/store.js" defer></script>
 </body></html>
