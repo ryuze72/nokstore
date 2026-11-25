@@ -2714,7 +2714,36 @@ main>section>*:nth-child(n+5),.rc>*:nth-child(n+5){animation-delay:.2s!important
 @media(prefers-reduced-transparency:reduce){.glass,.pnl,.menu,.prof,.tk,.emp,.sheet,.top .w,.tin{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
 html body .wf .btn.wb1{background:#fff;color:#2a5fe0;border-color:#fff}
 html body .wf .btn.wb2{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}
-</style></head>
+/* ===== v5: ringan, halus, dark tetap menyala ===== */
+html{scroll-behavior:auto}
+.aur i{animation:none}
+.glass,.pnl,.menu,.prof,.tk,.emp{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(255,255,255,.4))}
+#oList>*,#hList>*{content-visibility:visible}
+.top .w{-webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%)}
+html body .tin{-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%)}
+.chipb .btn,.btn::after,.btn.blk.p::after,.wf .wb1::after,.off.best,.bdg,.wal::after{animation:none}
+@keyframes lgIn{from{opacity:0;transform:translateY(10px)}}
+.aur i:nth-child(1){opacity:.8}.aur i:nth-child(2){opacity:.65}.aur i:nth-child(3){opacity:.6}
+/* mode gelap: tetap hidup dan berpendar */
+html.dark{--bg:#050918;--ink:#f0f5ff;--mut:#a9b8e6;--ac:#8fb8ff;--ln:rgba(170,195,255,.2);--fill:rgba(150,180,255,.12);--shd:0 1px 2px rgba(0,0,0,.35),0 16px 38px -16px rgba(60,110,255,.55)}
+html.dark .aur i:nth-child(1){background:radial-gradient(circle,#2f6dff,transparent 62%);opacity:.85}
+html.dark .aur i:nth-child(2){background:radial-gradient(circle,#8b4dff,transparent 62%);opacity:.7}
+html.dark .aur i:nth-child(3){background:radial-gradient(circle,#10c7d9,transparent 62%);opacity:.55}
+html.dark .glass,html.dark .pnl,html.dark .menu,html.dark .prof,html.dark .tk,html.dark .emp{background:linear-gradient(150deg,rgba(150,180,255,.22),rgba(110,130,255,.09));border-color:rgba(170,195,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),var(--shd)}
+html.dark .top .w,html.dark body .tin{background:linear-gradient(150deg,rgba(150,180,255,.26),rgba(110,130,255,.1));border-color:rgba(170,195,255,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 18px 36px -16px rgba(60,110,255,.6)}
+html.dark .chipb{background:rgba(150,180,255,.14);box-shadow:inset 0 0 0 1px rgba(170,195,255,.26)}
+html.dark .btn{background:linear-gradient(160deg,rgba(170,195,255,.3),rgba(120,140,255,.12));border-color:rgba(170,195,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+html.dark .btn.p,html.dark .btn.or{background:linear-gradient(165deg,rgba(255,255,255,.3),transparent 46%),linear-gradient(135deg,#3b8cff,#7b5cf5);border-color:rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 10px 26px -8px rgba(80,130,255,.95)}
+html.dark .inp{background:rgba(150,180,255,.1);box-shadow:inset 0 0 0 1px rgba(170,195,255,.26)}
+html.dark .seg{background:rgba(150,180,255,.12)}
+html.dark body .seg button.on{background:linear-gradient(135deg,#3b8cff,#7b5cf5)!important;color:#fff;box-shadow:0 6px 16px -6px rgba(80,130,255,.9)}
+html.dark body .ind{background:linear-gradient(160deg,rgba(190,210,255,.42),rgba(130,150,255,.2));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px -6px rgba(80,130,255,.8)}
+html.dark body .tb.on{color:#fff}
+html.dark .wal{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 24px 50px -22px rgba(70,120,255,1)}
+html.dark .sheet{background:linear-gradient(160deg,rgba(40,56,120,.95),rgba(18,26,70,.96));border:1px solid rgba(170,195,255,.25)}
+html.dark .step b{box-shadow:0 0 18px -2px rgba(80,140,255,.8)}
+</style>
+</head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -3039,7 +3068,7 @@ const qr=()=>{const s=7,n=11;let p='';const c=(i,j)=>{const f=(a,b)=>a<3&&b<3;if
 const cd='style="fill:var(--bg);stroke:var(--ln)"',ck='<circle cx="CX" cy="CY" r="15" fill="#30d158" stroke="var(--bg)" stroke-width="3"/><path d="mDX DY 5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
 const tick=(x,y)=>ck.replace('CX',x).replace('CY',y).replace('DX',x-7).replace('DY',y);
 let S='<svg class="nx-story" viewBox="0 0 320 176" aria-hidden="true"><defs><linearGradient id="v5g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4da3ff"/><stop offset="1" stop-color="#7c5cff"/></linearGradient><linearGradient id="v5w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#8a5cff"/></linearGradient></defs>'
-+'<g class="st s1"><rect x="56" y="30" width="208" height="112" rx="22" fill="url(#v5w)"/><ellipse cx="90" cy="30" rx="110" ry="30" fill="#fff" opacity=".14"/>'+T(76,64,11,600,'#fff','Saldo deposit','fill-opacity=".8"')+'<g class="xf">'+T(76,102,30,800,'#fff','Rp0')+'</g><g class="xo">'+T(76,102,30,800,'#fff','Rp25.000')+'</g><rect x="76" y="116" width="86" height="16" rx="8" fill="#fff" fill-opacity=".22"/>'+T(88,127.5,9.5,700,'#fff','Top up via QRIS')+'<g class="coin"><circle cx="236" cy="62" r="15" fill="#9be7ff"/><circle cx="236" cy="62" r="10.5" fill="none" stroke="#3a8dff" stroke-width="2"/>'+T(231.5,66.5,12,800,'#1d5fd6','$')+'</g></g>'
++'<g class="st s1"><rect x="56" y="30" width="208" height="112" rx="22" fill="url(#v5w)"/><clipPath id=\"v5c\"><rect x=\"56\" y=\"30\" width=\"208\" height=\"112\" rx=\"22\"/></clipPath><ellipse cx="90" cy="30" rx="110" ry="30" fill="#fff" opacity=".14" clip-path=\"url(#v5c)\"/>'+T(76,64,11,600,'#fff','Saldo deposit','fill-opacity=".8"')+'<g class="xf">'+T(76,102,30,800,'#fff','Rp0')+'</g><g class="xo">'+T(76,102,30,800,'#fff','Rp25.000')+'</g><rect x="76" y="116" width="86" height="16" rx="8" fill="#fff" fill-opacity=".22"/>'+T(88,127.5,9.5,700,'#fff','Top up via QRIS')+'<g class="coin"><circle cx="236" cy="62" r="15" fill="#9be7ff"/><circle cx="236" cy="62" r="10.5" fill="none" stroke="#3a8dff" stroke-width="2"/>'+T(231.5,66.5,12,800,'#1d5fd6','$')+'</g></g>'
 +'<g class="st s2"><rect x="58" y="22" width="204" height="132" rx="22" '+cd+' stroke-width="1.2"/><circle cx="92" cy="58" r="17" fill="#25d366"/><path d="M85 52.5c0 6 5.5 11.5 11.5 11.5l3-2.8-3.3-2-1.6 1.4c-1.6-.7-3.1-2.2-3.8-3.8l1.4-1.6-2-3.3z" fill="#fff"/>'+T(118,54,10,600,'var(--mut)','Nomor dipakai untuk')+T(118,70,15,800,'var(--ink)','WhatsApp')+'<g class="xo">'+T(76,98,10,600,'var(--mut)','Nomor kamu')+T(76,114,17,800,'var(--ink)','+62 812 ••• 4471')+'</g><g class="xf">'+T(76,106,11,600,'var(--mut)','Provider Hemat · stok tersedia')+'</g><g class="press"><rect x="76" y="124" width="168" height="22" rx="11" fill="url(#v5g)"/>'+T(124,139,11,700,'#fff','Beli nomor')+'</g></g>'
 +'<g class="st s3"><rect x="104" y="16" width="112" height="112" rx="20" fill="#fff" stroke="var(--ln)" stroke-width="1.2"/><g transform="translate(121 33)"><path d="'+qr()+'" fill="#1a1d2e"/></g><rect class="scan" x="110" y="33" width="100" height="3" rx="1.5" fill="url(#v5g)"/>'+T(160,148,12,800,'var(--ink)','Bayar QRIS · Rp3.500','text-anchor="middle"')+T(160,164,9.5,600,'var(--mut)','Scan dari e-wallet atau m-banking','text-anchor="middle"')+'<g class="pp">'+tick(204,116)+'</g></g>'
 +'<g class="st s4"><rect x="46" y="38" width="228" height="86" rx="24" fill="url(#v5g)"/><ellipse cx="90" cy="38" rx="110" ry="26" fill="#fff" opacity=".16"/>'+T(70,66,11,600,'#fff','Kode OTP WhatsApp','fill-opacity=".85"');
