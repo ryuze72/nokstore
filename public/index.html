@@ -2693,6 +2693,21 @@ html body .seg button.on{border:0;outline:0;box-shadow:0 1px 3px rgba(16,24,40,.
 html.dark body .seg button.on{box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
 .seg button.on::before,.seg button.on::after{display:none}
 .seg::before,.seg::after{display:none}
+/* ratakan: tanpa bibir 3D, tanpa pendar, sheet opaque */
+html body .btn,html body .btn.p,html body .btn.or,html body .btn.d,html body .wf .btn,html body .chipb .btn,html body .ib{box-shadow:none!important}
+html body .sheet{background:var(--sf)!important;opacity:1}
+html body .bd{background:rgba(8,12,24,.55)}
+.alogo::before,.alogo::after{display:none}.alogo{box-shadow:none;filter:none}
+.off,.off.g{background:var(--sf);border:1px solid var(--ln);box-shadow:var(--sd)}
+.off.best{border-color:var(--ac);box-shadow:var(--sd);animation:none;background:var(--sf)}
+.quick>*,#amts button{box-shadow:none!important}
+.quick>*.on{background:rgba(47,109,246,.12)!important;border-color:var(--ac)!important;color:var(--ac)}
+#amts button.on{background:var(--pb)!important;color:#fff!important;border-color:var(--pb)!important}
+.hc .htm{margin-top:8px;font-weight:700;font-size:13px;color:var(--ac);font-variant-numeric:tabular-nums}
+.hc .htm.w{color:var(--bad)}
+.hbt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.hbt .btn{flex:1 1 auto}
+#amts button:not(.on){background:var(--sf2);border:1px solid var(--ln);color:var(--ink)}
+.hbt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hbt .btn{width:100%}.hbt .btn.d{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -2919,6 +2934,11 @@ function ordCard(h,hist){const ok=!!h.code,w=live(h),id=esc(h.activation_id),dl=
  else if(ok)x+='<div class="code" data-a="cp" data-m="OTP disalin" data-v="'+esc(h.code)+'">'+esc(h.code)+'</div><div class="rb"><button class="btn" data-a="cp" data-m="OTP disalin" data-v="'+esc(h.code)+'">Salin kode</button>'+(hist?'<button class="btn" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">Salin nomor</button>':'<button class="btn p" data-a="fin" data-id="'+id+'">Selesai</button>')+'</div>';
  if(hist)x+='<button class="btn sm" data-again="'+esc(h.service)+'" data-an="'+esc(h.serviceName||h.service)+'" data-ac="'+esc(h.countryId||'')+'">Beli lagi</button>';
  return x+'</div>'}
+function histCard(h){const ok=!!h.code,w=live(h),e=expOf(h),id=esc(h.activation_id),late=w&&e<Date.now(),st=ok?'Berhasil':w?(late?'Kedaluwarsa':'Menunggu'):isWait(h)?'Kedaluwarsa':/CANCEL/.test(h.status||'')?'Dibatalkan':'Gagal';
+ let x='<div class="hc g"><div class="hi">'+I('msg')+'</div><div style="flex:1;min-width:0"><b>'+esc(h.serviceName||h.service)+'</b><div class="mut">+'+esc(h.phone)+' · '+rp(h.price)+'</div><div class="mut">'+when(h.at)+'<span class="pill'+(ok?'':w&&!late?' w':' b')+'">'+st+'</span></div>'+(h.countryId?'<div class="mut">'+esc(cname(h.countryId,h.countryName))+'</div>':'')+(ok?'<div class="mut">OTP: <b>'+esc(h.code)+'</b></div>':'');
+ if(w)x+='<div class="htm'+(e-Date.now()<12e4?' w':'')+'" data-exp="'+e+'">'+tmrTxt(e)+'</div><div class="hbt"><button class="btn sm" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">Salin nomor</button><button class="btn sm" data-a="cl" data-id="'+id+'">Tanpa kode negara</button><button class="btn d sm" data-a="cancel" data-id="'+id+'">Batalkan &amp; refund</button></div>';
+ else if(ok)x+='<div class="hbt"><button class="btn sm" data-a="cp" data-m="OTP disalin" data-v="'+esc(h.code)+'">Salin kode</button><button class="btn sm" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">Salin nomor</button></div>';
+ return x+'<button class="btn sm" style="margin-top:10px" data-again="'+esc(h.service)+'" data-an="'+esc(h.serviceName||h.service)+'" data-ac="'+esc(h.countryId||'')+'">Beli lagi</button></div></div>'}
 function renderOtp(){renderAct();const l=acts();$('#otpE').hidden=!!l.length;const L=$('#otpL');L.hidden=!l.length;L.innerHTML=l.map(h=>ordCard(h)).join('')}
 function markHist(id,st,code){S.hist.forEach(h=>{if(String(h.activation_id)===String(id)){h.status=st;if(code)h.code=code}});LS.set('nokstore_orders_v1',S.hist)}
 let pT,pBusy=0;async function poll(){clearTimeout(pT);if(pBusy)return;const ws=waits().filter(h=>Date.now()<expOf(h)+90000);if(!ws.length)return;pBusy=1;let ch=0,nw=[];
@@ -2945,7 +2965,7 @@ function renderHist(){const L=$('#hList');$('#hBar').hidden=S.hs==='dep';
  if(S.hs==='dep'){const l=S.dep.slice().sort((a,b)=>b.at-a.at);L.innerHTML=l.length?l.map(d=>'<div class="hc g"><div class="hi">'+I('wallet')+'</div><div><b>Top up QRIS</b><div class="mut">+'+rp(d.credited)+' · '+when(d.at)+'</div><div class="mut">ID '+esc(d.id)+'<span class="pill">Berhasil</span></div></div></div>').join(''):'<div class="glass emp"><b>Belum ada top up</b>Top up yang berhasil di perangkat ini muncul di sini.</div>';return}
  let l=S.hist.slice();const q=S.hq.toLowerCase();if(q)l=l.filter(h=>(h.serviceName+' '+h.service).toLowerCase().includes(q)||String(h.phone).includes(q));
  if(S.hf==='ok')l=l.filter(h=>h.code);if(S.hf==='wait')l=l.filter(h=>!h.code&&h.status==='STATUS_WAIT_CODE');if(S.hf==='bad')l=l.filter(h=>!h.code&&h.status!=='STATUS_WAIT_CODE');
- L.innerHTML=l.length?l.map(h=>ordCard(h,1)).join(''):'<div class="glass emp"><b>Belum ada riwayat</b>Pembelian nomor muncul di sini.</div>'}
+ L.innerHTML=l.length?l.map(histCard).join(''):'<div class="glass emp"><b>Belum ada riwayat</b>Pembelian nomor muncul di sini.</div>'}
 $('#hList').onclick=e=>{const b=e.target.closest('[data-again]');if(!b)return;pick(b.dataset.again,b.dataset.an);go('beli');const cid=b.dataset.ac;if(cid)setTimeout(()=>{const r=S.rows.find(x=>String(x.countryId)===cid);r?confirmBuy(r):toast('Pilih negara di daftar')},900)};
 $('#sgH').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;S.hs=b.dataset.hs;$$('#sgH button').forEach(x=>x.classList.toggle('on',x===b));renderHist()};
 $('#hQ').oninput=e=>{S.hq=e.target.value;renderHist()};$('#hF').onchange=e=>{S.hf=e.target.value;renderHist()};
