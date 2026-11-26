@@ -47,6 +47,12 @@ export async function GET() {
       nok.success && nok.data ? Number(nok.data.balance ?? 0) : null;
 
     let byfastBalance: number | null = null;
+    const kipayPaid = deposits.filter(
+      (d) =>
+        String(d.gateway || "").toLowerCase() === "kipay" &&
+        /PAID|SUCCESS|MANUAL/i.test(String(d.status || ""))
+    );
+    const kipayPaidSum = kipayPaid.reduce((s, d) => s + Number(d.amount || 0), 0);
     const txs = await withTimeout(
       byfast.listTransactions().catch(() => ({ success: false as const, data: [] as never[] })),
       3000,
@@ -144,6 +150,8 @@ export async function GET() {
         stats,
         nokosBalance,
         byfastPaidSum: byfastBalance,
+        kipayPaidSum,
+        kipayPaidCount: kipayPaid.length,
         totalUserBalance,
         lowNokos,
         db: permanent,
