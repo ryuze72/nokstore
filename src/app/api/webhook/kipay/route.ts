@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as kipay from "@/lib/kipay";
 import { autoCreditIfPaid } from "@/lib/users";
+import { updateDepositLog } from "@/lib/deposit-log";
 
 export const runtime = "nodejs";
 
@@ -44,6 +45,18 @@ export async function POST(req: NextRequest) {
 
     // credit_amount stored at bind time; pass requested_amount as credit base
     const auto = await autoCreditIfPaid(trxId, Number(st.data.requested_amount || st.data.amount || 0));
+
+    // Selalu update log deposit agar admin console melihat status PAID
+    try {
+      await updateDepositLog(trxId, {
+        status: "PAID",
+        paidAt: new Date().toISOString(),
+        payAmount: st.data.amount,
+      });
+    } catch (e) {
+      console.error("[webhook/kipay] updateDepositLog", e);
+    }
+
     return NextResponse.json({
       success: true,
       status: "paid",
