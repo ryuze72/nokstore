@@ -3,6 +3,8 @@ import { creditUser } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
 import { listDeposits, logDeposit, updateDepositLog } from "@/lib/deposit-log";
 import { requireAdminRequest } from "@/lib/admin-auth";
+import * as kipay from "@/lib/kipay";
+import { autoCreditIfPaid } from "@/lib/users";
 
 export const runtime = "nodejs";
 
@@ -14,6 +16,27 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await listDeposits(150);
+    // Reconcile: cek KiPay untuk deposit PENDING yang mungkin sudah lunas
+    for (const x of rows) {
+      const st = String(x.status || "").toUpperCase();
+      if (st !== "PENDING" && st !== "WAIT") continue;
+      if (String(x.gateway || "").toLowerCase() !== "kipay") continue;
+      try {
+        const live = await kipay.getTransaction(x.trxId);
+        if (live.success && live.data && live.data.status === "paid") {
+          await autoCreditIfPaid(x.trxId, Number(x.amount || 0));
+          await updateDepositLog(x.trxId, {
+            status: "PAID",
+            paidAt: new Date().toISOString(),
+            payAmount: live.data.amount,
+          });
+          x.status = "PAID";
+          x.paidAt = new Date().toISOString();
+        }
+      } catch {
+        /* skip one */
+      }
+    }
     const data = rows.map((x) => ({
       id: x.id || x.trxId,
       trxId: x.trxId,
