@@ -50,11 +50,27 @@ export async function GET(req: NextRequest) {
       user: x.username ? { username: x.username } : null,
       username: x.username || null,
     }));
+    const paid = data.filter((x) => /PAID|SUCCESS|MANUAL/i.test(String(x.status || "")));
+    const pending = data.filter((x) => /PENDING|WAIT/i.test(String(x.status || "")));
+    const kipayPaid = paid.filter((x) => String(x.gateway || "").toLowerCase() === "kipay");
+    const totalPaidAmount = paid.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totalKipayPaid = kipayPaid.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totalPendingAmount = pending.reduce((s, x) => s + Number(x.amount || 0), 0);
+
     return NextResponse.json({
       success: true,
       data,
       total: data.length,
       source: "redis",
+      totals: {
+        all: data.length,
+        paid: paid.length,
+        pending: pending.length,
+        totalPaidAmount,
+        totalKipayPaid,
+        totalPendingAmount,
+        note: "Total lunas disinkron dari log deposit + cek KiPay untuk PENDING",
+      },
     });
   } catch (e) {
     console.error("[admin.deposits]", e);
