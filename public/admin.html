@@ -851,14 +851,22 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       var kind = orderKind(o), otp = o.otp || o.code || "", m = OK_LBL[kind];
       var sbadge = m ? '<span class="badge ' + m[1] + '">' + m[0] + "</span>" : badge(o.statusLabel || o.status || "—");
       var otpCell = otp ? '<b class="otpv">' + esc(String(otp)) + "</b>" : '<span class="muted">—</span>';
-      return "<tr><td class='k-time nw'>" + when(o.createdAt) + "</td><td class='k-user'>" + esc(o.username || (o.user && o.user.username) || "—") + "</td><td class='k-svc'>" + esc(o.serviceName || o.service || "—") + "</td><td class='k-phone mono cp'>" + esc(o.phone || "—") + "</td><td class='k-price num nw'>" + rp(o.price) + "</td><td class='k-otp lb-in" + (otp ? " cp" : "") + "'>" + otpCell + "</td><td class='k-st'>" + sbadge + "</td><td class='k-act'>" + orderActions(o, kind) + "</td></tr>";
+      return "<tr><td class='k-time nw'>" + when(o.createdAt) + "</td><td class='k-user'>" + esc(o.username || (o.user && o.user.username) || "—") + "</td><td class='k-svc'>" + esc(o.serviceName || o.service || "—") + "</td><td class='k-phone mono cp'>" + esc(o.phone || "—") + "</td><td class='k-price num nw'>" + rp(o.price) + "</td><td class='k-otp lb-in" + (otp ? " cp" : "") + "'>" + otpCell + "</td><td class='k-timer num'>" + (function(){
+        if (kind === "success" || otp) return '<span class="badge ok">OTP masuk</span>';
+        if (kind === "expired" || kind === "cancel" || kind === "refund") return '<span class="badge bad">Habis</span>';
+        var exp = o.expiresAt ? new Date(o.expiresAt).getTime() : (o.createdAt ? new Date(o.createdAt).getTime() + 20*60000 : 0);
+        var left = Math.max(0, exp - Date.now());
+        if (left <= 0) return '<span class="badge bad">Habis</span>';
+        var mm = Math.floor(left/60000), ss = Math.floor((left%60000)/1000);
+        return '<b class="mono" style="color:' + (left < 120000 ? '#ef4444' : left < 300000 ? '#f59e0b' : '#16a34a') + '">' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b><span class="sub2">sisa</span>';
+      })() + "</td><td class='k-st'>" + sbadge + "</td><td class='k-act'>" + orderActions(o, kind) + "</td></tr>";
     }).join("");
     $("content").innerHTML =
       '<div class="grid">' + st("Total order", cnt.all, "", "list", "all") + st("Order pending", cnt.pending, "warn", "clock", "pending") + st("OTP sukses", cnt.success, "ok", "checkc", "success") + st("Refund", cnt.refund, "info", "undo", "refund") + "</div>" +
       (j.note ? '<div class="alert info">' + ico("info") + "<div>" + esc(j.note) + "</div></div>" : "") +
       '<div class="card list">' + chead("bag", subLabel("orders", f), shown.length + " dari " + list.length + " order") +
       '<details class="guide"><summary>' + ico("info") + 'Panduan tombol aksi</summary><div class="gb"><div>' + ico("refresh") + "<span><b>Cek OTP</b>Tarik status live dari Nokos</span></div><div>" + ico("check") + "<span><b>Tandai Sukses</b>Isi kode OTP secara manual</span></div><div>" + ico("undo") + "<span><b>Refund</b>Hanya jika OTP belum masuk</span></div></div></details>" +
-      table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Status", "Aksi"], rows, 8, OK_EMPTY[f] || "Belum ada order", "t-ord") + "</div>";
+      table(["Waktu", "User", "Layanan", "Nomor", "Harga", "OTP", "Timer", "Status", "Aksi"], rows, 9, OK_EMPTY[f] || "Belum ada order", "t-ord") + "</div>";
     bindOrderActs();
   }
   function bindOrderActs() {
