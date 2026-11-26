@@ -34,6 +34,36 @@ export async function GET(req: NextRequest) {
   try {
     let rows = await listOrders(200);
 
+    // Sync pending dengan nokos.co.id + tandai kadaluarsa (20 menit seperti toko)
+    const OTP_TTL = 20 * 60 * 1000;
+    const now = Date.now();
+    for (const x of rows) {
+      const st = String(x.status || "").toUpperCase();
+      const hasOtp = Boolean(x.otp && String(x.otp).trim());
+      if (hasOtp || /OTP_SUCCESS|DONE|REFUND|CANCEL|EXPIRE|TIMEOUT|WAKTU/.test(st)) continue;
+      const created = new Date(x.createdAt || 0).getTime();
+      const expired = created > 0 && now - created > OTP_TTL;
+      if (x.activationId && !expired) {
+        try {
+          const live = await nokos.getStatus(x.activationId);
+          const d = (live && live.success ? live.data : null) as StatusData | null;
+          const code = d && (d.code || d.otp || d.sms_code);
+          if (code) {
+            await updateOrderByActivation(x.activationId, { status: "OTP_SUCCESS", otp: String(code) });
+            x.status = "OTP_SUCCESS";
+            x.otp = String(code);
+          } else if (d && /EXPIRE|TIMEOUT|CANCEL|NO_CODE/.test(String(d.status || "").toUpperCase())) {
+            await updateOrderByActivation(x.activationId, { status: "EXPIRED" });
+            x.status = "EXPIRED";
+          }
+        } catch { /* skip */ }
+      }
+      if (expired && !hasOtp && !/OTP_SUCCESS|DONE/.test(st)) {
+        try { await updateOrderByActivation(x.activationId || x.id, { status: "EXPIRED" }); } catch {}
+        x.status = "EXPIRED";
+      }
+    }
+
     let data = rows.map((x) => {
       const label = statusLabel(x.status, x.otp);
       return {
@@ -48,6 +78,7 @@ export async function GET(req: NextRequest) {
         price: x.price,
         userId: x.userId,
         createdAt: x.createdAt,
+        expiresAt: x.createdAt ? new Date(new Date(x.createdAt).getTime() + 20 * 60 * 1000).toISOString() : null,
         otp: x.otp,
         canRefund:
           !isOtpReceived(x) &&
