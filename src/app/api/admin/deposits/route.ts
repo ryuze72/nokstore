@@ -37,7 +37,13 @@ export async function GET(req: NextRequest) {
         /* skip one */
       }
     }
-    const data = rows.map((x) => ({
+    const seen = new Set<string>();
+    const unique = rows.filter((x) => {
+      if (seen.has(x.trxId)) return false;
+      seen.add(x.trxId);
+      return true;
+    });
+    const data = unique.map((x) => ({
       id: x.id || x.trxId,
       trxId: x.trxId,
       userId: x.userId,
