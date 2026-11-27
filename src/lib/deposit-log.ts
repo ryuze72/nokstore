@@ -112,15 +112,29 @@ export async function logDeposit(input: {
   if (hasRedis()) {
     const r = getRedis()!;
     const raw = JSON.stringify(item);
-    await r.lpush(LIST, raw);
-    await r.ltrim(LIST, 0, MAX - 1);
-    await r.lpush(USER(item.userId), raw);
-    await r.ltrim(USER(item.userId), 0, 49);
+    // Cek apakah trxId sudah ada — update, jangan push baru
+    const existing = (await r.lrange(LIST, 0, MAX - 1)) as unknown[];
+    const list = (existing || []).map(parse).filter(Boolean) as DepositLog[];
+    const idx = list.findIndex((x) => x.trxId === item.trxId);
+    if (idx >= 0) {
+      list[idx] = { ...list[idx], ...item, createdAt: list[idx].createdAt };
+    } else {
+      list.unshift(item);
+    }
+    const trimmed = list.slice(0, MAX);
+    await r.del(LIST);
+    if (trimmed.length) await r.rpush(LIST, ...trimmed.map((x) => JSON.stringify(x)).reverse());
+    // User list
+    const ul = trimmed.filter((x) => x.userId === item.userId).slice(0, 50);
+    await r.del(USER(item.userId));
+    if (ul.length) await r.rpush(USER(item.userId), ...ul.map((x) => JSON.stringify(x)).reverse());
     return item;
   }
 
   const arr = mem();
-  arr.unshift(item);
+  const mi = arr.findIndex((x) => x.trxId === item.trxId);
+  if (mi >= 0) arr[mi] = { ...arr[mi], ...item, createdAt: arr[mi].createdAt };
+  else arr.unshift(item);
   if (arr.length > MAX) arr.length = MAX;
   return item;
 }
@@ -173,8 +187,11 @@ export async function listDeposits(limit = 100): Promise<DepositLog[]> {
   } else {
     list = mem().slice(0, n);
   }
+  const seen = new Set<string>();
   const out: DepositLog[] = [];
   for (const item of list) {
+    if (seen.has(item.trxId)) continue;
+    seen.add(item.trxId);
     const next = applyQrisExpiry(item);
     if (next.status === "GAGAL_BAYAR" && item.status !== "GAGAL_BAYAR") {
       try {
@@ -203,5 +220,10 @@ export async function listDepositsByUser(userId: string, limit = 50): Promise<De
   } else {
     list = mem().filter((x) => x.userId === uid).slice(0, n);
   }
-  return list.map(applyQrisExpiry);
+  const seen = new Set<string>();
+  return list.filter((x) => {
+    if (seen.has(x.trxId)) return false;
+    seen.add(x.trxId);
+    return true;
+  }).map(applyQrisExpiry);
 }
