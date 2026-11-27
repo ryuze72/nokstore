@@ -12,7 +12,10 @@ export const runtime = "nodejs";
 
 export async function GET() {
   const s = await loadSettings();
-  return NextResponse.json({ success: true, data: s });
+  return NextResponse.json(
+    { success: true, data: s },
+    { headers: { "Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache" } }
+  );
 }
 
 export async function POST(req: NextRequest) {
