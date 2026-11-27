@@ -2789,6 +2789,19 @@ main>section:not([hidden]){animation:lgIn .25s ease both}
 html body .top .w,html body .tin{border-color:rgba(30,60,170,.13);box-shadow:inset 0 1px 0 #fff,0 10px 22px -12px rgba(30,60,170,.45)}
 html.dark body .top .w,html.dark body .tin{border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 12px 26px -14px rgba(0,0,0,.7)}
 span.fl{display:flex!important;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.02em}
+/* top up: riwayat & bukti transaksi */
+.rck{width:68px;height:68px;border-radius:50%;margin:4px auto 12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#34c759,#1f9d4a);box-shadow:0 10px 22px -10px rgba(30,160,80,.8)}
+.rct{text-align:center;font-size:20px;font-weight:800;margin:0}
+.rca{text-align:center;font-size:34px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.rcs{text-align:center;font-size:13px;color:var(--mut);margin-bottom:16px}
+.rcl{border-top:1.5px dashed var(--ln);padding-top:4px}
+.rcr{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;font-size:14px;border-bottom:1px solid var(--ln)}
+.rcr span{color:var(--mut);flex:none}.rcr b{text-align:right;word-break:break-all;font-weight:700}
+.rcr .cpy{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ac)}
+.rcf{text-align:center;font-size:12px;color:var(--mut);margin:14px 0 12px}
+#rcSh{margin-bottom:8px}#sRcp .sheet{max-height:92vh;overflow:auto}
+.rs #amts,.rs label.f,.rs #dSum{display:none}
+.hc.dp{cursor:pointer}.hc.dp:active{transform:scale(.99)}.dpH{font-size:12px;color:var(--ac);margin-top:4px;font-weight:600}
 </style>
 
 </head>
@@ -2900,6 +2913,7 @@ span.fl{display:flex!important;align-items:center;justify-content:center;font-si
 <div class="bd" id="sInfo"><div class="sheet"><div class="hd"></div><h3>Informasi akun</h3><div id="iBody" style="margin-top:8px"></div>
  <div class="glass" style="padding:14px;margin-top:14px"><div class="mut" style="font-weight:600">Link referral kamu</div><div id="rLink" style="font-size:13px;word-break:break-all;font-weight:600;margin:6px 0 10px">—</div><div style="display:flex;gap:8px"><button class="btn p sm" id="bCpRef">Salin kode</button><button class="btn sm" id="bCpRefL">Salin link</button></div></div>
  <button class="btn blk" data-x style="margin-top:14px">Tutup</button></div></div>
+<div class="bd" id="sRcp"><div class="sheet"><div class="hd"></div><div id="rcB"></div><button class="btn p blk" id="rcSh">Bagikan bukti</button><button class="btn blk" data-x>Tutup</button></div></div>
 <div class="bd" id="sDoc"><div class="sheet"><div class="hd"></div><h3 id="dcT">—</h3><div class="doc" id="dcB"></div><button class="btn blk" data-x style="margin-top:14px">Tutup</button></div></div>
 <div class="bd" id="sOut"><div class="sheet"><div class="hd"></div><h3>Keluar dari akun?</h3><p class="mut">Kamu perlu masuk lagi untuk membeli nomor dan melihat kode OTP.</p><p class="err" id="oNote" hidden>Masih ada nomor yang menunggu OTP. Batalkan dulu jika tidak ingin kehilangan kodenya.</p><button class="btn d blk" id="bOut" style="margin-top:14px">Ya, keluar</button><button class="btn blk" data-x>Batal</button></div></div>
 <div class="bd" id="sRep"><div class="sheet"><div class="hd"></div><h3>Buat laporan</h3><p class="mut">Isi nomor WhatsApp aktif. Username akunmu ikut terkirim ke admin.</p>
@@ -3044,28 +3058,59 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
 async function syncOrders(){const r=await api('listMyOrders',{limit:50});if(!r.success||!Array.isArray(r.data))return;S.hist=r.data.map(o=>({activation_id:o.activationId||o.id,phone:o.phone||'',service:o.service||'',serviceName:o.serviceName||o.service||'',price:+o.price||0,status:o.status==='OTP_SUCCESS'||o.otp?'STATUS_OK':o.status==='WAIT_CODE'?'STATUS_WAIT_CODE':o.status||'',code:o.otp||o.code||'',countryId:o.countryId,countryName:o.countryName,at:o.createdAt||Date.now(),exp:o.expiresAt||(o.createdAt||Date.now())+20*60000}));LS.set('nokstore_orders_v1',S.hist);renderOtp();if(S.tab==='riw')renderHist();poll()}
 const when=t=>t?new Date(t).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 function renderHist(){const L=$('#hList');$('#hBar').hidden=S.hs==='dep';
- if(S.hs==='dep'){const l=S.dep.slice().sort((a,b)=>b.at-a.at);L.innerHTML=l.length?l.map(d=>'<div class="hc g"><div class="hi">'+I('wallet')+'</div><div><b>Top up QRIS</b><div class="mut">+'+rp(d.credited)+' · '+when(d.at)+'</div><div class="mut">ID '+esc(d.id)+'<span class="pill">Berhasil</span></div></div></div>').join(''):'<div class="glass emp"><b>Belum ada top up</b>Top up yang berhasil di perangkat ini muncul di sini.</div>';return}
+ if(S.hs==='dep'){const l=S.dep.slice().sort((a,b)=>b.at-a.at);L.innerHTML=l.length?l.map(depCard).join(''):'<div class="glass emp"><b>Belum ada top up</b>Top up QRIS yang kamu buat di perangkat ini muncul di sini, termasuk yang masih menunggu atau kedaluwarsa.</div>';resolveDeps();return}
  let l=S.hist.slice();const q=S.hq.toLowerCase();if(q)l=l.filter(h=>(h.serviceName+' '+h.service).toLowerCase().includes(q)||String(h.phone).includes(q));
  if(S.hf==='ok')l=l.filter(h=>h.code);if(S.hf==='wait')l=l.filter(h=>!h.code&&h.status==='STATUS_WAIT_CODE');if(S.hf==='bad')l=l.filter(h=>!h.code&&h.status!=='STATUS_WAIT_CODE');
  L.innerHTML=l.length?l.map(histCard).join(''):'<div class="glass emp"><b>Belum ada riwayat</b>Pembelian nomor muncul di sini.</div>'}
 $('#hList').onclick=e=>{const b=e.target.closest('[data-again]');if(!b)return;pick(b.dataset.again,b.dataset.an);go('beli');const cid=b.dataset.ac;if(cid)setTimeout(()=>{const r=S.rows.find(x=>String(x.countryId)===cid);r?confirmBuy(r):toast('Pilih negara di daftar')},900)};
 $('#sgH').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;S.hs=b.dataset.hs;$$('#sgH button').forEach(x=>x.classList.toggle('on',x===b));renderHist()};
 $('#hQ').oninput=e=>{S.hq=e.target.value;renderHist()};$('#hF').onchange=e=>{S.hf=e.target.value;renderHist()};
-/* top up */
+/* top up: semua deposit (menunggu, berhasil, kedaluwarsa) tercatat */
 let dT,qT,QR=null;function stopDep(){clearTimeout(dT);clearInterval(qT)}
-function openDep(){QR=null;stopDep();$('#qBox').hidden=true;$('#bQris').hidden=false;$('#dAmt').value=S.amt;$('#amts').innerHTML=S.presets.map(p=>'<button class="ch'+(p===S.amt?' on':'')+'" data-amt="'+p+'">'+rp(p)+'</button>').join('');depSum();open('sDep')}
+const saveDep=()=>{S.dep=S.dep.slice(0,50);try{LS.set('nokstore_deposits_v1',S.dep)}catch{}};
+const depSt=d=>d.status==='paid'||(!d.status&&d.credited)?'paid':d.status==='pending'&&d.exp>Date.now()?'pending':'expired';
+const depRef=id=>S.dep.find(x=>x.id===String(id));
+const fmtH=l=>{const s=Math.max(0,l/1000|0),h=s/3600|0,m=s%3600/60|0;return(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const depRefresh=()=>{if(S.tab==='riw'&&S.hs==='dep')renderHist()};
+const dtFull=t=>{const x=new Date(t);return x.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+' · '+x.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(/\./g,':')};
+function depCard(d){const st=depSt(d),amt=st==='paid'?(d.credited||d.amount):d.amount,lab=st==='paid'?'Berhasil':st==='pending'?'Menunggu pembayaran':'Kedaluwarsa';
+ return'<div class="hc g dp" data-dp="'+esc(d.id)+'" role="button"><div class="hi">'+I('wallet')+'</div><div style="flex:1;min-width:0"><b>Top up QRIS</b><div class="mut">'+(st==='paid'?'+':'')+rp(amt)+' · '+when(d.at)+'</div><div class="mut">ID '+esc(d.id)+'<span class="pill'+(st==='paid'?'':st==='pending'?' w':' b')+'">'+lab+'</span></div>'+(st==='pending'?'<div class="htm" data-dexp="'+d.exp+'">Sisa waktu bayar: '+fmtH(d.exp-Date.now())+'</div>':'')+'<div class="dpH">'+(st==='pending'?'Ketuk untuk bayar dengan QRIS':st==='paid'?'Ketuk untuk lihat bukti transaksi':'Ketuk untuk lihat detail')+'</div></div></div>'}
+let rdAt=0;async function resolveDeps(force){if(!tok()||(!force&&Date.now()-rdAt<15000))return;rdAt=Date.now();const l=S.dep.filter(d=>d.status==='pending'||(d.status==='expired'&&!d.chk&&Date.now()-(d.exp||0)<7*864e5)).slice(0,6);let ch=0;
+ for(const d of l){const r=await api('checkDeposit',{transaction_id:d.id,credit_amount:d.credit_amount||d.amount});if(!(r.success&&r.data))continue;const st=r.data.status;
+  if(st==='paid'){d.status='paid';d.credited=+r.data.credited||d.amount;d.paidAt=Date.now();delete d.qr;ch=1;if(r.data.wallet!=null)setBal(r.data.wallet);else syncBal();toast('Top up '+rp(d.credited)+' berhasil')}
+  else if(st==='expired'||(d.exp&&d.exp<Date.now())){d.status='expired';d.chk=1;delete d.qr;ch=1}}
+ if(ch){saveDep();depRefresh()}}
+const dSub='Pilih nominal, lalu scan QRIS dari e-wallet atau m-banking.';function openDep(){QR=null;stopDep();$('#sDep').classList.remove('rs');$('#sDep h3').textContent='Top up saldo';$('#sDep .sheet>p.mut:not(#dSum)').textContent=dSub;$('#qBox').hidden=true;$('#bQris').hidden=false;$('#dAmt').value=S.amt;$('#amts').innerHTML=S.presets.map(p=>'<button class="ch'+(p===S.amt?' on':'')+'" data-amt="'+p+'">'+rp(p)+'</button>').join('');depSum();open('sDep')}
 function depSum(){const t=S.bonus.filter(x=>S.amt>=+x.min).pop();$('#dSum').innerHTML='Metode: <b>QRIS</b> · Saldo masuk: <b>'+rp(S.amt)+'</b>'+(t?' · perkiraan bonus '+(t.bonusPct?t.bonusPct+'%':rp(t.bonus||0)):'')+'<br>Bonus final dihitung server saat pembayaran lunas.'}
 $('#amts').onclick=e=>{const b=e.target.closest('[data-amt]');if(!b)return;S.amt=+b.dataset.amt;$('#dAmt').value=S.amt;$$('#amts .ch').forEach(x=>x.classList.toggle('on',x===b));depSum()};
 $('#dAmt').oninput=e=>{S.amt=+e.target.value||0;depSum()};
+function showQr(){const T=155*60000;$('#qBox').hidden=false;$('#bQris').hidden=true;$('#qImg').style.opacity=1;$('#qImg').src=QR.qr_image||QR.qris_url||'';$('#qH').textContent='Scan QRIS · menunggu pembayaran…';
+ const tick=()=>{const l=QR?QR.exp-Date.now():0;$('#qT').textContent=fmtH(l);$('#qBar').style.width=Math.max(0,Math.min(100,l/T*100))+'%';if(QR&&l<=0){const d=depRef(QR.transaction_id);if(d){d.status='expired';delete d.qr;saveDep();depRefresh()}stopDep();QR=null;$('#qH').textContent='QRIS kedaluwarsa · buat ulang';$('#qImg').style.opacity=.35;$('#bQris').hidden=false;toast('QRIS kedaluwarsa. Buat QRIS baru.',1)}};
+ tick();clearInterval(qT);qT=setInterval(tick,1000);depPoll()}
 $('#bQris').onclick=async()=>{S.amt=+$('#dAmt').value||10000;const b=$('#bQris');b.disabled=true;const r=await api('createDeposit',{amount:S.amt});b.disabled=false;if(!r.success)return toast(r.error||'Gagal membuat QRIS',1);
- QR=r.data;const exp=new Date(QR.expires_at||QR.expiresAt||0).getTime(),T=155*60000;QR.exp=exp>Date.now()?exp:Date.now()+T;$('#qBox').hidden=false;b.hidden=true;$('#qImg').style.opacity=1;$('#qImg').src=QR.qr_image||QR.qris_url||'';$('#qH').textContent='Scan QRIS · menunggu pembayaran…';
- const tick=()=>{const l=QR?QR.exp-Date.now():0;const s=Math.max(0,l/1000|0),h=s/3600|0,m=s%3600/60|0;$('#qT').textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('#qBar').style.width=Math.max(0,Math.min(100,l/T*100))+'%';if(QR&&l<=0){stopDep();$('#qH').textContent='QRIS kedaluwarsa · buat ulang';$('#qImg').style.opacity=.35;$('#bQris').hidden=false;toast('QRIS kedaluwarsa. Buat QRIS baru.',1)}};
- tick();qT=setInterval(tick,1000);depPoll()};
-function depPoll(){clearTimeout(dT);const q=QR;if(!q)return;(async()=>{const r=await api('checkDeposit',{transaction_id:q.transaction_id,credit_amount:q.credit_amount||S.amt});if(QR!==q)return;
- if(r.success&&r.data&&r.data.status==='paid'){const c=+r.data.credited||S.amt;S.dep.unshift({id:String(q.transaction_id||''),credited:c,at:Date.now()});S.dep=S.dep.slice(0,50);LS.set('nokstore_deposits_v1',S.dep);toast('Top up +'+rp(c));if(r.data.wallet!=null)setBal(r.data.wallet);else syncBal();QR=null;shut('sDep');return}
- if(r.data&&r.data.status==='expired'){QR=null;stopDep();$('#qH').textContent='QRIS kedaluwarsa · buat ulang';$('#bQris').hidden=false;return}
+ QR=r.data;const exp=new Date(QR.expires_at||QR.expiresAt||0).getTime();QR.exp=exp>Date.now()?exp:Date.now()+155*60000;
+ const d={id:String(QR.transaction_id||Date.now()),amount:S.amt,credit_amount:QR.credit_amount||S.amt,pay:QR.pay_amount||QR.amount||S.amt,status:'pending',at:Date.now(),exp:QR.exp,qr:QR.qr_image||QR.qris_url||''};S.dep=S.dep.filter(x=>x.id!==d.id);S.dep.unshift(d);saveDep();depRefresh();showQr()};
+function depPoll(){clearTimeout(dT);const q=QR;if(!q)return;(async()=>{const r=await api('checkDeposit',{transaction_id:q.transaction_id,credit_amount:q.credit_amount||S.amt});if(QR!==q)return;const d=depRef(q.transaction_id);
+ if(r.success&&r.data&&r.data.status==='paid'){const c=+r.data.credited||(d&&d.amount)||S.amt;if(d){d.status='paid';d.credited=c;d.paidAt=Date.now();delete d.qr}saveDep();depRefresh();toast('Top up +'+rp(c));if(r.data.wallet!=null)setBal(r.data.wallet);else syncBal();QR=null;shut('sDep');if(d)setTimeout(()=>showRcp(d),380);return}
+ if(r.data&&r.data.status==='expired'){if(d){d.status='expired';delete d.qr;saveDep();depRefresh()}QR=null;stopDep();$('#qH').textContent='QRIS kedaluwarsa · buat ulang';$('#bQris').hidden=false;return}
  dT=setTimeout(depPoll,2500)})()}
 $('#bCpAmt').onclick=()=>copy(String(QR&&(QR.pay_amount||QR.amount)||S.amt),'Nominal disalin');
+function resumeDep(d){S.amt=d.amount;if(!d.qr){toast('QRIS tidak tersimpan. Buat QRIS baru.',1);return openDep()}openDep();$('#sDep').classList.add('rs');$('#sDep h3').textContent='Bayar dengan QRIS';$('#sDep .sheet>p.mut:not(#dSum)').textContent='Scan QRIS dari e-wallet atau m-banking, saldo masuk otomatis setelah dibayar.';QR={transaction_id:d.id,credit_amount:d.credit_amount,pay_amount:d.pay,exp:d.exp,qr_image:d.qr};showQr();$('#qH').textContent='Scan QRIS · nominal '+rp(d.pay||d.amount)+' · menunggu pembayaran…'}
+/* bukti transaksi */
+const rcRows=d=>{const c=d.credited||d.amount,bo=Math.max(0,c-(d.amount||c));return[['Status','Berhasil'],['Tanggal & waktu',dtFull(d.paidAt||d.at)],['Metode pembayaran','QRIS'],['ID transaksi',d.id],['Nominal top up',rp(d.amount||c)]].concat(bo?[['Bonus',rp(bo)]]:[]).concat([['Total saldo masuk',rp(c)]])};
+let RCP=null;function showRcp(d){RCP=d;const c=d.credited||d.amount;$('#rcB').innerHTML='<div class="rck"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg></div><h3 class="rct">Top up berhasil</h3><div class="rca">'+rp(c)+'</div><div class="rcs">Saldo sudah masuk ke akunmu</div><div class="rcl">'+rcRows(d).map(r=>'<div class="rcr"><span>'+r[0]+'</span>'+(r[0]==='Status'?'<b class="pill">Berhasil</b>':r[0]==='ID transaksi'?'<b class="cpy" data-cpid="'+esc(d.id)+'">'+esc(d.id)+' '+I('copy')+'</b>':'<b>'+esc(r[1])+'</b>')+'</div>').join('')+'</div><div class="rcf">Bukti transaksi digital · NokosReceh</div>';open('sRcp')}
+function rcImg(d){const rows=rcRows(d),W=720,H=620+rows.length*76,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),F='"Plus Jakarta Sans",Inter,sans-serif',g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2f6df6');g.addColorStop(1,'#6a58f0');x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='#fff';x.font='800 34px '+F;x.textAlign='left';x.fillText('NokosReceh',48,84);x.globalAlpha=.8;x.font='600 24px '+F;x.fillText('Bukti transaksi',48,120);x.globalAlpha=1;
+ x.beginPath();x.roundRect?x.roundRect(40,170,W-80,H-230,36):x.rect(40,170,W-80,H-230);x.fill();
+ x.fillStyle='#22b455';x.beginPath();x.arc(W/2,170,54,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=9;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(W/2-22,170);x.lineTo(W/2-6,186);x.lineTo(W/2+24,154);x.stroke();
+ x.textAlign='center';x.fillStyle='#111827';x.font='800 36px '+F;x.fillText('Top up berhasil',W/2,285);x.font='800 62px '+F;x.fillText(rp(d.credited||d.amount),W/2,360);x.fillStyle='#6b7280';x.font='500 24px '+F;x.fillText('Saldo sudah masuk ke akunmu',W/2,404);
+ x.strokeStyle='#d1d5db';x.lineWidth=2;x.setLineDash([10,8]);x.beginPath();x.moveTo(72,440);x.lineTo(W-72,440);x.stroke();x.setLineDash([]);
+ rows.forEach((r,i)=>{const y=500+i*76;x.textAlign='left';x.fillStyle='#6b7280';x.font='500 25px '+F;x.fillText(r[0],72,y);const lw=x.measureText(r[0]).width;x.textAlign='right';x.fillStyle=r[0]==='Status'?'#1f9d4a':'#111827';let s=26;x.font='700 '+s+'px '+F;while(x.measureText(r[1]).width>W-144-lw-28&&s>14){s--;x.font='700 '+s+'px '+F}x.fillText(r[1],W-72,y);x.strokeStyle='#eef0f4';x.beginPath();x.moveTo(72,y+28);x.lineTo(W-72,y+28);x.stroke()});
+ x.textAlign='center';x.fillStyle='#9ca3af';x.font='500 22px '+F;x.fillText('Bukti transaksi digital · NokosReceh',W/2,H-100);return c}
+$('#rcSh').onclick=async()=>{if(!RCP)return;try{const b=await new Promise(r=>rcImg(RCP).toBlob(r,'image/png')),f=new File([b],'bukti-topup-'+RCP.id+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Bukti top up NokosReceh'});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Bukti disimpan')}}catch(e){if(!e||e.name!=='AbortError')toast('Gagal membagikan bukti',1)}};
+document.addEventListener('click',e=>{const p=e.target.closest('[data-cpid]');if(p)return copy(p.dataset.cpid,'ID transaksi disalin');const c=e.target.closest('[data-dp]');if(!c)return;const d=depRef(c.dataset.dp);if(!d)return;const st=depSt(d);if(st==='paid')return showRcp(d);if(st==='pending')return resumeDep(d);S.amt=d.amount;openDep();toast('QRIS ini sudah kedaluwarsa. Buat QRIS baru dengan nominal yang sama.')});
+setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-dexp]').forEach(e=>{const l=e.dataset.dexp-Date.now();if(l<=0){e.textContent='Waktu pembayaran habis';depRefresh();return}e.textContent='Sisa waktu bayar: '+fmtH(l)})},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resolveDeps()});setTimeout(()=>resolveDeps(1),2500);
 /* profil */
 const DOC={cara:['Cara pakai','<ol><li>Daftar atau masuk akun.</li><li>Isi saldo lewat QRIS.</li><li>Pilih layanan dan negara, lalu beli nomor.</li><li>Pakai nomor di aplikasi tujuan, tunggu OTP di tab OTP.</li><li>Kode belum masuk? Batalkan, saldo kembali otomatis.</li></ol>'],
 faq:['FAQ','<h4>OTP tidak masuk?</h4><p>Tunggu beberapa menit dan pastikan nomor dipakai di aplikasi yang benar. Batalkan untuk refund selama masih menunggu.</p><h4>Saldo belum masuk?</h4><p>Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum bertambah, hubungi CS dengan bukti bayar.</p><h4>Beda Provider Hemat dan Express?</h4><p>Hemat lebih murah dengan stok besar. Express lebih cepat.</p><h4>Ganti perangkat?</h4><p>Masuk dengan akun yang sama. Riwayat order tersimpan di server.</p>'],
