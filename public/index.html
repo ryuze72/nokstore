@@ -3176,7 +3176,7 @@ $('#menu').onclick=e=>{const p=e.target.closest('.pal button');if(p)return setAc
  if(e.target.id==='pNtf'){PR.notif=e.target.checked;LS.set('nokstore_prefs_v1',PR);if(PR.notif&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();return}
  const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;
  if(k==='snd'||k==='ntf')return;if(k==='rep')return open('sRep');if(k==='thm'){const c=m.querySelector('input');c.checked=toggleTheme();return}if(k==='hist')return go('riw');
- if(k==='cs'){const n=(S.waCs||'').replace(/\D/g,'');if(!n)return toast('Nomor CS belum diatur',1);return window.open('https://wa.me/'+n+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');}
+ if(k==='cs'){const go=async()=>{try{const r=await fetch('/api/settings?t='+Date.now(),{cache:'no-store'});const j=await r.json();const w=j&&j.data&&j.data.waCs;if(w)S.waCs=String(w);}catch(e){}const n=(S.waCs||'').replace(/\D/g,'');if(!n)return toast('Nomor CS belum diatur',1);window.open('https://wa.me/'+n+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');};go();return;}
  if(k==='pwa'){if(deferred){deferred.prompt();deferred=null;renderProf()}else doc('ios');return}
  if(k==='info'){const c=S.ref||'';$('#iBody').innerHTML=[['Username',S.user],['WhatsApp',S.wa?'+'+S.wa:''],['ID pengguna',S.uid],['Saldo',rp(S.bal)],['Kode referral',c||'—']].filter(x=>x[1]).map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');$('#rLink').textContent=c?location.origin+'/?ref='+encodeURIComponent(c):'—';return open('sInfo')}
  if(DOC[k])doc(k)};
@@ -3195,7 +3195,7 @@ let seen=localStorage.nok_bc||'';async function bc(){if(!tok()||document.hidden)
 /* mulai */
 let booted=0;function boot(){if(booted){loadCatalog();return}booted=1;
  renderOtp();if(waits().length){go('otp');poll()}
- fetch('/api/settings').then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.waCs=String(w);if(typeof renderProf==='function')renderProf()}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
+ fetch('/api/settings?t='+Date.now()).then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.waCs=String(w);if(typeof renderProf==='function')renderProf()}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
  addEventListener('focus',()=>{syncBal();syncOrders()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBal();poll()}})}
 try{const u=new URL(location.href),al=u.searchParams.get('admin_login');if(al&&al.length>10){setTok(al);history.replaceState(null,'',location.pathname)}
  const rf=(u.searchParams.get('ref')||u.searchParams.get('referral')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rf){localStorage.nok_ref=rf;S.mode='register'}$('#aR').value=localStorage.nok_ref||''}catch{}
