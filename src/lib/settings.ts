@@ -55,7 +55,7 @@ const DEFAULTS: StoreSettings = {
   maintenance: false,
   siteName: "NokosReceh",
   depositNote: "Scan QRIS di bawah",
-  waCs: "6281234567890",
+  waCs: "6283829596033",
   bonusTiers: [
     { min: 50000, bonusPct: 2 },
     { min: 100000, bonusPct: 3 },
