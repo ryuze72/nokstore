@@ -2802,6 +2802,43 @@ span.fl{display:flex!important;align-items:center;justify-content:center;font-si
 #rcSh{margin-bottom:8px}#sRcp .sheet{max-height:92vh;overflow:auto}
 .rs #amts,.rs label.f,.rs #dSum{display:none}
 .hc.dp{cursor:pointer}.hc.dp:active{transform:scale(.99)}.dpH{font-size:12px;color:var(--ac);margin-top:4px;font-weight:600}
+.seg button{position:relative}.seg .sdot{position:absolute;top:8px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--or2);box-shadow:0 0 0 2px var(--bg),0 0 8px var(--or2)}.seg .sdot[hidden]{display:none}
+html.dark .tb.dot::after,html.dark .seg .sdot{box-shadow:0 0 0 2px rgba(34,44,96,.95),0 0 8px var(--or2)}
+/* ===== halaman masuk/daftar: warna tebal, jelas, mudah dibaca ===== */
+body:not(.in){background:linear-gradient(160deg,#1536b5,#3a2bd1 55%,#6a2fd8)}
+html.dark body:not(.in){background:linear-gradient(160deg,#0a1235,#1a1a5c 55%,#3a1a6b)}
+body:not(.in) .aur{display:none}
+#vAuth .alogo h1{color:#fff;font-size:38px;font-weight:800;letter-spacing:-.03em}
+#vAuth .alogo h1 b{color:#a9c6ff;-webkit-text-fill-color:#a9c6ff;background:none}
+#vAuth .alogo p{color:#e8eeff;font-size:16px;font-weight:600}
+#vAuth .lgo{filter:drop-shadow(0 10px 18px rgba(0,0,30,.5))}
+#vAuth .card{width:100%;max-width:420px;padding:26px 22px;background:#fff!important;color:#0b1230;border:0;border-radius:28px;box-shadow:0 28px 60px -22px rgba(4,8,60,.75)!important}
+html.dark #vAuth .card{background:#151d44!important;color:#f1f5ff;box-shadow:0 28px 60px -22px rgba(0,0,0,.8)!important}
+#vAuth .card h2{font-size:28px;font-weight:800;color:inherit}
+#vAuth .card .mut{color:#3c4a6b;font-size:15px;font-weight:500}
+html.dark #vAuth .card .mut{color:#b9c4e6}
+#vAuth .f{font-size:15px;font-weight:800;color:inherit;display:block}
+#vAuth .req{font-size:11px;font-weight:800;color:#fff;background:#e0342a;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+#vAuth .inp{width:100%;height:54px;margin-top:8px;padding:0 16px;font-size:17px;font-weight:600;color:#0b1230;background:#f1f4fd;border:2px solid #b4c0e6;border-radius:16px;box-shadow:none}
+#vAuth .inp::placeholder{color:#66738f;font-weight:500}
+#vAuth .inp:focus{background:#fff;border-color:#1f4fe8;box-shadow:0 0 0 4px rgba(31,79,232,.22)}
+html.dark #vAuth .inp{color:#fff;background:#0d1334;border-color:#3d4d8c}
+html.dark #vAuth .inp::placeholder{color:#8f9cc8}
+html.dark #vAuth .inp:focus{border-color:#7aa5ff;background:#0d1334;box-shadow:0 0 0 4px rgba(122,165,255,.25)}
+#vAuth .eye{color:#3c4a6b}html.dark #vAuth .eye{color:#b9c4e6}
+#vAuth .hint{font-size:13px;line-height:1.45;color:#3c4a6b;margin:8px 0 0;font-weight:500}
+html.dark #vAuth .hint{color:#b9c4e6}
+#vAuth .err{background:#ffe6e4;color:#b3170d;border:1.5px solid #ffb1ab;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:700}
+html.dark #vAuth .err{background:#4a1520;color:#ffb3ad;border-color:#8a2b36}
+#vAuth .btn.p{height:58px;font-size:18px;font-weight:800;color:#fff;background:linear-gradient(180deg,#3b73ff,#1f4fe8)!important;border:0;border-radius:18px;box-shadow:0 14px 26px -12px rgba(31,79,232,.9)!important}
+#vAuth .btn.p:disabled{opacity:.7}
+#vAuth .sw{font-size:16px;font-weight:600;color:inherit}
+#vAuth .sw button{color:#1f4fe8;font-weight:800;text-decoration:underline;text-underline-offset:3px;font-size:16px}
+html.dark #vAuth .sw button{color:#9cc0ff}
+#vAuth .perks span{background:#fff;color:#0b1230;border:0;font-size:14px;font-weight:800;box-shadow:0 10px 20px -12px rgba(0,0,30,.6)}
+#vAuth .perks .i{color:#1f4fe8}
+html.dark #vAuth .perks span{background:rgba(255,255,255,.14);color:#fff}html.dark #vAuth .perks .i{color:#a9c6ff}
+body:not(.in)::before{display:none!important}
 </style>
 
 </head>
@@ -2839,6 +2876,7 @@ span.fl{display:flex!important;align-items:center;justify-content:center;font-si
   <h2 id="aT">Masuk akun</h2><p class="mut" id="aD"></p>
   <label class="f">Username<input id="aU" class="inp" autocomplete="username" autocapitalize="none" autocorrect="off" placeholder="Username kamu"></label>
   <label class="f">Password<div class="pw"><input id="aP" class="inp" type="password" autocomplete="current-password" placeholder="Password"><button type="button" class="eye" id="aEye" aria-label="Lihat password"><svg class="i"><use href="#i-eye"/></svg></button></div></label>
+  <label class="f" id="aPW" hidden>Nomor WhatsApp<span class="req">Wajib</span><input id="aPh" class="inp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 081234567890"><p class="hint">Dipakai admin untuk menghubungi dan memberi kabar jika ada kendala pada pesananmu. Pastikan nomor aktif di WhatsApp.</p></label>
   <label class="f" id="aRW" hidden>Kode referral (opsional)<input id="aR" class="inp" autocomplete="off" placeholder="Contoh: K7MP2X"></label>
   <p class="err" id="aE" hidden role="alert"></p>
   <button class="btn p blk" id="aS">Masuk sekarang</button>
@@ -2953,10 +2991,11 @@ const cu=(e,a,b)=>{cancelAnimationFrame(e._r);if(matchMedia('(prefers-reduced-mo
 const setBal=n=>{const o=S.bal||0;S.bal=Math.max(0,Math.round(+n||0));$$('[data-bal]').forEach(e=>cu(e,o,S.bal))};
 let balBusy=0;async function syncBal(){if(!tok()||balBusy)return;balBusy=1;const r=await api('getBalance');balBusy=0;if(r.success&&r.data&&r.data.balance!=null&&+r.data.balance!==S.bal)setBal(r.data.balance)}
 /* auth */
-function setUser(u){S.user=u.username;S.uid=u.id||u.user_id||u.userId||u._id||'';S.ref=u.referralCode||S.ref||'';setBal(u.balance)}
-function showAuth(){document.body.classList.remove('in');$('#vApp').hidden=true;$('#vAuth').hidden=false;const l=S.mode==='login';$('#aT').textContent=l?'Masuk akun':'Daftar akun';$('#aD').textContent=l?'Masuk untuk top up, beli nomor, dan cek OTP.':'Buat akun baru.';$('#aS').textContent=l?'Masuk sekarang':'Daftar sekarang';$('#aRW').hidden=l;$('#aP').autocomplete=l?'current-password':'new-password';$('#aW').innerHTML=l?'Belum punya akun? <button type="button">Daftar</button>':'Sudah punya akun? <button type="button">Masuk</button>';$('#aW button').onclick=()=>{S.mode=l?'register':'login';$('#aE').hidden=true;showAuth()}}
+function setUser(u){S.wa=String(u.phone||u.whatsapp||u.whatsapp_number||(function(){try{return localStorage.getItem('nok_wa')}catch{return''}})()||'');S.user=u.username;S.uid=u.id||u.user_id||u.userId||u._id||'';S.ref=u.referralCode||S.ref||'';setBal(u.balance)}
+function waNorm(v){let d=String(v||'').trim(),plus=d.startsWith('+');d=d.replace(/\D/g,'');if(!d)return'';if(!plus){if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d}if(d.startsWith('62'))return/^628\d{8,12}$/.test(d)?d:'';return d.length>=8&&d.length<=15?d:''}
+function showAuth(){document.body.classList.remove('in');$('#vApp').hidden=true;$('#vAuth').hidden=false;const l=S.mode==='login';$('#aT').textContent=l?'Masuk akun':'Daftar akun';$('#aD').textContent=l?'Masuk untuk top up, beli nomor, dan cek OTP.':'Buat akun baru.';$('#aS').textContent=l?'Masuk sekarang':'Daftar sekarang';$('#aRW').hidden=l;$('#aPW').hidden=l;$('#aP').autocomplete=l?'current-password':'new-password';$('#aW').innerHTML=l?'Belum punya akun? <button type="button">Daftar</button>':'Sudah punya akun? <button type="button">Masuk</button>';$('#aW button').onclick=()=>{S.mode=l?'register':'login';$('#aE').hidden=true;showAuth()}}
 async function loadMe(){if(!tok())return showAuth();const r=await auth('me');if(r.success&&r.data){setUser(r.data);showApp();boot()}else if(r.net){showAuth();toast(r.error,1);setTimeout(loadMe,4000)}else{setTok('');showAuth()}}
-$('#fAuth').onsubmit=async e=>{e.preventDefault();const u=$('#aU').value.trim(),p=$('#aP').value,E=$('#aE'),B=$('#aS');if(!u||!p){E.hidden=false;E.textContent='Isi username dan password';return}E.hidden=true;B.disabled=true;const body={username:u,password:p};if(S.mode==='register'){const rf=($('#aR').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(rf)body.referral=rf}
+$('#fAuth').onsubmit=async e=>{e.preventDefault();const u=$('#aU').value.trim(),p=$('#aP').value,E=$('#aE'),B=$('#aS');if(!u||!p){E.hidden=false;E.textContent='Isi username dan password';return}E.hidden=true;B.disabled=true;const body={username:u,password:p};if(S.mode==='register'){const wa=waNorm($('#aPh').value);if(!$('#aPh').value.trim()){E.hidden=false;E.textContent='Isi nomor WhatsApp aktif (wajib)';B.disabled=false;$('#aPh').focus();return}if(!wa){E.hidden=false;E.textContent='Nomor WhatsApp tidak valid. Contoh: 081234567890';B.disabled=false;$('#aPh').focus();return}body.phone=wa;body.whatsapp=wa;try{localStorage.setItem('nok_wa',wa)}catch{}const rf=($('#aR').value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(rf)body.referral=rf}
  const r=await auth(S.mode,body);B.disabled=false;
  if(!r.success){E.hidden=false;E.textContent=r.error||'Gagal masuk';return}
  if(r.isAdmin){location.href=r.redirect||'/admin.html';return}
@@ -2985,7 +3024,7 @@ $('#sgSv').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;S.serv
 async function loadCatalog(){const sv=S.server;const[a,c,d]=await Promise.all([api('getServices',{server:sv}),api('getCountries',{server:sv}),api('getDepositConfig')]);
  if(a.success&&Array.isArray(a.data))S.services=a.data;
  if(c.success&&Array.isArray(c.data))c.data.forEach(x=>{S.cn[x.id]=x.name;if(x.prefix)S.pref[x.id]=String(x.prefix).startsWith('+')?x.prefix:'+'+x.prefix});
- if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs){S.wa=String(d.data.waCs);if(S.tab==='prof')renderProf()}if(Array.isArray(d.data.bonusTiers))S.bonus=d.data.bonusTiers}
+ if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.wa=String(d.data.waCs);if(Array.isArray(d.data.bonusTiers))S.bonus=d.data.bonusTiers}
  renderSvc();await loadPrices()}
 const norm=r=>{if(!r||r.success===false||r.data==null)return null;const d=r.data,l=Array.isArray(d)?d:Array.isArray(d.rows)?d.rows:Array.isArray(d.list)?d.list:null;return l&&l.map(x=>{const o={...x};if(o.countryId==null)o.countryId=o.country;if(o.count==null)o.count=o.stock;if(o.priceIdr==null)o.priceIdr=o.price??o.cost;if(!o.countryName&&S.cn[o.countryId])o.countryName=S.cn[o.countryId];return o})};
 let pSeq=0;async function loadPrices(){const n=++pSeq;S.loading=true;S.fail='';offers();let rows=null,err='';for(let i=0;i<2&&!rows;i++){const r=await api('getPrices',{service:S.svc.code,server:S.server});if(n!==pSeq)return;rows=norm(r);if(!rows){err=(r&&r.error)||'Harga belum bisa dimuat.';if(!i)await new Promise(z=>setTimeout(z,600))}}
@@ -3067,7 +3106,8 @@ $('#sgH').onclick=e=>{const b=e.target.closest('[data-hs]');if(!b)return;S.hs=b.
 $('#hQ').oninput=e=>{S.hq=e.target.value;renderHist()};$('#hF').onchange=e=>{S.hf=e.target.value;renderHist()};
 /* top up: semua deposit (menunggu, berhasil, kedaluwarsa) tercatat */
 let dT,qT,QR=null;function stopDep(){clearTimeout(dT);clearInterval(qT)}
-const saveDep=()=>{S.dep=S.dep.slice(0,50);try{LS.set('nokstore_deposits_v1',S.dep)}catch{}};
+const saveDep=()=>{S.dep=S.dep.slice(0,50);try{LS.set('nokstore_deposits_v1',S.dep)}catch{}depDot()};
+function depDot(){const p=S.dep.some(d=>depSt(d)==='pending'),t=$('.tb[data-go=riw]'),b=$('#sgH [data-hs=dep]');if(t)t.classList.toggle('dot',p);if(b){let i=b.querySelector('.sdot');if(!i){i=document.createElement('i');i.className='sdot';b.appendChild(i)}i.hidden=!p}}
 const depSt=d=>d.status==='paid'||(!d.status&&d.credited)?'paid':d.status==='pending'&&d.exp>Date.now()?'pending':'expired';
 const depRef=id=>S.dep.find(x=>x.id===String(id));
 const fmtH=l=>{const s=Math.max(0,l/1000|0),h=s/3600|0,m=s%3600/60|0;return(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
@@ -3109,8 +3149,8 @@ function rcImg(d){const rows=rcRows(d),W=720,H=620+rows.length*76,c=document.cre
  x.textAlign='center';x.fillStyle='#9ca3af';x.font='500 22px '+F;x.fillText('Bukti transaksi digital · NokosReceh',W/2,H-100);return c}
 $('#rcSh').onclick=async()=>{if(!RCP)return;try{const b=await new Promise(r=>rcImg(RCP).toBlob(r,'image/png')),f=new File([b],'bukti-topup-'+RCP.id+'.png',{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:'Bukti top up NokosReceh'});else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Bukti disimpan')}}catch(e){if(!e||e.name!=='AbortError')toast('Gagal membagikan bukti',1)}};
 document.addEventListener('click',e=>{const p=e.target.closest('[data-cpid]');if(p)return copy(p.dataset.cpid,'ID transaksi disalin');const c=e.target.closest('[data-dp]');if(!c)return;const d=depRef(c.dataset.dp);if(!d)return;const st=depSt(d);if(st==='paid')return showRcp(d);if(st==='pending')return resumeDep(d);S.amt=d.amount;openDep();toast('QRIS ini sudah kedaluwarsa. Buat QRIS baru dengan nominal yang sama.')});
-setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-dexp]').forEach(e=>{const l=e.dataset.dexp-Date.now();if(l<=0){e.textContent='Waktu pembayaran habis';depRefresh();return}e.textContent='Sisa waktu bayar: '+fmtH(l)})},1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)resolveDeps()});setTimeout(()=>resolveDeps(1),2500);
+setInterval(()=>{if(document.hidden)return;depDot();document.querySelectorAll('[data-dexp]').forEach(e=>{const l=e.dataset.dexp-Date.now();if(l<=0){e.textContent='Waktu pembayaran habis';depRefresh();return}e.textContent='Sisa waktu bayar: '+fmtH(l)})},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resolveDeps()});setTimeout(()=>resolveDeps(1),2500);depDot();
 /* profil */
 const DOC={cara:['Cara pakai','<ol><li>Daftar atau masuk akun.</li><li>Isi saldo lewat QRIS.</li><li>Pilih layanan dan negara, lalu beli nomor.</li><li>Pakai nomor di aplikasi tujuan, tunggu OTP di tab OTP.</li><li>Kode belum masuk? Batalkan, saldo kembali otomatis.</li></ol>'],
 faq:['FAQ','<h4>OTP tidak masuk?</h4><p>Tunggu beberapa menit dan pastikan nomor dipakai di aplikasi yang benar. Batalkan untuk refund selama masih menunggu.</p><h4>Saldo belum masuk?</h4><p>Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum bertambah, hubungi CS dengan bukti bayar.</p><h4>Beda Provider Hemat dan Express?</h4><p>Hemat lebih murah dengan stok besar. Express lebih cepat.</p><h4>Ganti perangkat?</h4><p>Masuk dengan akun yang sama. Riwayat order tersimpan di server.</p>'],
@@ -3136,9 +3176,9 @@ $('#menu').onclick=e=>{const p=e.target.closest('.pal button');if(p)return setAc
  if(e.target.id==='pNtf'){PR.notif=e.target.checked;LS.set('nokstore_prefs_v1',PR);if(PR.notif&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();return}
  const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;
  if(k==='snd'||k==='ntf')return;if(k==='rep')return open('sRep');if(k==='thm'){const c=m.querySelector('input');c.checked=toggleTheme();return}if(k==='hist')return go('riw');
- if(k==='cs'){const openCs=()=>window.open('https://wa.me/'+String(S.wa||'').replace(/\D/g,'')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');if(!S.wa){fetch('/api/settings',{cache:'no-store'}).then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.wa=String(w);openCs()}).catch(openCs);return}return openCs()}
+ if(k==='cs')return window.open('https://wa.me/'+S.wa.replace(/\D/g,'')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');
  if(k==='pwa'){if(deferred){deferred.prompt();deferred=null;renderProf()}else doc('ios');return}
- if(k==='info'){const c=S.ref||'';$('#iBody').innerHTML=[['Username',S.user],['ID pengguna',S.uid],['Saldo',rp(S.bal)],['Kode referral',c||'—']].filter(x=>x[1]).map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');$('#rLink').textContent=c?location.origin+'/?ref='+encodeURIComponent(c):'—';return open('sInfo')}
+ if(k==='info'){const c=S.ref||'';$('#iBody').innerHTML=[['Username',S.user],['WhatsApp',S.wa?'+'+S.wa:''],['ID pengguna',S.uid],['Saldo',rp(S.bal)],['Kode referral',c||'—']].filter(x=>x[1]).map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');$('#rLink').textContent=c?location.origin+'/?ref='+encodeURIComponent(c):'—';return open('sInfo')}
  if(DOC[k])doc(k)};
 $('#bCpRef').onclick=()=>copy(S.ref,'Kode referral disalin');$('#bCpRefL').onclick=()=>S.ref?copy(location.origin+'/?ref='+encodeURIComponent(S.ref),'Link referral disalin'):toast('Kode belum siap',1);
 $('#bId').onclick=()=>copy(S.uid||S.user,'Disalin');
@@ -3155,7 +3195,7 @@ let seen=localStorage.nok_bc||'';async function bc(){if(!tok()||document.hidden)
 /* mulai */
 let booted=0;function boot(){if(booted){loadCatalog();return}booted=1;
  renderOtp();if(waits().length){go('otp');poll()}
- fetch('/api/settings',{cache:'no-store'}).then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w){S.wa=String(w);if(S.tab==='prof')renderProf()}}).catch(()=>{});setInterval(()=>{fetch('/api/settings',{cache:'no-store'}).then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w&&w!==S.wa){S.wa=String(w);if(S.tab==='prof')renderProf()}}).catch(()=>{})},30000);loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
+ fetch('/api/settings').then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.wa=String(w)}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
  addEventListener('focus',()=>{syncBal();syncOrders()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBal();poll()}})}
 try{const u=new URL(location.href),al=u.searchParams.get('admin_login');if(al&&al.length>10){setTok(al);history.replaceState(null,'',location.pathname)}
  const rf=(u.searchParams.get('ref')||u.searchParams.get('referral')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rf){localStorage.nok_ref=rf;S.mode='register'}$('#aR').value=localStorage.nok_ref||''}catch{}
