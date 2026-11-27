@@ -2968,7 +2968,7 @@ const rp=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maxim
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const tok=()=>localStorage.getItem('nok_token')||'';
 const setTok=t=>{try{t?localStorage.setItem('nok_token',t):localStorage.removeItem('nok_token')}catch{}};
-const S={mode:'login',bal:0,svc:{code:'wa',name:'WhatsApp'},services:[],server:'s1',rows:[],cn:{},pref:{},sort:'price',q:'',max:'',favOnly:false,loading:true,fail:'',act:null,hist:LS.get('nokstore_orders_v1',[]),hs:'buy',hq:'',hf:'',dep:LS.get('nokstore_deposits_v1',[]),presets:[1000,5000,10000,20000,50000,100000],amt:10000,bonus:[],wa:'',tab:'beli'};
+const S={mode:'login',bal:0,svc:{code:'wa',name:'WhatsApp'},services:[],server:'s1',rows:[],cn:{},pref:{},sort:'price',q:'',max:'',favOnly:false,loading:true,fail:'',act:null,hist:LS.get('nokstore_orders_v1',[]),hs:'buy',hq:'',hf:'',dep:LS.get('nokstore_deposits_v1',[]),presets:[1000,5000,10000,20000,50000,100000],amt:10000,bonus:[],wa:'',waCs:'',tab:'beli'};
 const FAV=LS.get('nokstore_favs_v1',{}),SFAV=LS.get('nokstore_sfavs_v1',{});let RECENT=LS.get('nokstore_recent_v1',[]),PR=LS.get('nokstore_prefs_v1',{sound:true,notif:false});
 const AK='nokstore_active_v1',DIAL={1:'+380',2:'+7',3:'+86',4:'+63',5:'+95',6:'+62',7:'+60',10:'+84',12:'+1',16:'+44',22:'+91',52:'+66',62:'+90'};
 const QK=[['wa','WhatsApp'],['tg','Telegram'],['ig','Instagram'],['fb','Facebook'],['lf','TikTok'],['oi','Tinder'],['ds','Discord'],['nf','Netflix']];
@@ -3024,7 +3024,7 @@ $('#sgSv').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;S.serv
 async function loadCatalog(){const sv=S.server;const[a,c,d]=await Promise.all([api('getServices',{server:sv}),api('getCountries',{server:sv}),api('getDepositConfig')]);
  if(a.success&&Array.isArray(a.data))S.services=a.data;
  if(c.success&&Array.isArray(c.data))c.data.forEach(x=>{S.cn[x.id]=x.name;if(x.prefix)S.pref[x.id]=String(x.prefix).startsWith('+')?x.prefix:'+'+x.prefix});
- if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.wa=String(d.data.waCs);if(Array.isArray(d.data.bonusTiers))S.bonus=d.data.bonusTiers}
+ if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.waCs=String(d.data.waCs);if(Array.isArray(d.data.bonusTiers))S.bonus=d.data.bonusTiers}
  renderSvc();await loadPrices()}
 const norm=r=>{if(!r||r.success===false||r.data==null)return null;const d=r.data,l=Array.isArray(d)?d:Array.isArray(d.rows)?d.rows:Array.isArray(d.list)?d.list:null;return l&&l.map(x=>{const o={...x};if(o.countryId==null)o.countryId=o.country;if(o.count==null)o.count=o.stock;if(o.priceIdr==null)o.priceIdr=o.price??o.cost;if(!o.countryName&&S.cn[o.countryId])o.countryName=S.cn[o.countryId];return o})};
 let pSeq=0;async function loadPrices(){const n=++pSeq;S.loading=true;S.fail='';offers();let rows=null,err='';for(let i=0;i<2&&!rows;i++){const r=await api('getPrices',{service:S.svc.code,server:S.server});if(n!==pSeq)return;rows=norm(r);if(!rows){err=(r&&r.error)||'Harga belum bisa dimuat.';if(!i)await new Promise(z=>setTimeout(z,600))}}
@@ -3168,7 +3168,7 @@ function renderProf(){$('#pAv').textContent=(S.user||'?')[0].toUpperCase();$('#p
  +R('#ff3b7f','bell','Suara OTP','Bunyi saat kode masuk','snd',sw('pSnd',PR.sound))+R('#0a9fb0','bell','Notifikasi browser','Kabari saat OTP diterima','ntf',sw('pNtf',PR.notif))
  +'<div class="mr pr"><span class="mic" style="background:linear-gradient(135deg,#ff3b7f,#0a7aff)">'+I('star')+'</span><span><b>Warna aksen</b><small>Warna tampilan</small></span><div class="pal">'+ACC.map((c,i)=>'<button style="--c:'+c[0]+'" aria-label="Warna '+(i+1)+'"></button>').join('')+'</div></div>'
  +R('#8a5cff','moon','Mode gelap','Tampilan terang atau gelap','thm',sw('pThm',document.documentElement.classList.contains('dark')))+R('#e0342a','help','Buat laporan','Kirim keluhan ke admin','rep')+R('#6c4dff','help','Cara pakai','Langkah beli nomor dan OTP','cara')+R('#ff8a00','help','FAQ','Pertanyaan umum','faq')+R('#1fa855','doc','Syarat & Ketentuan','Aturan layanan','syarat')+R('#2f6bff','shield','Privasi','Data dan keamanan','privasi')
- +(S.wa?R('#25d366','msg','CS WhatsApp','Hubungi bantuan','cs'):'')+(!standalone()&&(deferred||/iphone|ipad|ipod/i.test(navigator.userAgent))?R('#ff3b7f','dl','Pasang aplikasi','Buka dari layar utama','pwa'):'');
+ +(S.waCs?R('#25d366','msg','CS WhatsApp','Hubungi bantuan','cs'):'')+(!standalone()&&(deferred||/iphone|ipad|ipod/i.test(navigator.userAgent))?R('#ff3b7f','dl','Pasang aplikasi','Buka dari layar utama','pwa'):'');
  setAcc(LS.get('nok_acc',0))}
 $('#menu').onclick=e=>{const p=e.target.closest('.pal button');if(p)return setAcc([...p.parentNode.children].indexOf(p));
  if(e.target.id==='pThm'){toggleTheme();return}
@@ -3176,7 +3176,7 @@ $('#menu').onclick=e=>{const p=e.target.closest('.pal button');if(p)return setAc
  if(e.target.id==='pNtf'){PR.notif=e.target.checked;LS.set('nokstore_prefs_v1',PR);if(PR.notif&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();return}
  const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;
  if(k==='snd'||k==='ntf')return;if(k==='rep')return open('sRep');if(k==='thm'){const c=m.querySelector('input');c.checked=toggleTheme();return}if(k==='hist')return go('riw');
- if(k==='cs')return window.open('https://wa.me/'+S.wa.replace(/\D/g,'')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');
+ if(k==='cs'){const n=(S.waCs||'').replace(/\D/g,'');if(!n)return toast('Nomor CS belum diatur',1);return window.open('https://wa.me/'+n+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');}
  if(k==='pwa'){if(deferred){deferred.prompt();deferred=null;renderProf()}else doc('ios');return}
  if(k==='info'){const c=S.ref||'';$('#iBody').innerHTML=[['Username',S.user],['WhatsApp',S.wa?'+'+S.wa:''],['ID pengguna',S.uid],['Saldo',rp(S.bal)],['Kode referral',c||'—']].filter(x=>x[1]).map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');$('#rLink').textContent=c?location.origin+'/?ref='+encodeURIComponent(c):'—';return open('sInfo')}
  if(DOC[k])doc(k)};
@@ -3195,7 +3195,7 @@ let seen=localStorage.nok_bc||'';async function bc(){if(!tok()||document.hidden)
 /* mulai */
 let booted=0;function boot(){if(booted){loadCatalog();return}booted=1;
  renderOtp();if(waits().length){go('otp');poll()}
- fetch('/api/settings').then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.wa=String(w)}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
+ fetch('/api/settings').then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.waCs=String(w);if(typeof renderProf==='function')renderProf()}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
  addEventListener('focus',()=>{syncBal();syncOrders()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBal();poll()}})}
 try{const u=new URL(location.href),al=u.searchParams.get('admin_login');if(al&&al.length>10){setTok(al);history.replaceState(null,'',location.pathname)}
  const rf=(u.searchParams.get('ref')||u.searchParams.get('referral')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rf){localStorage.nok_ref=rf;S.mode='register'}$('#aR').value=localStorage.nok_ref||''}catch{}
