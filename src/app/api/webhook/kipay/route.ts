@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as kipay from "@/lib/kipay";
-import { autoCreditIfPaid } from "@/lib/users";
-import { updateDepositLog } from "@/lib/deposit-log";
+import { autoCreditIfPaid, peekDeposit as getDeposit } from "@/lib/users";
+import { logDeposit, updateDepositLog } from "@/lib/deposit-log";
 
 export const runtime = "nodejs";
 
 /**
  * KiPay webhook — always re-check status from KiPay before crediting.
  * POST /api/webhook/kipay
+ * Pastikan entry log selalu punya userId + status PAID (upsert).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -43,18 +44,37 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // credit_amount stored at bind time; pass requested_amount as credit base
-    const auto = await autoCreditIfPaid(trxId, Number(st.data.requested_amount || st.data.amount || 0));
+    const pending = await getDeposit(trxId);
+    const creditBase = Number(
+      pending?.amount || st.data.requested_amount || st.data.amount || 0
+    );
+    const userId = pending?.userId || "";
 
-    // Selalu update log deposit agar admin console melihat status PAID
+    const auto = await autoCreditIfPaid(trxId, creditBase);
+
+    // Upsert log deposit agar admin + riwayat user selalu punya baris PAID dengan userId
     try {
+      const uid = String(auto.userId || userId || "");
+      if (uid) {
+        await logDeposit({
+          trxId,
+          userId: uid,
+          amount: creditBase,
+          payAmount: st.data.amount,
+          status: "PAID",
+          gateway: "kipay",
+        });
+      }
       await updateDepositLog(trxId, {
         status: "PAID",
         paidAt: new Date().toISOString(),
         payAmount: st.data.amount,
+        userId: uid || undefined,
+        amount: creditBase || undefined,
+        gateway: "kipay",
       });
     } catch (e) {
-      console.error("[webhook/kipay] updateDepositLog", e);
+      console.error("[webhook/kipay] logDeposit", e);
     }
 
     return NextResponse.json({

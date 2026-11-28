@@ -22,6 +22,8 @@ export type PendingDeposit = {
 const mem = new Map<string, PendingDeposit>();
 const KEY = (trx: string) => `deposit:${trx}`;
 const INDEX = "deposits:pending";
+/** TTL bind: 24 jam (lebih lama dari QRIS 155 menit supaya webhook telat masih bisa) */
+const BIND_TTL_SEC = 86400;
 
 export async function totalUserBalances(): Promise<number> {
   const users = await listUsers();
@@ -68,7 +70,7 @@ export async function bindDeposit(
       status: rec.status,
     });
     await r.sadd(INDEX, trxId);
-    await r.expire(KEY(trxId), 7200);
+    await r.expire(KEY(trxId), BIND_TTL_SEC);
   }
 }
 
@@ -102,7 +104,7 @@ export async function markDepositPaid(trxId: string) {
   }
 }
 
-/** Kredit otomatis ke user saat ByFast paid (idempotent) + bonus tier */
+/** Kredit otomatis ke user saat paid (idempotent) + bonus tier */
 export async function autoCreditIfPaid(
   trxId: string,
   fallbackAmount?: number
