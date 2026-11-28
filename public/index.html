@@ -1,10 +1,24 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>NokosReceh — Nomor Virtual & OTP</title>
-<meta http-equiv="refresh" content="0;url=https://nokstore.vercel.app/">
-<script>location.reload(true)</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NokosReceh</title>
 </head><body>
-<p>Restoring store… <a href="/">refresh</a></p>
-<script src="/dep-isolate.js" defer></script>
+<p id="m">Memuat toko…</p>
+<script>
+(async function(){
+  const n = 18;
+  let b64 = '';
+  for (let i = 0; i < n; i++) {
+    const r = await fetch('/idx/p' + String(i).padStart(2,'0') + '.txt');
+    b64 += await r.text();
+  }
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const html = new TextDecoder().decode(bytes);
+  document.open();
+  document.write(html);
+  document.close();
+})().catch(e => { document.getElementById('m').textContent = 'Gagal muat: ' + e; });
+</script>
 </body></html>
