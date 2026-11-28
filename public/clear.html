@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Bersihkan cache — NokosReceh</title>
+<title>Logout & bersihkan cache — NokosReceh</title>
 <style>
 body{font-family:-apple-system,system-ui,sans-serif;background:#0b0f1a;color:#eef2ff;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px;text-align:center}
 h1{font-size:20px;margin:0 0 8px}
@@ -13,13 +13,30 @@ p{color:#9aa3c0;font-size:14px;line-height:1.5}
 </head>
 <body>
 <div>
-  <h1>Membersihkan cache…</h1>
+  <h1>Logout & bersihkan cache…</h1>
   <p id="msg">Mohon tunggu sebentar</p>
 </div>
 <script>
 (async function () {
   var msg = document.getElementById("msg");
   try {
+    // 1) Server logout (hapus session Redis)
+    var token = "";
+    try {
+      token = localStorage.getItem("nok_token") || localStorage.getItem("token") || sessionStorage.getItem("nok_token") || "";
+    } catch (e) {}
+    if (token) {
+      try {
+        await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-auth-token": token },
+          body: JSON.stringify({ action: "logout", token: token }),
+          cache: "no-store",
+        });
+      } catch (e) {}
+    }
+
+    // 2) Service worker + cache
     if ("serviceWorker" in navigator) {
       var regs = await navigator.serviceWorker.getRegistrations();
       for (var i = 0; i < regs.length; i++) await regs[i].unregister();
@@ -28,17 +45,29 @@ p{color:#9aa3c0;font-size:14px;line-height:1.5}
       var keys = await caches.keys();
       for (var j = 0; j < keys.length; j++) await caches.delete(keys[j]);
     }
+
+    // 3) Storage penuh (token, history, WA lokal, dll)
     try {
       localStorage.clear();
       sessionStorage.clear();
     } catch (e) {}
-    msg.innerHTML = '<span class="ok">Berhasil.</span> Membuka toko…';
+
+    // 4) Cookie sesi (kalau ada)
+    try {
+      document.cookie.split(";").forEach(function (c) {
+        document.cookie = c
+          .replace(/^ +/, "")
+          .replace(/=.*/, "=;expires=" + new Date(0).toUTCString() + ";path=/");
+      });
+    } catch (e) {}
+
+    msg.innerHTML = '<span class="ok">Berhasil logout.</span> Membuka halaman masuk…';
   } catch (e) {
     msg.textContent = "Selesai (sebagian). Membuka toko…";
   }
   setTimeout(function () {
-    location.replace("/?from=clear&t=" + Date.now());
-  }, 600);
+    location.replace("/?from=clear&logout=1&t=" + Date.now());
+  }, 700);
 })();
 </script>
 </body>
