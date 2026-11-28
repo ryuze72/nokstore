@@ -1323,5 +1323,54 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
 })();
 </script>
 
+
+<script id="admin-wa">
+(function () {
+  if (window.__nxWa) return; window.__nxWa = 1;
+  var PH = {}, loaded = false, raf = 0;
+  function pick(x) { return String(x.whatsapp || x.phone || x.wa || x.whatsapp_number || x.no_wa || x.nomor || "").replace(/\D/g, ""); }
+  function fmt(n) { return "+" + n; }
+  var of = window.fetch;
+  window.fetch = function (i, o) {
+    var u = typeof i === "string" ? i : (i && i.url) || "", p = of.apply(this, arguments);
+    if (u.indexOf("/api/admin/users") > -1 && (!o || !o.method || String(o.method).toUpperCase() === "GET")) {
+      p.then(function (r) { return r.clone().json(); }).then(function (j) {
+        ((j && j.data) || []).forEach(function (x) { PH[String(x.id)] = pick(x); });
+        loaded = true; sched();
+      }).catch(function () {});
+    }
+    return p;
+  };
+  var st = document.createElement("style");
+  st.textContent = ".t-usr .k-wa{white-space:nowrap}.t-usr .k-wa .badge{font-size:11.5px}.t-usr .k-wa a.btn{margin-left:6px}" +
+    "@media (max-width:760px){.t-usr tbody tr:not(.er){grid-template-areas:\"user st\" \"id id\" \"pw bal\" \"wa wa\" \"act act\"!important}.t-usr .k-wa{grid-area:wa;margin-top:10px!important;white-space:normal}}";
+  document.head.appendChild(st);
+  function sched() { cancelAnimationFrame(raf); raf = requestAnimationFrame(inject); }
+  function inject() {
+    var t = document.querySelector("#content table.t-usr");
+    if (!t || !loaded || !t.tHead) return;
+    var hr = t.tHead.rows[0], th = hr.querySelector(".th-wa");
+    if (!th) { th = document.createElement("th"); th.className = "th-wa"; th.textContent = "WhatsApp"; hr.insertBefore(th, hr.cells[hr.cells.length - 1]); }
+    var miss = 0, total = 0;
+    [].forEach.call(t.tBodies[0].querySelectorAll("tr[data-id]"), function (tr) {
+      total++;
+      var n = PH[tr.getAttribute("data-id")] || "", td = tr.querySelector(".k-wa"), key = n || "-";
+      if (!n) miss++;
+      if (td && td.getAttribute("data-k") === key) return;
+      if (!td) { td = document.createElement("td"); td.className = "k-wa lb-in"; td.setAttribute("data-label", "WhatsApp"); tr.insertBefore(td, tr.cells[tr.cells.length - 1]); }
+      td.setAttribute("data-k", key);
+      td.innerHTML = n ? '<b class="mono">' + fmt(n) + '</b><a class="btn s ok" href="https://wa.me/' + n + '" target="_blank" rel="noreferrer">Chat</a>' : '<span class="badge warn">Belum diisi</span>';
+    });
+    var card = t.closest(".card"), al = document.getElementById("waAlert");
+    if (miss > 0 && card) {
+      var tx = "<b>" + miss + " dari " + total + " user</b> belum mengisi nomor WhatsApp. Mereka akan diminta mengisinya saat masuk ke toko.";
+      if (!al) { al = document.createElement("div"); al.id = "waAlert"; al.className = "alert warn"; card.parentNode.insertBefore(al, card); }
+      if (al.getAttribute("data-t") !== tx) { al.setAttribute("data-t", tx); al.innerHTML = '<svg class="i"><use href="#i-info"/></svg><div>' + tx + "</div>"; }
+    } else if (al) al.remove();
+  }
+  new MutationObserver(sched).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
 </body>
 </html>
