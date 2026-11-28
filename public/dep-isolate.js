@@ -33,7 +33,6 @@
       if(S.tab==='riw' && S.hs==='dep' && typeof renderHist==='function') renderHist();
     }catch(e){}
   };
-  // Patch saveDep
   window.saveDep = function(){
     if(!S || !S.uid){ if(typeof depDot==='function') depDot(); return; }
     S.dep = (S.dep||[]).slice(0,50);
@@ -43,7 +42,6 @@
     }catch(e){}
     if(typeof depDot==='function') depDot();
   };
-  // Wrap setUser
   var tries=0;
   function patchSetUser(){
     if(typeof window.setUser!=='function'){ if(++tries<40) return setTimeout(patchSetUser, 100); return; }
@@ -61,11 +59,38 @@
       }
       try{ syncDepsFromServer(); }catch(e){}
     };
-    // Clear shared dump once
     try{ localStorage.removeItem('nokstore_deposits_v1'); }catch(e){}
-    // If already logged in, sync
     try{ if(typeof tok==='function' && tok() && S && S.uid) syncDepsFromServer(); }catch(e){}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', patchSetUser);
   else patchSetUser();
+
+  // Fix CS WhatsApp: always use admin waCs, never user S.wa
+  (function patchCs(){
+    function run(){
+      try {
+        fetch('/api/settings?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+          if(j && j.data && j.data.waCs && window.S) S.waCs = String(j.data.waCs);
+        }).catch(function(){});
+        var _open = window.open;
+        window.open = function(url, name, specs){
+          try {
+            if(typeof url === 'string' && url.indexOf('wa.me/') !== -1 && window.S){
+              var cs = String(S.waCs || '').replace(/\D/g,'');
+              var userWa = String(S.wa || '').replace(/\D/g,'');
+              if(cs && userWa && url.indexOf(userWa) !== -1 && url.indexOf(cs) === -1){
+                var text = '';
+                var m = url.match(/[?&]text=([^&]*)/);
+                if(m) text = m[1];
+                url = 'https://wa.me/' + cs + (text ? ('?text=' + text) : '');
+              }
+            }
+          } catch(e){}
+          return _open.call(window, url, name, specs);
+        };
+      } catch(e){}
+    }
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+  })();
 })();
