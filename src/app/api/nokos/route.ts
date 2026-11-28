@@ -570,10 +570,23 @@ export async function POST(req: NextRequest) {
           userBalance = auto.balance;
           bonus = Number(auto.bonus || 0);
           try {
+            await logDeposit({
+              trxId,
+              userId: String(sessionUser?.id || auto.userId || ""),
+              username: sessionUser?.username,
+              amount: creditBase,
+              payAmount: st.data.amount,
+              status: "PAID",
+              gateway: "kipay",
+            });
             await updateDepositLog(trxId, {
               status: "PAID",
               paidAt: new Date().toISOString(),
               payAmount: st.data.amount,
+              userId: sessionUser?.id || auto.userId || "",
+              username: sessionUser?.username,
+              amount: creditBase,
+              gateway: "kipay",
             });
             await logTopup({
               userId: sessionUser?.id || auto.userId || "",
@@ -625,7 +638,7 @@ export async function POST(req: NextRequest) {
     const friendly = /fetch failed|ECONNREFUSED|ENOTFOUND/i.test(message)
       ? "Koneksi server gagal. Coba lagi."
       : message;
-    console.error("[api/nokos]", e);
+    console.error("[nokos]", message);
     return NextResponse.json({ success: false, error: friendly }, { status: 500 });
   }
 }
