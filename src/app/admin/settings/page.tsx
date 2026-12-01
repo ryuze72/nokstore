@@ -19,6 +19,9 @@ type Settings = {
   referralEnabled: boolean;
   referralBonusPct: number;
   defaultServer: "s1" | "s2";
+  prioForceOpen?: boolean;
+  prioForceClose?: boolean;
+  prioFridayOpen?: boolean;
 };
 
 function tiersToText(tiers: BonusTier[]): string {
@@ -44,7 +47,12 @@ export default function AdminSettingsPage() {
       const r = await fetch("/api/settings");
       const j = await r.json();
       if (j.success) {
-        setS(j.data);
+        setS({
+          ...j.data,
+          prioForceOpen: !!j.data.prioForceOpen,
+          prioForceClose: !!j.data.prioForceClose,
+          prioFridayOpen: j.data.prioFridayOpen !== false,
+        });
         setPresetsText((j.data.presets || []).join(", "));
         setTiersText(tiersToText(j.data.bonusTiers || []));
       }
@@ -70,6 +78,9 @@ export default function AdminSettingsPage() {
         ...s,
         presets,
         bonusTiersText: tiersText,
+        prioForceOpen: !!s.prioForceOpen,
+        prioForceClose: !!s.prioForceClose,
+        prioFridayOpen: s.prioFridayOpen !== false,
       }),
     });
     const j = await r.json();
@@ -78,7 +89,12 @@ export default function AdminSettingsPage() {
       setErr(j.error || "Gagal simpan");
       return;
     }
-    setS(j.data);
+    setS({
+      ...j.data,
+      prioForceOpen: !!j.data.prioForceOpen,
+      prioForceClose: !!j.data.prioForceClose,
+      prioFridayOpen: j.data.prioFridayOpen !== false,
+    });
     setTiersText(tiersToText(j.data.bonusTiers || []));
     setMsg("Tersimpan");
   }
@@ -91,7 +107,7 @@ export default function AdminSettingsPage() {
     );
 
   return (
-    <AdminShell title="Pengaturan" subtitle="Toko, deposit, bonus, CS, referral">
+    <AdminShell title="Pengaturan" subtitle="Toko, deposit, bonus, CS, referral, Prioritas">
       {err && <div className="ac-error">{err}</div>}
       {msg && (
         <div className="ac-card" style={{ color: "var(--ac-ok)" }}>
@@ -143,6 +159,73 @@ export default function AdminSettingsPage() {
           />
           Mode maintenance
         </label>
+      </form>
+
+      <form className="ac-card" onSubmit={save} style={{ marginTop: 16 }}>
+        <h2 style={{ marginBottom: 12, fontSize: 16 }}>Provider Prioritas Noko</h2>
+        <p style={{ fontSize: 13, color: "var(--ac-muted)", marginBottom: 12 }}>
+          Kontrol buka/tutup provider s3. <b>Paksa tutup</b> menang atas semuanya.
+          Tanpa paksa, bisa dibuka lewat deposit Rp100.000 atau otomatis setiap Jumat (WIB).
+        </p>
+
+        <label
+          className="ac-label"
+          style={{ display: "flex", gap: 8, alignItems: "center" }}
+        >
+          <input
+            type="checkbox"
+            checked={!!s.prioForceOpen}
+            onChange={(e) =>
+              setS({
+                ...s,
+                prioForceOpen: e.target.checked,
+                prioForceClose: e.target.checked ? false : s.prioForceClose,
+              })
+            }
+          />
+          Paksa buka sekarang (semua user)
+        </label>
+
+        <label
+          className="ac-label"
+          style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
+        >
+          <input
+            type="checkbox"
+            checked={!!s.prioForceClose}
+            onChange={(e) =>
+              setS({
+                ...s,
+                prioForceClose: e.target.checked,
+                prioForceOpen: e.target.checked ? false : s.prioForceOpen,
+              })
+            }
+          />
+          Paksa tutup (kunci semua, termasuk Jumat)
+        </label>
+
+        <label
+          className="ac-label"
+          style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}
+        >
+          <input
+            type="checkbox"
+            checked={s.prioFridayOpen !== false}
+            onChange={(e) => setS({ ...s, prioFridayOpen: e.target.checked })}
+          />
+          Buka otomatis setiap hari Jumat (WIB)
+        </label>
+
+        <p style={{ fontSize: 12, color: "var(--ac-muted)", marginTop: 10 }}>
+          Status saat ini:{" "}
+          {s.prioForceClose
+            ? "🔒 Ditutup paksa"
+            : s.prioForceOpen
+              ? "🟢 Dibuka paksa"
+              : s.prioFridayOpen !== false
+                ? "📅 Auto Jumat + deposit"
+                : "💰 Hanya lewat deposit"}
+        </p>
       </form>
 
       <form className="ac-card" onSubmit={save} style={{ marginTop: 16 }}>
@@ -250,8 +333,6 @@ export default function AdminSettingsPage() {
         <p style={{ fontSize: 13, color: "var(--ac-muted)" }}>
           API key Nokos, token ByFast, ADMIN_PASSWORD, ADMIN_SESSION_SECRET, Redis
           hanya di Vercel Environment Variables — tidak ditampilkan di UI.
-          Setelah simpan, salin JSON ke env <code>STORE_SETTINGS</code> agar
-          permanen setelah redeploy.
         </p>
       </div>
     </AdminShell>
