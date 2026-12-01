@@ -1,1 +1,27 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NokosReceh Admin</title>
+<script>
+(function(){
+  var REF = '1e35685d6430bc543ade5122a5d163583230bacf';
+  var URL = 'https://cdn.jsdelivr.net/gh/ryuze72/nokstore@' + REF + '/public/admin.html';
+  fetch(URL, { cache: 'force-cache' }).then(function(r){ return r.text(); }).then(function(html){
+    if (!html || html.indexOf('<!DOCTYPE') === -1) throw new Error('bad html');
+    // inject Prioritas controls script before </body>
+    if (html.indexOf('admin-prio.js') === -1) {
+      html = html.replace('</body>', '<script src="/admin-prio.js" defer><\/script>\n</body>');
+    }
+    document.open();
+    document.write(html);
+    document.close();
+  }).catch(function(e){
+    document.body.innerHTML = '<p style="font:14px system-ui;padding:24px">Gagal memuat admin. Refresh atau buka <a href="/admin">/admin</a>.<br><small>'+String(e)+'</small></p>';
+  });
+})();
+</script>
+</head>
+<body style="font:14px system-ui;padding:24px;color:#555">Memuat panel admin…</body>
+</html>
