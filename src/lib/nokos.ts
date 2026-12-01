@@ -1,10 +1,13 @@
 /**
  * Nokos.co.id API client (server-side only)
  * Docs: https://nokos.co.id/api-docs
+ *
+ * server=s3 → Provider Prioritas Noko via Nomerin (src/lib/nomerin.ts)
  */
 
 import { applyMarkup } from "./markup";
 import { loadSettings } from "./settings";
+import * as nomerin from "./nomerin";
 
 const BASE = process.env.NOKOS_API_BASE || "https://nokos.co.id/api/";
 const API_KEY = process.env.NOKOS_API_KEY || "";
@@ -14,6 +17,8 @@ export type NokosResponse<T = unknown> = {
   data?: T;
   error?: string;
 };
+
+export type ProviderServer = "s1" | "s2" | "s3";
 
 // Cache in-memory per instance (Vercel) — kurangi beban login/catalog
 let servicesCache: { at: number; data: { code: string; name: string }[] } | null =
@@ -75,7 +80,6 @@ async function request(
     ).toString();
   }
 
-  // Hard timeout 12s — jangan gantung serverless
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 12000);
   try {
@@ -205,9 +209,19 @@ export async function getBalance(): Promise<
   return { success: true, data: { balance, raw: r } };
 }
 
-export async function getServices(): Promise<
-  NokosResponse<{ code: string; name: string }[]>
-> {
+export async function getServices(
+  server?: ProviderServer
+): Promise<NokosResponse<{ code: string; name: string }[]>> {
+  if (server === "s3") {
+    if (!nomerin.isConfigured()) {
+      return {
+        success: false,
+        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+      };
+    }
+    return nomerin.getServices();
+  }
+
   if (servicesCache && Date.now() - servicesCache.at < CACHE_MS) {
     return { success: true, data: servicesCache.data };
   }
@@ -227,7 +241,6 @@ export async function getServices(): Promise<
       name: s.name || s.code || "",
     }));
   }
-  // Hanya field tipis — hemat JSON ke HP
   list = list
     .map((s) => ({
       code: String(s.code || ""),
@@ -239,9 +252,20 @@ export async function getServices(): Promise<
   return { success: true, data: list };
 }
 
-export async function getCountries(): Promise<
-  NokosResponse<{ id: number; name: string; prefix: string }[]>
-> {
+export async function getCountries(
+  server?: ProviderServer,
+  service?: string
+): Promise<NokosResponse<{ id: number; name: string; prefix: string }[]>> {
+  if (server === "s3") {
+    if (!nomerin.isConfigured()) {
+      return {
+        success: false,
+        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+      };
+    }
+    return nomerin.getCountries(service);
+  }
+
   if (countriesCache && Date.now() - countriesCache.at < CACHE_MS) {
     return { success: true, data: countriesCache.data };
   }
@@ -279,7 +303,7 @@ export async function getCountries(): Promise<
 export async function getPrices(
   service?: string,
   country?: number,
-  server: "s1" | "s2" = "s2"
+  server: ProviderServer = "s2"
 ): Promise<
   NokosResponse<{
     rows: PriceRow[];
@@ -288,6 +312,16 @@ export async function getPrices(
     usd_idr_rate: number;
   }>
 > {
+  if (server === "s3") {
+    if (!nomerin.isConfigured()) {
+      return {
+        success: false,
+        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+      };
+    }
+    return nomerin.getPrices(service, country);
+  }
+
   await ensureSettings();
 
   const r = await request("getPrices", {
@@ -316,7 +350,6 @@ export async function getPrices(
         costUsd: cost,
         count,
         costIdr,
-        // SELALU pakai adjust Rp (global + per-negara); % cuma fallback di applyMarkup
         priceIdr: applyMarkup(costIdr, undefined, countryId, server),
       });
     }
@@ -333,7 +366,13 @@ export async function getPrices(
   };
 }
 
-export async function getAvailability(country = 6, server: "s1" | "s2" = "s2") {
+export async function getAvailability(
+  country = 6,
+  server: ProviderServer = "s2"
+) {
+  if (server === "s3") {
+    return { success: true, data: {} };
+  }
   const r = await request("getAvailability", {
     params: { country, server },
   });
@@ -345,9 +384,25 @@ export async function getNumber(opts: {
   service: string;
   country?: number;
   operator?: string;
-  server?: "s1" | "s2";
+  server?: ProviderServer;
   idempotencyKey?: string;
+  estimatePrice?: number;
 }) {
+  if (opts.server === "s3") {
+    if (!nomerin.isConfigured()) {
+      return {
+        success: false,
+        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+      };
+    }
+    return nomerin.getNumber({
+      service: opts.service,
+      country: opts.country,
+      estimatePrice: opts.estimatePrice,
+      idempotencyKey: opts.idempotencyKey,
+    });
+  }
+
   await ensureSettings();
 
   const countryId = opts.country ?? 6;
@@ -403,13 +458,28 @@ export async function getNumber(opts: {
 }
 
 export async function getStatus(id: number | string) {
+  // Coba Nomerin dulu jika key ada (order Prioritas Noko), fallback Nokos
+  if (nomerin.isConfigured()) {
+    const nr = await nomerin.getStatus(id);
+    if (nr.success && nr.data) {
+      // jika Nomerin kenal order-nya
+      if (nr.data.status || nr.data.code || nr.data.phone) return nr;
+    }
+  }
+
   const r = await request("getStatus", {
     params: { id },
   });
 
   console.log("[nokos.getStatus]", id, JSON.stringify(r));
 
-  if (!r.success) return { success: false, error: r.error as string };
+  if (!r.success) {
+    if (nomerin.isConfigured()) {
+      const nr = await nomerin.getStatus(id);
+      if (nr.success) return nr;
+    }
+    return { success: false, error: r.error as string };
+  }
 
   const status = String(
     r.status ?? (r.data as any)?.status ?? "STATUS_WAIT_CODE"
@@ -439,11 +509,27 @@ export async function setStatus(id: number | string, status: number) {
 }
 
 export async function cancelActivation(id: number | string) {
+  if (nomerin.isConfigured()) {
+    const nr = await nomerin.cancelActivation(id);
+    if (nr.success) return nr;
+    // jika error "not found", lanjut coba Nokos
+    if (!/not_found|ORDER_NOT_FOUND|tidak ditemukan/i.test(String(nr.error || ""))) {
+      // masih bisa fallback
+    }
+  }
+
   const r = await request("cancelActivation", {
     method: "POST",
     body: { id },
   });
-  if (!r.success) return { success: false, error: r.error as string };
+  if (!r.success) {
+    if (nomerin.isConfigured()) {
+      const nr = await nomerin.cancelActivation(id);
+      if (nr.success) return nr;
+      return { success: false, error: (nr.error as string) || (r.error as string) };
+    }
+    return { success: false, error: r.error as string };
+  }
   return { success: true, data: r };
 }
 
