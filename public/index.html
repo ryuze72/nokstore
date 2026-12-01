@@ -392,6 +392,54 @@ label.f .inp {
   background:linear-gradient(90deg,var(--ok),#3ddc84);
 }
 
+/* Prioritas — buka hari Jumat */
+.prov .prio.friday-open {
+  position:relative;
+  overflow:hidden;
+  border:none;
+  color:#fff;
+  background:linear-gradient(120deg,#7c3aed 0%,#a855f7 40%,#ec4899 100%);
+  box-shadow:0 0 0 1px color-mix(in srgb,#a855f7 50%,transparent),0 8px 24px -6px rgba(168,85,247,.55);
+  animation:prioPulse 2.4s ease-in-out infinite;
+}
+.prov .prio.friday-open::after {
+  content:"";
+  position:absolute; inset:0;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);
+  transform:translateX(-120%);
+  animation:prioShine 2.8s ease-in-out infinite;
+  pointer-events:none;
+}
+.prov .prio.friday-open .prio-badge {
+  display:inline-block;
+  margin-left:8px;
+  padding:2px 8px;
+  border-radius:99px;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.03em;
+  background:rgba(255,255,255,.22);
+  vertical-align:middle;
+}
+.prov .prio.force-open {
+  background:linear-gradient(120deg,#059669,#10b981);
+  color:#fff;
+  animation:prioPulse 2.8s ease-in-out infinite;
+}
+@keyframes prioPulse {
+  0%,100% { transform:scale(1); filter:brightness(1); }
+  50% { transform:scale(1.015); filter:brightness(1.08); }
+}
+@keyframes prioShine {
+  0% { transform:translateX(-120%); }
+  40%,100% { transform:translateX(120%); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .prov .prio.friday-open,
+  .prov .prio.force-open { animation:none; }
+  .prov .prio.friday-open::after { animation:none; display:none; }
+}
+
 /* banner pengumuman */
 .ann {
   display:none;
@@ -3126,7 +3174,7 @@ html.dark .hero h1 .gt{background-image:linear-gradient(transparent 60%,rgba(95,
     <button data-sv="s2">Provider Express</button>
    </div>
    <div class="prio-box">
-    <button class="prio locked" data-sv="s3" id="btnPrio">Provider Prioritas Noko</button>
+    <button class="prio locked" data-sv="s3" id="btnPrio">Provider Prioritas Noko<span class="prio-badge" id="prioBadge" hidden></span></button>
     <div class="prio-prog" id="prioProg">
      <div class="ph"><span>Progres unlock</span><b id="prioAmt">Rp0 / Rp100.000</b></div>
      <div class="prio-bar"><i id="prioBar"></i></div>
@@ -3284,30 +3332,71 @@ async function syncPrioFromServer(){
     }
   }catch(e){console.warn('[syncPrio]',e)}
 }
-function isPrioUnlocked(){return getPrioProg()>=PRIO_TARGET}
+if(S.prioFridayOpen===undefined)S.prioFridayOpen=true;if(S.prioForceOpen===undefined)S.prioForceOpen=false;if(S.prioForceClose===undefined)S.prioForceClose=false;
+function isFridayWIB(){
+  try{
+    const wd=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',weekday:'short'}).format(new Date());
+    return wd==='Fri';
+  }catch{
+    const t=new Date(Date.now()+7*60*60*1000);
+    return t.getUTCDay()===5;
+  }
+}
+function prioAccess(){
+  // force close menang
+  if(S.prioForceClose) return {open:false,reason:'force_close',friday:isFridayWIB()};
+  if(S.prioForceOpen) return {open:true,reason:'force_open',friday:isFridayWIB()};
+  const fri=isFridayWIB();
+  if(S.prioFridayOpen!==false && fri) return {open:true,reason:'friday',friday:true};
+  if(getPrioProg()>=PRIO_TARGET) return {open:true,reason:'deposit',friday:fri};
+  return {open:false,reason:'locked',friday:fri};
+}
+function isPrioUnlocked(){return prioAccess().open}
 function renderPrio(){
   const total=getPrioProg();
   const pct=Math.max(0,Math.min(100,total/PRIO_TARGET*100));
-  const unlocked=total>=PRIO_TARGET;
-  const btn=$('#btnPrio'), box=$('#prioProg'), bar=$('#prioBar'), amt=$('#prioAmt'), hint=$('#prioHint');
+  const acc=prioAccess();
+  const unlocked=acc.open;
+  const btn=$('#btnPrio'), box=$('#prioProg'), bar=$('#prioBar'), amt=$('#prioAmt'), hint=$('#prioHint'), badge=$('#prioBadge');
   if(amt) amt.textContent=rp(total)+' / '+rp(PRIO_TARGET);
   if(bar) bar.style.width=pct+'%';
-  if(box) box.classList.toggle('done',unlocked);
+  if(box) box.classList.toggle('done',unlocked && acc.reason==='deposit');
   if(btn){
     btn.classList.toggle('locked',!unlocked);
+    btn.classList.toggle('friday-open', unlocked && acc.reason==='friday');
+    btn.classList.toggle('force-open', unlocked && acc.reason==='force_open');
     btn.disabled=!unlocked;
+    if(badge){
+      if(unlocked && acc.reason==='friday'){
+        badge.hidden=false; badge.textContent='Buka hari Jumat';
+      }else if(unlocked && acc.reason==='force_open'){
+        badge.hidden=false; badge.textContent='Dibuka admin';
+      }else{
+        badge.hidden=true; badge.textContent='';
+      }
+    }
     if(unlocked){
-      btn.title='Provider Prioritas Noko terbuka';
+      btn.title=acc.reason==='friday'?'Prioritas Noko terbuka khusus hari Jumat (WIB)'
+        :acc.reason==='force_open'?'Prioritas Noko dibuka oleh admin'
+        :'Provider Prioritas Noko terbuka';
     }else{
-      btn.title='Deposit total '+rp(PRIO_TARGET)+' untuk membuka';
+      btn.title=S.prioForceClose?'Ditutup sementara oleh admin':'Deposit total '+rp(PRIO_TARGET)+' atau tunggu hari Jumat';
       if(S.server==='s3'){S.server='s1';$$('#sgSv [data-sv]').forEach(x=>x.classList.toggle('on',x.dataset.sv==='s1'))}
     }
   }
   if(hint){
-    if(unlocked) hint.innerHTML='<span class="ok">✓ Terbuka</span> — Provider Prioritas Noko siap dipakai.';
-    else{
+    if(S.prioForceClose){
+      hint.textContent='Provider Prioritas Noko ditutup sementara oleh admin.';
+    }else if(unlocked && acc.reason==='friday'){
+      hint.innerHTML='<span class="ok">✓ Buka hari Jumat</span> — Prioritas Noko gratis dibuka hari ini (WIB). Senin kembali terkunci kecuali deposit sudah Rp100.000.';
+    }else if(unlocked && acc.reason==='force_open'){
+      hint.innerHTML='<span class="ok">✓ Dibuka admin</span> — Provider Prioritas Noko siap dipakai.';
+    }else if(unlocked){
+      hint.innerHTML='<span class="ok">✓ Terbuka</span> — Provider Prioritas Noko siap dipakai.';
+    }else{
       const left=Math.max(0,PRIO_TARGET-total);
-      hint.textContent='Kurang '+rp(left)+' lagi. Setiap top up yang lunas menambah progres.';
+      const friNote=S.prioFridayOpen===false?'':' Atau tunggu hari Jumat — otomatis terbuka.';
+      hint.textContent='Kurang '+rp(left)+' lagi.'+friNote+' Setiap top up yang lunas menambah progres.';
     }
   }
 }
@@ -3334,7 +3423,7 @@ const cu=(e,a,b)=>{cancelAnimationFrame(e._r);if(matchMedia('(prefers-reduced-mo
 const setBal=n=>{const o=S.bal||0;S.bal=Math.max(0,Math.round(+n||0));$$('[data-bal]').forEach(e=>cu(e,o,S.bal))};
 let balBusy=0;async function syncBal(){if(!tok()||balBusy)return;balBusy=1;const r=await api('getBalance');balBusy=0;if(r.success&&r.data&&r.data.balance!=null&&+r.data.balance!==S.bal)setBal(r.data.balance)}
 /* auth */
-function setUser(u){const sw=String(u.phone||u.whatsapp||u.whatsapp_number||'');S.srvWa=!!sw;S.wa=sw||(function(){try{return localStorage.getItem('nok_wa:'+String(u.username||'').toLowerCase())||''}catch{return''}})();S.user=u.username;S.uid=u.id||u.user_id||u.userId||u._id||'';S.ref=u.referralCode||S.ref||'';setBal(u.balance);try{renderPrio()}catch{};try{syncPrioFromServer()}catch{}}
+function setUser(u){const sw=String(u.phone||u.whatsapp||u.whatsapp_number||'');S.srvWa=!!sw;S.wa=sw||(function(){try{return localStorage.getItem('nok_wa:'+String(u.username||'').toLowerCase())||''}catch{return''}})();S.user=u.username;S.uid=u.id||u.user_id||u.userId||u._id||'';S.role=u.role||'user';S.ref=u.referralCode||S.ref||'';S.maintBypass=!!(u.maintBypass||u.role==='maint_viewer'||String(u.username||'').toLowerCase()==='ryuze');setBal(u.balance);try{renderPrio()}catch{};try{syncPrioFromServer()}catch{};try{if(S.shopMaint!=null)applyShopSettings({maintenance:S.shopMaint,announcement:(document.getElementById('annTxt')||{}).textContent||''})}catch{}}
 function waNorm(v){let d=String(v||'').trim(),plus=d.startsWith('+');d=d.replace(/\D/g,'');if(!d)return'';if(!plus){if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d}if(d.startsWith('62'))return/^628\d{8,12}$/.test(d)?d:'';return d.length>=8&&d.length<=15?d:''}
 function showAuth(){document.body.classList.remove('in');$('#vApp').hidden=true;$('#vAuth').hidden=false;const l=S.mode==='login';$('#aT').textContent=l?'Masuk akun':'Daftar akun';$('#aD').textContent=l?'Masuk untuk top up, beli nomor, dan cek OTP.':'Buat akun baru.';$('#aS').textContent=l?'Masuk sekarang':'Daftar sekarang';$('#aRW').hidden=l;$('#aPW').hidden=l;$('#aP').autocomplete=l?'current-password':'new-password';$('#aW').innerHTML=l?'Belum punya akun? <button type="button">Daftar</button>':'Sudah punya akun? <button type="button">Masuk</button>';$('#aW button').onclick=()=>{S.mode=l?'register':'login';$('#aE').hidden=true;showAuth()}}
 async function loadMe(){if(!tok())return showAuth();const r=await auth('me');if(r.success&&r.data){setUser(r.data);showApp();boot();ensureWa()}else if(r.net){showAuth();toast(r.error,1);setTimeout(loadMe,4000)}else{setTok('');showAuth()}}
@@ -3349,7 +3438,7 @@ $('#bOut').onclick=async()=>{await auth('logout');setTok('');localStorage.remove
 /* tab */
 const TABS=['beli','otp','riw','prof'],ID={beli:'tBeli',otp:'tOtp',riw:'tRiw',prof:'tProf'};
 function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));scrollTo({top:0});if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct()}
-function showApp(){document.body.classList.add('in');dispatchEvent(new Event('nok-app'));$('#vAuth').hidden=true;$('#vApp').hidden=false;$('#wU').textContent=S.user||'—';go(S.tab);renderSvc();renderQuick();renderPrio()}
+function showApp(){document.body.classList.add('in');dispatchEvent(new Event('nok-app'));$('#vAuth').hidden=true;$('#vApp').hidden=false;$('#wU').textContent=S.user||'—';go(S.tab);renderSvc();renderQuick();renderPrio();try{refreshShopSettings()}catch{}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const b=e.target.closest('.bd');if(b&&!b.hasAttribute('data-lock')&&(e.target===b||e.target.closest('[data-x]')))shut(b.id);else if(b&&b.hasAttribute('data-lock')&&e.target.closest('[data-x]'))shut(b.id);const d=e.target.closest('[data-dep]');if(d)openDep()});
 /* layanan */
 function renderSvc(){$('#sLg').innerHTML=lg(S.svc.code,S.svc.name);$('#sNm').textContent=S.svc.name;const on=!!SFAV[S.svc.code];$('#bSFav').classList.toggle('on',on);$('#bSFav span').textContent=on?'Favorit · ketuk untuk hapus':'Jadikan favorit'}
@@ -3362,7 +3451,7 @@ $('#svQ').oninput=e=>drawSvc(e.target.value);
 function drawSvc(q){q=q.toLowerCase();let l=S.services.filter(s=>!q||s.name.toLowerCase().includes(q)||s.code.toLowerCase().includes(q));if(!l.length&&!q)l=QK.map(x=>({code:x[0],name:x[1]}));$('#svL').innerHTML=l.slice(0,100).map(s=>'<button class="sp'+(S.svc.code===s.code?' on':'')+'" data-sc="'+esc(s.code)+'" data-sn="'+esc(s.name)+'">'+lg(s.code,s.name)+'<span><b>'+esc(s.name)+'</b><small>'+esc(s.code)+'</small></span></button>').join('')||'<div class="emp">Layanan tidak ditemukan</div>'}
 $('#svL').onclick=e=>{const b=e.target.closest('[data-sc]');if(b){pick(b.dataset.sc,b.dataset.sn);shut('sSvc')}};
 $('#bSFav').onclick=()=>{const c=S.svc.code;if(SFAV[c]){delete SFAV[c];toast('Dihapus dari favorit')}else{SFAV[c]=S.svc.name;toast('Ditambahkan ke favorit')}LS.set('nokstore_sfavs_v1',SFAV);renderSvc();renderQuick()};
-$('#sgSv').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;if(b.dataset.sv==='s3'&&!isPrioUnlocked()){toast('Deposit total '+rp(PRIO_TARGET)+' dulu untuk membuka Provider Prioritas Noko. Progres: '+rp(getPrioProg()),1);renderPrio();return}S.server=b.dataset.sv;$$('#sgSv button').forEach(x=>x.classList.toggle('on',x===b));loadPrices()};
+$('#sgSv').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;if(b.dataset.sv==='s3'&&!isPrioUnlocked()){const a=prioAccess();toast(a.reason==='force_close'?'Prioritas Noko ditutup sementara oleh admin.':'Deposit total '+rp(PRIO_TARGET)+' atau tunggu Jumat. Progres: '+rp(getPrioProg()),1);renderPrio();return}S.server=b.dataset.sv;$$('#sgSv button').forEach(x=>x.classList.toggle('on',x===b));loadPrices()};
 /* katalog & harga */
 async function loadCatalog(){const sv=S.server;const[a,c,d]=await Promise.all([api('getServices',{server:sv}),api('getCountries',{server:sv}),api('getDepositConfig')]);
  if(a.success&&Array.isArray(a.data))S.services=a.data;
@@ -3543,15 +3632,25 @@ const toggleTheme=()=>{const d=document.documentElement.classList.toggle('dark')
 /* cahaya spekular (hanya mouse) */
 if(matchMedia('(hover:hover)').matches){let L=null,f=0,ev;addEventListener('pointermove',e=>{ev=e;if(f)return;f=requestAnimationFrame(()=>{f=0;const g=ev.target.closest&&ev.target.closest('.glass');if(L&&L!==g)L.style.setProperty('--lit',0);L=g;if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',ev.clientX-r.left+'px');g.style.setProperty('--my',ev.clientY-r.top+'px');g.style.setProperty('--lit',1)})},{passive:true})}
 /* pengaturan toko: maintenance + pengumuman */
+function isMaintViewer(){
+  const u=String(S.user||S.uid||'').toLowerCase();
+  return !!S.maintBypass || u==='ryuze' || String(S.role||'')==='maint_viewer';
+}
 function applyShopSettings(d){
   d=d||{};
+  S.shopMaint=!!d.maintenance;
+  S.prioForceOpen=!!d.prioForceOpen;
+  S.prioForceClose=!!d.prioForceClose;
+  S.prioFridayOpen=d.prioFridayOpen!==false;
+  try{renderPrio()}catch{}
   const ann=(d.announcement||'').trim();
   const bar=$('#annBar'), txt=$('#annTxt');
   if(bar&&txt){
     if(ann){txt.innerHTML='<b>Pengumuman</b> — '+esc(ann);bar.classList.add('show')}
     else{bar.classList.remove('show');txt.textContent=''}
   }
-  const on=!!d.maintenance;
+  // Akun khusus maintenance (ryuze) bisa masuk & lihat progress meski toko maintenance
+  const on=!!d.maintenance && !isMaintViewer();
   const m=$('#mnt');
   if(m){
     m.classList.toggle('on',on);
@@ -3561,6 +3660,21 @@ function applyShopSettings(d){
   }
   // saat maintenance: tetap biarkan navigasi/login, tapi blok aksi beli & topup
   document.body.classList.toggle('mnt-on',on);
+  // banner kecil untuk viewer maintenance
+  let vb=document.getElementById('mntViewerBar');
+  if(d.maintenance && isMaintViewer()){
+    if(!vb){
+      vb=document.createElement('div');
+      vb.id='mntViewerBar';
+      vb.style.cssText='position:sticky;top:0;z-index:80;padding:8px 14px;text-align:center;font-size:12.5px;font-weight:700;background:color-mix(in srgb,#f59e0b 18%,var(--gl));color:var(--ink);border-bottom:1px solid color-mix(in srgb,#f59e0b 35%,transparent)';
+      const host=document.querySelector('main')||document.body;
+      host.insertBefore(vb, host.firstChild);
+    }
+    vb.textContent='Mode maintenance aktif — kamu login sebagai viewer (bisa lihat progress)';
+    vb.hidden=false;
+  }else if(vb){
+    vb.hidden=true;
+  }
 }
 async function refreshShopSettings(){
   try{
