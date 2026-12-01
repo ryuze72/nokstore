@@ -1,5 +1,7 @@
 import { getSettings } from "./settings";
 
+export type ProviderServer = "s1" | "s2" | "s3";
+
 /** Penyesuaian harga global (Rp). */
 export function storePriceAdjust(): number {
   const s = getSettings();
@@ -9,11 +11,11 @@ export function storePriceAdjust(): number {
 }
 
 /** Harga tetap per negara (Rp). Jika di-set, ini jadi harga jual akhir.
- *  Mendukung per-provider: key "countryId:s1" atau "countryId:s2", fallback ke "countryId".
+ *  Mendukung per-provider: key "countryId:s1|s2|s3", fallback ke "countryId".
  */
 export function countryPriceAdjust(
   countryId?: string | number | null,
-  server?: "s1" | "s2" | null
+  server?: ProviderServer | null
 ): number {
   if (countryId == null || countryId === "") return 0;
   const s = getSettings();
@@ -45,7 +47,7 @@ export function applyMarkup(
   base: number,
   _legacyPct?: number,
   countryId?: string | number | null,
-  server?: "s1" | "s2" | null
+  server?: ProviderServer | null
 ): number {
   const b = Math.round(Number(base) || 0);
   const s = getSettings();
@@ -75,7 +77,7 @@ export function applyMarkup(
 export function markupAmount(
   base: number,
   countryId?: string | number | null,
-  server?: "s1" | "s2" | null
+  server?: ProviderServer | null
 ): number {
   return applyMarkup(base, undefined, countryId, server) - Math.round(Number(base) || 0);
 }
