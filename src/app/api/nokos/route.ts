@@ -48,7 +48,11 @@ export async function POST(req: NextRequest) {
     const token = tokenOf(req, body);
     const sessionUser = await userFromToken(token);
     let result: unknown;
-    const server = ((body.server as string) || "s2") as "s1" | "s2";
+    const rawServer = String(body.server || "s2").toLowerCase();
+    const server = (rawServer === "s1" || rawServer === "s3" ? rawServer : "s2") as
+      | "s1"
+      | "s2"
+      | "s3";
 
     switch (action) {
       case "getBalance": {
@@ -73,10 +77,10 @@ export async function POST(req: NextRequest) {
         break;
       }
       case "getServices":
-        result = await nokos.getServices();
+        result = await nokos.getServices(server);
         break;
       case "getCountries":
-        result = await nokos.getCountries();
+        result = await nokos.getCountries(server, body.service ? String(body.service) : undefined);
         break;
       case "getPrices": {
         const raw = await nokos.getPrices(
@@ -136,6 +140,7 @@ export async function POST(req: NextRequest) {
           operator: body.operator ? String(body.operator) : undefined,
           server,
           idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
+          estimatePrice: estimate > 0 ? estimate : undefined,
         });
 
         if (!order.success) {
@@ -247,11 +252,8 @@ export async function POST(req: NextRequest) {
         const st = await nokos.getStatus(body.id as string | number);
         result = st;
         try {
-          const d =
-            st && typeof st === "object"
-              ? (st as { data?: Record<string, unknown> }).data
-              : null;
-          const code = d && (d.sms_code || d.code || d.otp);
+          const d = st && st.success ? st.data : null;
+          const code = d && (d.code || d.otp);
           if (code) {
             await updateOrderByActivation(String(body.id), {
               status: "OTP_SUCCESS",
@@ -306,7 +308,7 @@ export async function POST(req: NextRequest) {
         try {
           const live = await nokos.getStatus(body.id as string | number);
           const d = live && live.success ? live.data : null;
-          const liveCode = d && (d.code || (d as { otp?: string }).otp);
+          const liveCode = d && (d.code || d.otp);
           if (liveCode) {
             await updateOrderByActivation(String(body.id), {
               status: "OTP_SUCCESS",
@@ -593,21 +595,10 @@ export async function POST(req: NextRequest) {
               username: sessionUser?.username,
               action: "paid",
               trxId,
-              amount: creditBase + bonus,
+              amount: creditBase,
               status: "PAID",
               gateway: "kipay",
             });
-            if (credited > 0) {
-              await logLedger({
-                userId: sessionUser?.id || auto.userId || "",
-                username: sessionUser?.username,
-                type: "credit",
-                amount: credited,
-                balanceAfter: userBalance,
-                reason: "deposit",
-                ref: trxId,
-              });
-            }
           } catch (e) {
             console.error("[checkDeposit] log", e);
           }
@@ -627,7 +618,7 @@ export async function POST(req: NextRequest) {
       }
       default:
         return NextResponse.json(
-          { success: false, error: "action tidak dikenal" },
+          { success: false, error: `action tidak dikenal: ${action}` },
           { status: 400 }
         );
     }
@@ -635,10 +626,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (e) {
     const message = e instanceof Error ? e.message : "error";
-    const friendly = /fetch failed|ECONNREFUSED|ENOTFOUND/i.test(message)
-      ? "Koneksi server gagal. Coba lagi."
-      : message;
-    console.error("[nokos]", message);
-    return NextResponse.json({ success: false, error: friendly }, { status: 500 });
+    console.error("[api/nokos]", e);
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

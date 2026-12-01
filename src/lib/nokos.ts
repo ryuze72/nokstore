@@ -371,14 +371,26 @@ export async function getAvailability(
   server: ProviderServer = "s2"
 ) {
   if (server === "s3") {
-    return { success: true, data: {} };
+    return { success: true as const, data: {} };
   }
   const r = await request("getAvailability", {
     params: { country, server },
   });
-  if (!r.success) return { success: false, error: r.error as string };
-  return { success: true, data: r.availability ?? r.data ?? r };
+  if (!r.success) return { success: false as const, error: r.error as string };
+  return { success: true as const, data: r.availability ?? r.data ?? r };
 }
+
+export type GetNumberData = {
+  activation_id: number;
+  phone: string;
+  price: number;
+  cost_price: number;
+  sell_price: number;
+  profit: number;
+  expires_at: string;
+  supplier?: string;
+  status?: string;
+};
 
 export async function getNumber(opts: {
   service: string;
@@ -387,7 +399,7 @@ export async function getNumber(opts: {
   server?: ProviderServer;
   idempotencyKey?: string;
   estimatePrice?: number;
-}) {
+}): Promise<NokosResponse<GetNumberData>> {
   if (opts.server === "s3") {
     if (!nomerin.isConfigured()) {
       return {
@@ -395,12 +407,18 @@ export async function getNumber(opts: {
         error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
       };
     }
-    return nomerin.getNumber({
+    const nr = await nomerin.getNumber({
       service: opts.service,
       country: opts.country,
       estimatePrice: opts.estimatePrice,
       idempotencyKey: opts.idempotencyKey,
     });
+    if (!nr.success) {
+      return { success: false, error: String(nr.error || "Gagal order Nomerin") };
+    }
+    const d = nr.data as GetNumberData | undefined;
+    if (!d) return { success: false, error: "Respon Nomerin kosong" };
+    return { success: true, data: d };
   }
 
   await ensureSettings();
@@ -419,7 +437,7 @@ export async function getNumber(opts: {
 
   console.log("[nokos.getNumber] raw:", JSON.stringify(r));
 
-  if (!r.success) return { success: false, error: r.error as string };
+  if (!r.success) return { success: false, error: String(r.error || "Gagal order") };
 
   const costPrice = Number(
     r.price ?? r.cost ?? (r.data as any)?.price ?? (r.data as any)?.cost ?? 0
@@ -442,7 +460,7 @@ export async function getNumber(opts: {
 
   const sell = applyMarkup(costPrice, undefined, countryId, opts.server || "s2");
 
-  const data = {
+  const data: GetNumberData = {
     activation_id: activationId,
     phone,
     price: costPrice,
@@ -457,13 +475,33 @@ export async function getNumber(opts: {
   return { success: true, data };
 }
 
-export async function getStatus(id: number | string) {
+export type GetStatusData = {
+  status: string;
+  code?: string;
+  otp?: string;
+  sms?: string;
+  phone?: string;
+};
+
+export async function getStatus(
+  id: number | string
+): Promise<NokosResponse<GetStatusData>> {
   // Coba Nomerin dulu jika key ada (order Prioritas Noko), fallback Nokos
   if (nomerin.isConfigured()) {
     const nr = await nomerin.getStatus(id);
     if (nr.success && nr.data) {
-      // jika Nomerin kenal order-nya
-      if (nr.data.status || nr.data.code || nr.data.phone) return nr;
+      if (nr.data.status || nr.data.code || nr.data.phone) {
+        return {
+          success: true,
+          data: {
+            status: String(nr.data.status || "STATUS_WAIT_CODE"),
+            code: nr.data.code,
+            otp: nr.data.otp || nr.data.code,
+            sms: nr.data.sms,
+            phone: nr.data.phone,
+          },
+        };
+      }
     }
   }
 
@@ -476,9 +514,20 @@ export async function getStatus(id: number | string) {
   if (!r.success) {
     if (nomerin.isConfigured()) {
       const nr = await nomerin.getStatus(id);
-      if (nr.success) return nr;
+      if (nr.success && nr.data) {
+        return {
+          success: true,
+          data: {
+            status: String(nr.data.status || "STATUS_WAIT_CODE"),
+            code: nr.data.code,
+            otp: nr.data.otp || nr.data.code,
+            sms: nr.data.sms,
+            phone: nr.data.phone,
+          },
+        };
+      }
     }
-    return { success: false, error: r.error as string };
+    return { success: false, error: String(r.error || "Gagal cek status") };
   }
 
   const status = String(
@@ -493,6 +542,7 @@ export async function getStatus(id: number | string) {
     data: {
       status,
       code: code || undefined,
+      otp: code || undefined,
       sms: sms || undefined,
       phone: pickPhone(r) || undefined,
     },
@@ -508,10 +558,12 @@ export async function setStatus(id: number | string, status: number) {
   return { success: true, data: r };
 }
 
-export async function cancelActivation(id: number | string) {
+export async function cancelActivation(
+  id: number | string
+): Promise<NokosResponse<unknown>> {
   if (nomerin.isConfigured()) {
     const nr = await nomerin.cancelActivation(id);
-    if (nr.success) return nr;
+    if (nr.success) return { success: true, data: nr.data };
     // jika error "not found", lanjut coba Nokos
     if (!/not_found|ORDER_NOT_FOUND|tidak ditemukan/i.test(String(nr.error || ""))) {
       // masih bisa fallback
@@ -525,10 +577,13 @@ export async function cancelActivation(id: number | string) {
   if (!r.success) {
     if (nomerin.isConfigured()) {
       const nr = await nomerin.cancelActivation(id);
-      if (nr.success) return nr;
-      return { success: false, error: (nr.error as string) || (r.error as string) };
+      if (nr.success) return { success: true, data: nr.data };
+      return {
+        success: false,
+        error: String(nr.error || r.error || "Gagal batalkan"),
+      };
     }
-    return { success: false, error: r.error as string };
+    return { success: false, error: String(r.error || "Gagal batalkan") };
   }
   return { success: true, data: r };
 }
