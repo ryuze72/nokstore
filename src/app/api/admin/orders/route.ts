@@ -223,9 +223,13 @@ export async function POST(req: NextRequest) {
 
       const live = await nokos.getStatus(activationId);
       if (!live.success) {
+        const errMsg =
+          typeof (live as { error?: unknown }).error === "string"
+            ? String((live as { error?: string }).error)
+            : "Gagal cek status Nokos";
         return NextResponse.json({
           success: false,
-          error: live.error || "Gagal cek status Nokos",
+          error: errMsg,
         });
       }
 
