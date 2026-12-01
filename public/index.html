@@ -3202,14 +3202,18 @@ const tok=()=>localStorage.getItem('nok_token')||'';
 const setTok=t=>{try{t?localStorage.setItem('nok_token',t):localStorage.removeItem('nok_token')}catch{}};
 const S={mode:'login',bal:0,svc:{code:'wa',name:'WhatsApp'},services:[],server:'s1',rows:[],cn:{},pref:{},sort:'price',q:'',max:'',favOnly:false,loading:true,fail:'',act:null,hist:LS.get('nokstore_orders_v1',[]),hs:'buy',hq:'',hf:'',dep:LS.get('nokstore_deposits_v1',[]),presets:[1000,5000,10000,20000,50000,100000],amt:10000,bonus:[],wa:'',tab:'beli'};
 
-/* progres Provider Prioritas Noko — target deposit lunas Rp100.000 */
+/* progres Provider Prioritas Noko — target deposit lunas Rp100.000
+   Sumber: (1) total paid di server, (2) S.dep lokal paid, (3) lantai localStorage per user.
+   Ambil MAX dari ketiganya supaya progres tidak mundur & tetap terbaca antar perangkat setelah login. */
 const PRIO_TARGET=100000;
 const prioKey=()=>'nok_prio_dep:'+String(S.uid||S.user||'anon').toLowerCase();
 function prioPaidSum(){
   let sum=0;
   (S.dep||[]).forEach(d=>{
     const st=String(d.status||'').toLowerCase();
-    if(st==='paid'||(!d.status&&d.credited)) sum+=Math.max(0,+(d.credited||d.amount)||0);
+    if(st==='paid'||st==='success'||st==='manual'||(!d.status&&d.credited)){
+      sum+=Math.max(0,+(d.credited||d.amount)||0);
+    }
   });
   return sum;
 }
@@ -3217,25 +3221,68 @@ function getPrioProg(){
   let saved=0;
   try{saved=Math.max(0,Math.round(+localStorage.getItem(prioKey())||0))}catch{}
   const fromDep=prioPaidSum();
-  const total=Math.max(saved,fromDep);
+  const fromServer=Math.max(0,Math.round(+S.prioServer||0));
+  const total=Math.max(saved,fromDep,fromServer);
   if(total>saved){try{localStorage.setItem(prioKey(),String(total))}catch{}}
   return total;
 }
 function addPrioProg(amount){
-  // sumber utama: total deposit lunas di S.dep (setelah saveDep).
-  // localStorage jadi lantai supaya progres tidak mundur jika riwayat lokal terhapus.
   const fromDep=prioPaidSum();
   let saved=0;
   try{saved=Math.max(0,Math.round(+localStorage.getItem(prioKey())||0))}catch{}
-  let total=Math.max(saved,fromDep);
-  // jika dipanggil sebelum item masuk S.dep, naikkan lantai sebesar amount
+  const fromServer=Math.max(0,Math.round(+S.prioServer||0));
+  let total=Math.max(saved,fromDep,fromServer);
   amount=Math.max(0,Math.round(+amount||0));
-  if(amount&&fromDep<saved+amount&&fromDep<=saved){
-    total=Math.max(total,saved+amount);
+  if(amount){
+    // naikkan lantai jika item belum masuk S.dep / server
+    total=Math.max(total,saved+amount,fromDep,fromServer);
   }
   try{localStorage.setItem(prioKey(),String(total))}catch{}
   renderPrio();
   return total;
+}
+function applyPrioServerTotal(n){
+  const v=Math.max(0,Math.round(+n||0));
+  if(v>0) S.prioServer=Math.max(S.prioServer||0,v);
+  // angkat lantai localStorage juga
+  let saved=0;
+  try{saved=Math.max(0,Math.round(+localStorage.getItem(prioKey())||0))}catch{}
+  const total=Math.max(saved,S.prioServer||0,prioPaidSum());
+  try{localStorage.setItem(prioKey(),String(total))}catch{}
+  renderPrio();
+  return total;
+}
+async function syncPrioFromServer(){
+  if(!tok()||!S.uid&&!S.user) return;
+  try{
+    // 1) total paid dari getDepositConfig (ringan)
+    const conf=await api('getDepositConfig');
+    if(conf&&conf.success&&conf.data){
+      if(conf.data.paidDepositTotal!=null) applyPrioServerTotal(conf.data.paidDepositTotal);
+    }
+    // 2) merge riwayat deposit server ke S.dep agar UI & prioPaidSum ikut
+    const r=await api('listMyDeposits',{limit:50});
+    if(r&&r.success){
+      if(r.paidDepositTotal!=null) applyPrioServerTotal(r.paidDepositTotal);
+      const rows=Array.isArray(r.data)?r.data:[];
+      let ch=0;
+      rows.forEach(d=>{
+        const st=String(d.status||'').toLowerCase();
+        const paid=/^(paid|success|manual)$/.test(st);
+        const id=String(d.trxId||d.id||'');
+        if(!id) return;
+        let cur=S.dep.find(x=>String(x.id)===id);
+        if(!cur){
+          cur={id,amount:+d.amount||0,status:paid?'paid':'pending',at:d.paidAt?Date.parse(d.paidAt)||Date.now():Date.parse(d.createdAt)||Date.now()};
+          if(paid){cur.credited=+d.amount||0;cur.paidAt=cur.at}
+          S.dep.unshift(cur);ch=1;
+        }else if(paid&&String(cur.status).toLowerCase()!=='paid'){
+          cur.status='paid';cur.credited=+d.amount||cur.amount||0;cur.paidAt=Date.parse(d.paidAt)||Date.now();ch=1;
+        }
+      });
+      if(ch){try{saveDep()}catch{};renderPrio()}
+    }
+  }catch(e){console.warn('[syncPrio]',e)}
 }
 function isPrioUnlocked(){return getPrioProg()>=PRIO_TARGET}
 function renderPrio(){
@@ -3287,7 +3334,7 @@ const cu=(e,a,b)=>{cancelAnimationFrame(e._r);if(matchMedia('(prefers-reduced-mo
 const setBal=n=>{const o=S.bal||0;S.bal=Math.max(0,Math.round(+n||0));$$('[data-bal]').forEach(e=>cu(e,o,S.bal))};
 let balBusy=0;async function syncBal(){if(!tok()||balBusy)return;balBusy=1;const r=await api('getBalance');balBusy=0;if(r.success&&r.data&&r.data.balance!=null&&+r.data.balance!==S.bal)setBal(r.data.balance)}
 /* auth */
-function setUser(u){const sw=String(u.phone||u.whatsapp||u.whatsapp_number||'');S.srvWa=!!sw;S.wa=sw||(function(){try{return localStorage.getItem('nok_wa:'+String(u.username||'').toLowerCase())||''}catch{return''}})();S.user=u.username;S.uid=u.id||u.user_id||u.userId||u._id||'';S.ref=u.referralCode||S.ref||'';setBal(u.balance);try{renderPrio()}catch{}}
+function setUser(u){const sw=String(u.phone||u.whatsapp||u.whatsapp_number||'');S.srvWa=!!sw;S.wa=sw||(function(){try{return localStorage.getItem('nok_wa:'+String(u.username||'').toLowerCase())||''}catch{return''}})();S.user=u.username;S.uid=u.id||u.user_id||u.userId||u._id||'';S.ref=u.referralCode||S.ref||'';setBal(u.balance);try{renderPrio()}catch{};try{syncPrioFromServer()}catch{}}
 function waNorm(v){let d=String(v||'').trim(),plus=d.startsWith('+');d=d.replace(/\D/g,'');if(!d)return'';if(!plus){if(d.startsWith('0'))d='62'+d.slice(1);else if(d.startsWith('8'))d='62'+d}if(d.startsWith('62'))return/^628\d{8,12}$/.test(d)?d:'';return d.length>=8&&d.length<=15?d:''}
 function showAuth(){document.body.classList.remove('in');$('#vApp').hidden=true;$('#vAuth').hidden=false;const l=S.mode==='login';$('#aT').textContent=l?'Masuk akun':'Daftar akun';$('#aD').textContent=l?'Masuk untuk top up, beli nomor, dan cek OTP.':'Buat akun baru.';$('#aS').textContent=l?'Masuk sekarang':'Daftar sekarang';$('#aRW').hidden=l;$('#aPW').hidden=l;$('#aP').autocomplete=l?'current-password':'new-password';$('#aW').innerHTML=l?'Belum punya akun? <button type="button">Daftar</button>':'Sudah punya akun? <button type="button">Masuk</button>';$('#aW button').onclick=()=>{S.mode=l?'register':'login';$('#aE').hidden=true;showAuth()}}
 async function loadMe(){if(!tok())return showAuth();const r=await auth('me');if(r.success&&r.data){setUser(r.data);showApp();boot();ensureWa()}else if(r.net){showAuth();toast(r.error,1);setTimeout(loadMe,4000)}else{setTok('');showAuth()}}
@@ -3320,7 +3367,7 @@ $('#sgSv').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;if(b.d
 async function loadCatalog(){const sv=S.server;const[a,c,d]=await Promise.all([api('getServices',{server:sv}),api('getCountries',{server:sv}),api('getDepositConfig')]);
  if(a.success&&Array.isArray(a.data))S.services=a.data;
  if(c.success&&Array.isArray(c.data))c.data.forEach(x=>{S.cn[x.id]=x.name;if(x.prefix)S.pref[x.id]=String(x.prefix).startsWith('+')?x.prefix:'+'+x.prefix});
- if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.wa=String(d.data.waCs);S.bonus=[]}
+ if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.wa=String(d.data.waCs);S.bonus=[];if(d.data.paidDepositTotal!=null)applyPrioServerTotal(d.data.paidDepositTotal)}
  renderSvc();await loadPrices()}
 const norm=r=>{if(!r||r.success===false||r.data==null)return null;const d=r.data,l=Array.isArray(d)?d:Array.isArray(d.rows)?d.rows:Array.isArray(d.list)?d.list:null;return l&&l.map(x=>{const o={...x};if(o.countryId==null)o.countryId=o.country;if(o.count==null)o.count=o.stock;if(o.priceIdr==null)o.priceIdr=o.price??o.cost;if(!o.countryName&&S.cn[o.countryId])o.countryName=S.cn[o.countryId];return o})};
 let pSeq=0;async function loadPrices(){const n=++pSeq;S.loading=true;S.fail='';offers();let rows=null,err='';for(let i=0;i<2&&!rows;i++){const r=await api('getPrices',{service:S.svc.code,server:S.server});if(n!==pSeq)return;rows=norm(r);if(!rows){err=(r&&r.error)||'Harga belum bisa dimuat.';if(!i)await new Promise(z=>setTimeout(z,600))}}
