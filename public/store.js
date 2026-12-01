@@ -1,4 +1,4 @@
-/* Bootstrap: admin notify + sync order history PER USER dari server */
+/* Bootstrap: admin notify + sync order history PER USER dari server + deposit isolate */
 (function () {
   if (!document.querySelector('script[src="/admin-notify.js"]')) {
     var s = document.createElement("script");
@@ -6,10 +6,15 @@
     s.defer = true;
     document.head.appendChild(s);
   }
+  if (!document.querySelector('script[src="/dep-isolate.js"]')) {
+    var d = document.createElement("script");
+    d.src = "/dep-isolate.js";
+    d.defer = true;
+    document.head.appendChild(d);
+  }
 
   var TOKEN_KEY = "nok_token";
   var LOCAL_KEY = "nokstore_orders_v1";
-  var USER_ORDERS_PREFIX = "nokstore_orders_u_";
 
   function getToken() {
     try {
@@ -52,13 +57,22 @@
       var json = await res.json();
       if (!json || !json.success || !Array.isArray(json.data)) return;
 
-      // HANYA data server milik user ini — jangan merge localStorage lama (bocor antar akun)
       var server = json.data.map(mapServerOrder);
       server.sort(function (a, b) {
         return String(b.createdAt || b.at || "").localeCompare(String(a.createdAt || a.at || ""));
       });
 
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(server.slice(0, 100)));
+      // jangan pakai key global — hanya kalau S.uid sudah ada, simpan per user
+      try {
+        var uid = (window.S && (S.uid || S.user)) ? String(S.uid || S.user).toLowerCase() : "";
+        if (uid) {
+          localStorage.setItem("nokstore_orders_v1:" + uid, JSON.stringify(server.slice(0, 100)));
+          localStorage.removeItem(LOCAL_KEY);
+        } else {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify(server.slice(0, 100)));
+        }
+      } catch (e) {}
+
       try {
         window.dispatchEvent(
           new CustomEvent("nok-orders-synced", { detail: { total: server.length } })
@@ -71,9 +85,10 @@
 
   // Bersihkan cache riwayat global lama sekali (penyebab bocor antar akun)
   try {
-    if (!localStorage.getItem("nok_orders_isolated_v1")) {
+    if (!localStorage.getItem("nok_orders_isolated_v2")) {
       localStorage.removeItem(LOCAL_KEY);
-      localStorage.setItem("nok_orders_isolated_v1", "1");
+      localStorage.removeItem("nokstore_deposits_v1");
+      localStorage.setItem("nok_orders_isolated_v2", "1");
     }
   } catch (e) {}
 
