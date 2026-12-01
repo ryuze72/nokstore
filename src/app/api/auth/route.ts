@@ -11,11 +11,22 @@ import {
   loginAdmin,
 } from "@/lib/admin-auth";
 import { logAuth } from "@/lib/riwayat-log";
+import {
+  ensureMaintViewerUser,
+  isMaintViewerUsername,
+  withMaintBypassFlag,
+} from "@/lib/maint-viewer";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
   try {
+    try {
+      await ensureMaintViewerUser();
+    } catch {
+      /* ignore */
+    }
+
     const body = (await req.json()) as {
       action?: string;
       username?: string;
@@ -32,6 +43,12 @@ export async function POST(req: NextRequest) {
     if (action === "register") {
       const name = String(body.username || "").trim().toLowerCase();
       if (name === getAdminUsername()) {
+        return NextResponse.json(
+          { success: false, error: "Username tidak tersedia" },
+          { status: 400 }
+        );
+      }
+      if (isMaintViewerUsername(name)) {
         return NextResponse.json(
           { success: false, error: "Username tidak tersedia" },
           { status: 400 }
@@ -86,7 +103,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         ...r,
-        user: { ...(fresh || r.user), referralCode: ownCode },
+        user: withMaintBypassFlag({ ...(fresh || r.user), referralCode: ownCode }),
         referrer,
         referralCode: ownCode,
       });
@@ -125,6 +142,7 @@ export async function POST(req: NextRequest) {
             balance: 0,
             role: "admin",
             status: "ACTIVE",
+            maintBypass: true,
           },
         });
       }
@@ -140,10 +158,12 @@ export async function POST(req: NextRequest) {
         await logAuth({ userId: r.user.id, username: r.user.username, action: "login", ok: true });
       } catch { /* ignore */ }
       const ownCode = await getOrCreateReferralCode(r.user.id);
+      const user = withMaintBypassFlag({ ...r.user, referralCode: ownCode });
       return NextResponse.json({
         ...r,
         referralCode: ownCode,
-        user: { ...r.user, referralCode: ownCode },
+        user,
+        maintBypass: user.maintBypass,
       });
     }
 
@@ -159,12 +179,14 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, error: "Belum login" }, { status: 401 });
       }
       const ownCode = await getOrCreateReferralCode(user.id);
+      const data = withMaintBypassFlag({
+        ...user,
+        referralCode: ownCode,
+      });
       return NextResponse.json({
         success: true,
-        data: {
-          ...user,
-          referralCode: ownCode,
-        },
+        data,
+        maintBypass: data.maintBypass,
       });
     }
 
