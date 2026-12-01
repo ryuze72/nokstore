@@ -290,6 +290,12 @@ label.f .inp {
   border-radius:999px;
   background:var(--fill);
 }
+.seg.stack {
+  grid-template-columns:1fr;
+  border-radius:20px;
+  gap:4px;
+  padding:4px;
+}
 .seg button {
   padding:10px;
   border-radius:999px;
@@ -298,10 +304,65 @@ label.f .inp {
   color:var(--mut);
   transition:background .3s var(--e),color .3s;
 }
+.seg.stack button {
+  border-radius:16px;
+  min-height:44px;
+  width:100%;
+}
 .seg button.on {
   background:var(--gl);
   color:var(--ink);
   box-shadow:inset 0 1px 0 var(--rim),0 4px 10px -4px rgba(40,70,170,.4);
+}
+.seg.stack button.on {
+  background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 18%,var(--gl)),color-mix(in srgb,var(--ac2) 14%,var(--gl)));
+  color:var(--ink);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1.5px color-mix(in srgb,var(--ac) 40%,transparent);
+}
+/* banner pengumuman */
+.ann {
+  display:none;
+  align-items:flex-start;
+  gap:10px;
+  margin:12px 0 0;
+  padding:12px 14px;
+  border-radius:18px;
+  background:color-mix(in srgb,var(--ac) 12%,var(--gl));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 28%,transparent);
+  font-size:13.5px;
+  font-weight:600;
+  line-height:1.45;
+  color:var(--ink);
+}
+.ann.show { display:flex; }
+.ann .i { width:18px; height:18px; flex:none; margin-top:1px; color:var(--ac); }
+.ann b { color:var(--ac); }
+/* maintenance overlay */
+#mnt {
+  position:fixed; inset:0; z-index:190;
+  display:none; place-content:center; justify-items:center;
+  padding:24px 18px; text-align:center;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);
+  backdrop-filter:blur(16px) saturate(160%);
+}
+#mnt.on { display:grid; }
+#mnt .box {
+  max-width:380px; width:100%; padding:28px 22px;
+  border-radius:28px;
+}
+#mnt h2 { font-size:26px; margin:10px 0 8px; }
+#mnt p { color:var(--mut); font-size:14.5px; line-height:1.5; }
+#mnt .note {
+  margin-top:14px; padding:12px 14px; border-radius:14px;
+  background:var(--fill); font-size:13px; color:var(--mut); text-align:left;
+}
+.ph .disc {
+  margin-top:6px;
+  font-size:13.5px;
+  font-weight:700;
+  color:var(--bad);
+  line-height:1.45;
 }
 .lg {
   display:grid;
@@ -2948,6 +3009,8 @@ html.dark .hero h1 .gt{background-image:linear-gradient(transparent 60%,rgba(95,
 <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></symbol>
 <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
 <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
 </defs></svg>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
 
@@ -2978,12 +3041,17 @@ html.dark .hero h1 .gt{background-image:linear-gradient(transparent 60%,rgba(95,
  <div class="wal"><div class="wt"><div><small>Halo,</small><b id="wU">—</b></div><svg class="lgm" viewBox="0 0 120 80" aria-hidden="true"><use href="#logo"/></svg></div><div class="wb">Saldo deposit</div><div class="wn dsp" data-bal>—</div><div class="wf"><button class="btn wb1" data-dep>Top up saldo</button><button class="btn wb2" data-go="riw">Riwayat</button></div></div>
  <div class="hero"><h1>Beli <span class="gt">nomor</span> untuk kode OTP</h1><p>Terima kode verifikasi tanpa memakai nomor pribadimu.</p>
   </div>
+ <div class="ann glass" id="annBar" role="status"><svg class="i"><use href="#i-info"/></svg><div id="annTxt"></div></div>
  <div class="step dsp"><b>1</b>Pilih layanan</div>
  <div class="glass pnl">
   <button class="svr" id="bSvc"><span id="sLg"></span><div><small>Nomor dipakai untuk</small><b id="sNm">Pilih</b></div><em>Ganti</em></button>
   <button class="sfav" id="bSFav"><svg class="i"><use href="#i-star"/></svg><span>Jadikan favorit</span></button>
   <div class="sl">Pilih provider</div>
-  <div class="seg" id="sgSv"><button class="on" data-sv="s1">Provider Hemat</button><button data-sv="s2">Provider Express</button></div>
+  <div class="seg stack" id="sgSv">
+   <button class="on" data-sv="s1">Provider Hemat</button>
+   <button data-sv="s2">Provider Express</button>
+   <button data-sv="s3">Provider Prioritas Noko</button>
+  </div>
  </div>
  <div class="sl">Pintasan layanan</div><div class="quick" id="quick"></div>
  <div class="step dsp"><b>2</b>Pilih negara lalu beli</div>
@@ -2996,7 +3064,7 @@ html.dark .hero h1 .gt{background-image:linear-gradient(transparent 60%,rgba(95,
 </section>
 
 <section id="tOtp" hidden>
- <div class="ph"><h2>Kode OTP</h2><p>Semua nomor aktifmu muncul di sini, bisa lebih dari satu.</p></div>
+ <div class="ph"><h2>Kode OTP</h2><p class="disc">Disclaimer: Nokos wajib diemkan selama minimal 24 jam, untuk menghindari ban spam.</p></div>
  <div class="glass emp" id="otpE" style="margin-top:12px"><b>Belum ada nomor aktif</b>Beli nomor dulu, kodenya muncul di sini.<div class="flow"><span><svg class="i"><use href="#i-wallet"/></svg>Top up</span><span><svg class="i"><use href="#i-cart"/></svg>Beli nomor</span><span><svg class="i"><use href="#i-qr"/></svg>Bayar QRIS</span><span><svg class="i"><use href="#i-msg"/></svg>Terima OTP</span></div><br><button class="btn p" style="margin-top:16px" data-go="beli">Beli nomor</button></div>
  <div id="otpL" hidden></div>
 </section>
@@ -3127,8 +3195,8 @@ $('#bSort').onclick=e=>{S.sort=S.sort==='price'?'stock':'price';e.currentTarget.
 $('#bFavOnly').onclick=e=>{S.favOnly=!S.favOnly;e.currentTarget.classList.toggle('on',S.favOnly);offers()};
 $('#bRef').onclick=()=>loadPrices().then(()=>toast('Harga dan stok diperbarui'));
 /* beli */
-function confirmBuy(r){const price=+r.priceIdr;if(S.bal<price)return toast('Saldo tidak cukup. Top up dulu.',1);const n=cname(r.countryId,r.countryName),d=dial(r.countryId);S.pend={id:r.countryId,price,name:n};
- $('#bBody').innerHTML=[['Layanan',S.svc.name],['Negara',n+(d?' ('+d+')':'')],['Provider',S.server==='s1'?'Provider Hemat':'Provider Express'],['Harga',rp(price)],['Saldo sekarang',rp(S.bal)],['Sisa setelah beli',rp(S.bal-price)]].map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');open('sBuy')}
+function confirmBuy(r){if(document.body.classList.contains('mnt-on'))return toast('Toko sedang maintenance. Fitur beli sementara ditutup.',1);const price=+r.priceIdr;if(S.bal<price)return toast('Saldo tidak cukup. Top up dulu.',1);const n=cname(r.countryId,r.countryName),d=dial(r.countryId);S.pend={id:r.countryId,price,name:n};
+ $('#bBody').innerHTML=[['Layanan',S.svc.name],['Negara',n+(d?' ('+d+')':'')],['Provider',({s1:'Provider Hemat',s2:'Provider Express',s3:'Provider Prioritas Noko'}[S.server]||S.server)],['Harga',rp(price)],['Saldo sekarang',rp(S.bal)],['Sisa setelah beli',rp(S.bal-price)]].map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');open('sBuy')}
 $('#bGo').onclick=async()=>{const p=S.pend;if(!p||S.busy)return;S.busy=1;$('#bGo').disabled=true;
  const r=await api('getNumber',{service:S.svc.code,country:p.id,server:S.server,estimate_price:p.price,idempotencyKey:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
  S.busy=0;$('#bGo').disabled=false;shut('sBuy');if(!r.success)return toast(r.error||'Gagal order',1);
@@ -3211,7 +3279,7 @@ let rdAt=0;async function resolveDeps(force){if(!tok()||(!force&&Date.now()-rdAt
   if(st==='paid'){d.status='paid';d.credited=+r.data.credited||d.amount;d.paidAt=Date.now();delete d.qr;ch=1;if(r.data.wallet!=null)setBal(r.data.wallet);else syncBal();toast('Top up '+rp(d.credited)+' berhasil')}
   else if(st==='expired'||(d.exp&&d.exp<Date.now())){d.status='expired';d.chk=1;delete d.qr;ch=1}}
  if(ch){saveDep();depRefresh()}}
-const dSub='Pilih nominal, lalu scan QRIS dari e-wallet atau m-banking.';function openDep(){QR=null;stopDep();$('#sDep').classList.remove('rs');$('#sDep h3').textContent='Top up saldo';$('#sDep .sheet>p.mut:not(#dSum)').textContent=dSub;$('#qBox').hidden=true;$('#bQris').hidden=false;$('#dAmt').value=S.amt;$('#amts').innerHTML=S.presets.map(p=>'<button class="ch'+(p===S.amt?' on':'')+'" data-amt="'+p+'">'+rp(p)+'</button>').join('');depSum();open('sDep')}
+const dSub='Pilih nominal, lalu scan QRIS dari e-wallet atau m-banking.';function openDep(){if(document.body.classList.contains('mnt-on'))return toast('Toko sedang maintenance. Top up sementara ditutup.',1);QR=null;stopDep();$('#sDep').classList.remove('rs');$('#sDep h3').textContent='Top up saldo';$('#sDep .sheet>p.mut:not(#dSum)').textContent=dSub;$('#qBox').hidden=true;$('#bQris').hidden=false;$('#dAmt').value=S.amt;$('#amts').innerHTML=S.presets.map(p=>'<button class="ch'+(p===S.amt?' on':'')+'" data-amt="'+p+'">'+rp(p)+'</button>').join('');depSum();open('sDep')}
 function depSum(){const t=S.bonus.filter(x=>S.amt>=+x.min).pop();$('#dSum').innerHTML='Metode: <b>QRIS</b> · Saldo masuk: <b>'+rp(S.amt)+'</b>'+(t?' · perkiraan bonus '+(t.bonusPct?t.bonusPct+'%':rp(t.bonus||0)):'')+'<br>Bonus final dihitung server saat pembayaran lunas.'}
 $('#amts').onclick=e=>{const b=e.target.closest('[data-amt]');if(!b)return;S.amt=+b.dataset.amt;$('#dAmt').value=S.amt;$$('#amts .ch').forEach(x=>x.classList.toggle('on',x===b));depSum()};
 $('#dAmt').oninput=e=>{S.amt=+e.target.value||0;depSum()};
@@ -3244,7 +3312,7 @@ setInterval(()=>{if(document.hidden)return;depDot();document.querySelectorAll('[
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resolveDeps()});setTimeout(()=>resolveDeps(1),2500);depDot();
 /* profil */
 const DOC={cara:['Cara pakai','<ol><li>Daftar atau masuk akun.</li><li>Isi saldo lewat QRIS.</li><li>Pilih layanan dan negara, lalu beli nomor.</li><li>Pakai nomor di aplikasi tujuan, tunggu OTP di tab OTP.</li><li>Kode belum masuk? Batalkan, saldo kembali otomatis.</li></ol>'],
-faq:['FAQ','<h4>OTP tidak masuk?</h4><p>Tunggu beberapa menit dan pastikan nomor dipakai di aplikasi yang benar. Batalkan untuk refund selama masih menunggu.</p><h4>Saldo belum masuk?</h4><p>Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum bertambah, hubungi CS dengan bukti bayar.</p><h4>Beda Provider Hemat dan Express?</h4><p>Hemat lebih murah dengan stok besar. Express lebih cepat.</p><h4>Ganti perangkat?</h4><p>Masuk dengan akun yang sama. Riwayat order tersimpan di server.</p>'],
+faq:['FAQ','<h4>OTP tidak masuk?</h4><p>Tunggu beberapa menit dan pastikan nomor dipakai di aplikasi yang benar. Batalkan untuk refund selama masih menunggu.</p><h4>Saldo belum masuk?</h4><p>Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum bertambah, hubungi CS dengan bukti bayar.</p><h4>Beda Provider Hemat, Express, dan Prioritas Noko?</h4><p>Hemat lebih murah dengan stok besar. Express lebih cepat. Prioritas Noko adalah jalur prioritas khusus NokosReceh.</p><h4>Ganti perangkat?</h4><p>Masuk dengan akun yang sama. Riwayat order tersimpan di server.</p>'],
 syarat:['Syarat & Ketentuan','<ul><li>NokosReceh menyediakan nomor virtual sementara untuk menerima OTP.</li><li>Harga mengikuti yang tertera saat order.</li><li>Keberhasilan OTP bergantung pada provider dan aplikasi tujuan.</li><li>Refund mengikuti status order.</li><li>Dilarang untuk penipuan, phishing, spam, atau pelanggaran hukum.</li><li>Akun yang menyalahgunakan layanan dapat dinonaktifkan.</li></ul>'],
 privasi:['Privasi','<ul><li>Data diproses: username, saldo, riwayat order dan top up, serta data laporan yang kamu kirim.</li><li>Dipakai untuk operasional, bantuan, dan keamanan.</li><li>Pembayaran dan provider nomor adalah pihak ketiga.</li><li>Kami tidak menjual data pribadi. Hapus akun lewat CS.</li></ul>'],
 ios:['Pasang di iPhone','<ol><li>Ketuk tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>']};
@@ -3281,12 +3349,52 @@ $('#bRepGo').onclick=async()=>{const wa=$('#rWa').value.trim(),b=$('#bRepGo');if
 const toggleTheme=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.nok_theme=d?'dark':'light'}catch{}$('meta[name=theme-color]').content=d?'#060a1f':'#e3eeff';return d};
 /* cahaya spekular (hanya mouse) */
 if(matchMedia('(hover:hover)').matches){let L=null,f=0,ev;addEventListener('pointermove',e=>{ev=e;if(f)return;f=requestAnimationFrame(()=>{f=0;const g=ev.target.closest&&ev.target.closest('.glass');if(L&&L!==g)L.style.setProperty('--lit',0);L=g;if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',ev.clientX-r.left+'px');g.style.setProperty('--my',ev.clientY-r.top+'px');g.style.setProperty('--lit',1)})},{passive:true})}
+/* pengaturan toko: maintenance + pengumuman */
+function applyShopSettings(d){
+  d=d||{};
+  const ann=(d.announcement||'').trim();
+  const bar=$('#annBar'), txt=$('#annTxt');
+  if(bar&&txt){
+    if(ann){txt.innerHTML='<b>Pengumuman</b> — '+esc(ann);bar.classList.add('show')}
+    else{bar.classList.remove('show');txt.textContent=''}
+  }
+  const on=!!d.maintenance;
+  const m=$('#mnt');
+  if(m){
+    m.classList.toggle('on',on);
+    const note=$('#mntNote');
+    if(note&&ann) note.textContent=ann;
+    else if(note&&!ann) note.textContent='Mohon tunggu sebentar. Coba lagi nanti atau hubungi CS jika butuh bantuan segera.';
+  }
+  // saat maintenance: tetap biarkan navigasi/login, tapi blok aksi beli & topup
+  document.body.classList.toggle('mnt-on',on);
+}
+async function refreshShopSettings(){
+  try{
+    const r=await fetch('/api/settings',{cache:'no-store'});
+    if(!r.ok)return;
+    const j=await r.json();
+    applyShopSettings(j&&j.data||{});
+  }catch{}
+}
+document.addEventListener('click',e=>{
+  if(e.target&&e.target.id==='mntRetry'){location.reload();return}
+  if(!document.body.classList.contains('mnt-on'))return;
+  const b=e.target.closest&&e.target.closest('[data-dep],#bQris,#bBuy,button[data-sv],#oList .btn,#bSvc');
+  // izinkan ganti provider/layanan tetap, tapi cegah pembelian & topup
+  if(e.target.closest&&e.target.closest('#bQris, [data-dep], #bBuy, #oList .btn.p, #oList .btn')){
+    e.preventDefault();e.stopPropagation();
+    toast('Toko sedang maintenance. Fitur beli / top up sementara ditutup.',1);
+  }
+},true);
+
 /* siaran admin */
-let seen=localStorage.nok_bc||'';async function bc(){if(!tok()||document.hidden)return;try{const r=await fetch('/api/notifications?latest=1',{cache:'no-store',headers:{'x-auth-token':tok()}});if(!r.ok)return;const j=await r.json(),n=j&&j.data;if(!n||!n.id||n.id===seen)return;const first=!seen;seen=n.id;localStorage.nok_bc=seen;if(first)return;toast((n.title||'NokosReceh')+' — '+(n.body||''));if(PR.notif&&'Notification' in window&&Notification.permission==='granted')new Notification(n.title||'NokosReceh',{body:n.body||''})}catch{}}
+let seen=localStorage.nok_bc||'';
+async function bc(){if(!tok()||document.hidden)return;try{const r=await fetch('/api/notifications?latest=1',{cache:'no-store',headers:{'x-auth-token':tok()}});if(!r.ok)return;const j=await r.json(),n=j&&j.data;if(!n||!n.id||n.id===seen)return;const first=!seen;seen=n.id;localStorage.nok_bc=seen;if(first)return;toast((n.title||'NokosReceh')+' — '+(n.body||''));if(PR.notif&&'Notification' in window&&Notification.permission==='granted')new Notification(n.title||'NokosReceh',{body:n.body||''})}catch{}}
 /* mulai */
 let booted=0;function boot(){if(booted){loadCatalog();return}booted=1;
  renderOtp();if(waits().length){go('otp');poll()}
- fetch('/api/settings').then(r=>r.json()).then(j=>{const w=j&&j.data&&j.data.waCs;if(w)S.wa=String(w)}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);
+ fetch('/api/settings').then(r=>r.json()).then(j=>{const d=j&&j.data||{};if(d.waCs)S.wa=String(d.waCs);applyShopSettings(d)}).catch(()=>{});loadCatalog();syncOrders();syncBal();setInterval(()=>{if(!document.hidden)syncBal()},20000);setInterval(bc,30000);setTimeout(bc,2500);setInterval(()=>{if(!document.hidden)refreshShopSettings()},60000);
  addEventListener('focus',()=>{syncBal();syncOrders()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncBal();poll()}})}
 try{const u=new URL(location.href),al=u.searchParams.get('admin_login');if(al&&al.length>10){setTok(al);history.replaceState(null,'',location.pathname)}
  const rf=(u.searchParams.get('ref')||u.searchParams.get('referral')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(rf){localStorage.nok_ref=rf;S.mode='register'}$('#aR').value=localStorage.nok_ref||''}catch{}
@@ -3349,4 +3457,15 @@ const mark=box=>{const now=Date.now(),fast=now-last<700;last=now;if(fast)return;
 ['oList','hList','otpL'].forEach(id=>{const b=document.getElementById(id);if(b)new MutationObserver(()=>mark(b)).observe(b,{childList:true})})})();</script>
 
 <script src="/store.js" defer></script>
+
+<div id="mnt" aria-live="polite">
+  <div class="box glass">
+    <svg class="i" style="width:42px;height:42px;color:var(--ac)"><use href="#i-alert"/></svg>
+    <h2>Sedang maintenance</h2>
+    <p>Toko sedang dalam perbaikan / pembaruan sistem. Kamu tetap bisa masuk, tapi beberapa fitur mungkin dibatasi.</p>
+    <div class="note" id="mntNote">Mohon tunggu sebentar. Coba lagi nanti atau hubungi CS jika butuh bantuan segera.</div>
+    <button class="btn p blk" style="margin-top:18px" id="mntRetry">Coba muat ulang</button>
+  </div>
+</div>
+
 </body></html>
