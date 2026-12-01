@@ -111,9 +111,14 @@ export async function POST(req: NextRequest) {
         body.referralInviterBonus !== undefined
           ? Number(body.referralInviterBonus)
           : undefined,
+      prioForceOpen:
+        body.prioForceOpen !== undefined ? Boolean(body.prioForceOpen) : undefined,
+      prioForceClose:
+        body.prioForceClose !== undefined ? Boolean(body.prioForceClose) : undefined,
+      prioFridayOpen:
+        body.prioFridayOpen !== undefined ? Boolean(body.prioFridayOpen) : undefined,
     };
 
-    // bersihkan undefined biar tidak overwrite
     for (const k of Object.keys(partial) as (keyof StoreSettings)[]) {
       if (partial[k] === undefined) delete partial[k];
     }
@@ -121,6 +126,9 @@ export async function POST(req: NextRequest) {
     if (partial.priceAdjustRp !== undefined || partial.countryPriceAdjust) {
       partial.markupPct = 0;
     }
+
+    if (partial.prioForceClose === true) partial.prioForceOpen = false;
+    if (partial.prioForceOpen === true) partial.prioForceClose = false;
 
     const next = await saveSettings(partial);
 
