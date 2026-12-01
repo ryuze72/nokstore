@@ -78,6 +78,9 @@ export async function POST(req: NextRequest) {
       "defaultServer",
       "depositNote",
       "bonusTiers",
+      "prioForceOpen",
+      "prioForceClose",
+      "prioFridayOpen",
     ];
 
     const partial: Partial<StoreSettings> = {};
@@ -88,15 +91,21 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // normalisasi priceMode dari UI
     if (partial.priceMode !== undefined) {
       const m = String(partial.priceMode).toLowerCase();
       partial.priceMode = m === "api" || m === "normal" || m === "raw" ? "api" : "adjust";
     }
 
-    // kalau admin set priceAdjustRp / country adjust, matikan markup % biar tidak dobel
     if (partial.priceAdjustRp !== undefined || partial.countryPriceAdjust !== undefined) {
       partial.markupPct = 0;
+    }
+
+    // force close menang — matikan force open biar tidak ambigu
+    if (partial.prioForceClose === true) {
+      partial.prioForceOpen = false;
+    }
+    if (partial.prioForceOpen === true) {
+      partial.prioForceClose = false;
     }
 
     const next = await saveSettings(partial);
