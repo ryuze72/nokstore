@@ -39,6 +39,12 @@ export type StoreSettings = {
   referralBonusPct: number;
   referralSignupBonus: number;
   referralInviterBonus: number;
+  /** Prioritas Noko: admin paksa buka (override deposit & hari) */
+  prioForceOpen: boolean;
+  /** Prioritas Noko: admin paksa tutup (menang atas Jumat & force open) */
+  prioForceClose: boolean;
+  /** Prioritas Noko: otomatis buka setiap hari Jumat (WIB) */
+  prioFridayOpen: boolean;
 };
 
 const DEFAULTS: StoreSettings = {
@@ -65,6 +71,9 @@ const DEFAULTS: StoreSettings = {
   referralBonusPct: 0,
   referralSignupBonus: 0,
   referralInviterBonus: 0,
+  prioForceOpen: false,
+  prioForceClose: false,
+  prioFridayOpen: true,
 };
 
 const REDIS_KEY = "store:settings";
@@ -160,6 +169,21 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     s.priceMode ?? (s as { price_mode?: string }).price_mode
   );
 
+  // Prioritas Noko access flags
+  const prioForceOpen =
+    s.prioForceOpen !== undefined
+      ? Boolean(s.prioForceOpen)
+      : DEFAULTS.prioForceOpen;
+  const prioForceClose =
+    s.prioForceClose !== undefined
+      ? Boolean(s.prioForceClose)
+      : DEFAULTS.prioForceClose;
+  // default true jika belum pernah di-set
+  const prioFridayOpen =
+    s.prioFridayOpen !== undefined
+      ? Boolean(s.prioFridayOpen)
+      : DEFAULTS.prioFridayOpen;
+
   return {
     markupPct: Number.isFinite(markup) ? Math.min(100, Math.max(0, markup)) : 0,
     priceMode,
@@ -195,6 +219,9 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     referralInviterBonus: Number.isFinite(inviterB)
       ? Math.max(0, Math.round(inviterB))
       : 0,
+    prioForceOpen,
+    prioForceClose,
+    prioFridayOpen,
   };
 }
 
@@ -222,7 +249,6 @@ export async function loadSettings(): Promise<StoreSettings> {
       console.error("[settings.load]", e);
     }
   }
-  // Belum ada di Redis → seed dari env/default lalu simpan agar tidak hilang
   const seeded = normalize(fromEnv() || DEFAULTS);
   globalThis.__nokstore_settings = seeded;
   if (hasRedis()) {
@@ -248,7 +274,6 @@ export async function saveSettings(
 ): Promise<StoreSettings> {
   const current = await loadSettings();
 
-  // merge country map kalau dikirim partial map
   let mergedPartial = { ...partial };
   if (partial.countryPriceAdjust) {
     mergedPartial = {
@@ -266,7 +291,6 @@ export async function saveSettings(
   if (hasRedis()) {
     try {
       await getRedis()!.set(REDIS_KEY, JSON.stringify(next));
-      // verifikasi tulis
       const check = await getRedis()!.get<string>(REDIS_KEY);
       if (!check) console.error("[settings.save] redis write kosong");
     } catch (e) {
