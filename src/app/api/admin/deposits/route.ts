@@ -13,9 +13,8 @@ import { autoCreditIfPaid } from "@/lib/users";
 
 export const runtime = "nodejs";
 
-function parseUserFromNote(note?: string): string | undefined {
+function parseUserFromNote(note?: string | null): string | undefined {
   const n = String(note || "");
-  // format createDeposit: nokstore:{userId}:{ts}
   const m = n.match(/nokstore:([^:]+):/i);
   return m?.[1] ? String(m[1]) : undefined;
 }
@@ -34,26 +33,28 @@ async function syncOneFromKipay(trxId: string): Promise<{
   const d = live.data;
   const local = await getDepositByTrx(trxId);
   const userFromNote = parseUserFromNote(d.note);
-  const userId = local?.userId || userFromNote || "";
-  const amount = Number(d.requested_amount || local?.amount || d.amount || 0);
+  const userId = (local && local.userId) || userFromNote || "";
+  const uname = local && local.username ? String(local.username) : undefined;
+  const amount = Number(d.requested_amount || (local && local.amount) || d.amount || 0);
 
   if (d.status === "paid") {
     if (userId) {
       const auto = await autoCreditIfPaid(trxId, amount);
+      const uid = auto.userId || userId;
       await updateDepositLog(trxId, {
         status: "PAID",
         paidAt: new Date().toISOString(),
         payAmount: d.amount,
         amount,
         gateway: "kipay",
-        userId: auto.userId || userId,
-        username: local?.username,
+        userId: uid,
+        username: uname,
       });
       if (!local) {
         await logDeposit({
           trxId,
-          userId: auto.userId || userId,
-          username: local?.username,
+          userId: uid,
+          username: uname,
           amount,
           payAmount: d.amount,
           status: "PAID",
@@ -71,7 +72,6 @@ async function syncOneFromKipay(trxId: string): Promise<{
         already: auto.already,
       };
     }
-    // paid tapi userId belum ketahui — tetap simpan agar tidak hilang
     await logDeposit({
       trxId,
       userId: userId || "unknown",
@@ -90,17 +90,18 @@ async function syncOneFromKipay(trxId: string): Promise<{
   }
 
   if (d.status === "expired" || d.status === "failed" || d.status === "canceled") {
+    const st =
+      d.status === "expired" ? "GAGAL_BAYAR" : String(d.status).toUpperCase();
     await updateDepositLog(trxId, {
-      status: d.status === "expired" ? "GAGAL_BAYAR" : String(d.status).toUpperCase(),
+      status: st,
       payAmount: d.amount,
       amount,
       gateway: "kipay",
-      userId: userId || local?.userId,
+      userId: userId || (local && local.userId) || undefined,
     });
     return { trxId, status: d.status };
   }
 
-  // pending — pastikan ada di log
   if (!local && userId) {
     await logDeposit({
       trxId,
@@ -123,8 +124,6 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await listDeposits(500);
-
-    // Live sync ke Kipay untuk setiap trx yang dikenal (batas biar tidak timeout)
     const toSync = rows.slice(0, 40);
     for (const x of toSync) {
       if (String(x.gateway || "").toLowerCase() !== "kipay") continue;
@@ -145,18 +144,24 @@ export async function GET(req: NextRequest) {
           x.status = "PAID";
           x.paidAt = new Date().toISOString();
           x.payAmount = d.amount;
-        } else if (d.status === "expired" || d.status === "failed" || d.status === "canceled") {
+        } else if (
+          d.status === "expired" ||
+          d.status === "failed" ||
+          d.status === "canceled"
+        ) {
           if (!/PAID|SUCCESS|MANUAL/i.test(String(x.status || ""))) {
-            x.status = d.status === "expired" ? "GAGAL_BAYAR" : String(d.status).toUpperCase();
+            x.status =
+              d.status === "expired"
+                ? "GAGAL_BAYAR"
+                : String(d.status).toUpperCase();
             await updateDepositLog(x.trxId, { status: x.status });
           }
         }
       } catch {
-        /* skip one */
+        /* skip */
       }
     }
 
-    // re-read after sync
     const fresh = await listDeposits(500);
     const seen = new Set<string>();
     const unique = fresh.filter((x) => {
@@ -165,26 +170,41 @@ export async function GET(req: NextRequest) {
       return true;
     });
 
-    const data = unique.map((x) => ({
-      id: x.id || x.trxId,
-      trxId: x.trxId,
-      userId: x.userId,
-      amount: x.amount,
-      payAmount: x.payAmount ?? x.amount,
-      status: x.status,
-      gateway: x.gateway,
-      createdAt: x.createdAt,
-      paidAt: x.paidAt || null,
-      user: x.username ? { username: x.username } : null,
-      username: x.username || null,
-    }));
+    const data = unique.map((x) => {
+      const uname = x.username ? String(x.username) : "";
+      return {
+        id: x.id || x.trxId,
+        trxId: x.trxId,
+        userId: x.userId,
+        amount: x.amount,
+        payAmount: x.payAmount ?? x.amount,
+        status: x.status,
+        gateway: x.gateway,
+        createdAt: x.createdAt,
+        paidAt: x.paidAt || null,
+        user: uname ? { username: uname } : null,
+        username: uname || null,
+      };
+    });
 
-    const paid = data.filter((x) => /PAID|SUCCESS|MANUAL/i.test(String(x.status || "")));
-    const pending = data.filter((x) => /PENDING|WAIT/i.test(String(x.status || "")));
-    const kipayPaid = paid.filter((x) => String(x.gateway || "").toLowerCase() === "kipay");
+    const paid = data.filter((x) =>
+      /PAID|SUCCESS|MANUAL/i.test(String(x.status || ""))
+    );
+    const pending = data.filter((x) =>
+      /PENDING|WAIT/i.test(String(x.status || ""))
+    );
+    const kipayPaid = paid.filter(
+      (x) => String(x.gateway || "").toLowerCase() === "kipay"
+    );
     const totalPaidAmount = paid.reduce((s, x) => s + Number(x.amount || 0), 0);
-    const totalKipayPaid = kipayPaid.reduce((s, x) => s + Number(x.amount || 0), 0);
-    const totalPendingAmount = pending.reduce((s, x) => s + Number(x.amount || 0), 0);
+    const totalKipayPaid = kipayPaid.reduce(
+      (s, x) => s + Number(x.amount || 0),
+      0
+    );
+    const totalPendingAmount = pending.reduce(
+      (s, x) => s + Number(x.amount || 0),
+      0
+    );
 
     return NextResponse.json({
       success: true,
@@ -227,7 +247,10 @@ export async function POST(req: NextRequest) {
       const userId = String(body.userId || "");
       const amount = Number(body.amount || 0);
       const trxId = String(body.trxId || `manual-${Date.now()}`);
-      const username = body.username ? String(body.username) : undefined;
+      const username =
+        body.username != null && body.username !== ""
+          ? String(body.username)
+          : undefined;
       if (!userId || amount <= 0) {
         return NextResponse.json(
           { success: false, error: "userId & amount wajib" },
@@ -264,7 +287,10 @@ export async function POST(req: NextRequest) {
     if (action === "syncKipay") {
       const trxId = String(body.trxId || "");
       if (!trxId) {
-        return NextResponse.json({ success: false, error: "trxId wajib" }, { status: 400 });
+        return NextResponse.json(
+          { success: false, error: "trxId wajib" },
+          { status: 400 }
+        );
       }
       const res = await syncOneFromKipay(trxId);
       if (res.error && !res.status) {
@@ -273,7 +299,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, data: res });
     }
 
-    // Import / pulihkan banyak trx dari Kipay (tempel Ref dari dashboard Kipay)
     if (action === "importKipay" || action === "syncKipayBulk") {
       const raw = body.trxIds || body.refs || body.ids || "";
       const list: string[] = Array.isArray(raw)
@@ -284,11 +309,20 @@ export async function POST(req: NextRequest) {
             .filter(Boolean);
       if (!list.length) {
         return NextResponse.json(
-          { success: false, error: "trxIds wajib (satu atau banyak Ref QRIS-...)" },
+          {
+            success: false,
+            error: "trxIds wajib (satu atau banyak Ref QRIS-...)",
+          },
           { status: 400 }
         );
       }
-      const results = [];
+      const results: Array<{
+        trxId: string;
+        status?: string;
+        credited?: number;
+        already?: boolean;
+        error?: string;
+      }> = [];
       for (const id of list.slice(0, 50)) {
         try {
           results.push(await syncOneFromKipay(id));
@@ -304,10 +338,17 @@ export async function POST(req: NextRequest) {
         action: "deposit.import_kipay",
         after: { count: results.length },
       });
-      return NextResponse.json({ success: true, data: results, total: results.length });
+      return NextResponse.json({
+        success: true,
+        data: results,
+        total: results.length,
+      });
     }
 
-    return NextResponse.json({ success: false, error: "action tidak dikenal" }, { status: 400 });
+    return NextResponse.json(
+      { success: false, error: "action tidak dikenal" },
+      { status: 400 }
+    );
   } catch (e) {
     const message = e instanceof Error ? e.message : "error";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
