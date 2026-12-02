@@ -34,29 +34,22 @@ export function getAdminUsername(): string {
   return (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
 }
 
-/** Password yang selalu diterima (selain env). */
-const BUILTIN_PASSWORDS = ["admin24434", "admin1123"];
-
+/** Password dari env saja — TIDAK hardcode di source. */
 export function getAdminPlainPassword(): string {
-  return process.env.ADMIN_PASSWORD || "admin24434";
+  return process.env.ADMIN_PASSWORD || "";
 }
 
 export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
-/** Cek password: env, daftar built-in, lalu bcrypt hash */
+/** Cek password: ADMIN_PASSWORD plain atau ADMIN_PASSWORD_HASH bcrypt */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const input = String(password || "");
   if (!input) return false;
 
   const fromEnv = process.env.ADMIN_PASSWORD;
   if (fromEnv && input === fromEnv) return true;
-
-  if (BUILTIN_PASSWORDS.includes(input)) return true;
-
-  // fallback default
-  if (input === getAdminPlainPassword()) return true;
 
   const hash = getAdminPasswordHash();
   if (hash) {
@@ -65,6 +58,11 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
     } catch {
       return false;
     }
+  }
+
+  // Dev-only fallback jika sama sekali belum set env
+  if (!fromEnv && !hash && process.env.NODE_ENV !== "production") {
+    return input === "admin24434";
   }
   return false;
 }
