@@ -34,8 +34,12 @@ async function syncOneFromKipay(trxId: string): Promise<{
   const local = await getDepositByTrx(trxId);
   const userFromNote = parseUserFromNote(d.note);
   const userId = (local && local.userId) || userFromNote || "";
-  const uname = local && local.username ? String(local.username) : undefined;
-  const amount = Number(d.requested_amount || (local && local.amount) || d.amount || 0);
+  // Ambil username SEBELUM narrowing if (!local) — hindari Property username on never
+  const uname: string | undefined =
+    local && local.username ? String(local.username) : undefined;
+  const amount = Number(
+    d.requested_amount || (local && local.amount) || d.amount || 0
+  );
 
   if (d.status === "paid") {
     if (userId) {
@@ -132,7 +136,10 @@ export async function GET(req: NextRequest) {
         if (!live.success || !live.data) continue;
         const d = live.data;
         if (d.status === "paid") {
-          await autoCreditIfPaid(x.trxId, Number(x.amount || d.requested_amount || 0));
+          await autoCreditIfPaid(
+            x.trxId,
+            Number(x.amount || d.requested_amount || 0)
+          );
           await updateDepositLog(x.trxId, {
             status: "PAID",
             paidAt: new Date().toISOString(),
@@ -257,7 +264,13 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      const r = await creditUser(userId, amount, "deposit_manual", trxId, "admin");
+      const r = await creditUser(
+        userId,
+        amount,
+        "deposit_manual",
+        trxId,
+        "admin"
+      );
       if (!r.success) return NextResponse.json(r, { status: 400 });
 
       await logDeposit({
@@ -294,7 +307,10 @@ export async function POST(req: NextRequest) {
       }
       const res = await syncOneFromKipay(trxId);
       if (res.error && !res.status) {
-        return NextResponse.json({ success: false, error: res.error }, { status: 404 });
+        return NextResponse.json(
+          { success: false, error: res.error },
+          { status: 404 }
+        );
       }
       return NextResponse.json({ success: true, data: res });
     }
