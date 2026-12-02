@@ -14,10 +14,21 @@ import { writeAudit } from "@/lib/audit";
 import * as byfast from "@/lib/byfast";
 import * as nokos from "@/lib/nokos";
 import { createUserSession } from "@/lib/session";
+import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
+function stripSecrets<T extends { password?: string }>(u: T) {
+  const { password: _p, ...rest } = u as T & { password?: string };
+  return rest;
+}
+
 export async function GET(req: NextRequest) {
+  const session = await requireAdminRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   const sp = req.nextUrl.searchParams;
   const id = sp.get("id");
   if (id) {
@@ -26,10 +37,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: "User tidak ditemukan" }, { status: 404 });
     }
     const ledger = await listUserLedger(id, 50);
-    return NextResponse.json({ success: true, data: { user, ledger } });
+    return NextResponse.json({ success: true, data: { user: stripSecrets(user), ledger } });
   }
 
-  const users = await listUsers();
+  const users = (await listUsers()).map(stripSecrets);
   const totalBalance = users.reduce((s, u) => s + Number(u.balance || 0), 0);
   const active = users.filter((u) => u.status === "ACTIVE").length;
   const suspended = users.filter(
@@ -60,12 +71,20 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await requireAdminRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
     const action = String(body.action || "");
 
     if (action === "listUsers" || action === "list") {
-      return NextResponse.json({ success: true, data: await listUsers() });
+      return NextResponse.json({
+        success: true,
+        data: (await listUsers()).map(stripSecrets),
+      });
     }
 
     if (action === "impersonate" || action === "loginAs") {
@@ -94,7 +113,7 @@ export async function POST(req: NextRequest) {
         success: true,
         data: {
           token,
-          user,
+          user: stripSecrets(user),
           redirect: "/?impersonate=1",
         },
       });
@@ -126,7 +145,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        data: { balance: r.balance, users: await listUsers() },
+        data: { balance: r.balance, users: (await listUsers()).map(stripSecrets) },
       });
     }
 
@@ -149,7 +168,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        data: { balance: r.balance, users: await listUsers() },
+        data: { balance: r.balance, users: (await listUsers()).map(stripSecrets) },
       });
     }
 
@@ -172,7 +191,11 @@ export async function POST(req: NextRequest) {
         before: { status: before?.status },
         after: { status, reason },
       });
-      return NextResponse.json({ success: true, data: u, users: await listUsers() });
+      return NextResponse.json({
+        success: true,
+        data: stripSecrets(u),
+        users: (await listUsers()).map(stripSecrets),
+      });
     }
 
     if (action === "resetPassword") {
@@ -213,7 +236,11 @@ export async function POST(req: NextRequest) {
         before: { role: before?.role },
         after: { role },
       });
-      return NextResponse.json({ success: true, data: u, users: await listUsers() });
+      return NextResponse.json({
+        success: true,
+        data: stripSecrets(u),
+        users: (await listUsers()).map(stripSecrets),
+      });
     }
 
     if (action === "deleteUser") {
@@ -228,7 +255,10 @@ export async function POST(req: NextRequest) {
         action: "user.delete",
         target: userId,
       });
-      return NextResponse.json({ success: true, users: await listUsers() });
+      return NextResponse.json({
+        success: true,
+        users: (await listUsers()).map(stripSecrets),
+      });
     }
 
     if (action === "ledger") {
@@ -275,10 +305,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "exportCsv") {
+      // Jangan export password plaintext
       const users = await listUsers();
-      const header = "id,username,password,balance,role,status,createdAt\n";
+      const header = "id,username,balance,role,status,createdAt\n";
       const lines = users.map((u) =>
-        [u.id, u.username, u.password || "", u.balance, u.role, u.status, u.createdAt || ""].join(",")
+        [u.id, u.username, u.balance, u.role, u.status, u.createdAt || ""].join(",")
       );
       return new NextResponse(header + lines.join("\n"), {
         headers: {
