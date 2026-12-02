@@ -6,6 +6,7 @@
  * - Saldo user = hasil deposit di toko saja
  * - User TIDAK boleh belanja melebihi saldo deposit mereka
  * - Saldo Nokos (API) hanya modal admin, BUKAN saldo user
+ * - Deposit LUNAS (paid) TIDAK BOLEH dihapus / di-expire
  */
 import { getRedis, hasRedis } from "./redis";
 import { listUsers, creditUser } from "./user-store";
@@ -22,8 +23,10 @@ export type PendingDeposit = {
 const mem = new Map<string, PendingDeposit>();
 const KEY = (trx: string) => `deposit:${trx}`;
 const INDEX = "deposits:pending";
-/** TTL bind: 24 jam (lebih lama dari QRIS 155 menit supaya webhook telat masih bisa) */
-const BIND_TTL_SEC = 86400;
+/** TTL bind pending: 30 hari (bukan 24 jam) — webhook/Kipay telat masih bisa dilacak */
+const BIND_TTL_SEC = 30 * 86400;
+/** Setelah lunas: simpan permanen (1 tahun, renew saat dibaca) */
+const PAID_TTL_SEC = 365 * 86400;
 
 export async function totalUserBalances(): Promise<number> {
   const users = await listUsers();
@@ -70,6 +73,7 @@ export async function bindDeposit(
       status: rec.status,
     });
     await r.sadd(INDEX, trxId);
+    // Jangan 24 jam — data penting, simpan lama
     await r.expire(KEY(trxId), BIND_TTL_SEC);
   }
 }
@@ -79,6 +83,13 @@ export async function getDeposit(trxId: string): Promise<PendingDeposit | null> 
     const r = getRedis()!;
     const data = await r.hgetall<Record<string, string>>(KEY(trxId));
     if (data && data.userId) {
+      // perpanjang TTL bila masih dibaca (paid / pending aktif)
+      const st = String(data.status || "pending");
+      try {
+        await r.expire(KEY(trxId), st === "paid" ? PAID_TTL_SEC : BIND_TTL_SEC);
+      } catch {
+        /* ignore */
+      }
       return {
         trxId,
         userId: data.userId,
@@ -96,6 +107,8 @@ export async function markDepositPaid(trxId: string) {
     const r = getRedis()!;
     await r.hset(KEY(trxId), { status: "paid" });
     await r.srem(INDEX, trxId);
+    // Permanen relatif — jangan hilang setelah 1 hari
+    await r.expire(KEY(trxId), PAID_TTL_SEC);
   }
   const m = mem.get(trxId);
   if (m) {
