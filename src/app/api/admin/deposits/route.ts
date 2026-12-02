@@ -6,6 +6,7 @@ import {
   logDeposit,
   updateDepositLog,
   getDepositByTrx,
+  type DepositLog,
 } from "@/lib/deposit-log";
 import { requireAdminRequest } from "@/lib/admin-auth";
 import * as kipay from "@/lib/kipay";
@@ -13,10 +14,16 @@ import { autoCreditIfPaid } from "@/lib/users";
 
 export const runtime = "nodejs";
 
-function parseUserFromNote(note?: string | null): string | undefined {
-  const n = String(note || "");
-  const m = n.match(/nokstore:([^:]+):/i);
-  return m?.[1] ? String(m[1]) : undefined;
+function noteUserId(note: string | undefined): string {
+  if (!note) return "";
+  const m = String(note).match(/nokstore:([^:]+):/i);
+  return m && m[1] ? String(m[1]) : "";
+}
+
+function safeUsername(row: DepositLog | null): string | undefined {
+  if (!row) return undefined;
+  if (!row.username) return undefined;
+  return String(row.username);
 }
 
 async function syncOneFromKipay(trxId: string): Promise<{
@@ -30,21 +37,35 @@ async function syncOneFromKipay(trxId: string): Promise<{
   if (!live.success || !live.data) {
     return { trxId, error: live.error || "not found" };
   }
+
   const d = live.data;
-  const local = await getDepositByTrx(trxId);
-  const userFromNote = parseUserFromNote(d.note);
-  const userId = (local && local.userId) || userFromNote || "";
-  // Ambil username SEBELUM narrowing if (!local) — hindari Property username on never
-  const uname: string | undefined =
-    local && local.username ? String(local.username) : undefined;
+  const local: DepositLog | null = await getDepositByTrx(trxId);
+  const userId =
+    (local && local.userId ? String(local.userId) : "") ||
+    noteUserId(d.note) ||
+    "";
+  const username = safeUsername(local);
   const amount = Number(
-    d.requested_amount || (local && local.amount) || d.amount || 0
+    d.requested_amount || (local ? local.amount : 0) || d.amount || 0
   );
 
   if (d.status === "paid") {
     if (userId) {
       const auto = await autoCreditIfPaid(trxId, amount);
-      const uid = auto.userId || userId;
+      const uid = auto.userId ? String(auto.userId) : userId;
+
+      if (!local) {
+        await logDeposit({
+          trxId,
+          userId: uid,
+          username,
+          amount,
+          payAmount: d.amount,
+          status: "PAID",
+          gateway: "kipay",
+        });
+      }
+
       await updateDepositLog(trxId, {
         status: "PAID",
         paidAt: new Date().toISOString(),
@@ -52,23 +73,9 @@ async function syncOneFromKipay(trxId: string): Promise<{
         amount,
         gateway: "kipay",
         userId: uid,
-        username: uname,
+        username,
       });
-      if (!local) {
-        await logDeposit({
-          trxId,
-          userId: uid,
-          username: uname,
-          amount,
-          payAmount: d.amount,
-          status: "PAID",
-          gateway: "kipay",
-        });
-        await updateDepositLog(trxId, {
-          status: "PAID",
-          paidAt: new Date().toISOString(),
-        });
-      }
+
       return {
         trxId,
         status: "PAID",
@@ -76,9 +83,10 @@ async function syncOneFromKipay(trxId: string): Promise<{
         already: auto.already,
       };
     }
+
     await logDeposit({
       trxId,
-      userId: userId || "unknown",
+      userId: "unknown",
       amount,
       payAmount: d.amount,
       status: "PAID",
@@ -101,7 +109,7 @@ async function syncOneFromKipay(trxId: string): Promise<{
       payAmount: d.amount,
       amount,
       gateway: "kipay",
-      userId: userId || (local && local.userId) || undefined,
+      userId: userId || undefined,
     });
     return { trxId, status: d.status };
   }
@@ -117,6 +125,7 @@ async function syncOneFromKipay(trxId: string): Promise<{
       expiresAt: d.expires_at,
     });
   }
+
   return { trxId, status: d.status };
 }
 
@@ -128,8 +137,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const rows = await listDeposits(500);
-    const toSync = rows.slice(0, 40);
-    for (const x of toSync) {
+
+    for (const x of rows.slice(0, 40)) {
       if (String(x.gateway || "").toLowerCase() !== "kipay") continue;
       try {
         const live = await kipay.getTransaction(x.trxId);
@@ -165,17 +174,18 @@ export async function GET(req: NextRequest) {
           }
         }
       } catch {
-        /* skip */
+        // skip single trx
       }
     }
 
     const fresh = await listDeposits(500);
     const seen = new Set<string>();
-    const unique = fresh.filter((x) => {
-      if (seen.has(x.trxId)) return false;
+    const unique: DepositLog[] = [];
+    for (const x of fresh) {
+      if (seen.has(x.trxId)) continue;
       seen.add(x.trxId);
-      return true;
-    });
+      unique.push(x);
+    }
 
     const data = unique.map((x) => {
       const uname = x.username ? String(x.username) : "";
@@ -184,7 +194,7 @@ export async function GET(req: NextRequest) {
         trxId: x.trxId,
         userId: x.userId,
         amount: x.amount,
-        payAmount: x.payAmount ?? x.amount,
+        payAmount: x.payAmount != null ? x.payAmount : x.amount,
         status: x.status,
         gateway: x.gateway,
         createdAt: x.createdAt,
@@ -203,15 +213,6 @@ export async function GET(req: NextRequest) {
     const kipayPaid = paid.filter(
       (x) => String(x.gateway || "").toLowerCase() === "kipay"
     );
-    const totalPaidAmount = paid.reduce((s, x) => s + Number(x.amount || 0), 0);
-    const totalKipayPaid = kipayPaid.reduce(
-      (s, x) => s + Number(x.amount || 0),
-      0
-    );
-    const totalPendingAmount = pending.reduce(
-      (s, x) => s + Number(x.amount || 0),
-      0
-    );
 
     return NextResponse.json({
       success: true,
@@ -222,10 +223,16 @@ export async function GET(req: NextRequest) {
         all: data.length,
         paid: paid.length,
         pending: pending.length,
-        totalPaidAmount,
-        totalKipayPaid,
-        totalPendingAmount,
-        note: "Setiap trx disimpan permanen per-ID. Status di-cek live ke Kipay. Tidak di-reset.",
+        totalPaidAmount: paid.reduce((s, x) => s + Number(x.amount || 0), 0),
+        totalKipayPaid: kipayPaid.reduce(
+          (s, x) => s + Number(x.amount || 0),
+          0
+        ),
+        totalPendingAmount: pending.reduce(
+          (s, x) => s + Number(x.amount || 0),
+          0
+        ),
+        note: "Permanent per-trx log + live Kipay status. Not reset.",
       },
     });
   } catch (e) {
@@ -247,7 +254,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "");
 
     if (action === "manualConfirm") {
@@ -255,15 +262,17 @@ export async function POST(req: NextRequest) {
       const amount = Number(body.amount || 0);
       const trxId = String(body.trxId || `manual-${Date.now()}`);
       const username =
-        body.username != null && body.username !== ""
+        body.username != null && String(body.username) !== ""
           ? String(body.username)
           : undefined;
+
       if (!userId || amount <= 0) {
         return NextResponse.json(
           { success: false, error: "userId & amount wajib" },
           { status: 400 }
         );
       }
+
       const r = await creditUser(
         userId,
         amount,
@@ -317,12 +326,15 @@ export async function POST(req: NextRequest) {
 
     if (action === "importKipay" || action === "syncKipayBulk") {
       const raw = body.trxIds || body.refs || body.ids || "";
-      const list: string[] = Array.isArray(raw)
-        ? raw.map(String)
-        : String(raw)
-            .split(/[\s,;\n]+/)
-            .map((s) => s.trim())
-            .filter(Boolean);
+      let list: string[] = [];
+      if (Array.isArray(raw)) {
+        list = raw.map(String);
+      } else {
+        list = String(raw)
+          .split(/[\s,;\n]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
       if (!list.length) {
         return NextResponse.json(
           {
@@ -332,6 +344,7 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+
       const results: Array<{
         trxId: string;
         status?: string;
@@ -339,6 +352,7 @@ export async function POST(req: NextRequest) {
         already?: boolean;
         error?: string;
       }> = [];
+
       for (const id of list.slice(0, 50)) {
         try {
           results.push(await syncOneFromKipay(id));
@@ -349,11 +363,13 @@ export async function POST(req: NextRequest) {
           });
         }
       }
+
       await writeAudit({
         actor: "admin",
         action: "deposit.import_kipay",
         after: { count: results.length },
       });
+
       return NextResponse.json({
         success: true,
         data: results,
