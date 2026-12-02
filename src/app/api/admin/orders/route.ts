@@ -13,6 +13,8 @@ import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
 
+const OTP_TTL = 20 * 60 * 1000;
+
 type StatusData = {
   code?: string;
   otp?: string;
@@ -20,6 +22,15 @@ type StatusData = {
   phone?: string;
   status?: string;
 };
+
+function isExpiredOrder(o: { createdAt?: string; status?: string; otp?: string } | null): boolean {
+  if (!o) return false;
+  if (isOtpReceived(o)) return false;
+  const st = String(o.status || "").toUpperCase();
+  if (/EXPIRE|TIMEOUT|NO_CODE|WAKTU/.test(st)) return true;
+  const created = new Date(o.createdAt || 0).getTime();
+  return Number.isFinite(created) && created > 0 && Date.now() - created > OTP_TTL;
+}
 
 export async function GET(req: NextRequest) {
   const session = await requireAdminRequest(req);
@@ -33,9 +44,6 @@ export async function GET(req: NextRequest) {
 
   try {
     let rows = await listOrders(200);
-
-    // Sync pending dengan nokos.co.id + tandai kadaluarsa (20 menit seperti toko)
-    const OTP_TTL = 20 * 60 * 1000;
     const now = Date.now();
     for (const x of rows) {
       const st = String(x.status || "").toUpperCase();
@@ -66,6 +74,7 @@ export async function GET(req: NextRequest) {
 
     let data = rows.map((x) => {
       const label = statusLabel(x.status, x.otp);
+      const expired = isExpiredOrder(x);
       return {
         id: x.id,
         status: isOtpReceived(x) ? "OTP_SUCCESS" : x.status,
@@ -78,10 +87,11 @@ export async function GET(req: NextRequest) {
         price: x.price,
         userId: x.userId,
         createdAt: x.createdAt,
-        expiresAt: x.createdAt ? new Date(new Date(x.createdAt).getTime() + 20 * 60 * 1000).toISOString() : null,
+        expiresAt: x.createdAt ? new Date(new Date(x.createdAt).getTime() + OTP_TTL).toISOString() : null,
         otp: x.otp,
         canRefund:
           !isOtpReceived(x) &&
+          !expired &&
           String(x.status || "").toUpperCase() !== "REFUNDED",
         user: x.username ? { username: x.username } : null,
       };
@@ -92,11 +102,7 @@ export async function GET(req: NextRequest) {
       data = data.filter((r) => {
         const rs = String(r.status || "").toUpperCase();
         if (st === "OTP_SUCCESS" || st === "SUKSES" || st === "DONE") {
-          return (
-            rs === "OTP_SUCCESS" ||
-            rs === "DONE" ||
-            r.statusLabel === "Sukses OTP"
-          );
+          return rs === "OTP_SUCCESS" || rs === "DONE" || r.statusLabel === "Sukses OTP";
         }
         if (st === "WAIT" || st === "PENDING") {
           return /WAIT|PENDING/i.test(rs) && !r.otp;
@@ -143,20 +149,46 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const action = String(body.action || "");
 
-    // —— Refund / cancel ——
     if (action === "cancel" || action === "refund") {
       const id = String(body.id || "");
       const activationId = String(body.activationId || body.activation_id || id);
-      const userId = String(body.userId || "");
-      const price = Number(body.price || 0);
 
       const stored = await findOrderByActivation(activationId);
+      if (!stored) {
+        return NextResponse.json(
+          { success: false, error: "Order tidak ditemukan" },
+          { status: 404 }
+        );
+      }
+
       if (isOtpReceived(stored)) {
         return NextResponse.json(
           {
             success: false,
             error: "OTP sudah masuk (Sukses OTP). Tidak bisa di-refund.",
             status: "OTP_SUCCESS",
+          },
+          { status: 400 }
+        );
+      }
+
+      const st = String(stored.status || "").toUpperCase();
+      if (st === "REFUNDED") {
+        return NextResponse.json(
+          { success: false, error: "Order sudah di-refund sebelumnya.", already: true },
+          { status: 400 }
+        );
+      }
+
+      if (isExpiredOrder(stored)) {
+        try {
+          await updateOrderByActivation(activationId, { status: "EXPIRED" });
+        } catch { /* ignore */ }
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Waktu order sudah habis. Refund tidak tersedia.",
+            status: "EXPIRED",
           },
           { status: 400 }
         );
@@ -189,12 +221,15 @@ export async function POST(req: NextRequest) {
         try {
           await nokos.cancelActivation(activationId);
         } catch {
-          /* continue */
+          /* continue — tetap coba tandai REFUNDED hanya jika cancel ok di bawah */
         }
       }
 
+      // Harga HANYA dari order tersimpan — jangan percaya body.price
+      const price = Math.max(0, Math.round(Number(stored.price) || 0));
+      const userId = String(stored.userId || body.userId || "");
       if (price > 0 && userId) {
-        await creditUser(userId, price, "order_refund", id, "admin");
+        await creditUser(userId, price, "order_refund", `refund:${activationId}`, "admin");
       }
 
       await updateOrderByActivation(activationId, { status: "REFUNDED" });
@@ -202,14 +237,13 @@ export async function POST(req: NextRequest) {
       await writeAudit({
         actor: "admin",
         action: "order.refund",
-        target: id,
-        after: { status: "REFUNDED" },
+        target: id || activationId,
+        after: { status: "REFUNDED", price, userId },
       });
 
-      return NextResponse.json({ success: true });
+      return NextResponse.json({ success: true, refunded: price, userId });
     }
 
-    // —— Cek status OTP di provider ——
     if (action === "checkStatus" || action === "checkOtp") {
       const activationId = String(
         body.activationId || body.activation_id || body.id || ""
@@ -227,10 +261,7 @@ export async function POST(req: NextRequest) {
           typeof (live as { error?: unknown }).error === "string"
             ? String((live as { error?: string }).error)
             : "Gagal cek status Nokos";
-        return NextResponse.json({
-          success: false,
-          error: errMsg,
-        });
+        return NextResponse.json({ success: false, error: errMsg });
       }
 
       const d = (live.data || {}) as StatusData;
@@ -266,7 +297,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // —— Tandai Sukses OTP manual (isi kode manual) ——
     if (action === "markOtp" || action === "setOtp") {
       const activationId = String(
         body.activationId || body.activation_id || body.id || ""
