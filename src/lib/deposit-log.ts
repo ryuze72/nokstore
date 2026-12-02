@@ -1,8 +1,9 @@
 /**
- * Permanent deposit log in Redis (admin list + per-user history).
- * QRIS berlaku 155 menit; setelah itu status PENDING → GAGAL_BAYAR.
- * PAID / MANUAL / SUCCESS tidak pernah dihapus atau di-reset.
- * Satu trxId = satu baris. Riwayat user hanya milik userId itu.
+ * Permanent deposit log.
+ * - Satu key Redis per trxId (deposit:trx:{id}) — TIDAK dihapus saat list rebuild
+ * - Index sorted-set untuk list admin / per-user
+ * - PAID/MANUAL tidak pernah di-expire atau di-downgrade
+ * - Status bisa di-refresh live dari Kipay via getTransaction(trxId)
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -20,26 +21,40 @@ export type DepositLog = {
   expiresAt?: string;
 };
 
-const LIST = "deposits:log";
-const USER = (uid: string) => `deposits:user:${uid}`;
-/** Naikkan kapasitas — jangan buang data lunas */
-const MAX = 3000;
-const MAX_USER = 200;
-/** QRIS timeout: 155 menit */
+const TRX = (id: string) => `deposit:trx:${id}`;
+const IDX_ALL = "deposits:idx:all";
+const IDX_PAID = "deposits:idx:paid";
+const IDX_USER = (uid: string) => `deposits:idx:user:${uid}`;
+/** legacy list key — masih dibaca sekali untuk migrasi */
+const LEGACY_LIST = "deposits:log";
+const LEGACY_USER = (uid: string) => `deposits:user:${uid}`;
+
 export const QRIS_TTL_MS = 155 * 60 * 1000;
 export const QRIS_TTL_MIN = 155;
 
+const MAX_LIST = 5000;
+const MAX_USER = 500;
+
 declare global {
   // eslint-disable-next-line no-var
-  var __nok_dep_log: DepositLog[] | undefined;
+  var __nok_dep_map: Map<string, DepositLog> | undefined;
 }
 
-function mem(): DepositLog[] {
-  if (!globalThis.__nok_dep_log) globalThis.__nok_dep_log = [];
-  return globalThis.__nok_dep_log;
+function memMap(): Map<string, DepositLog> {
+  if (!globalThis.__nok_dep_map) globalThis.__nok_dep_map = new Map();
+  return globalThis.__nok_dep_map;
 }
 
-function parse(s: unknown): DepositLog | null {
+function isPaidStatus(st: string): boolean {
+  return /PAID|SUCCESS|MANUAL/i.test(String(st || ""));
+}
+
+function scoreOf(createdAt: string): number {
+  const t = new Date(createdAt || 0).getTime();
+  return Number.isFinite(t) ? t : Date.now();
+}
+
+function parseObj(s: unknown): DepositLog | null {
   try {
     if (s == null) return null;
     if (typeof s === "object") {
@@ -56,135 +71,156 @@ function parse(s: unknown): DepositLog | null {
   return null;
 }
 
-function isPaidStatus(st: string): boolean {
-  return /PAID|SUCCESS|MANUAL/i.test(String(st || ""));
+function fromHash(h: Record<string, string> | null | undefined): DepositLog | null {
+  if (!h || !h.trxId) return null;
+  return {
+    id: h.id || h.trxId,
+    trxId: h.trxId,
+    userId: h.userId || "",
+    username: h.username || undefined,
+    amount: Math.round(Number(h.amount || 0)),
+    payAmount: h.payAmount != null && h.payAmount !== "" ? Math.round(Number(h.payAmount)) : undefined,
+    status: h.status || "PENDING",
+    gateway: h.gateway || "kipay",
+    createdAt: h.createdAt || new Date().toISOString(),
+    paidAt: h.paidAt || undefined,
+    expiresAt: h.expiresAt || undefined,
+  };
 }
 
-function dedupeByTrx(list: DepositLog[]): DepositLog[] {
-  const seen = new Set<string>();
-  const out: DepositLog[] = [];
-  for (const item of list) {
-    if (!item?.trxId || seen.has(item.trxId)) continue;
-    seen.add(item.trxId);
-    out.push(item);
-  }
-  return out;
+function toHash(item: DepositLog): Record<string, string> {
+  return {
+    id: item.id || item.trxId,
+    trxId: item.trxId,
+    userId: item.userId || "",
+    username: item.username || "",
+    amount: String(item.amount || 0),
+    payAmount: item.payAmount != null ? String(item.payAmount) : "",
+    status: item.status || "PENDING",
+    gateway: item.gateway || "kipay",
+    createdAt: item.createdAt,
+    paidAt: item.paidAt || "",
+    expiresAt: item.expiresAt || "",
+  };
 }
 
-/** Saat trim: prioritaskan yang LUNAS, baru sisanya */
-function trimKeepPaid(list: DepositLog[], max: number): DepositLog[] {
-  const deduped = dedupeByTrx(list);
-  if (deduped.length <= max) return deduped;
-  const paid = deduped.filter((x) => isPaidStatus(x.status));
-  const rest = deduped.filter((x) => !isPaidStatus(x.status));
-  // paid dulu (terbaru), lalu pending
-  const paidSorted = paid.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
-  const restSorted = rest.sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
-  const out = [...paidSorted, ...restSorted].slice(0, max);
-  return out;
-}
-
-/** Sisa waktu (ms). 0 = habis. */
 export function qrisRemainingMs(item: {
   createdAt?: string;
   expiresAt?: string;
   status?: string;
 }): number {
   const st = String(item.status || "").toUpperCase();
-  if (
-    st === "PAID" ||
-    st === "SUCCESS" ||
-    st === "GAGAL_BAYAR" ||
-    st === "EXPIRED" ||
-    st === "FAILED" ||
-    st === "MANUAL"
-  ) {
-    return 0;
-  }
+  if (isPaidStatus(st) || /GAGAL|EXPIRE|FAILED|CANCEL/i.test(st)) return 0;
   const created = new Date(item.createdAt || 0).getTime();
-  const exp = item.expiresAt
-    ? new Date(item.expiresAt).getTime()
-    : created + QRIS_TTL_MS;
+  const exp = item.expiresAt ? new Date(item.expiresAt).getTime() : created + QRIS_TTL_MS;
   if (!Number.isFinite(exp)) return 0;
   return Math.max(0, exp - Date.now());
 }
 
-/** PENDING lewat 155 menit → GAGAL_BAYAR. PAID tidak pernah diubah. */
 export function applyQrisExpiry(item: DepositLog): DepositLog {
-  const st = String(item.status || "").toUpperCase();
-  if (
-    st === "PAID" ||
-    st === "SUCCESS" ||
-    st === "GAGAL_BAYAR" ||
-    st === "EXPIRED" ||
-    st === "FAILED" ||
-    st === "MANUAL"
-  ) {
-    return item;
-  }
-  if (qrisRemainingMs(item) <= 0) {
-    return { ...item, status: "GAGAL_BAYAR" };
-  }
+  if (isPaidStatus(item.status)) return item;
+  if (/GAGAL|EXPIRE|FAILED|CANCEL/i.test(String(item.status || ""))) return item;
+  if (qrisRemainingMs(item) <= 0) return { ...item, status: "GAGAL_BAYAR" };
   return item;
 }
 
-async function readUserList(uid: string): Promise<DepositLog[]> {
+async function saveTrx(item: DepositLog): Promise<void> {
+  const tid = String(item.trxId).slice(0, 80);
+  item.trxId = tid;
+  item.id = item.id || tid;
+
   if (!hasRedis()) {
-    return dedupeByTrx(mem().filter((x) => String(x.userId) === uid));
+    const m = memMap();
+    const prev = m.get(tid);
+    if (prev && isPaidStatus(prev.status) && !isPaidStatus(item.status)) {
+      m.set(tid, { ...item, ...prev, status: prev.status, paidAt: prev.paidAt || item.paidAt });
+    } else {
+      m.set(tid, prev ? { ...prev, ...item } : item);
+    }
+    return;
   }
-  try {
-    const r = getRedis()!;
-    const raw = (await r.lrange(USER(uid), 0, MAX_USER - 1)) as unknown[];
-    return dedupeByTrx((raw || []).map(parse).filter(Boolean) as DepositLog[]);
-  } catch {
-    return [];
+
+  const r = getRedis()!;
+  const key = TRX(tid);
+  const existing = await r.hgetall<Record<string, string>>(key);
+  let final = item;
+  if (existing && existing.trxId) {
+    const prev = fromHash(existing)!;
+    if (isPaidStatus(prev.status) && !isPaidStatus(item.status)) {
+      final = {
+        ...item,
+        ...prev,
+        status: prev.status,
+        paidAt: prev.paidAt || item.paidAt,
+        createdAt: prev.createdAt || item.createdAt,
+      };
+    } else {
+      final = {
+        ...prev,
+        ...item,
+        createdAt: prev.createdAt || item.createdAt,
+        paidAt: item.paidAt || prev.paidAt,
+      };
+    }
+  }
+
+  await r.hset(key, toHash(final));
+  // paid keys: NO expire. pending: long TTL so list survives
+  if (isPaidStatus(final.status)) {
+    try {
+      await r.persist(key);
+    } catch {
+      /* ignore */
+    }
+  } else {
+    // 30 hari untuk pending/gagal — cukup untuk audit
+    try {
+      await r.expire(key, 30 * 86400);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const sc = scoreOf(final.createdAt);
+  await r.zadd(IDX_ALL, { score: sc, member: tid });
+  if (isPaidStatus(final.status)) {
+    await r.zadd(IDX_PAID, { score: sc, member: tid });
+  }
+  if (final.userId) {
+    await r.zadd(IDX_USER(String(final.userId)), { score: sc, member: tid });
   }
 }
 
-async function writeLists(list: DepositLog[], touchUserId?: string) {
-  if (!hasRedis()) {
-    const arr = mem();
-    arr.length = 0;
-    arr.push(...trimKeepPaid(list, MAX));
-    return;
+async function loadTrx(trxId: string): Promise<DepositLog | null> {
+  const tid = String(trxId);
+  if (!hasRedis()) return memMap().get(tid) || null;
+  try {
+    const h = await getRedis()!.hgetall<Record<string, string>>(TRX(tid));
+    return fromHash(h);
+  } catch {
+    return null;
   }
+}
+
+/** Migrasi sekali dari list legacy deposits:log */
+async function migrateLegacyIfNeeded(): Promise<void> {
+  if (!hasRedis()) return;
   const r = getRedis()!;
-  const trimmed = trimKeepPaid(list, MAX);
-  await r.del(LIST);
-  if (trimmed.length) {
-    await r.rpush(LIST, ...trimmed.map((x) => JSON.stringify(x)).reverse());
-  }
-
-  // Rebuild per-user: merge dengan list user lama agar tidak kehilangan riwayat lunas
-  const uids = new Set<string>();
-  if (touchUserId) uids.add(String(touchUserId));
-  for (const x of trimmed) if (x.userId) uids.add(String(x.userId));
-
-  for (const uid of uids) {
-    const fromGlobal = trimmed.filter((x) => String(x.userId) === uid);
-    const existing = await readUserList(uid);
-    const byId = new Map<string, DepositLog>();
-    for (const x of existing) byId.set(x.trxId, x);
-    for (const x of fromGlobal) {
-      const prev = byId.get(x.trxId);
-      // Jangan downgrade PAID → PENDING
-      if (prev && isPaidStatus(prev.status) && !isPaidStatus(x.status)) {
-        byId.set(x.trxId, { ...x, ...prev, status: prev.status, paidAt: prev.paidAt || x.paidAt });
-      } else {
-        byId.set(x.trxId, prev ? { ...prev, ...x } : x);
-      }
+  try {
+    const flag = await r.get("deposits:migrated_v2");
+    if (flag) return;
+    const raw = (await r.lrange(LEGACY_LIST, 0, 2999)) as unknown[];
+    let n = 0;
+    for (const s of raw || []) {
+      const item = parseObj(s);
+      if (!item) continue;
+      await saveTrx(item);
+      n++;
     }
-    const ul = Array.from(byId.values())
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, MAX_USER);
-    await r.del(USER(uid));
-    if (ul.length) {
-      await r.rpush(USER(uid), ...ul.map((x) => JSON.stringify(x)).reverse());
-    }
+    await r.set("deposits:migrated_v2", String(n));
+    console.log("[deposit-log] migrated legacy list:", n);
+  } catch (e) {
+    console.error("[deposit-log.migrate]", e);
   }
 }
 
@@ -199,11 +235,8 @@ export async function logDeposit(input: {
   expiresAt?: string;
 }): Promise<DepositLog> {
   const now = Date.now();
-  const createdAt = new Date(now).toISOString();
-  const expiresAt =
-    input.expiresAt || new Date(now + QRIS_TTL_MS).toISOString();
   const item: DepositLog = {
-    id: input.trxId,
+    id: String(input.trxId).slice(0, 80),
     trxId: String(input.trxId).slice(0, 80),
     userId: String(input.userId).slice(0, 80),
     username: input.username ? String(input.username).slice(0, 80) : undefined,
@@ -211,38 +244,11 @@ export async function logDeposit(input: {
     payAmount: input.payAmount != null ? Math.round(Number(input.payAmount)) : undefined,
     status: String(input.status || "PENDING"),
     gateway: String(input.gateway || "kipay"),
-    createdAt,
-    expiresAt,
+    createdAt: new Date(now).toISOString(),
+    expiresAt: input.expiresAt || new Date(now + QRIS_TTL_MS).toISOString(),
   };
-
-  if (hasRedis()) {
-    const r = getRedis()!;
-    const existing = (await r.lrange(LIST, 0, MAX - 1)) as unknown[];
-    const list = dedupeByTrx((existing || []).map(parse).filter(Boolean) as DepositLog[]);
-    const idx = list.findIndex((x) => x.trxId === item.trxId);
-    if (idx >= 0) {
-      const prev = list[idx];
-      // Jangan turunkan status lunas
-      const keepPaid = isPaidStatus(prev.status) && !isPaidStatus(item.status);
-      list[idx] = {
-        ...prev,
-        ...item,
-        createdAt: prev.createdAt,
-        status: keepPaid ? prev.status : item.status,
-        paidAt: prev.paidAt || item.paidAt,
-      };
-    } else {
-      list.unshift(item);
-    }
-    await writeLists(list, item.userId);
-    return item;
-  }
-
-  const arr = mem();
-  const mi = arr.findIndex((x) => x.trxId === item.trxId);
-  if (mi >= 0) arr[mi] = { ...arr[mi], ...item, createdAt: arr[mi].createdAt };
-  else arr.unshift(item);
-  if (arr.length > MAX) arr.length = MAX;
+  if (isPaidStatus(item.status)) item.paidAt = new Date().toISOString();
+  await saveTrx(item);
   return item;
 }
 
@@ -263,120 +269,123 @@ export async function updateDepositLog(
   >
 ): Promise<void> {
   const tid = String(trxId);
-  if (hasRedis()) {
-    try {
-      const r = getRedis()!;
-      const raw = (await r.lrange(LIST, 0, MAX - 1)) as unknown[];
-      let list = dedupeByTrx((raw || []).map(parse).filter(Boolean) as DepositLog[]);
-      const idx = list.findIndex((x) => x.trxId === tid);
-      if (idx < 0) {
-        if (patch.status && isPaidStatus(String(patch.status))) {
-          const item: DepositLog = {
-            id: tid,
-            trxId: tid,
-            userId: String(patch.userId || ""),
-            username: patch.username,
-            amount: Math.round(Number(patch.amount || 0)),
-            payAmount:
-              patch.payAmount != null ? Math.round(Number(patch.payAmount)) : undefined,
-            status: String(patch.status),
-            gateway: String(patch.gateway || "kipay"),
-            createdAt: new Date().toISOString(),
-            paidAt: patch.paidAt || new Date().toISOString(),
-          };
-          if (item.userId) {
-            list.unshift(item);
-            await writeLists(list, item.userId);
-          }
-        }
-        return;
-      }
-      const prev = list[idx];
-      // Jangan downgrade PAID
-      if (isPaidStatus(prev.status) && patch.status && !isPaidStatus(String(patch.status))) {
-        const { status: _s, ...rest } = patch;
-        list[idx] = { ...prev, ...rest };
-      } else {
-        list[idx] = { ...prev, ...patch };
-      }
-      await writeLists(list, list[idx].userId);
-    } catch (e) {
-      console.error("[deposit-log.update]", e);
+  let prev = await loadTrx(tid);
+  if (!prev) {
+    if (patch.status && isPaidStatus(String(patch.status)) && patch.userId) {
+      prev = {
+        id: tid,
+        trxId: tid,
+        userId: String(patch.userId),
+        username: patch.username,
+        amount: Math.round(Number(patch.amount || 0)),
+        payAmount: patch.payAmount != null ? Math.round(Number(patch.payAmount)) : undefined,
+        status: String(patch.status),
+        gateway: String(patch.gateway || "kipay"),
+        createdAt: new Date().toISOString(),
+        paidAt: patch.paidAt || new Date().toISOString(),
+      };
+      await saveTrx(prev);
     }
     return;
   }
-  const arr = mem();
-  const i = arr.findIndex((x) => x.trxId === tid);
-  if (i >= 0) arr[i] = { ...arr[i], ...patch };
+  if (isPaidStatus(prev.status) && patch.status && !isPaidStatus(String(patch.status))) {
+    const { status: _s, ...rest } = patch;
+    await saveTrx({ ...prev, ...rest });
+    return;
+  }
+  const next = { ...prev, ...patch };
+  if (isPaidStatus(String(next.status)) && !next.paidAt) {
+    next.paidAt = patch.paidAt || new Date().toISOString();
+  }
+  await saveTrx(next);
 }
 
 export async function listDeposits(limit = 200): Promise<DepositLog[]> {
-  const n = Math.min(MAX, Math.max(1, limit));
-  let list: DepositLog[] = [];
-  if (hasRedis()) {
-    try {
-      const r = getRedis()!;
-      const raw = (await r.lrange(LIST, 0, MAX - 1)) as unknown[];
-      list = dedupeByTrx((raw || []).map(parse).filter(Boolean) as DepositLog[]);
-    } catch (e) {
-      console.error("[deposit-log.list]", e);
-      return [];
-    }
-  } else {
-    list = dedupeByTrx(mem().slice(0, n));
+  await migrateLegacyIfNeeded();
+  const n = Math.min(MAX_LIST, Math.max(1, limit));
+
+  if (!hasRedis()) {
+    return Array.from(memMap().values())
+      .sort((a, b) => scoreOf(b.createdAt) - scoreOf(a.createdAt))
+      .slice(0, n)
+      .map(applyQrisExpiry);
   }
-  const out: DepositLog[] = [];
-  for (const item of list.slice(0, n)) {
-    const next = applyQrisExpiry(item);
-    // Hanya tulis GAGAL_BAYAR untuk PENDING yang expired — jangan sentuh PAID
-    if (next.status === "GAGAL_BAYAR" && !isPaidStatus(item.status) && item.status !== "GAGAL_BAYAR") {
-      try {
-        await updateDepositLog(item.trxId, { status: "GAGAL_BAYAR" });
-      } catch {
-        /* ignore */
+
+  try {
+    const r = getRedis()!;
+    // newest first
+    const ids = (await r.zrange(IDX_ALL, 0, n - 1, { rev: true })) as string[];
+    const out: DepositLog[] = [];
+    for (const id of ids || []) {
+      const item = await loadTrx(String(id));
+      if (!item) continue;
+      const next = applyQrisExpiry(item);
+      if (next.status === "GAGAL_BAYAR" && !isPaidStatus(item.status) && item.status !== "GAGAL_BAYAR") {
+        try {
+          await updateDepositLog(item.trxId, { status: "GAGAL_BAYAR" });
+        } catch {
+          /* ignore */
+        }
+      }
+      out.push(next);
+    }
+
+    // Fallback: kalau index kosong, coba legacy list sekali
+    if (!out.length) {
+      const raw = (await r.lrange(LEGACY_LIST, 0, n - 1)) as unknown[];
+      for (const s of raw || []) {
+        const item = parseObj(s);
+        if (!item) continue;
+        await saveTrx(item);
+        out.push(applyQrisExpiry(item));
       }
     }
-    out.push(next);
+    return out;
+  } catch (e) {
+    console.error("[deposit-log.list]", e);
+    return [];
   }
-  return out;
 }
 
 export async function listDepositsByUser(userId: string, limit = 50): Promise<DepositLog[]> {
+  await migrateLegacyIfNeeded();
   const n = Math.min(MAX_USER, Math.max(1, limit));
   const uid = String(userId);
-  let list: DepositLog[] = [];
-  if (hasRedis()) {
-    try {
-      const r = getRedis()!;
-      const raw = (await r.lrange(USER(uid), 0, n - 1)) as unknown[];
-      list = dedupeByTrx((raw || []).map(parse).filter(Boolean) as DepositLog[]);
-      if (list.length < n) {
-        const allRaw = (await r.lrange(LIST, 0, MAX - 1)) as unknown[];
-        const fromGlobal = dedupeByTrx(
-          ((allRaw || []).map(parse).filter(Boolean) as DepositLog[]).filter(
-            (x) => String(x.userId) === uid
-          )
-        );
-        const byId = new Map(list.map((x) => [x.trxId, x]));
-        for (const x of fromGlobal) {
-          if (!byId.has(x.trxId)) byId.set(x.trxId, x);
-        }
-        list = Array.from(byId.values()).sort(
-          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-        if (list.length) {
-          await r.del(USER(uid));
-          await r.rpush(
-            USER(uid),
-            ...list.slice(0, MAX_USER).map((x) => JSON.stringify(x)).reverse()
-          );
-        }
-      }
-    } catch {
-      return [];
-    }
-  } else {
-    list = dedupeByTrx(mem().filter((x) => x.userId === uid));
+
+  if (!hasRedis()) {
+    return Array.from(memMap().values())
+      .filter((x) => String(x.userId) === uid)
+      .sort((a, b) => scoreOf(b.createdAt) - scoreOf(a.createdAt))
+      .slice(0, n)
+      .map(applyQrisExpiry);
   }
-  return list.slice(0, n).map(applyQrisExpiry);
+
+  try {
+    const r = getRedis()!;
+    let ids = (await r.zrange(IDX_USER(uid), 0, n - 1, { rev: true })) as string[];
+    if (!ids?.length) {
+      // fallback scan all index (capped)
+      const all = (await r.zrange(IDX_ALL, 0, 999, { rev: true })) as string[];
+      const found: string[] = [];
+      for (const id of all || []) {
+        const item = await loadTrx(String(id));
+        if (item && String(item.userId) === uid) found.push(String(id));
+        if (found.length >= n) break;
+      }
+      ids = found;
+    }
+    const out: DepositLog[] = [];
+    for (const id of ids || []) {
+      const item = await loadTrx(String(id));
+      if (item) out.push(applyQrisExpiry(item));
+    }
+    return out.slice(0, n);
+  } catch {
+    return [];
+  }
+}
+
+/** Ambil satu deposit by trxId (untuk sync Kipay) */
+export async function getDepositByTrx(trxId: string): Promise<DepositLog | null> {
+  return loadTrx(String(trxId));
 }
