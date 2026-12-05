@@ -1,0 +1,32 @@
+name: Patch admin hotfix script
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inject admin-hotfix.js script tag
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('public/admin.html')
+          t = p.read_text(encoding='utf-8')
+          if 'admin-hotfix.js' in t:
+              print('already present')
+          else:
+              needle = '<script src="/admin-prio.js" defer></script>'
+              insert = needle + '\n<script src="/admin-hotfix.js" defer></script>'
+              if needle not in t:
+                  raise SystemExit('needle missing')
+              t = t.replace(needle, insert, 1)
+              p.write_text(t, encoding='utf-8')
+              print('injected', len(t))
+          PY
+          git config user.name "restore-bot"
+          git config user.email "restore@nokstore.local"
+          git add public/admin.html
+          git commit -m "chore: load admin-hotfix.js in admin.html" || echo nochange
+          git push
