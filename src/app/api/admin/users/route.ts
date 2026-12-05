@@ -17,6 +17,7 @@ import { createUserSession } from "@/lib/session";
 import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
+export const maxDuration = 15;
 
 function stripSecrets<T extends { password?: string }>(u: T) {
   const { password: _p, ...rest } = u as T & { password?: string };
@@ -305,7 +306,6 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "exportCsv") {
-      // Jangan export password plaintext
       const users = await listUsers();
       const header = "id,username,balance,role,status,createdAt\n";
       const lines = users.map((u) =>
