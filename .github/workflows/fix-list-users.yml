@@ -1,0 +1,76 @@
+name: Fix listUsers batch Redis
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch listUsers + admin users route
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          p = Path('src/lib/user-store.ts')
+          t = p.read_text(encoding='utf-8')
+          old = '''export async function listUsers(): Promise<PublicUser[]> {
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      const ids = (await r.smembers(RK.index)) as string[];
+      const out: PublicUser[] = [];
+      for (const id of ids) {
+        const u = await redisGetUser(id);
+        if (u) out.push(toPublic(u, true));
+      }
+      return out.sort((a, b) => a.username.localeCompare(b.username));
+    } catch {
+      return [];
+    }
+  }'''
+          new = '''export async function listUsers(): Promise<PublicUser[]> {
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      const ids = ((await r.smembers(RK.index)) as string[]) || [];
+      if (!ids.length) return [];
+      const out: PublicUser[] = [];
+      // Parallel batches — sequential hgetall per user was hanging admin Users menu
+      const chunk = 25;
+      for (let i = 0; i < ids.length; i += chunk) {
+        const slice = ids.slice(i, i + chunk);
+        const rows = await Promise.all(slice.map((id) => redisGetUser(id)));
+        for (const u of rows) {
+          if (u) out.push(toPublic(u, true));
+        }
+      }
+      return out.sort((a, b) => a.username.localeCompare(b.username));
+    } catch {
+      return [];
+    }
+  }'''
+          if old not in t:
+              raise SystemExit('listUsers pattern not found')
+          p.write_text(t.replace(old, new, 1), encoding='utf-8')
+          print('user-store listUsers patched')
+
+          rp = Path('src/app/api/admin/users/route.ts')
+          rt = rp.read_text(encoding='utf-8')
+          if 'maxDuration' not in rt:
+              rt = rt.replace(
+                  'export const runtime = "nodejs";',
+                  'export const runtime = "nodejs";\nexport const maxDuration = 15;',
+                  1,
+              )
+              rp.write_text(rt, encoding='utf-8')
+              print('users route maxDuration added')
+          else:
+              print('users route already has maxDuration')
+          PY
+          git config user.name "fix-bot"
+          git config user.email "fix@nokstore.local"
+          git add src/lib/user-store.ts src/app/api/admin/users/route.ts
+          git commit -m "fix: batch Redis listUsers so admin Users menu does not hang" || echo nochange
+          git push
