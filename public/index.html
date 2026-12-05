@@ -2,26 +2,12 @@
 <html lang="id"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NokosReceh</title>
-<script>
-(async function(){
-  try{
-    var n = 9;
-    var chunks = [];
-    for(var i=0;i<n;i++){
-      var t = await fetch('/idx/p'+String(i).padStart(2,'0')+'.txt',{cache:'no-store'}).then(r=>r.text());
-      chunks.push(t);
-    }
-    var b64 = chunks.join('');
-    var bin = atob(b64);
-    var bytes = new Uint8Array(bin.length);
-    for(var j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
-    var ds = new DecompressionStream('gzip');
-    var stream = new Blob([bytes]).stream().pipeThrough(ds);
-    var html = await new Response(stream).text();
-    document.open(); document.write(html); document.close();
-  }catch(e){
-    document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px">Gagal memuat toko. <a href="/clear.html">Clear & coba lagi</a><br><small>'+e+'</small></p>';
-  }
-})();
-</script>
-</head><body style="font-family:sans-serif;padding:24px;background:#0b0919;color:#eee">Memuat toko…</body></html>
+<style>body{font-family:system-ui,sans-serif;background:#0b0919;color:#eef;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}
+a{color:#a98cff;font-weight:700} .card{max-width:420px;padding:28px;border-radius:20px;background:#15122b;border:1px solid #2b2650}
+h1{font-size:22px;margin:0 0 12px} p{color:#aaa5cc;line-height:1.5}</style>
+</head><body><div class="card">
+<h1>Toko sedang dipulihkan</h1>
+<p>File toko sedang di-restore. Admin console tetap bisa dipakai.</p>
+<p><a href="/admin.html">Buka Admin</a> · <a href="/clear.html">Clear cache</a></p>
+<p style="font-size:12px;margin-top:18px">Refresh halaman ini dalam 1–2 menit.</p>
+</div></body></html>
