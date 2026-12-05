@@ -5,7 +5,11 @@
 <script>
 (async function(){
   try{
-    var b64=(await fetch('/store_full.b64?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();})).trim();
+    var n=18, parts=[];
+    for(var i=0;i<n;i++){
+      parts.push(await fetch('/tiny'+i+'.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}));
+    }
+    var b64=parts.join('').trim();
     var bin=atob(b64);
     var bytes=new Uint8Array(bin.length);
     for(var j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
