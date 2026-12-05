@@ -1,6 +1,8 @@
 name: Restore index.html
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   restore:
     runs-on: ubuntu-latest
@@ -8,11 +10,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Restore public/index.html from good commit
         run: |
           git checkout b2d956600392936adc21635dcdc9ae9ef6f93dc5 -- public/index.html
-          # Apply WA CS fix
           python3 - <<'PY'
           from pathlib import Path
           t = Path('public/index.html').read_text(encoding='utf-8')
