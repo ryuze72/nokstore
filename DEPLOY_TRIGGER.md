@@ -1,6 +1,8 @@
 # Deploy trigger
 
-Last security batch (2026-12-02):
+Forced redeploy: 2026-12-05
+
+Previous security batch (2026-12-02):
 - Strict cancel/refund after expiry
 - Admin users requires auth
 - Admin password from env only
