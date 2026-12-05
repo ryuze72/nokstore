@@ -5,18 +5,20 @@
 <script>
 (async function(){
   try{
-    var a = await fetch('/sf_a.b64?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());
-    var b = await fetch('/sf_b.b64?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());
-    var b64 = (a+b).trim();
-    var bin = atob(b64);
-    var bytes = new Uint8Array(bin.length);
+    var parts=[];
+    for(var i=0;i<4;i++){
+      parts.push(await fetch('/sf_'+i+'.b64?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}));
+    }
+    var b64=parts.join('').trim();
+    var bin=atob(b64);
+    var bytes=new Uint8Array(bin.length);
     for(var j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
-    var ds = new DecompressionStream('gzip');
-    var stream = new Blob([bytes]).stream().pipeThrough(ds);
-    var html = await new Response(stream).text();
-    document.open(); document.write(html); document.close();
+    var ds=new DecompressionStream('gzip');
+    var stream=new Blob([bytes]).stream().pipeThrough(ds);
+    var html=await new Response(stream).text();
+    document.open();document.write(html);document.close();
   }catch(e){
-    document.body.innerHTML='<p style="font-family:sans-serif;padding:24px">Gagal memuat. <a href="/clear.html">Clear</a> '+e+'</p>';
+    document.body.innerHTML='<p style="font-family:sans-serif;padding:24px;background:#0b0919;color:#eee">Gagal memuat toko. <a href="/clear.html" style="color:#a98cff">Clear cache</a><br><small>'+e+'</small></p>';
   }
 })();
 </script>
