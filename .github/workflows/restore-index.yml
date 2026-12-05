@@ -10,25 +10,72 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Restore public/index.html from good commit
+      - name: Fix listUsers sequential Redis hang
         run: |
-          git checkout b2d956600392936adc21635dcdc9ae9ef6f93dc5 -- public/index.html
           python3 - <<'PY'
           from pathlib import Path
-          t = Path('public/index.html').read_text(encoding='utf-8')
-          t = t.replace("if(d.data.waCs)S.wa=String(d.data.waCs);", "if(d.data.waCs)S.waCs=String(d.data.waCs);")
-          t = t.replace("if(d.waCs)S.wa=String(d.waCs);", "if(d.waCs)S.waCs=String(d.waCs);")
-          old = "if(k==='cs')return window.open('https://wa.me/'+S.wa.replace(/\\D/g,'')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');"
-          new = "if(k==='cs'){var _cs=(S.waCs||'').replace(/\\D/g,'')||'6283829596033';return window.open('https://wa.me/'+_cs+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');}"
-          if old in t:
-              t = t.replace(old, new)
-          if "const S={mode:'login',bal:0" in t and "waCs:" not in t[t.find("const S={"):t.find("const S={")+80]:
-              t = t.replace("const S={mode:'login',bal:0", "const S={mode:'login',waCs:'6283829596033',bal:0", 1)
-          Path('public/index.html').write_text(t, encoding='utf-8')
-          print('patched', len(t))
+          p = Path('src/lib/user-store.ts')
+          t = p.read_text(encoding='utf-8')
+          old = """export async function listUsers(): Promise<PublicUser[]> {
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      const ids = (await r.smembers(RK.index)) as string[];
+      const out: PublicUser[] = [];
+      for (const id of ids) {
+        const u = await redisGetUser(id);
+        if (u) out.push(toPublic(u, true));
+      }
+      return out.sort((a, b) => a.username.localeCompare(b.username));
+    } catch {
+      return [];
+    }
+  }"""
+          new = """export async function listUsers(): Promise<PublicUser[]> {
+  if (hasRedis()) {
+    try {
+      const r = getRedis()!;
+      const ids = ((await r.smembers(RK.index)) as string[]) || [];
+      if (!ids.length) return [];
+      const out: PublicUser[] = [];
+      // Parallel batches — sequential hgetall per user hung admin Users menu
+      const chunk = 25;
+      for (let i = 0; i < ids.length; i += chunk) {
+        const slice = ids.slice(i, i + chunk);
+        const rows = await Promise.all(slice.map((id) => redisGetUser(id)));
+        for (const u of rows) {
+          if (u) out.push(toPublic(u, true));
+        }
+      }
+      return out.sort((a, b) => a.username.localeCompare(b.username));
+    } catch {
+      return [];
+    }
+  }"""
+          if old not in t:
+              if 'const chunk = 25' in t and 'listUsers' in t:
+                  print('already patched')
+              else:
+                  raise SystemExit('pattern not found')
+          else:
+              p.write_text(t.replace(old, new, 1), encoding='utf-8')
+              print('listUsers patched')
+
+          rp = Path('src/app/api/admin/users/route.ts')
+          rt = rp.read_text(encoding='utf-8')
+          if 'maxDuration' not in rt:
+              rt = rt.replace(
+                  'export const runtime = "nodejs";',
+                  'export const runtime = "nodejs";\nexport const maxDuration = 15;',
+                  1,
+              )
+              rp.write_text(rt, encoding='utf-8')
+              print('maxDuration added')
+          else:
+              print('maxDuration ok')
           PY
-          git config user.name "restore-bot"
-          git config user.email "restore@nokstore.local"
-          git add public/index.html
-          git commit -m "restore public/index.html + WA CS fix" || echo "no change"
+          git config user.name "fix-bot"
+          git config user.email "fix@nokstore.local"
+          git add src/lib/user-store.ts src/app/api/admin/users/route.ts
+          git commit -m "fix: batch Redis listUsers so admin Users menu does not hang" || echo nochange
           git push
