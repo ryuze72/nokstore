@@ -1,11 +1,16 @@
-/*! Prioritas open/close controls for admin settings */
+/*! Prioritas open/close controls for admin settings + stuck recovery */
 (function(){
   function $(id){ return document.getElementById(id); }
   function sw(id, on, t, sm){
     return '<label class="sw2"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'/><span class="trk"></span><span class="tx"><b>'+t+'</b><small>'+sm+'</small></span></label>';
   }
   async function post(url, body){
-    var r = await fetch(url, { method:'POST', credentials:'include', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body||{}) });
+    var headers = {'Content-Type':'application/json'};
+    try {
+      var tok = localStorage.getItem('nx_admin_token') || sessionStorage.getItem('nx_admin_token') || '';
+      if (tok) headers['x-admin-token'] = tok;
+    } catch(e){}
+    var r = await fetch(url, { method:'POST', credentials:'include', headers: headers, body: JSON.stringify(body||{}) });
     return r.json();
   }
   function injectCard(sx){
@@ -47,6 +52,78 @@
     } catch(e){}
   }
 
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+  }
+
+  function injectStoreFallback(sx){
+    var c = $('content');
+    if (!c || c.querySelector('#storeForm') || c.querySelector('[data-sec="store"]')) return false;
+    sx = sx || {};
+    c.style.opacity = '1';
+    c.innerHTML =
+      '<div data-sec="store"><div class="card">' +
+      '<div class="ch"><div><h2>Toko</h2><p class="cs">Status, nama, pengumuman, dan kontak CS</p></div></div>' +
+      '<form id="storeForm">' +
+      sw('stMaint', !!sx.maintenance, 'Mode maintenance', 'Toko ditutup sementara untuk user') +
+      '<div class="fgrid" style="margin-top:16px">' +
+      '<div class="fld"><label class="l" for="stName">Nama situs</label><input id="stName" value="'+esc(sx.siteName||'NokosReceh')+'"/></div>' +
+      '<div class="fld"><label class="l" for="stWa">WA CS</label><input id="stWa" value="'+esc(sx.waCs||'')+'"/></div></div>' +
+      '<div class="fld" style="margin-top:14px"><label class="l" for="stAnn">Pengumuman (banner toko)</label>' +
+      '<textarea id="stAnn" rows="3">'+esc(sx.announcement||'')+'</textarea></div>' +
+      '<div class="fact"><button class="btn p" type="submit">Simpan toko</button></div></form></div></div>' +
+      '<p class="hint" style="margin-top:12px">Mode darurat: form diisi dari /api/settings karena admin settings gagal dimuat.</p>';
+    var f = $('storeForm');
+    if (f) f.onsubmit = async function(e){
+      e.preventDefault();
+      var r = await post('/api/admin/settings', {
+        maintenance: !!($('stMaint') && $('stMaint').checked),
+        siteName: ($('stName') && $('stName').value || '').trim(),
+        waCs: ($('stWa') && $('stWa').value || '').trim(),
+        announcement: ($('stAnn') && $('stAnn').value || '').trim()
+      });
+      if (!r.success){ alert(r.error || 'Gagal simpan — login admin dulu'); return; }
+      alert('Tersimpan');
+    };
+    return true;
+  }
+
+  async function recoverIfStuck(){
+    var c = $('content');
+    if (!c) return;
+    var sk = c.querySelector('.sk');
+    var empty = !c.querySelector('form') && !c.querySelector('.alert') && !c.querySelector('table');
+    if (!sk && !empty) return;
+    // stuck skeleton or blank content on settings
+    var hash = (location.hash || '').toLowerCase();
+    if (hash.indexOf('settings') === -1 && !(window.page === 'settings')) return;
+
+    var sx = {};
+    try {
+      var r = await fetch('/api/admin/settings', { credentials:'include', cache:'no-store' });
+      var j = await r.json();
+      if (j && j.success) sx = (j.data && j.data.settings) || j.data || {};
+    } catch(e){}
+    if (!Object.keys(sx).length) {
+      try {
+        var pub = await fetch('/api/settings', { cache:'no-store' }).then(function(r){ return r.json(); });
+        if (pub && pub.success && pub.data) sx = pub.data;
+      } catch(e){}
+    }
+    if (Object.keys(sx).length) injectStoreFallback(sx);
+    else {
+      c.style.opacity = '1';
+      c.innerHTML = '<div class="alert bad"><div>Gagal memuat pengaturan. Sesi admin mungkin habis.</div></div>' +
+        '<button type="button" class="btn p" id="prioRelogin">Login ulang</button>';
+      var b = $('prioRelogin');
+      if (b) b.onclick = function(){
+        try { localStorage.removeItem('nx_admin_token'); sessionStorage.removeItem('nx_admin_token'); } catch(e){}
+        location.reload();
+      };
+    }
+  }
+
   async function boot(){
     try {
       var r = await fetch('/api/admin/settings', { credentials:'include', cache:'no-store' });
@@ -66,6 +143,14 @@
         }
       }).observe(document.body, { childList:true, subtree:true });
     } catch(e){}
+
+    // recovery loop for blank/stuck settings
+    var n = 0;
+    var iv = setInterval(function(){
+      n++;
+      recoverIfStuck();
+      if (n > 15) clearInterval(iv);
+    }, 2000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
