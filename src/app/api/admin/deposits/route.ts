@@ -13,6 +13,7 @@ import * as kipay from "@/lib/kipay";
 import { autoCreditIfPaid } from "@/lib/users";
 
 export const runtime = "nodejs";
+export const maxDuration = 15;
 
 function noteUserId(note: string | undefined): string {
   if (!note) return "";
@@ -129,6 +130,58 @@ async function syncOneFromKipay(trxId: string): Promise<{
   return { trxId, status: d.status };
 }
 
+/** Quick live check for a few pending only — never block the whole list. */
+async function softSyncPending(rows: DepositLog[], budgetMs = 4500): Promise<void> {
+  const start = Date.now();
+  const pending = rows
+    .filter(
+      (x) =>
+        String(x.gateway || "").toLowerCase() === "kipay" &&
+        /PENDING|WAIT/i.test(String(x.status || ""))
+    )
+    .slice(0, 5);
+
+  for (const x of pending) {
+    if (Date.now() - start > budgetMs) break;
+    try {
+      const live = await kipay.getTransaction(x.trxId);
+      if (!live.success || !live.data) continue;
+      const d = live.data;
+      if (d.status === "paid") {
+        await autoCreditIfPaid(
+          x.trxId,
+          Number(x.amount || d.requested_amount || 0)
+        );
+        await updateDepositLog(x.trxId, {
+          status: "PAID",
+          paidAt: new Date().toISOString(),
+          payAmount: d.amount,
+          userId: x.userId,
+          amount: x.amount,
+          gateway: "kipay",
+        });
+        x.status = "PAID";
+        x.paidAt = new Date().toISOString();
+        x.payAmount = d.amount;
+      } else if (
+        d.status === "expired" ||
+        d.status === "failed" ||
+        d.status === "canceled"
+      ) {
+        if (!/PAID|SUCCESS|MANUAL/i.test(String(x.status || ""))) {
+          x.status =
+            d.status === "expired"
+              ? "GAGAL_BAYAR"
+              : String(d.status).toUpperCase();
+          await updateDepositLog(x.trxId, { status: x.status });
+        }
+      }
+    } catch {
+      // skip single trx — never fail the list
+    }
+  }
+}
+
 export async function GET(req: NextRequest) {
   const session = await requireAdminRequest(req);
   if (!session) {
@@ -138,45 +191,8 @@ export async function GET(req: NextRequest) {
   try {
     const rows = await listDeposits(500);
 
-    for (const x of rows.slice(0, 40)) {
-      if (String(x.gateway || "").toLowerCase() !== "kipay") continue;
-      try {
-        const live = await kipay.getTransaction(x.trxId);
-        if (!live.success || !live.data) continue;
-        const d = live.data;
-        if (d.status === "paid") {
-          await autoCreditIfPaid(
-            x.trxId,
-            Number(x.amount || d.requested_amount || 0)
-          );
-          await updateDepositLog(x.trxId, {
-            status: "PAID",
-            paidAt: new Date().toISOString(),
-            payAmount: d.amount,
-            userId: x.userId,
-            amount: x.amount,
-            gateway: "kipay",
-          });
-          x.status = "PAID";
-          x.paidAt = new Date().toISOString();
-          x.payAmount = d.amount;
-        } else if (
-          d.status === "expired" ||
-          d.status === "failed" ||
-          d.status === "canceled"
-        ) {
-          if (!/PAID|SUCCESS|MANUAL/i.test(String(x.status || ""))) {
-            x.status =
-              d.status === "expired"
-                ? "GAGAL_BAYAR"
-                : String(d.status).toUpperCase();
-            await updateDepositLog(x.trxId, { status: x.status });
-          }
-        }
-      } catch {
-        // skip single trx
-      }
-    }
+    // Soft sync only a few pending trx within a short budget so UI never hangs.
+    await softSyncPending(rows, 4500);
 
     const fresh = await listDeposits(500);
     const seen = new Set<string>();
@@ -218,7 +234,7 @@ export async function GET(req: NextRequest) {
       success: true,
       data,
       total: data.length,
-      source: "redis+kipay_live",
+      source: "redis+soft_kipay",
       totals: {
         all: data.length,
         paid: paid.length,
@@ -232,7 +248,7 @@ export async function GET(req: NextRequest) {
           (s, x) => s + Number(x.amount || 0),
           0
         ),
-        note: "Permanent per-trx log + live Kipay status. Not reset.",
+        note: "List from Redis. Soft-sync max 5 pending KiPay (≤4.5s). Use syncKipay for one trx.",
       },
     });
   } catch (e) {
@@ -353,7 +369,7 @@ export async function POST(req: NextRequest) {
         error?: string;
       }> = [];
 
-      for (const id of list.slice(0, 50)) {
+      for (const id of list.slice(0, 20)) {
         try {
           results.push(await syncOneFromKipay(id));
         } catch (e) {
