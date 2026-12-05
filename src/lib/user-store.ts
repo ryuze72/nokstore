@@ -403,11 +403,17 @@ export async function listUsers(): Promise<PublicUser[]> {
   if (hasRedis()) {
     try {
       const r = getRedis()!;
-      const ids = (await r.smembers(RK.index)) as string[];
+      const ids = ((await r.smembers(RK.index)) as string[]) || [];
+      if (!ids.length) return [];
       const out: PublicUser[] = [];
-      for (const id of ids) {
-        const u = await redisGetUser(id);
-        if (u) out.push(toPublic(u, true));
+      // Parallel batches — sequential hgetall per user hung all admin menus
+      const chunk = 25;
+      for (let i = 0; i < ids.length; i += chunk) {
+        const slice = ids.slice(i, i + chunk);
+        const rows = await Promise.all(slice.map((id) => redisGetUser(id)));
+        for (const u of rows) {
+          if (u) out.push(toPublic(u, true));
+        }
       }
       return out.sort((a, b) => a.username.localeCompare(b.username));
     } catch {
