@@ -9,7 +9,8 @@ import { applyMarkup } from "./markup";
 import { loadSettings } from "./settings";
 
 const BASE = (process.env.NOMERIN_API_BASE || "https://api.nomerin.id").replace(/\/$/, "");
-const API_KEY = process.env.NOMERIN_API_KEY || "";
+// Boleh nmr_xxx atau token hex panjang dari dashboard
+const API_KEY = (process.env.NOMERIN_API_KEY || "").trim();
 
 export type NomerinResponse<T = unknown> = {
   success: boolean;
@@ -18,7 +19,8 @@ export type NomerinResponse<T = unknown> = {
 };
 
 export function isConfigured(): boolean {
-  return Boolean(API_KEY && API_KEY.startsWith("nmr_"));
+  // Docs sering pakai nmr_…; dashboard kadang kasih token tanpa prefix
+  return Boolean(API_KEY && API_KEY.length >= 20);
 }
 
 async function ensureSettings() {
@@ -274,7 +276,6 @@ export async function getNumber(opts: {
   if (!svc) return { success: false, error: "Layanan tidak ditemukan di Nomerin" };
   const countryId = opts.country ?? 7;
 
-  // Ambil daftar harga, pilih yang cocok / termurah
   const offersRes = await api("/v1/offers", {
     query: { service_id: svc.id, country_id: countryId },
   });
@@ -293,7 +294,6 @@ export async function getNumber(opts: {
     .filter((p) => p > 0)
     .sort((a, b) => a - b);
   const est = Math.round(Number(opts.estimatePrice || 0));
-  // pilih harga penawaran yang <= harga jual user kalau ada, else termurah
   let pick = prices[0];
   if (est > 0) {
     const under = prices.filter((p) => p <= est);
