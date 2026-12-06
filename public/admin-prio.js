@@ -1,4 +1,4 @@
-/*! Prioritas open/close controls for admin settings + stuck recovery */
+/*! Prioritas open/close controls for admin settings + stuck recovery + Harga Nokos s3 */
 (function(){
   function $(id){ return document.getElementById(id); }
   function sw(id, on, t, sm){
@@ -95,7 +95,6 @@
     var sk = c.querySelector('.sk');
     var empty = !c.querySelector('form') && !c.querySelector('.alert') && !c.querySelector('table');
     if (!sk && !empty) return;
-    // stuck skeleton or blank content on settings
     var hash = (location.hash || '').toLowerCase();
     if (hash.indexOf('settings') === -1 && !(window.page === 'settings')) return;
 
@@ -124,6 +123,116 @@
     }
   }
 
+  /* ===== Harga Nokos: tombol Provider Prioritas + harga asli s3 ===== */
+  function patchPricing(){
+    if (window.__nok_pricing_s3) return true;
+    var express = $('provExpress');
+    if (!express) return false;
+    window.__nok_pricing_s3 = true;
+
+    if (!$('provPrio')) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn s';
+      btn.id = 'provPrio';
+      btn.textContent = 'Provider Prioritas';
+      express.parentNode.insertBefore(btn, express.nextSibling);
+    }
+    var hemat = $('provHemat');
+    var prio = $('provPrio');
+
+    function styleProv(p){
+      if (hemat) { hemat.classList.toggle('on', p==='s1'); hemat.style.background = p==='s1' ? 'var(--soft2)' : ''; }
+      if (express) { express.classList.toggle('on', p==='s2'); express.style.background = p==='s2' ? 'var(--soft2)' : ''; }
+      if (prio) { prio.classList.toggle('on', p==='s3'); prio.style.background = p==='s3' ? 'var(--soft2)' : ''; }
+    }
+
+    // Override keyFor agar s3 pakai id:s3
+    try {
+      if (typeof keyFor === 'function') {
+        window.keyFor = function(id){ return String(id) + ':' + (typeof currentProv !== 'undefined' ? currentProv : 's1'); };
+      }
+    } catch(e){}
+
+    // Hook setProv jika ada
+    try {
+      if (typeof setProv === 'function') {
+        var _setProv = setProv;
+        window.setProv = function(p){
+          var r = _setProv(p);
+          styleProv(p);
+          return r;
+        };
+      }
+    } catch(e){}
+
+    if (prio) prio.onclick = function(){
+      try {
+        if (typeof setProv === 'function') setProv('s3');
+        else if (typeof currentProv !== 'undefined') currentProv = 's3';
+      } catch(e){ try { currentProv = 's3'; } catch(err){} }
+      styleProv('s3');
+      var loadBtn = $('btnLoadCty');
+      if (loadBtn) loadBtn.click();
+    };
+
+    // Pastikan getCountries/getPrices mengirim server + service
+    if (!window.__nok_fetch_price_hook) {
+      window.__nok_fetch_price_hook = true;
+      var _fetch = window.fetch;
+      window.fetch = function(input, init){
+        try {
+          var url = typeof input === 'string' ? input : (input && input.url) || '';
+          if (url.indexOf('/api/nokos') >= 0 && init && init.body && typeof init.body === 'string') {
+            var body = JSON.parse(init.body);
+            if (body && (body.action === 'getCountries' || body.action === 'getPrices')) {
+              var prov = 's1';
+              try { if (typeof currentProv !== 'undefined' && currentProv) prov = currentProv; } catch(e){}
+              if (!body.server) body.server = prov;
+              if (!body.service) body.service = 'wa';
+              init = Object.assign({}, init, { body: JSON.stringify(body) });
+            }
+          }
+        } catch(e){}
+        return _fetch.call(this, input, init);
+      };
+    }
+
+    // Preload harga asli s1/s2/s3
+    ['s1','s2','s3'].forEach(function(prov){
+      _fetchPrices(prov);
+    });
+
+    console.info('[admin-prio] Harga Nokos: Provider Prioritas aktif');
+    return true;
+  }
+
+  async function _fetchPrices(prov){
+    try {
+      var r = await fetch('/api/nokos', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'getPrices', server: prov, service: 'wa' })
+      });
+      var jj = await r.json();
+      var rows = (jj && jj.success && jj.data && (Array.isArray(jj.data.rows) ? jj.data.rows : Array.isArray(jj.data) ? jj.data : [])) || [];
+      var m = {};
+      rows.forEach(function(row){
+        var id = String(row.countryId != null ? row.countryId : row.country);
+        if (!id || id === 'undefined') return;
+        var asli = Number(row.costIdr || row.cost || 0) || 0;
+        var normal = Number(row.priceIdr || row.price || asli) || 0;
+        if (!m[id] || normal < (m[id].normal || 1e15)) m[id] = { asli: asli, normal: normal };
+      });
+      try {
+        if (typeof priceCache !== 'undefined') {
+          priceCache[prov] = m;
+        }
+      } catch(e){}
+    } catch(e){}
+  }
+
   async function boot(){
     try {
       var r = await fetch('/api/admin/settings', { credentials:'include', cache:'no-store' });
@@ -141,10 +250,18 @@
         if (!document.getElementById('prioForm') && (document.querySelector('[data-sec="store"]') || document.getElementById('storeForm'))) {
           injectCard(sx);
         }
+        // pricing section appears when user opens Harga Nokos
+        if (document.getElementById('provExpress')) patchPricing();
       }).observe(document.body, { childList:true, subtree:true });
     } catch(e){}
 
-    // recovery loop for blank/stuck settings
+    // pricing: coba inject berkala
+    var pn = 0;
+    var piv = setInterval(function(){
+      pn++;
+      if (patchPricing() || pn > 40) clearInterval(piv);
+    }, 500);
+
     var n = 0;
     var iv = setInterval(function(){
       n++;
