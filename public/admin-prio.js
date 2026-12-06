@@ -4,6 +4,14 @@
   function sw(id, on, t, sm){
     return '<label class="sw2"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'/><span class="trk"></span><span class="tx"><b>'+t+'</b><small>'+sm+'</small></span></label>';
   }
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
+  }
+  function rp(n){
+    n = Math.round(Number(n)||0);
+    return 'Rp' + n.toLocaleString('id-ID');
+  }
   async function post(url, body){
     var headers = {'Content-Type':'application/json'};
     try {
@@ -30,16 +38,13 @@
       '<p class="hint" style="margin:12px 0 0">Status: <b id="prioStatusHint">'+status+'</b></p>' +
       '<div class="fact"><button class="btn p" type="submit"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Simpan Prioritas</button></div></form>';
     storeSec.parentNode.insertBefore(card, storeSec.nextSibling);
-
     var form = $('prioForm');
     form.onsubmit = async function(e){
       e.preventDefault();
       var fo = $('prioForceOpen').checked, fc = $('prioForceClose').checked;
       if (fo && fc) fc = false;
       var r = await post('/api/admin/settings', {
-        prioForceOpen: fo,
-        prioForceClose: fc,
-        prioFridayOpen: $('prioFridayOpen').checked
+        prioForceOpen: fo, prioForceClose: fc, prioFridayOpen: $('prioFridayOpen').checked
       });
       if (!r.success){ alert(r.error || 'Gagal simpan'); return; }
       var st = $('prioStatusHint');
@@ -52,93 +57,85 @@
     } catch(e){}
   }
 
-  function esc(s){
-    return String(s == null ? '' : s)
-      .replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
-  }
-
-  function injectStoreFallback(sx){
-    var c = $('content');
-    if (!c || c.querySelector('#storeForm') || c.querySelector('[data-sec="store"]')) return false;
-    sx = sx || {};
-    c.style.opacity = '1';
-    c.innerHTML =
-      '<div data-sec="store"><div class="card">' +
-      '<div class="ch"><div><h2>Toko</h2><p class="cs">Status, nama, pengumuman, dan kontak CS</p></div></div>' +
-      '<form id="storeForm">' +
-      sw('stMaint', !!sx.maintenance, 'Mode maintenance', 'Toko ditutup sementara untuk user') +
-      '<div class="fgrid" style="margin-top:16px">' +
-      '<div class="fld"><label class="l" for="stName">Nama situs</label><input id="stName" value="'+esc(sx.siteName||'NokosReceh')+'"/></div>' +
-      '<div class="fld"><label class="l" for="stWa">WA CS</label><input id="stWa" value="'+esc(sx.waCs||'')+'"/></div></div>' +
-      '<div class="fld" style="margin-top:14px"><label class="l" for="stAnn">Pengumuman (banner toko)</label>' +
-      '<textarea id="stAnn" rows="3">'+esc(sx.announcement||'')+'</textarea></div>' +
-      '<div class="fact"><button class="btn p" type="submit">Simpan toko</button></div></form></div></div>' +
-      '<p class="hint" style="margin-top:12px">Mode darurat: form diisi dari /api/settings karena admin settings gagal dimuat.</p>';
-    var f = $('storeForm');
-    if (f) f.onsubmit = async function(e){
-      e.preventDefault();
-      var r = await post('/api/admin/settings', {
-        maintenance: !!($('stMaint') && $('stMaint').checked),
-        siteName: ($('stName') && $('stName').value || '').trim(),
-        waCs: ($('stWa') && $('stWa').value || '').trim(),
-        announcement: ($('stAnn') && $('stAnn').value || '').trim()
-      });
-      if (!r.success){ alert(r.error || 'Gagal simpan — login admin dulu'); return; }
-      alert('Tersimpan');
-    };
-    return true;
-  }
-
-  async function recoverIfStuck(){
-    var c = $('content');
-    if (!c) return;
-    var sk = c.querySelector('.sk');
-    var empty = !c.querySelector('form') && !c.querySelector('.alert') && !c.querySelector('table');
-    if (!sk && !empty) return;
-    var hash = (location.hash || '').toLowerCase();
-    if (hash.indexOf('settings') === -1 && !(window.page === 'settings')) return;
-
-    var sx = {};
-    try {
-      var r = await fetch('/api/admin/settings', { credentials:'include', cache:'no-store' });
-      var j = await r.json();
-      if (j && j.success) sx = (j.data && j.data.settings) || j.data || {};
-    } catch(e){}
-    if (!Object.keys(sx).length) {
-      try {
-        var pub = await fetch('/api/settings', { cache:'no-store' }).then(function(r){ return r.json(); });
-        if (pub && pub.success && pub.data) sx = pub.data;
-      } catch(e){}
-    }
-    if (Object.keys(sx).length) injectStoreFallback(sx);
-    else {
-      c.style.opacity = '1';
-      c.innerHTML = '<div class="alert bad"><div>Gagal memuat pengaturan. Sesi admin mungkin habis.</div></div>' +
-        '<button type="button" class="btn p" id="prioRelogin">Login ulang</button>';
-      var b = $('prioRelogin');
-      if (b) b.onclick = function(){
-        try { localStorage.removeItem('nx_admin_token'); sessionStorage.removeItem('nx_admin_token'); } catch(e){}
-        location.reload();
-      };
-    }
-  }
-
-  function activeProv(){
-    var prio = $('provPrio'), express = $('provExpress'), hemat = $('provHemat');
-    if (prio && prio.classList.contains('on')) return 's3';
-    if (express && express.classList.contains('on')) return 's2';
-    if (hemat && hemat.classList.contains('on')) return 's1';
-    return window.__nok_prov || 's1';
-  }
-
   function styleProv(p){
     window.__nok_prov = p;
     var hemat = $('provHemat'), express = $('provExpress'), prio = $('provPrio');
     if (hemat) { hemat.classList.toggle('on', p==='s1'); hemat.style.background = p==='s1' ? 'var(--soft2)' : ''; }
     if (express) { express.classList.toggle('on', p==='s2'); express.style.background = p==='s2' ? 'var(--soft2)' : ''; }
     if (prio) { prio.classList.toggle('on', p==='s3'); prio.style.background = p==='s3' ? 'var(--soft2)' : ''; }
-    // sinkronkan var page bila kebetulan global
-    try { if (typeof currentProv !== 'undefined') currentProv = p; } catch(e){}
+  }
+
+  async function loadPrioCountries(){
+    var box = $('ctyListBox');
+    if (!box) return;
+    box.innerHTML = '<div class="empty">Memuat negara dari Nomerin (Prioritas)…</div>';
+    try {
+      var cj = await post('/api/nokos', { action: 'getCountries', server: 's3', service: 'wa' });
+      var arr = (cj && cj.success && cj.data) || [];
+      if (!Array.isArray(arr) || !arr.length) throw new Error((cj && cj.error) || 'Negara kosong');
+      var pj = await post('/api/nokos', { action: 'getPrices', server: 's3', service: 'wa' });
+      var rows = (pj && pj.success && pj.data && (Array.isArray(pj.data.rows) ? pj.data.rows : Array.isArray(pj.data) ? pj.data : [])) || [];
+      var priceMap = {};
+      rows.forEach(function(row){
+        var id = String(row.countryId != null ? row.countryId : row.country);
+        var asli = Number(row.costIdr || row.cost || 0) || 0;
+        var normal = Number(row.priceIdr || row.price || asli) || 0;
+        if (id && id !== 'undefined') priceMap[id] = { asli: asli, normal: normal };
+      });
+      // override map dari settings
+      var cadj = {};
+      try {
+        var sx = await fetch('/api/settings', { cache: 'no-store' }).then(function(r){ return r.json(); });
+        if (sx && sx.success && sx.data && sx.data.countryPriceAdjust) cadj = sx.data.countryPriceAdjust;
+      } catch(e){}
+
+      var q = (($('ctySearch') && $('ctySearch').value) || '').toLowerCase().trim();
+      var list = arr.filter(function(c){
+        if (!q) return true;
+        var name = String(c.name || '').toLowerCase();
+        var id = String(c.id || '');
+        return name.indexOf(q) >= 0 || id.indexOf(q) >= 0;
+      }).slice(0, 80);
+
+      if (!list.length) {
+        box.innerHTML = '<div class="empty">Tidak ketemu negara</div>';
+        return;
+      }
+
+      var html = '<table><thead><tr><th>Negara</th><th>ID</th><th>Harga Asli</th><th>Harga Normal</th><th>Harga Baru</th><th></th></tr></thead><tbody>';
+      list.forEach(function(c){
+        var id = String(c.id);
+        var pc = priceMap[id] || {};
+        var asli = pc.asli ? rp(pc.asli) : '-';
+        var normal = pc.normal ? rp(pc.normal) : '-';
+        var ov = cadj[id + ':s3'] || cadj[id] || '';
+        html += '<tr><td><b>'+esc(c.name)+'</b> '+esc(c.prefix||'')+'</td>' +
+          '<td class="mono">'+esc(id)+'</td>' +
+          '<td class="num muted">'+asli+'</td>' +
+          '<td class="num"><b>'+normal+'</b></td>' +
+          '<td><input type="text" inputmode="numeric" data-prio-adj="'+esc(id)+'" value="'+(ov||'')+'" placeholder="0" style="width:110px;min-height:38px;padding:6px 10px"/></td>' +
+          '<td><button type="button" class="btn s p" data-prio-set="'+esc(id)+'">Set</button></td></tr>';
+      });
+      html += '</tbody></table>';
+      box.innerHTML = html;
+
+      box.querySelectorAll('[data-prio-set]').forEach(function(btn){
+        btn.onclick = async function(){
+          var id = btn.getAttribute('data-prio-set');
+          var inp = box.querySelector('[data-prio-adj="'+id+'"]');
+          var val = Math.round(Number((inp && inp.value) || 0)) || 0;
+          var body = { countryPriceAdjust: {} };
+          body.countryPriceAdjust[id + ':s3'] = val;
+          var r = await post('/api/admin/settings', body);
+          if (!r.success) { alert(r.error || 'Gagal set harga'); return; }
+          try { if (typeof toast === 'function') toast('Override Prioritas disimpan'); } catch(e){ alert('Tersimpan'); }
+        };
+      });
+
+      try { if (typeof toast === 'function') toast('Prioritas: '+list.length+' negara · harga asli Nomerin'); } catch(e){}
+    } catch (e) {
+      box.innerHTML = '<div class="empty" style="color:var(--bad)">Gagal muat Prioritas: '+esc(e.message||e)+'</div>';
+    }
   }
 
   function patchPricing(){
@@ -162,13 +159,9 @@
         e.preventDefault();
         e.stopPropagation();
         styleProv('s3');
-        // paksa currentProv di scope page lewat klik Hemat dulu lalu override — tidak ideal
-        // cukup muat negara dengan server=s3 via fetch hook
-        var loadBtn = $('btnLoadCty');
-        if (loadBtn) loadBtn.click();
+        loadPrioCountries();
       }, true);
     }
-
     if (hemat && !hemat.__nokBound) {
       hemat.__nokBound = true;
       hemat.addEventListener('click', function(){ styleProv('s1'); }, true);
@@ -178,40 +171,37 @@
       express.addEventListener('click', function(){ styleProv('s2'); }, true);
     }
 
-    if (!window.__nok_fetch_price_hook) {
-      window.__nok_fetch_price_hook = true;
-      var _fetch = window.fetch;
-      window.fetch = function(input, init){
-        try {
-          var url = typeof input === 'string' ? input : (input && input.url) || '';
-          if (url.indexOf('/api/nokos') >= 0 && init && init.body && typeof init.body === 'string') {
-            var body = JSON.parse(init.body);
-            if (body && (body.action === 'getCountries' || body.action === 'getPrices')) {
-              body.server = activeProv();
-              if (!body.service) body.service = 'wa';
-              init = Object.assign({}, init, { body: JSON.stringify(body) });
-            }
-          }
-          // simpan override harga: pastikan key pakai :s3 saat Prioritas aktif
-          if (url.indexOf('/api/admin/settings') >= 0 && init && init.method === 'POST' && init.body && typeof init.body === 'string') {
-            var b2 = JSON.parse(init.body);
-            if (b2 && b2.countryPriceAdjust && typeof b2.countryPriceAdjust === 'object' && activeProv() === 's3') {
-              var next = {};
-              Object.keys(b2.countryPriceAdjust).forEach(function(k){
-                var v = b2.countryPriceAdjust[k];
-                if (k.indexOf(':') >= 0) next[k] = v;
-                else next[k + ':s3'] = v;
-              });
-              b2.countryPriceAdjust = next;
-              init = Object.assign({}, init, { body: JSON.stringify(b2) });
-            }
-          }
-        } catch(e){}
-        return _fetch.call(this, input, init);
-      };
+    // Muat negara: jika Prioritas aktif, pakai loader Nomerin
+    var loadBtn = $('btnLoadCty');
+    if (loadBtn && !loadBtn.__nokBound) {
+      loadBtn.__nokBound = true;
+      loadBtn.addEventListener('click', function(e){
+        if (window.__nok_prov === 's3' || (prio && prio.classList.contains('on'))) {
+          e.preventDefault();
+          e.stopPropagation();
+          loadPrioCountries();
+        }
+      }, true);
     }
 
     return true;
+  }
+
+  async function recoverIfStuck(){
+    var c = $('content');
+    if (!c) return;
+    var sk = c.querySelector('.sk');
+    var empty = !c.querySelector('form') && !c.querySelector('.alert') && !c.querySelector('table');
+    if (!sk && !empty) return;
+    var hash = (location.hash || '').toLowerCase();
+    if (hash.indexOf('settings') === -1 && !(window.page === 'settings')) return;
+    var sx = {};
+    try {
+      var r = await fetch('/api/admin/settings', { credentials:'include', cache:'no-store' });
+      var j = await r.json();
+      if (j && j.success) sx = (j.data && j.data.settings) || j.data || {};
+    } catch(e){}
+    if (!Object.keys(sx).length) return;
   }
 
   async function boot(){
@@ -221,16 +211,11 @@
       var sx = (j.data && j.data.settings) || j.data || {};
       var tries = 0;
       (function wait(){
-        if (document.querySelector('[data-sec="store"]') || document.getElementById('storeForm')) {
-          injectCard(sx);
-        } else if (++tries < 80) {
-          setTimeout(wait, 200);
-        }
+        if (document.querySelector('[data-sec="store"]') || document.getElementById('storeForm')) injectCard(sx);
+        else if (++tries < 80) setTimeout(wait, 200);
       })();
       new MutationObserver(function(){
-        if (!document.getElementById('prioForm') && (document.querySelector('[data-sec="store"]') || document.getElementById('storeForm'))) {
-          injectCard(sx);
-        }
+        if (!document.getElementById('prioForm') && (document.querySelector('[data-sec="store"]') || document.getElementById('storeForm'))) injectCard(sx);
         if (document.getElementById('provExpress')) patchPricing();
       }).observe(document.body, { childList:true, subtree:true });
     } catch(e){}
@@ -240,13 +225,6 @@
       pn++;
       if (patchPricing() || pn > 40) clearInterval(piv);
     }, 500);
-
-    var n = 0;
-    var iv = setInterval(function(){
-      n++;
-      recoverIfStuck();
-      if (n > 15) clearInterval(iv);
-    }, 2000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
