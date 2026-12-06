@@ -1,7 +1,8 @@
 /**
  * Nomerin Reseller API client (server-side only)
  * Docs: https://api.nomerin.id/docs.md
- * Used for store server=s3 (Provider Prioritas Noko).
+ * Used for store server=s3 (Provider Reseller Noko).
+ * KHUSUS Indonesia saja — ID negara Nomerin beda dari Nokos (jangan dicampur).
  * NEVER expose NOMERIN_API_KEY to the browser.
  */
 
@@ -10,6 +11,9 @@ import { loadSettings } from "./settings";
 
 const BASE = (process.env.NOMERIN_API_BASE || "https://api.nomerin.id").replace(/\/$/, "");
 const API_KEY = (process.env.NOMERIN_API_KEY || "").trim();
+
+/** Hanya Indonesia yang dijual di Provider Reseller Noko */
+const INDONESIA_ONLY = true;
 
 export type NomerinResponse<T = unknown> = {
   success: boolean;
@@ -130,7 +134,6 @@ function normalizeCode(c: string): string {
   return x;
 }
 
-/** Kode yang dipakai UI toko (wa / tg / ig / …) */
 function toStoreCode(c: string): string {
   const n = normalizeCode(c);
   if (n === "whatsapp") return "wa";
@@ -139,6 +142,30 @@ function toStoreCode(c: string): string {
   if (n === "facebook") return "fb";
   if (n === "google") return "go";
   return n;
+}
+
+/** Deteksi baris negara Indonesia dari respon Nomerin (id/nama/prefix). */
+function isIndonesiaCountry(c: {
+  id?: number;
+  name?: string;
+  prefix?: string;
+  code?: string;
+}): boolean {
+  const name = String(c.name || "").toLowerCase();
+  const prefix = String(c.prefix || c.code || "").replace(/\D/g, "");
+  if (prefix === "62") return true;
+  if (/indonesia|indo\b/.test(name)) return true;
+  // Di Nomerin, Indonesia = id 1 (JANGAN samakan dengan id Nokos)
+  if (Number(c.id) === 1 && (!name || /indo|indonesia|^$/.test(name))) return true;
+  return false;
+}
+
+function filterIndonesiaOnly<
+  T extends { id?: number; name?: string; prefix?: string; code?: string }
+>(list: T[]): T[] {
+  if (!INDONESIA_ONLY) return list;
+  const indo = list.filter(isIndonesiaCountry);
+  return indo.length ? indo : list.filter((c) => Number(c.id) === 1);
 }
 
 export async function listServices(): Promise<
@@ -187,6 +214,15 @@ export async function getServices(): Promise<
   };
 }
 
+/** Resolve ID negara Indonesia di Nomerin (biasanya 1). */
+export async function resolveIndonesiaCountryId(
+  serviceCode?: string
+): Promise<number | null> {
+  const countries = await getCountries(serviceCode || "whatsapp");
+  if (!countries.success || !countries.data?.length) return 1; // fallback Nomerin Indo
+  return Number(countries.data[0].id) || 1;
+}
+
 export async function getCountries(
   serviceCode?: string
 ): Promise<NomerinResponse<{ id: number; name: string; prefix: string }[]>> {
@@ -197,20 +233,20 @@ export async function getCountries(
   });
   if (!ok) return { success: false, error: errMsg(json) };
   const raw = Array.isArray(json.data) ? json.data : [];
-  const list = raw.map(
+  let list = raw.map(
     (c: { id?: number; code?: string; name?: string; min_price?: number }) => ({
       id: Number(c.id),
       name: String(c.name || ""),
       prefix: String(c.code || ""),
     })
   );
-  list.sort((a, b) => a.name.localeCompare(b.name));
-  // Indonesia preferensi di depan kalau ada
-  const idx = list.findIndex((c) => /indonesia/i.test(c.name) || c.prefix === "62");
-  if (idx > 0) {
-    const [item] = list.splice(idx, 1);
-    list.unshift(item);
-  }
+  list = filterIndonesiaOnly(list);
+  // Pastikan nama jelas
+  list = list.map((c) => ({
+    ...c,
+    name: c.name && !/^\s*$/.test(c.name) ? c.name : "Indonesia",
+    prefix: c.prefix && c.prefix !== "-" ? c.prefix : "62",
+  }));
   return { success: true, data: list };
 }
 
@@ -221,6 +257,7 @@ export type PriceRow = {
   count: number;
   costIdr: number;
   priceIdr: number;
+  countryName?: string;
 };
 
 export async function getPrices(
@@ -243,18 +280,19 @@ export async function getPrices(
   });
   if (!ok) return { success: false, error: errMsg(json) };
   const raw = Array.isArray(json.data) ? json.data : [];
-
-  // Samakan dengan kode UI (wa/tg/ig) supaya filter client tidak kosong
   const storeSvc = toStoreCode(service || svc.code);
 
   const rows: PriceRow[] = [];
   for (const c of raw as {
     id?: number;
+    name?: string;
+    code?: string;
     min_price?: number;
     max_price?: number;
     low_stock?: boolean;
     offers?: number;
   }[]) {
+    if (INDONESIA_ONLY && !isIndonesiaCountry(c)) continue;
     const countryId = Number(c.id);
     if (country != null && countryId !== Number(country)) continue;
     const costIdr = Math.round(Number(c.min_price ?? c.max_price ?? 0));
@@ -266,6 +304,7 @@ export async function getPrices(
       count: c.low_stock ? 3 : Math.max(1, Number(c.offers || 5)),
       costIdr,
       priceIdr: applyMarkup(costIdr, undefined, countryId, "s3"),
+      countryName: String(c.name || "Indonesia"),
     });
   }
 
@@ -289,7 +328,16 @@ export async function getNumber(opts: {
   await ensureSettings();
   const svc = await resolveServiceId(opts.service);
   if (!svc) return { success: false, error: "Layanan tidak ditemukan di Nomerin" };
-  const countryId = opts.country ?? 7;
+
+  // Kunci ke Indonesia — tolak country id asing (mencegah tertukar dengan id Nokos)
+  const indoId = await resolveIndonesiaCountryId(opts.service);
+  let countryId = Number(opts.country ?? indoId ?? 1);
+  if (INDONESIA_ONLY) {
+    if (indoId != null && countryId !== indoId) {
+      // UI kadang kirim id Nokos (mis. 6) — paksa ke id Nomerin Indonesia
+      countryId = indoId;
+    }
+  }
 
   const offersRes = await api("/v1/offers", {
     query: { service_id: svc.id, country_id: countryId },
@@ -302,7 +350,7 @@ export async function getNumber(opts: {
   };
   const offers = Array.isArray(data.offers) ? data.offers : [];
   if (!offers.length) {
-    return { success: false, error: "Stok / harga Nomerin kosong untuk negara ini" };
+    return { success: false, error: "Stok / harga Nomerin kosong untuk Indonesia" };
   }
   const prices = offers
     .map((o) => Math.round(Number(o.price || 0)))
@@ -344,6 +392,11 @@ export async function getNumber(opts: {
     .replace(/^\+/, "")
     .replace(/\s+/g, "");
 
+  // Validasi kasar: nomor Indonesia biasanya 62…
+  if (phone && !phone.startsWith("62") && phone.length >= 10) {
+    console.warn("[nomerin.getNumber] nomor tidak diawali 62:", phone, "country", countryId);
+  }
+
   return {
     success: true,
     data: {
@@ -356,6 +409,8 @@ export async function getNumber(opts: {
       expires_at: String(o.expires_at || ""),
       supplier: "nomerin",
       status: String(o.status || "processing"),
+      country_id: countryId,
+      country_name: "Indonesia",
     },
   };
 }
