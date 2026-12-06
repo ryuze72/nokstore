@@ -6,6 +6,7 @@ import { listUsers } from "@/lib/user-store";
 import { writeAudit } from "@/lib/audit";
 
 export const runtime = "nodejs";
+export const maxDuration = 15;
 
 export async function GET(req: NextRequest) {
   const session = await requireAdminRequest(req);
@@ -13,25 +14,42 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
+  // Settings first — never block the whole page on leaderboard
   const settings = await loadSettings();
 
   let leaderboard: { username: string; id: string; referralCode: string; count: number }[] =
     [];
   try {
+    // Soft budget: skip heavy scan if too slow
+    const start = Date.now();
     const users = await listUsers();
-    if (hasRedis()) {
+    if (hasRedis() && users.length) {
       const r = getRedis()!;
-      for (const u of users) {
-        const data = await r.hgetall<Record<string, string>>(`user:${u.id}`);
-        const count = Number(data?.referralCount || 0);
-        const code = String(data?.referralCode || "");
-        if (count > 0 || code) {
-          leaderboard.push({
-            id: u.id,
-            username: u.username,
-            referralCode: code,
-            count,
-          });
+      const chunk = 25;
+      for (let i = 0; i < users.length && Date.now() - start < 4000; i += chunk) {
+        const slice = users.slice(i, i + chunk);
+        const rows = await Promise.all(
+          slice.map(async (u) => {
+            try {
+              const data = await r.hgetall<Record<string, string>>(`user:${u.id}`);
+              const count = Number(data?.referralCount || 0);
+              const code = String(data?.referralCode || "");
+              if (count > 0 || code) {
+                return {
+                  id: u.id,
+                  username: u.username,
+                  referralCode: code,
+                  count,
+                };
+              }
+            } catch {
+              /* skip */
+            }
+            return null;
+          })
+        );
+        for (const row of rows) {
+          if (row) leaderboard.push(row);
         }
       }
     }
@@ -100,7 +118,6 @@ export async function POST(req: NextRequest) {
       partial.markupPct = 0;
     }
 
-    // force close menang — matikan force open biar tidak ambigu
     if (partial.prioForceClose === true) {
       partial.prioForceOpen = false;
     }
