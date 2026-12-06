@@ -1,4 +1,4 @@
-/*! Prioritas open/close + Harga Nokos s3 (Nomerin) */
+/*! Reseller Noko controls + Harga Nokos s3 (Nomerin, Indonesia only) */
 (function(){
   function $(id){ return document.getElementById(id); }
   function sw(id, on, t, sm){
@@ -30,13 +30,13 @@
     card.className = 'card';
     var status = sx.prioForceClose ? 'Ditutup paksa' : sx.prioForceOpen ? 'Dibuka paksa' : (sx.prioFridayOpen !== false ? 'Auto Jumat + deposit Rp100.000' : 'Hanya lewat deposit');
     card.innerHTML =
-      '<div class="ch"><span class="cic"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></span><div><h2>Provider Prioritas Noko</h2><p class="cs">Buka/tutup provider s3 — langsung tersinkron ke toko</p></div></div>' +
+      '<div class="ch"><span class="cic"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg></span><div><h2>Provider Reseller Noko</h2><p class="cs">Buka/tutup provider s3 (Nomerin · Indonesia) — sinkron ke toko</p></div></div>' +
       '<form id="prioForm">' +
-      sw('prioForceOpen', !!sx.prioForceOpen, 'Paksa buka sekarang', 'Semua user bisa pakai Prioritas (s3)') +
+      sw('prioForceOpen', !!sx.prioForceOpen, 'Paksa buka sekarang', 'Semua user bisa pakai Reseller Noko (s3)') +
       sw('prioForceClose', !!sx.prioForceClose, 'Paksa tutup', 'Kunci total, termasuk hari Jumat') +
       sw('prioFridayOpen', sx.prioFridayOpen !== false, 'Buka otomatis setiap Jumat (WIB)', 'Tanpa deposit, terbuka khusus hari Jumat') +
       '<p class="hint" style="margin:12px 0 0">Status: <b id="prioStatusHint">'+status+'</b></p>' +
-      '<div class="fact"><button class="btn p" type="submit"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Simpan Prioritas</button></div></form>';
+      '<div class="fact"><button class="btn p" type="submit"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Simpan Reseller Noko</button></div></form>';
     storeSec.parentNode.insertBefore(card, storeSec.nextSibling);
     var form = $('prioForm');
     form.onsubmit = async function(e){
@@ -49,7 +49,7 @@
       if (!r.success){ alert(r.error || 'Gagal simpan'); return; }
       var st = $('prioStatusHint');
       if (st) st.textContent = fc ? 'Ditutup paksa' : fo ? 'Dibuka paksa' : ($('prioFridayOpen').checked ? 'Auto Jumat + deposit Rp100.000' : 'Hanya lewat deposit');
-      try { if (typeof toast === 'function') toast('Prioritas tersimpan — sinkron ke toko'); } catch(e){}
+      try { if (typeof toast === 'function') toast('Reseller Noko tersimpan'); } catch(e){}
     };
     try {
       $('prioForceOpen').onchange = function(){ if (this.checked) $('prioForceClose').checked = false; };
@@ -68,11 +68,18 @@
   async function loadPrioCountries(){
     var box = $('ctyListBox');
     if (!box) return;
-    box.innerHTML = '<div class="empty">Memuat negara dari Nomerin (Prioritas)…</div>';
+    box.innerHTML = '<div class="empty">Memuat Indonesia dari Nomerin (Reseller Noko)…</div>';
     try {
       var cj = await post('/api/nokos', { action: 'getCountries', server: 's3', service: 'wa' });
       var arr = (cj && cj.success && cj.data) || [];
       if (!Array.isArray(arr) || !arr.length) throw new Error((cj && cj.error) || 'Negara kosong');
+      // hard filter Indonesia
+      arr = arr.filter(function(c){
+        var n = String(c.name||'').toLowerCase();
+        var pfx = String(c.prefix||c.code||'').replace(/\D/g,'');
+        return pfx==='62' || /indonesia|indo/.test(n) || Number(c.id)===1;
+      });
+      if (!arr.length) arr = [{ id: 1, name: 'Indonesia', prefix: '62' }];
       var pj = await post('/api/nokos', { action: 'getPrices', server: 's3', service: 'wa' });
       var rows = (pj && pj.success && pj.data && (Array.isArray(pj.data.rows) ? pj.data.rows : Array.isArray(pj.data) ? pj.data : [])) || [];
       var priceMap = {};
@@ -82,34 +89,20 @@
         var normal = Number(row.priceIdr || row.price || asli) || 0;
         if (id && id !== 'undefined') priceMap[id] = { asli: asli, normal: normal };
       });
-      // override map dari settings
       var cadj = {};
       try {
         var sx = await fetch('/api/settings', { cache: 'no-store' }).then(function(r){ return r.json(); });
         if (sx && sx.success && sx.data && sx.data.countryPriceAdjust) cadj = sx.data.countryPriceAdjust;
       } catch(e){}
 
-      var q = (($('ctySearch') && $('ctySearch').value) || '').toLowerCase().trim();
-      var list = arr.filter(function(c){
-        if (!q) return true;
-        var name = String(c.name || '').toLowerCase();
-        var id = String(c.id || '');
-        return name.indexOf(q) >= 0 || id.indexOf(q) >= 0;
-      }).slice(0, 80);
-
-      if (!list.length) {
-        box.innerHTML = '<div class="empty">Tidak ketemu negara</div>';
-        return;
-      }
-
       var html = '<table><thead><tr><th>Negara</th><th>ID</th><th>Harga Asli</th><th>Harga Normal</th><th>Harga Baru</th><th></th></tr></thead><tbody>';
-      list.forEach(function(c){
+      arr.forEach(function(c){
         var id = String(c.id);
         var pc = priceMap[id] || {};
         var asli = pc.asli ? rp(pc.asli) : '-';
         var normal = pc.normal ? rp(pc.normal) : '-';
         var ov = cadj[id + ':s3'] || cadj[id] || '';
-        html += '<tr><td><b>'+esc(c.name)+'</b> '+esc(c.prefix||'')+'</td>' +
+        html += '<tr><td><b>'+esc(c.name||'Indonesia')+'</b> '+esc(c.prefix||'62')+'</td>' +
           '<td class="mono">'+esc(id)+'</td>' +
           '<td class="num muted">'+asli+'</td>' +
           '<td class="num"><b>'+normal+'</b></td>' +
@@ -128,13 +121,13 @@
           body.countryPriceAdjust[id + ':s3'] = val;
           var r = await post('/api/admin/settings', body);
           if (!r.success) { alert(r.error || 'Gagal set harga'); return; }
-          try { if (typeof toast === 'function') toast('Override Prioritas disimpan'); } catch(e){ alert('Tersimpan'); }
+          try { if (typeof toast === 'function') toast('Override Reseller Noko disimpan'); } catch(e){ alert('Tersimpan'); }
         };
       });
 
-      try { if (typeof toast === 'function') toast('Prioritas: '+list.length+' negara · harga asli Nomerin'); } catch(e){}
+      try { if (typeof toast === 'function') toast('Reseller Noko: Indonesia · harga asli Nomerin'); } catch(e){}
     } catch (e) {
-      box.innerHTML = '<div class="empty" style="color:var(--bad)">Gagal muat Prioritas: '+esc(e.message||e)+'</div>';
+      box.innerHTML = '<div class="empty" style="color:var(--bad)">Gagal muat Reseller Noko: '+esc(e.message||e)+'</div>';
     }
   }
 
@@ -146,8 +139,10 @@
       btn.type = 'button';
       btn.className = 'btn s';
       btn.id = 'provPrio';
-      btn.textContent = 'Provider Prioritas';
+      btn.textContent = 'Provider Reseller';
       express.parentNode.insertBefore(btn, express.nextSibling);
+    } else {
+      $('provPrio').textContent = 'Provider Reseller';
     }
     var hemat = $('provHemat');
     var prio = $('provPrio');
@@ -171,7 +166,6 @@
       express.addEventListener('click', function(){ styleProv('s2'); }, true);
     }
 
-    // Muat negara: jika Prioritas aktif, pakai loader Nomerin
     var loadBtn = $('btnLoadCty');
     if (loadBtn && !loadBtn.__nokBound) {
       loadBtn.__nokBound = true;
@@ -185,23 +179,6 @@
     }
 
     return true;
-  }
-
-  async function recoverIfStuck(){
-    var c = $('content');
-    if (!c) return;
-    var sk = c.querySelector('.sk');
-    var empty = !c.querySelector('form') && !c.querySelector('.alert') && !c.querySelector('table');
-    if (!sk && !empty) return;
-    var hash = (location.hash || '').toLowerCase();
-    if (hash.indexOf('settings') === -1 && !(window.page === 'settings')) return;
-    var sx = {};
-    try {
-      var r = await fetch('/api/admin/settings', { credentials:'include', cache:'no-store' });
-      var j = await r.json();
-      if (j && j.success) sx = (j.data && j.data.settings) || j.data || {};
-    } catch(e){}
-    if (!Object.keys(sx).length) return;
   }
 
   async function boot(){
