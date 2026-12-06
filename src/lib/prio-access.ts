@@ -8,7 +8,7 @@
  */
 import { getSettings, loadSettings, type StoreSettings } from "./settings";
 import { getPaidDepositTotal } from "./prio-progress";
-import { getUser } from "./user-store";
+import { getUserPublic } from "./user-store";
 
 export const PRIO_TARGET = 100_000;
 
@@ -154,7 +154,7 @@ export async function getPrioAccessForUser(userId?: string): Promise<PrioAccess>
       paid = 0;
     }
     try {
-      const u = await getUser(userId);
+      const u = await getUserPublic(userId);
       username = u?.username;
     } catch {
       /* ignore */
