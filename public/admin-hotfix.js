@@ -1,12 +1,111 @@
-/* Admin hotfix: recover stuck skeleton on ANY page within ~8s */
+/* Admin hotfix: recover stuck pages; settings falls back to /api/settings form */
 (function () {
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
+  }
+  function tokHeaders() {
+    var h = { "Content-Type": "application/json" };
+    try {
+      var t =
+        localStorage.getItem("nx_admin_token") ||
+        sessionStorage.getItem("nx_admin_token") ||
+        "";
+      if (t) h["x-admin-token"] = t;
+    } catch (e) {}
+    return h;
+  }
+  function injectStore(sx) {
+    var c = document.getElementById("content");
+    if (!c) return;
+    sx = sx || {};
+    c.style.opacity = "1";
+    c.innerHTML =
+      '<div data-sec="store" class="card" style="margin:0">' +
+      "<div class=\"ch\"><div><h2>Toko</h2><p class=\"cs\">Form darurat (API settings lambat)</p></div></div>" +
+      '<form id="hfStoreForm">' +
+      '<label class="sw2"><input type="checkbox" id="hfMaint" ' +
+      (sx.maintenance ? "checked" : "") +
+      '/><span class="trk"></span><span class="tx"><b>Mode maintenance</b><small>Tutup toko sementara</small></span></label>' +
+      '<div class="fgrid" style="margin-top:16px">' +
+      '<div class="fld"><label class="l" for="hfName">Nama situs</label><input id="hfName" value="' +
+      esc(sx.siteName || "NokosReceh") +
+      '"/></div>' +
+      '<div class="fld"><label class="l" for="hfWa">WA CS</label><input id="hfWa" value="' +
+      esc(sx.waCs || "") +
+      '"/></div></div>' +
+      '<div class="fld" style="margin-top:14px"><label class="l" for="hfAnn">Pengumuman</label>' +
+      '<textarea id="hfAnn" rows="3">' +
+      esc(sx.announcement || "") +
+      "</textarea></div>" +
+      '<div class="fact" style="margin-top:16px"><button class="btn p" type="submit">Simpan toko</button> ' +
+      '<button class="btn s" type="button" id="hfReload">Muat ulang penuh</button></div></form></div>';
+    var f = document.getElementById("hfStoreForm");
+    if (f)
+      f.onsubmit = async function (e) {
+        e.preventDefault();
+        try {
+          var r = await fetch("/api/admin/settings", {
+            method: "POST",
+            credentials: "include",
+            headers: tokHeaders(),
+            body: JSON.stringify({
+              maintenance: !!(document.getElementById("hfMaint") && document.getElementById("hfMaint").checked),
+              siteName: (document.getElementById("hfName") && document.getElementById("hfName").value) || "",
+              waCs: (document.getElementById("hfWa") && document.getElementById("hfWa").value) || "",
+              announcement: (document.getElementById("hfAnn") && document.getElementById("hfAnn").value) || "",
+            }),
+          }).then(function (x) {
+            return x.json();
+          });
+          if (!r.success) {
+            alert(r.error || "Gagal simpan — coba login ulang");
+            return;
+          }
+          alert("Tersimpan");
+        } catch (err) {
+          alert("Gagal jaringan");
+        }
+      };
+    var rel = document.getElementById("hfReload");
+    if (rel) rel.onclick = function () {
+      location.reload();
+    };
+  }
+  async function trySettingsFallback() {
+    var sx = {};
+    try {
+      var r = await fetch("/api/admin/settings", {
+        credentials: "include",
+        cache: "no-store",
+        headers: tokHeaders(),
+      });
+      var j = await r.json();
+      if (j && j.success) sx = (j.data && j.data.settings) || j.data || {};
+    } catch (e) {}
+    if (!Object.keys(sx).length) {
+      try {
+        var pub = await fetch("/api/settings", { cache: "no-store" }).then(function (r) {
+          return r.json();
+        });
+        if (pub && pub.success && pub.data) sx = pub.data;
+      } catch (e) {}
+    }
+    if (Object.keys(sx).length) {
+      injectStore(sx);
+      return true;
+    }
+    return false;
+  }
   function patch() {
     try {
       if (window.__adminHotfix) return;
       window.__adminHotfix = 1;
-
       var lastSk = 0;
-      setInterval(function () {
+      setInterval(async function () {
         try {
           var app = document.getElementById("appView");
           if (app && app.style.display === "none") {
@@ -15,32 +114,38 @@
           }
           var c = document.getElementById("content");
           if (!c) return;
+          if (c.querySelector("#hfStoreForm") || c.querySelector("#storeForm")) {
+            lastSk = 0;
+            return;
+          }
           var sk = c.querySelector(".sk");
+          var stuckMsg = c.textContent && c.textContent.indexOf("stuck saat memuat") !== -1;
           var hasUi =
             c.querySelector("form") ||
             c.querySelector("table") ||
-            c.querySelector(".alert") ||
-            c.querySelector(".card") ||
+            (c.querySelector(".card") && !stuckMsg) ||
             c.querySelector(".stat");
-          if (sk || (!hasUi && c.innerHTML && c.innerHTML.length < 80)) {
+          if (sk || stuckMsg || (!hasUi && c.innerHTML && c.innerHTML.length < 120)) {
             lastSk++;
-            if (lastSk >= 4) {
+            if (lastSk >= 3) {
               lastSk = 0;
+              var hash = (location.hash || "").toLowerCase();
+              if (hash.indexOf("settings") !== -1) {
+                var ok = await trySettingsFallback();
+                if (ok) return;
+              }
               c.style.opacity = "1";
-              var hash = (location.hash || "#dashboard").replace(/^#/, "") || "dashboard";
               c.innerHTML =
                 '<div class="alert bad"><div>Halaman admin stuck saat memuat (<b>' +
-                hash +
-                "</b>). Biasanya karena API lambat — coba lagi atau login ulang.</div></div>" +
+                (hash.replace(/^#/, "") || "?") +
+                "</b>). Coba lagi atau login ulang.</div></div>" +
                 '<button type="button" class="btn p" id="hfRetry">Coba lagi</button> ' +
                 '<button type="button" class="btn s" id="hfLogin">Login ulang</button>';
               var r = document.getElementById("hfRetry");
               var l = document.getElementById("hfLogin");
               if (r)
                 r.onclick = function () {
-                  try {
-                    location.reload();
-                  } catch (e) {}
+                  location.reload();
                 };
               if (l)
                 l.onclick = function () {
