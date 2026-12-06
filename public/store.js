@@ -1,4 +1,4 @@
-/* Bootstrap: order sync + Reseller Noko label/Indonesia-only UI */
+/* Bootstrap: order sync + Reseller Noko label/Indonesia-only + dial +62 */
 (function () {
   if (!document.querySelector('script[src="/admin-notify.js"]')) {
     var s = document.createElement("script");
@@ -82,7 +82,6 @@
     }
   }
 
-  /** Ganti label Prioritas → Reseller Noko di UI */
   function renameResellerLabels(root) {
     root = root || document.body;
     if (!root) return;
@@ -104,7 +103,44 @@
     }
   }
 
-  /** Intercept getCountries/getPrices s3: pastikan hanya Indonesia */
+  /** Nomerin id1=Indonesia; peta Nokos id1=+380 → paksa +62 di kartu */
+  function fixIndoDial(root) {
+    root = root || document;
+    var isS3 = false;
+    try {
+      isS3 = window.S && String(S.server) === "s3";
+    } catch (e) {}
+    if (!isS3) {
+      // tetap perbaiki kartu Indonesia yang keliru +380
+    }
+    var cards = root.querySelectorAll ? root.querySelectorAll(".off, .om, [class*='off']") : [];
+    if (!cards.length && root.querySelectorAll) {
+      cards = root.querySelectorAll("div");
+    }
+    // Perbaiki semua .dl di sebelah teks Indonesia
+    try {
+      document.querySelectorAll(".dl").forEach(function (el) {
+        var card = el.closest(".off") || el.parentElement;
+        var txt = (card && card.textContent) || "";
+        if (/indonesia/i.test(txt) && (el.textContent || "").indexOf("380") >= 0) {
+          el.textContent = "+62";
+        }
+      });
+    } catch (e) {}
+    // Sinkron S.pref untuk id Nomerin Indonesia
+    try {
+      if (window.S) {
+        if (!S.pref) S.pref = {};
+        S.pref[1] = "+62";
+        S.pref["1"] = "+62";
+        if (S.cn) {
+          S.cn[1] = "Indonesia";
+          S.cn["1"] = "Indonesia";
+        }
+      }
+    } catch (e) {}
+  }
+
   if (!window.__nok_reseller_fetch) {
     window.__nok_reseller_fetch = true;
     var _fetch = window.fetch;
@@ -133,13 +169,26 @@
                   })
                   .map(function (c) {
                     return Object.assign({}, c, {
-                      name: c.name || "Indonesia",
-                      prefix: c.prefix && c.prefix !== "-" ? c.prefix : "62",
+                      name: "Indonesia",
+                      prefix: "62",
                     });
                   });
                 if (!json.data.length) {
                   json.data = [{ id: 1, name: "Indonesia", prefix: "62" }];
                 }
+                try {
+                  if (window.S) {
+                    if (!S.pref) S.pref = {};
+                    json.data.forEach(function (c) {
+                      S.pref[c.id] = "+62";
+                      S.pref[String(c.id)] = "+62";
+                      if (S.cn) {
+                        S.cn[c.id] = "Indonesia";
+                        S.cn[String(c.id)] = "Indonesia";
+                      }
+                    });
+                  }
+                } catch (e) {}
               }
               if (body.action === "getPrices") {
                 var rows = Array.isArray(json.data)
@@ -148,16 +197,26 @@
                     ? json.data.rows
                     : null;
                 if (rows) {
-                  rows = rows.filter(function (r) {
-                    return Number(r.countryId) === 1 || /indonesia/i.test(String(r.countryName || ""));
-                  });
-                  if (!rows.length && Array.isArray(json.data) === false && json.data) {
-                    // keep empty — server should send Indo only after deploy
-                  }
+                  rows = rows
+                    .filter(function (r) {
+                      return (
+                        Number(r.countryId) === 1 ||
+                        /indonesia/i.test(String(r.countryName || ""))
+                      );
+                    })
+                    .map(function (r) {
+                      return Object.assign({}, r, { countryName: "Indonesia" });
+                    });
                   if (Array.isArray(json.data)) json.data = rows;
                   else if (json.data) json.data.rows = rows;
                 }
               }
+              setTimeout(function () {
+                fixIndoDial(document);
+              }, 50);
+              setTimeout(function () {
+                fixIndoDial(document);
+              }, 300);
               return new Response(JSON.stringify(json), {
                 status: res.status,
                 statusText: res.statusText,
@@ -184,14 +243,19 @@
 
   function bootUi() {
     renameResellerLabels(document.body);
+    fixIndoDial(document);
     try {
       new MutationObserver(function (muts) {
         muts.forEach(function (m) {
           m.addedNodes &&
             m.addedNodes.forEach(function (n) {
-              if (n.nodeType === 1) renameResellerLabels(n);
+              if (n.nodeType === 1) {
+                renameResellerLabels(n);
+                fixIndoDial(n);
+              }
             });
         });
+        fixIndoDial(document);
       }).observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
   }
