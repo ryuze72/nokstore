@@ -9,7 +9,6 @@ import { applyMarkup } from "./markup";
 import { loadSettings } from "./settings";
 
 const BASE = (process.env.NOMERIN_API_BASE || "https://api.nomerin.id").replace(/\/$/, "");
-// Boleh nmr_xxx atau token hex panjang dari dashboard
 const API_KEY = (process.env.NOMERIN_API_KEY || "").trim();
 
 export type NomerinResponse<T = unknown> = {
@@ -19,7 +18,6 @@ export type NomerinResponse<T = unknown> = {
 };
 
 export function isConfigured(): boolean {
-  // Docs sering pakai nmr_…; dashboard kadang kasih token tanpa prefix
   return Boolean(API_KEY && API_KEY.length >= 20);
 }
 
@@ -31,9 +29,7 @@ async function ensureSettings() {
   }
 }
 
-async function api<
-  T = unknown
->(
+async function api(
   path: string,
   opts: {
     method?: "GET" | "POST";
@@ -115,7 +111,6 @@ function errMsg(json: Record<string, unknown>, fallback = "Gagal Nomerin"): stri
   return fallback;
 }
 
-// —— service code mapping (store ↔ Nomerin) ——
 let servicesCache: { at: number; data: { id: number; code: string; name: string }[] } | null =
   null;
 const CACHE_MS = 5 * 60 * 1000;
@@ -133,6 +128,17 @@ function normalizeCode(c: string): string {
   if (x === "discord") return "discord";
   if (x === "twitter" || x === "x") return "twitter";
   return x;
+}
+
+/** Kode yang dipakai UI toko (wa / tg / ig / …) */
+function toStoreCode(c: string): string {
+  const n = normalizeCode(c);
+  if (n === "whatsapp") return "wa";
+  if (n === "telegram") return "tg";
+  if (n === "instagram") return "ig";
+  if (n === "facebook") return "fb";
+  if (n === "google") return "go";
+  return n;
 }
 
 export async function listServices(): Promise<
@@ -177,7 +183,7 @@ export async function getServices(): Promise<
   if (!r.success || !r.data) return { success: false, error: r.error };
   return {
     success: true,
-    data: r.data.map((s) => ({ code: s.code, name: s.name })),
+    data: r.data.map((s) => ({ code: toStoreCode(s.code), name: s.name })),
   };
 }
 
@@ -199,6 +205,12 @@ export async function getCountries(
     })
   );
   list.sort((a, b) => a.name.localeCompare(b.name));
+  // Indonesia preferensi di depan kalau ada
+  const idx = list.findIndex((c) => /indonesia/i.test(c.name) || c.prefix === "62");
+  if (idx > 0) {
+    const [item] = list.splice(idx, 1);
+    list.unshift(item);
+  }
   return { success: true, data: list };
 }
 
@@ -232,6 +244,9 @@ export async function getPrices(
   if (!ok) return { success: false, error: errMsg(json) };
   const raw = Array.isArray(json.data) ? json.data : [];
 
+  // Samakan dengan kode UI (wa/tg/ig) supaya filter client tidak kosong
+  const storeSvc = toStoreCode(service || svc.code);
+
   const rows: PriceRow[] = [];
   for (const c of raw as {
     id?: number;
@@ -246,7 +261,7 @@ export async function getPrices(
     if (!costIdr) continue;
     rows.push({
       countryId,
-      service: svc.code,
+      service: storeSvc,
       costUsd: 0,
       count: c.low_stock ? 3 : Math.max(1, Number(c.offers || 5)),
       costIdr,
