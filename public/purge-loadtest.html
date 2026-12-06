@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hapus akun loadtest</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; padding: 0 16px; background: #0f1220; color: #e8eaf6; }
+    h1 { font-size: 1.25rem; }
+    p { color: #aab; line-height: 1.5; }
+    button { width: 100%; padding: 14px; border: 0; border-radius: 12px; font-weight: 700; font-size: 16px; cursor: pointer; margin-top: 12px; }
+    .go { background: #7c3aed; color: #fff; }
+    .go:disabled { opacity: .5; }
+    #out { margin-top: 16px; white-space: pre-wrap; background: #1a1f35; padding: 12px; border-radius: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Hapus semua akun loadtest</h1>
+  <p>Ini menghapus semua user yang username-nya <b>loadtest</b> atau diawali <b>loadtest</b>. Login admin dulu di /admin.html supaya token ada.</p>
+  <button class="go" id="btn" type="button">Hapus semua loadtest sekarang</button>
+  <div id="out">Siap.</div>
+  <script>
+    (function () {
+      var btn = document.getElementById('btn');
+      var out = document.getElementById('out');
+      btn.onclick = async function () {
+        btn.disabled = true;
+        out.textContent = 'Menghapus... tunggu (bisa 30–60 detik)...';
+        try {
+          var t = localStorage.getItem('nx_admin_token') || sessionStorage.getItem('nx_admin_token') || '';
+          if (!t) {
+            out.textContent = 'Belum login admin. Buka /admin.html dulu, login, lalu kembali ke halaman ini.';
+            btn.disabled = false;
+            return;
+          }
+          var r = await fetch('/api/admin/users', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-token': t
+            },
+            body: JSON.stringify({ action: 'purgeLoadtest' })
+          });
+          var j = await r.json();
+          if (!j.success) {
+            out.textContent = 'Gagal: ' + (j.error || r.status);
+            btn.disabled = false;
+            return;
+          }
+          var d = j.data || {};
+          out.textContent = 'Selesai.\nCocok: ' + (d.matched || 0) + '\nTerhapus: ' + (d.deleted || 0) +
+            (d.errors && d.errors.length ? '\nError: ' + d.errors.join(', ') : '');
+        } catch (e) {
+          out.textContent = 'Error: ' + (e && e.message || e);
+        }
+        btn.disabled = false;
+      };
+    })();
+  </script>
+</body>
+</html>
