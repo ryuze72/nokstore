@@ -17,7 +17,7 @@ import { createUserSession } from "@/lib/session";
 import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
-export const maxDuration = 15;
+export const maxDuration = 60;
 
 function stripSecrets<T extends { password?: string }>(u: T) {
   const { password: _p, ...rest } = u as T & { password?: string };
@@ -85,6 +85,31 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         data: (await listUsers()).map(stripSecrets),
+      });
+    }
+
+    // Hapus semua akun username diawali loadtest (akun sampah load testing)
+    if (action === "purgeLoadtest") {
+      const users = await listUsers();
+      const targets = users.filter((u) => {
+        const name = String(u.username || u.id || "").toLowerCase();
+        return name === "loadtest" || name.startsWith("loadtest");
+      });
+      let deleted = 0;
+      const errors: string[] = [];
+      for (const u of targets) {
+        const r = await deleteUser(u.id);
+        if (r.success) deleted++;
+        else errors.push(`${u.id}: ${r.error || "fail"}`);
+      }
+      await writeAudit({
+        actor: "admin",
+        action: "user.purge_loadtest",
+        after: { matched: targets.length, deleted, errors: errors.slice(0, 20) },
+      }).catch(() => {});
+      return NextResponse.json({
+        success: true,
+        data: { matched: targets.length, deleted, errors: errors.slice(0, 20) },
       });
     }
 
