@@ -8,6 +8,7 @@ import {
   getUserPublic,
   resetUserPassword,
   listUserLedger,
+  getUserPassword,
 } from "@/lib/user-store";
 import { setUserRole, deleteUser } from "@/lib/user-extras";
 import { writeAudit } from "@/lib/audit";
@@ -19,6 +20,7 @@ import { requireAdminRequest } from "@/lib/admin-auth";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+/** Untuk response yang keluar ke toko/impersonate — jangan bawa password. */
 function stripSecrets<T extends { password?: string }>(u: T) {
   const { password: _p, ...rest } = u as T & { password?: string };
   return rest;
@@ -37,11 +39,16 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ success: false, error: "User tidak ditemukan" }, { status: 404 });
     }
+    const password = await getUserPassword(id);
     const ledger = await listUserLedger(id, 50);
-    return NextResponse.json({ success: true, data: { user: stripSecrets(user), ledger } });
+    return NextResponse.json({
+      success: true,
+      data: { user: { ...user, password }, ledger },
+    });
   }
 
-  const users = (await listUsers()).map(stripSecrets);
+  // Admin panel sengaja menampilkan password (fitur operasional toko)
+  const users = await listUsers();
   const totalBalance = users.reduce((s, u) => s + Number(u.balance || 0), 0);
   const active = users.filter((u) => u.status === "ACTIVE").length;
   const suspended = users.filter(
@@ -84,11 +91,10 @@ export async function POST(req: NextRequest) {
     if (action === "listUsers" || action === "list") {
       return NextResponse.json({
         success: true,
-        data: (await listUsers()).map(stripSecrets),
+        data: await listUsers(),
       });
     }
 
-    // Hapus semua akun username diawali loadtest (akun sampah load testing)
     if (action === "purgeLoadtest") {
       const users = await listUsers();
       const targets = users.filter((u) => {
@@ -171,7 +177,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        data: { balance: r.balance, users: (await listUsers()).map(stripSecrets) },
+        data: { balance: r.balance, users: await listUsers() },
       });
     }
 
@@ -194,7 +200,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        data: { balance: r.balance, users: (await listUsers()).map(stripSecrets) },
+        data: { balance: r.balance, users: await listUsers() },
       });
     }
 
@@ -219,8 +225,8 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        data: stripSecrets(u),
-        users: (await listUsers()).map(stripSecrets),
+        data: u,
+        users: await listUsers(),
       });
     }
 
@@ -264,8 +270,8 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        data: stripSecrets(u),
-        users: (await listUsers()).map(stripSecrets),
+        data: u,
+        users: await listUsers(),
       });
     }
 
@@ -283,7 +289,7 @@ export async function POST(req: NextRequest) {
       });
       return NextResponse.json({
         success: true,
-        users: (await listUsers()).map(stripSecrets),
+        users: await listUsers(),
       });
     }
 
