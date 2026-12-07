@@ -1,4 +1,4 @@
-/* Bootstrap: order sync + Reseller Noko + dial +62 + countryId fix */
+/* Bootstrap: Nokos live sync (Hemat=s2, Express=s1) + Reseller + dial +62 */
 (function () {
   if (!document.querySelector('script[src="/admin-notify.js"]')) {
     var s = document.createElement("script");
@@ -95,6 +95,47 @@
     }
   }
 
+  /**
+   * Official Nokos mapping:
+   *   s2 = Server Plus  = Provider Hemat
+   *   s1 = Server Express = Provider Express
+   * UI lama terbalik (Hemat=s1). Perbaiki tombol + default.
+   */
+  function fixServerMapping() {
+    var seg = document.querySelector("#sgSv .seg");
+    if (!seg) return false;
+    var btns = seg.querySelectorAll("[data-sv]");
+    if (!btns.length) return false;
+    var changed = false;
+    btns.forEach(function (b) {
+      var t = (b.textContent || "").toLowerCase();
+      var sv = b.getAttribute("data-sv");
+      if (/hemat/.test(t) && sv !== "s2") {
+        b.setAttribute("data-sv", "s2");
+        changed = true;
+      } else if (/express/.test(t) && sv !== "s1") {
+        b.setAttribute("data-sv", "s1");
+        changed = true;
+      }
+    });
+    try {
+      if (window.S) {
+        var on = seg.querySelector(".on[data-sv]");
+        if (on) {
+          S.server = on.getAttribute("data-sv") || "s2";
+        } else if (S.server === "s1" || !S.server) {
+          // default Hemat = s2
+          S.server = "s2";
+          btns.forEach(function (b) {
+            b.classList.toggle("on", b.getAttribute("data-sv") === "s2");
+          });
+        }
+      }
+    } catch (e) {}
+    if (changed) console.info("[store] server map: Hemat=s2, Express=s1");
+    return true;
+  }
+
   function renameResellerLabels(root) {
     root = root || document.body;
     if (!root) return;
@@ -116,7 +157,7 @@
     }
   }
 
-  function fixIndoDial(root) {
+  function fixIndoDial() {
     try {
       document.querySelectorAll(".dl").forEach(function (el) {
         var card = el.closest(".off") || el.parentElement;
@@ -127,21 +168,18 @@
       });
     } catch (e) {}
     try {
-      if (window.S) {
+      if (window.S && S.server === "s3") {
         if (!S.pref) S.pref = {};
-        if (S.server === "s3") {
-          S.pref[1] = "+62";
-          S.pref["1"] = "+62";
-          if (S.cn) {
-            S.cn[1] = "Indonesia";
-            S.cn["1"] = "Indonesia";
-          }
+        S.pref[1] = "+62";
+        S.pref["1"] = "+62";
+        if (S.cn) {
+          S.cn[1] = "Indonesia";
+          S.cn["1"] = "Indonesia";
         }
       }
     } catch (e) {}
   }
 
-  /** Hindari tampil "Negara #undefined" di kartu OTP */
   function fixUndefinedCountry() {
     try {
       var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
@@ -213,9 +251,7 @@
                   else if (json.data) json.data.rows = rows;
                 }
               }
-              setTimeout(function () {
-                fixIndoDial(document);
-              }, 50);
+              setTimeout(fixIndoDial, 50);
               return new Response(JSON.stringify(json), {
                 status: res.status,
                 statusText: res.statusText,
@@ -241,21 +277,21 @@
   } catch (e) {}
 
   function bootUi() {
+    fixServerMapping();
     renameResellerLabels(document.body);
-    fixIndoDial(document);
+    fixIndoDial();
     fixUndefinedCountry();
+    var n = 0;
+    var iv = setInterval(function () {
+      n++;
+      fixServerMapping();
+      if (n > 20) clearInterval(iv);
+    }, 300);
     try {
-      new MutationObserver(function (muts) {
-        muts.forEach(function (m) {
-          m.addedNodes &&
-            m.addedNodes.forEach(function (n) {
-              if (n.nodeType === 1) {
-                renameResellerLabels(n);
-                fixIndoDial(n);
-              }
-            });
-        });
-        fixIndoDial(document);
+      new MutationObserver(function () {
+        fixServerMapping();
+        renameResellerLabels(document.body);
+        fixIndoDial();
         fixUndefinedCountry();
       }).observe(document.body, { childList: true, subtree: true });
     } catch (e) {}
