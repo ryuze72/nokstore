@@ -2,7 +2,7 @@
  * Nokos.co.id API client (server-side only)
  * Docs: https://nokos.co.id/api-docs
  *
- * server=s3 → Provider Prioritas Noko via Nomerin (src/lib/nomerin.ts)
+ * server=s3 → Provider Reseller Noko via Nomerin (src/lib/nomerin.ts)
  */
 
 import { applyMarkup } from "./markup";
@@ -20,7 +20,6 @@ export type NokosResponse<T = unknown> = {
 
 export type ProviderServer = "s1" | "s2" | "s3";
 
-// Cache in-memory per instance (Vercel) — kurangi beban login/catalog
 let servicesCache: { at: number; data: { code: string; name: string }[] } | null =
   null;
 let countriesCache: {
@@ -216,7 +215,7 @@ export async function getServices(
     if (!nomerin.isConfigured()) {
       return {
         success: false,
-        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+        error: "NOMERIN_API_KEY belum di-set (Provider Reseller Noko)",
       };
     }
     return nomerin.getServices();
@@ -260,7 +259,7 @@ export async function getCountries(
     if (!nomerin.isConfigured()) {
       return {
         success: false,
-        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+        error: "NOMERIN_API_KEY belum di-set (Provider Reseller Noko)",
       };
     }
     return nomerin.getCountries(service);
@@ -316,7 +315,7 @@ export async function getPrices(
     if (!nomerin.isConfigured()) {
       return {
         success: false,
-        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+        error: "NOMERIN_API_KEY belum di-set (Provider Reseller Noko)",
       };
     }
     return nomerin.getPrices(service, country);
@@ -404,7 +403,7 @@ export async function getNumber(opts: {
     if (!nomerin.isConfigured()) {
       return {
         success: false,
-        error: "NOMERIN_API_KEY belum di-set (Provider Prioritas Noko)",
+        error: "NOMERIN_API_KEY belum di-set (Provider Reseller Noko)",
       };
     }
     const nr = await nomerin.getNumber({
@@ -470,6 +469,7 @@ export async function getNumber(opts: {
     expires_at: String(
       r.expires_at ?? r.expires ?? (r.data as any)?.expires_at ?? ""
     ),
+    supplier: "nokos",
   };
 
   return { success: true, data };
@@ -486,67 +486,49 @@ export type GetStatusData = {
 export async function getStatus(
   id: number | string
 ): Promise<NokosResponse<GetStatusData>> {
-  // Coba Nomerin dulu jika key ada (order Prioritas Noko), fallback Nokos
-  if (nomerin.isConfigured()) {
-    const nr = await nomerin.getStatus(id);
-    if (nr.success && nr.data) {
-      if (nr.data.status || nr.data.code || nr.data.phone) {
-        return {
-          success: true,
-          data: {
-            status: String(nr.data.status || "STATUS_WAIT_CODE"),
-            code: nr.data.code,
-            otp: nr.data.otp || nr.data.code,
-            sms: nr.data.sms,
-            phone: nr.data.phone,
-          },
-        };
-      }
-    }
-  }
-
+  // Nokos dulu (Hemat/Express). Jangan coba Nomerin lebih dulu —
+  // order Nokos akan kena 404 Invalid JSON dari API Nomerin.
   const r = await request("getStatus", {
     params: { id },
   });
 
   console.log("[nokos.getStatus]", id, JSON.stringify(r));
 
-  if (!r.success) {
-    if (nomerin.isConfigured()) {
-      const nr = await nomerin.getStatus(id);
-      if (nr.success && nr.data) {
-        return {
-          success: true,
-          data: {
-            status: String(nr.data.status || "STATUS_WAIT_CODE"),
-            code: nr.data.code,
-            otp: nr.data.otp || nr.data.code,
-            sms: nr.data.sms,
-            phone: nr.data.phone,
-          },
-        };
-      }
-    }
-    return { success: false, error: String(r.error || "Gagal cek status") };
+  if (r.success) {
+    const status = String(
+      r.status ?? (r.data as any)?.status ?? "STATUS_WAIT_CODE"
+    );
+    const code = pickOtpCode(r);
+    const sms = pickString(r, ["sms", "text", "message", "full_sms", "fullSms"]);
+    return {
+      success: true,
+      data: {
+        status,
+        code: code || undefined,
+        otp: code || undefined,
+        sms: sms || undefined,
+        phone: pickPhone(r) || undefined,
+      },
+    };
   }
 
-  const status = String(
-    r.status ?? (r.data as any)?.status ?? "STATUS_WAIT_CODE"
-  );
+  if (nomerin.isConfigured()) {
+    const nr = await nomerin.getStatus(id);
+    if (nr.success && nr.data) {
+      return {
+        success: true,
+        data: {
+          status: String(nr.data.status || "STATUS_WAIT_CODE"),
+          code: nr.data.code,
+          otp: nr.data.otp || nr.data.code,
+          sms: nr.data.sms,
+          phone: nr.data.phone,
+        },
+      };
+    }
+  }
 
-  const code = pickOtpCode(r);
-  const sms = pickString(r, ["sms", "text", "message", "full_sms", "fullSms"]);
-
-  return {
-    success: true,
-    data: {
-      status,
-      code: code || undefined,
-      otp: code || undefined,
-      sms: sms || undefined,
-      phone: pickPhone(r) || undefined,
-    },
-  };
+  return { success: false, error: String(r.error || "Gagal cek status") };
 }
 
 export async function setStatus(id: number | string, status: number) {
@@ -561,31 +543,22 @@ export async function setStatus(id: number | string, status: number) {
 export async function cancelActivation(
   id: number | string
 ): Promise<NokosResponse<unknown>> {
-  if (nomerin.isConfigured()) {
-    const nr = await nomerin.cancelActivation(id);
-    if (nr.success) return { success: true, data: nr.data };
-    // jika error "not found", lanjut coba Nokos
-    if (!/not_found|ORDER_NOT_FOUND|tidak ditemukan/i.test(String(nr.error || ""))) {
-      // masih bisa fallback
-    }
-  }
-
+  // Nokos dulu, Nomerin fallback — hindari 404 Nomerin pada order Hemat/Express
   const r = await request("cancelActivation", {
     method: "POST",
     body: { id },
   });
-  if (!r.success) {
-    if (nomerin.isConfigured()) {
-      const nr = await nomerin.cancelActivation(id);
-      if (nr.success) return { success: true, data: nr.data };
-      return {
-        success: false,
-        error: String(nr.error || r.error || "Gagal batalkan"),
-      };
-    }
-    return { success: false, error: String(r.error || "Gagal batalkan") };
+  if (r.success) return { success: true, data: r };
+
+  if (nomerin.isConfigured()) {
+    const nr = await nomerin.cancelActivation(id);
+    if (nr.success) return { success: true, data: nr.data };
+    return {
+      success: false,
+      error: String(nr.error || r.error || "Gagal batalkan"),
+    };
   }
-  return { success: true, data: r };
+  return { success: false, error: String(r.error || "Gagal batalkan") };
 }
 
 export async function getHistory(limit = 20, offset = 0, status?: string) {
