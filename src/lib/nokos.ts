@@ -2,7 +2,10 @@
  * Nokos.co.id API client (server-side only)
  * Docs: https://nokos.co.id/api-docs
  *
- * server=s3 → Provider Reseller Noko via Nomerin (src/lib/nomerin.ts)
+ * Server mapping (official Nokos):
+ *   s2 = Server Plus  → Provider Hemat (lebih murah, stok lengkap)
+ *   s1 = Server Express → Provider Express
+ *   s3 = Provider Reseller Noko (Nomerin)
  */
 
 import { applyMarkup } from "./markup";
@@ -26,7 +29,7 @@ let countriesCache: {
   at: number;
   data: { id: number; name: string; prefix: string }[];
 } | null = null;
-const CACHE_MS = 5 * 60 * 1000;
+const CACHE_MS = 3 * 60 * 1000;
 
 async function ensureSettings() {
   try {
@@ -80,7 +83,7 @@ async function request(
   }
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
+  const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
     const res = await fetch(url.toString(), { ...init, signal: ctrl.signal });
     let json: Record<string, unknown>;
@@ -323,8 +326,13 @@ export async function getPrices(
 
   await ensureSettings();
 
+  // Live dari Nokos — server s1/s2 wajib diteruskan (stok & tarif beda)
   const r = await request("getPrices", {
-    params: { service, country, server },
+    params: {
+      service: service || undefined,
+      country: country != null ? country : undefined,
+      server: server === "s1" ? "s1" : "s2",
+    },
   });
   if (!r.success) return { success: false, error: r.error as string };
 
@@ -341,6 +349,9 @@ export async function getPrices(
       if (service && svc !== service) continue;
       const cost = Number(info?.cost ?? 0);
       const count = Number(info?.count ?? 0);
+      // Hanya tampilkan yang ada stok di Nokos (sinkron live)
+      if (!Number.isFinite(cost) || cost <= 0) continue;
+      if (!Number.isFinite(count) || count <= 0) continue;
       const costIdr = toIdr(cost, rate);
       const countryId = Number(cid);
       rows.push({
@@ -373,7 +384,7 @@ export async function getAvailability(
     return { success: true as const, data: {} };
   }
   const r = await request("getAvailability", {
-    params: { country, server },
+    params: { country, server: server === "s1" ? "s1" : "s2" },
   });
   if (!r.success) return { success: false as const, error: r.error as string };
   return { success: true as const, data: r.availability ?? r.data ?? r };
@@ -423,18 +434,19 @@ export async function getNumber(opts: {
   await ensureSettings();
 
   const countryId = opts.country ?? 6;
+  const srv = opts.server === "s1" ? "s1" : "s2";
   const r = await request("getNumber", {
     method: "POST",
     body: {
       service: opts.service,
       country: countryId,
       operator: opts.operator || "any",
-      server: opts.server || "s2",
+      server: srv,
     },
     idempotencyKey: opts.idempotencyKey,
   });
 
-  console.log("[nokos.getNumber] raw:", JSON.stringify(r));
+  console.log("[nokos.getNumber]", srv, JSON.stringify(r));
 
   if (!r.success) return { success: false, error: String(r.error || "Gagal order") };
 
@@ -457,7 +469,7 @@ export async function getNumber(opts: {
     console.warn("[nokos.getNumber] phone kosong. raw keys:", Object.keys(r));
   }
 
-  const sell = applyMarkup(costPrice, undefined, countryId, opts.server || "s2");
+  const sell = applyMarkup(costPrice, undefined, countryId, srv);
 
   const data: GetNumberData = {
     activation_id: activationId,
@@ -486,8 +498,6 @@ export type GetStatusData = {
 export async function getStatus(
   id: number | string
 ): Promise<NokosResponse<GetStatusData>> {
-  // Nokos dulu (Hemat/Express). Jangan coba Nomerin lebih dulu —
-  // order Nokos akan kena 404 Invalid JSON dari API Nomerin.
   const r = await request("getStatus", {
     params: { id },
   });
@@ -543,7 +553,6 @@ export async function setStatus(id: number | string, status: number) {
 export async function cancelActivation(
   id: number | string
 ): Promise<NokosResponse<unknown>> {
-  // Nokos dulu, Nomerin fallback — hindari 404 Nomerin pada order Hemat/Express
   const r = await request("cancelActivation", {
     method: "POST",
     body: { id },
