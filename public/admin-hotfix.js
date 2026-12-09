@@ -1,11 +1,13 @@
 /* Admin hotfix: recover stuck pages; settings falls back to /api/settings form */
 (function () {
   function esc(s) {
+    // Jangan pakai literal &/< di source (bisa rusak saat deploy)
+    var amp = String.fromCharCode(38);
     return String(s == null ? "" : s)
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .split("&").join(amp + "amp;")
+      .split("<").join(amp + "lt;")
+      .split(">").join(amp + "gt;")
+      .split('"').join(amp + "quot;");
   }
   function tokHeaders() {
     var h = { "Content-Type": "application/json" };
@@ -25,7 +27,7 @@
     c.style.opacity = "1";
     c.innerHTML =
       '<div data-sec="store" class="card" style="margin:0">' +
-      '<div class="ch"><div><h2>Toko</h2><p class="cs">Form darurat — Pengaturan penuh gagal dimuat</p></div></div>' +
+      '<div class="ch"><div><h2>Toko</h2><p class="cs">Form darurat - Pengaturan penuh gagal dimuat</p></div></div>' +
       '<form id="hfStoreForm">' +
       '<label class="sw2"><input type="checkbox" id="hfMaint" ' +
       (sx.maintenance ? "checked" : "") +
@@ -63,7 +65,7 @@
             return x.json();
           });
           if (!r.success) {
-            alert(r.error || "Gagal simpan — coba login ulang");
+            alert(r.error || "Gagal simpan - coba login ulang");
             return;
           }
           alert("Tersimpan");
@@ -126,7 +128,12 @@
           }
           var c = document.getElementById("content");
           if (!c) return;
-          if (c.querySelector("#hfStoreForm") || c.querySelector("#storeForm") || c.querySelector("#refForm") || c.querySelector("#priceForm")) {
+          if (
+            c.querySelector("#hfStoreForm") ||
+            c.querySelector("#storeForm") ||
+            c.querySelector("#refForm") ||
+            c.querySelector("#priceForm")
+          ) {
             lastSk = 0;
             return;
           }
