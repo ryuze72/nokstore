@@ -25,7 +25,7 @@
     c.style.opacity = "1";
     c.innerHTML =
       '<div data-sec="store" class="card" style="margin:0">' +
-      "<div class=\"ch\"><div><h2>Toko</h2><p class=\"cs\">Form darurat (API settings lambat)</p></div></div>" +
+      '<div class="ch"><div><h2>Toko</h2><p class="cs">Form darurat — Pengaturan penuh gagal dimuat</p></div></div>' +
       '<form id="hfStoreForm">' +
       '<label class="sw2"><input type="checkbox" id="hfMaint" ' +
       (sx.maintenance ? "checked" : "") +
@@ -40,9 +40,10 @@
       '<div class="fld" style="margin-top:14px"><label class="l" for="hfAnn">Pengumuman</label>' +
       '<textarea id="hfAnn" rows="3">' +
       esc(sx.announcement || "") +
-      "</textarea></div>" +
+      '</textarea></div>' +
       '<div class="fact" style="margin-top:16px"><button class="btn p" type="submit">Simpan toko</button> ' +
-      '<button class="btn s" type="button" id="hfReload">Muat ulang penuh</button></div></form></div>';
+      '<button class="btn s" type="button" id="hfReload">Muat ulang penuh</button></div></form>' +
+      '<p class="hint" style="margin-top:12px">Kalau form penuh tetap tidak muncul, klik Muat ulang atau login ulang admin.</p></div>';
     var f = document.getElementById("hfStoreForm");
     if (f)
       f.onsubmit = async function (e) {
@@ -71,9 +72,10 @@
         }
       };
     var rel = document.getElementById("hfReload");
-    if (rel) rel.onclick = function () {
-      location.reload();
-    };
+    if (rel)
+      rel.onclick = function () {
+        location.reload();
+      };
   }
   async function trySettingsFallback() {
     var sx = {};
@@ -100,6 +102,16 @@
     }
     return false;
   }
+  function isSettingsView() {
+    var hash = (location.hash || "").toLowerCase();
+    if (hash.indexOf("settings") !== -1 || hash.indexOf("pengaturan") !== -1) return true;
+    try {
+      if (window.page === "settings") return true;
+    } catch (e) {}
+    var t = document.querySelector(".topbar h1, .tbrow h1, #pageTitle");
+    if (t && /pengaturan|settings/i.test(t.textContent || "")) return true;
+    return false;
+  }
   function patch() {
     try {
       if (window.__adminHotfix) return;
@@ -114,7 +126,7 @@
           }
           var c = document.getElementById("content");
           if (!c) return;
-          if (c.querySelector("#hfStoreForm") || c.querySelector("#storeForm")) {
+          if (c.querySelector("#hfStoreForm") || c.querySelector("#storeForm") || c.querySelector("#refForm") || c.querySelector("#priceForm")) {
             lastSk = 0;
             return;
           }
@@ -127,18 +139,17 @@
             c.querySelector(".stat");
           if (sk || stuckMsg || (!hasUi && c.innerHTML && c.innerHTML.length < 120)) {
             lastSk++;
-            if (lastSk >= 3) {
+            if (lastSk >= 2) {
               lastSk = 0;
-              var hash = (location.hash || "").toLowerCase();
-              if (hash.indexOf("settings") !== -1) {
+              if (isSettingsView()) {
                 var ok = await trySettingsFallback();
                 if (ok) return;
               }
               c.style.opacity = "1";
               c.innerHTML =
                 '<div class="alert bad"><div>Halaman admin stuck saat memuat (<b>' +
-                (hash.replace(/^#/, "") || "?") +
-                "</b>). Coba lagi atau login ulang.</div></div>" +
+                ((location.hash || "").replace(/^#/, "") || "?") +
+                '</b>). Coba lagi atau login ulang.</div></div>' +
                 '<button type="button" class="btn p" id="hfRetry">Coba lagi</button> ' +
                 '<button type="button" class="btn s" id="hfLogin">Login ulang</button>';
               var r = document.getElementById("hfRetry");
@@ -160,7 +171,7 @@
             lastSk = 0;
           }
         } catch (e) {}
-      }, 2000);
+      }, 1500);
     } catch (e) {}
   }
   if (document.readyState === "loading")
