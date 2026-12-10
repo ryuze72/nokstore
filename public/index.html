@@ -3230,6 +3230,35 @@ html body .seg button.on,html.dark body .seg button.on{background:none!important
 .bd.open .sheet{animation:up .42s var(--out) both}
 @keyframes up{from{transform:translate3d(0,60%,0)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.bd.open .sheet{animation:none}.seg::before{transition:none}}
+</style><style id="v5">
+/* latar lembut dan diam: cukup warna untuk dibiaskan kaca */
+html:root body::before,html.dark:root body::before{content:""!important;display:block!important;position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(90vmax 55vmax at 0 0,rgba(98,112,255,.24),transparent 70%),radial-gradient(80vmax 55vmax at 100% 42%,rgba(64,196,255,.2),transparent 70%),radial-gradient(90vmax 60vmax at 10% 100%,rgba(168,120,255,.2),transparent 70%),var(--bg)!important}
+html:root body{background:transparent!important}html:root{background:var(--bg)}
+html:root body #vAuth{background:transparent!important}
+/* kaca: bening, tepi atas menyala, pantulan miring. Tanpa blur di konten supaya ringan */
+html:root{--glass:linear-gradient(155deg,rgba(255,255,255,.82),rgba(255,255,255,.34) 45%,rgba(255,255,255,.58));--rim:inset 0 1.5px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.65),inset 0 -12px 22px -16px #fff,0 0 0 .5px rgba(50,60,130,.14),0 14px 28px -20px rgba(40,50,130,.55)}
+html.dark:root{--glass:linear-gradient(155deg,rgba(255,255,255,.17),rgba(255,255,255,.045) 45%,rgba(255,255,255,.1));--rim:inset 0 1.5px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 -14px 24px -18px rgba(190,200,255,.55),0 16px 30px -20px #000}
+html:root body :is(.grp,.glass,.pnl,.menu,.prof,.emp,.oc,.tk,#oList>*,#hList>*,.bbar,.card,#tHome .fast button,#tHome .cta .top-up,.hav,.thb,#fAuth),html.dark:root body #vAuth #fAuth{background:var(--glass)!important;border:0!important;box-shadow:var(--rim)!important}
+html:root body .sim{background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(255,255,255,.2) 40%,rgba(255,255,255,.65));padding:1.5px}
+html:root body .sim-in{background:linear-gradient(118deg,rgba(255,255,255,.2) 0 34%,transparent 34.3%),linear-gradient(145deg,rgba(82,98,232,.93),rgba(55,50,150,.95));box-shadow:inset 0 -26px 34px -24px rgba(160,200,255,.9)}
+.sim small,.sim .sim-ft{color:#dfe3ff}
+html:root body #tHome .cta .go,html:root body .btn.p,html:root body #fAuth #aS,html:root body .bbar button{background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 12px 20px -12px var(--ac)!important}
+html:root body #tHome .cta .go{background-color:var(--ac)}
+.sec{border:0!important}.sec::before,.sec::after{display:none!important}
+html:root body header.top,html:root body header.top.sc{background:transparent!important}
+html:root body header.top.sc{background:color-mix(in srgb,var(--bg) 82%,transparent)!important;-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+html:root body .sheet{background:color-mix(in srgb,var(--bg) 86%,transparent)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;backdrop-filter:blur(24px) saturate(180%)!important}
+/* dock besar dengan tombol Beli menonjol */
+html:root body main.w{padding-bottom:150px}
+html:root body .tabs{padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+html:root body #tin{max-width:480px;height:78px;padding:6px;overflow:visible;border-radius:38px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 52%,transparent),color-mix(in srgb,var(--bg) 70%,transparent))!important;border:0!important;box-shadow:var(--rim),0 18px 36px -14px rgba(20,20,70,.5)!important;-webkit-backdrop-filter:blur(18px) saturate(200%)!important;backdrop-filter:blur(18px) saturate(200%)!important}
+html:root body .ind{top:6px;bottom:6px;height:auto;border-radius:32px;background:var(--glass)!important;box-shadow:var(--rim)!important}
+#tin:has(.fab.on) .ind{opacity:0}
+html:root body #tin .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:66px;min-height:0;padding:0;font-size:12px;font-weight:700}
+html:root body #tin .tb .i{width:27px;height:27px}
+html:root body #tin .tb.fab{justify-content:flex-end;padding-bottom:7px;color:var(--ink);overflow:visible}
+html:root body #tin .tb.fab .i{position:absolute;left:50%;top:-32px;box-sizing:border-box;width:72px;height:72px;margin:0 0 0 -36px;padding:20px;border-radius:50%;color:#fff;stroke-width:2.2;background:radial-gradient(70% 45% at 50% 8%,rgba(255,255,255,.65),transparent),linear-gradient(165deg,#6c7cff,#3b3fc4);border:5px solid var(--bg);box-shadow:inset 0 1.5px 1px rgba(255,255,255,.8),inset 0 -10px 14px -8px #9fd4ff,0 14px 22px -8px rgba(60,70,220,.8);transition:transform .35s var(--spring)}
+html:root body #tin .tb.fab.on .i{transform:translateY(-5px) scale(1.07)}
 </style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
