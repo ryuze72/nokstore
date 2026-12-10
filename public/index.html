@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NokosReceh — Nomor Virtual & OTP</title>
 <meta name="description" content="Terima kode OTP WhatsApp, Telegram, dan 400+ layanan tanpa nomor pribadi. Refund otomatis.">
-<meta name="theme-color" content="#f6f3eb">
+<meta name="theme-color" content="#f5f7fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="NokosReceh">
@@ -14,81 +14,98 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{if(localStorage.nok_theme==='dark'){document.documentElement.classList.add('dark');document.querySelector('meta[name="theme-color"]').content='#0e1420'}}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.nok_theme==='dark'){document.documentElement.classList.add('dark');document.querySelector('meta[name="theme-color"]').content='#05070d'}}catch(e){}</script>
 <style>
 :root {
-  --bg: #f6f3eb;
-  --surface: #fcfbf8;
-  --surface-2: #f1ede3;
-  --surface-3: #e9e4d7;
-  --ink: #162032;
-  --ink-2: #5a657a;
-  --ink-3: #8590a3;
-  --border: rgba(22, 32, 50, 0.08);
-  --border-strong: rgba(22, 32, 50, 0.14);
-
-  --navy: #182334;
-  --navy-2: #223148;
-  --ac: #182334;
-  --ac2: #24354e;
-  --gold: #c8aa76;
-  --gold-2: #b9965d;
-  --gold-soft: rgba(200, 170, 118, 0.18);
-  --gold-ink: #7d6131;
-
-  --ok: #1d8455;
-  --ok-bg: rgba(29, 132, 85, 0.12);
-  --bad: #c93b3b;
-  --bad-bg: rgba(201, 59, 59, 0.11);
-  --warn: #b6761a;
-  --warn-bg: rgba(182, 118, 26, 0.12);
-
-  --sh-sm: 0 2px 8px -2px rgba(22, 32, 50, 0.06), 0 1px 2px rgba(22, 32, 50, 0.04);
-  --sh-md: 0 10px 28px -12px rgba(22, 32, 50, 0.11), 0 2px 6px -2px rgba(22, 32, 50, 0.05);
-  --sh-lg: 0 20px 44px -18px rgba(22, 32, 50, 0.22);
-
-  --r-sm: 10px;
-  --r-md: 14px;
-  --r-lg: 20px;
-  --r-xl: 24px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
+
+  /* iOS Light System Palette */
+  --bg: #f5f7fb;
+  --surface: rgba(255, 255, 255, 0.86);
+  --surface-solid: #ffffff;
+  --fill: rgba(118, 128, 152, 0.11);
+  --fill-2: rgba(118, 128, 152, 0.18);
+  --ink: #0f172a;
+  --ink-2: #5b657a;
+  --ink-3: #8c95a8;
+  --sep: rgba(15, 23, 42, 0.08);
+  --sep-strong: rgba(15, 23, 42, 0.14);
+
+  /* iOS Accent & Semantic */
+  --ac: #007aff;
+  --ac2: #2f95ff;
+  --cyan: #32ade6;
+  --ok: #24a148;
+  --ok-bg: rgba(52, 199, 89, 0.14);
+  --bad: #e53935;
+  --bad-bg: rgba(255, 59, 48, 0.12);
+  --warn: #d97706;
+  --warn-bg: rgba(255, 149, 0, 0.14);
+
+  /* Liquid Glass Optical Tokens (Light) */
+  --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.54) 55%, rgba(255, 255, 255, 0.72) 100%);
+  --glass-chrome: rgba(255, 255, 255, 0.68);
+  --glass-sheet: rgba(250, 252, 255, 0.88);
+  --glass-edge: rgba(255, 255, 255, 0.96);
+  --glass-edge-soft: rgba(255, 255, 255, 0.45);
+  --glass-rim: rgba(15, 23, 42, 0.07);
+  --glass-shadow: 0 1px 1px rgba(15, 23, 42, 0.04), 0 10px 26px -10px rgba(15, 35, 80, 0.12), 0 24px 48px -20px rgba(15, 35, 80, 0.08);
+  --glass-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 20px -10px rgba(15, 35, 80, 0.1);
+  --blur: 24px;
+  --sat: 190%;
+
+  /* Concentric Radii */
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --r-pill: 999px;
+
+  /* iOS Typography & Motion */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.19 4%, 0.56 10%, 0.89 17%, 1.05 24%, 1.08 29%, 1.04 37%, 0.99 48%, 1 70%, 1);
+  }
 }
 
 html.dark {
-  --bg: #0e1420;
-  --surface: #161f30;
-  --surface-2: #1d283d;
-  --surface-3: #25334d;
-  --ink: #f4f1ea;
-  --ink-2: #a5b0c4;
-  --ink-3: #76839b;
-  --border: rgba(244, 241, 234, 0.08);
-  --border-strong: rgba(244, 241, 234, 0.15);
-
-  --navy: #1b283d;
-  --navy-2: #243550;
-  --ac: #c8aa76;
-  --ac2: #d6bc8d;
-  --gold: #d2b684;
-  --gold-2: #be9e66;
-  --gold-soft: rgba(210, 182, 132, 0.16);
-  --gold-ink: #e2caa0;
-
-  --ok: #38c17d;
-  --ok-bg: rgba(56, 193, 125, 0.15);
-  --bad: #f06d6d;
-  --bad-bg: rgba(240, 109, 109, 0.15);
-  --warn: #eab055;
-  --warn-bg: rgba(234, 176, 85, 0.15);
-
-  --sh-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.35);
-  --sh-md: 0 12px 30px -12px rgba(0, 0, 0, 0.5);
-  --sh-lg: 0 24px 48px -16px rgba(0, 0, 0, 0.65);
   color-scheme: dark;
+  --bg: #05070d;
+  --surface: rgba(24, 28, 40, 0.78);
+  --surface-solid: #151926;
+  --fill: rgba(255, 255, 255, 0.09);
+  --fill-2: rgba(255, 255, 255, 0.15);
+  --ink: #f5f7fc;
+  --ink-2: #a0a9bd;
+  --ink-3: #6e778c;
+  --sep: rgba(255, 255, 255, 0.09);
+  --sep-strong: rgba(255, 255, 255, 0.16);
+
+  --ac: #0a84ff;
+  --ac2: #409cff;
+  --cyan: #64d2ff;
+  --ok: #30d158;
+  --ok-bg: rgba(48, 209, 88, 0.16);
+  --bad: #ff453a;
+  --bad-bg: rgba(255, 69, 58, 0.16);
+  --warn: #ff9f0a;
+  --warn-bg: rgba(255, 159, 10, 0.16);
+
+  --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.08) 100%);
+  --glass-chrome: rgba(22, 26, 38, 0.68);
+  --glass-sheet: rgba(20, 24, 36, 0.88);
+  --glass-edge: rgba(255, 255, 255, 0.34);
+  --glass-edge-soft: rgba(255, 255, 255, 0.1);
+  --glass-rim: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.45), 0 14px 32px -10px rgba(0, 0, 0, 0.65), 0 28px 56px -18px rgba(0, 0, 0, 0.6);
+  --glass-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 22px -10px rgba(0, 0, 0, 0.55);
 }
 
 *, *::before, *::after {
@@ -100,7 +117,7 @@ html.dark {
 [hidden] { display: none !important; }
 
 body {
-  font: 400 15px/1.5 var(--font);
+  font: 400 15px/1.48 var(--font);
   color: var(--ink);
   background: var(--bg);
   min-height: 100dvh;
@@ -108,10 +125,32 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Subtle bright iOS atmospheric light planes (clean white feel, enough depth for glass refraction) */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(58vmax 46vmax at 8% -4%, rgba(162, 210, 255, 0.38), transparent 64%),
+    radial-gradient(54vmax 44vmax at 96% 12%, rgba(196, 226, 255, 0.32), transparent 62%),
+    radial-gradient(52vmax 46vmax at 85% 96%, rgba(186, 236, 255, 0.28), transparent 64%),
+    radial-gradient(48vmax 42vmax at 6% 88%, rgba(214, 224, 255, 0.24), transparent 62%),
+    #f6f8fc;
+}
+
+html.dark .stage {
+  background:
+    radial-gradient(56vmax 46vmax at 8% -4%, rgba(10, 132, 255, 0.24), transparent 64%),
+    radial-gradient(50vmax 42vmax at 95% 16%, rgba(94, 92, 230, 0.18), transparent 62%),
+    radial-gradient(50vmax 44vmax at 80% 98%, rgba(50, 173, 230, 0.16), transparent 64%),
+    #05070d;
+}
+
 h1, h2, h3, .dsp {
   font-family: var(--font);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.024em;
   color: var(--ink);
 }
 
@@ -128,7 +167,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2.5px solid var(--ac);
   outline-offset: 2px;
 }
 
@@ -159,103 +198,129 @@ button {
   padding: 0 16px;
 }
 
-/* Surfaces */
-.card-box, .glass, .pnl, .menu, .prof, .emp, .oc, .off, .hc {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-sm);
+/* ===== LIQUID GLASS LAYERS ===== */
+/* Floating optical glass (top bar, dock, sheets, auth card) */
+.lg-chrome {
+  position: relative;
+  background: var(--glass-chrome);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1.5px 0 var(--glass-edge),
+    inset 0 -1px 0 var(--glass-edge-soft),
+    inset 0 0 0 1px var(--glass-rim);
+  isolation: isolate;
 }
 
-/* Buttons */
+.lg-chrome::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(155deg, var(--glass-edge), transparent 36%, transparent 66%, var(--glass-edge-soft));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/* Subtle optical refraction for Chromium on hero floating chrome */
+@supports (backdrop-filter: url(#lg-refract)) and (not (-webkit-hyphens: none)) {
+  .lg-refract {
+    -webkit-backdrop-filter: url(#lg-refract) blur(14px) saturate(185%);
+    backdrop-filter: url(#lg-refract) blur(14px) saturate(185%);
+  }
+}
+
+/* Primary glass panels (lighter optical cost, crisp specular rim) */
+.lg-panel {
+  position: relative;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+  box-shadow:
+    var(--glass-shadow-sm),
+    inset 0 1.5px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim);
+}
+
+/* Lightweight bright glass rows for long scrolling lists (60fps Safari) */
+.lg-row {
+  background: var(--surface);
+  box-shadow:
+    var(--glass-shadow-sm),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lg-chrome, .lg-panel, .sheet { background: var(--surface-solid) !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lg-chrome, .lg-panel, .sheet {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface-solid) !important;
+  }
+}
+
+/* ===== BUTTONS (iOS Liquid Pill) ===== */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: var(--r-md);
-  font-size: 14px;
+  border-radius: var(--r-pill);
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--ink);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), border-color 0.18s var(--ease), opacity 0.18s var(--ease);
+  background: var(--glass-bg);
+  box-shadow:
+    0 2px 8px -3px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim);
+  transition: transform 0.42s var(--spring), background-color 0.2s var(--ease), box-shadow 0.2s var(--ease), opacity 0.2s;
 }
 
 .btn:hover {
-  background: var(--surface-3);
+  filter: brightness(1.03);
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.96);
+  transition-duration: 0.12s;
 }
 
 .btn:disabled {
-  opacity: 0.48;
+  opacity: 0.45;
   pointer-events: none;
 }
 
-.btn.p {
-  color: #fcfbf8;
-  background: var(--ac);
-  border-color: transparent;
-  box-shadow: var(--sh-sm);
-}
-
-html.dark .btn.p {
-  color: #141c2b;
-}
-
-.btn.p:hover {
-  background: var(--ac2);
-}
-
-.btn.or {
-  color: #fcfbf8;
-  background: var(--ac);
-  border-color: transparent;
-}
-
-html.dark .btn.or {
-  color: #141c2b;
-}
-
-.btn.or:hover {
-  background: var(--ac2);
-}
-
-.btn.gold {
-  color: #162032;
-  background: linear-gradient(180deg, #d3b888, #c2a068);
-  border-color: transparent;
-  font-weight: 700;
-}
-
-.btn.gold:hover {
-  filter: brightness(1.04);
+.btn.p, .btn.or {
+  color: #ffffff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ac) 86%, #ffffff), var(--ac));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 8px 18px -6px color-mix(in srgb, var(--ac) 58%, transparent);
 }
 
 .btn.d {
   color: var(--bad);
   background: var(--bad-bg);
-  border-color: rgba(201, 59, 59, 0.2);
-}
-
-.btn.d:hover {
-  background: rgba(201, 59, 59, 0.17);
+  box-shadow: inset 0 0 0 1px rgba(255, 59, 48, 0.22);
 }
 
 .btn.sm {
   min-height: 36px;
   padding: 0 14px;
-  border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
-.btn.blk {
-  width: 100%;
-}
+.btn.blk { width: 100%; }
 
 .ib {
   width: 44px;
@@ -264,93 +329,81 @@ html.dark .btn.or {
   display: grid;
   place-items: center;
   background: var(--surface);
-  border: 1px solid var(--border);
   color: var(--ink-2);
-  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+  box-shadow:
+    var(--glass-shadow-sm),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim);
+  transition: transform 0.36s var(--spring), color 0.2s, background-color 0.2s;
 }
 
-.ib:hover {
-  color: var(--ink);
-  border-color: var(--border-strong);
-}
-
-.ib:active {
-  transform: scale(0.96);
-}
-
+.ib:active { transform: scale(0.94); transition-duration: 0.1s; }
 .ib.on {
-  color: var(--gold-ink);
-  background: var(--gold-soft);
-  border-color: rgba(200, 170, 118, 0.45);
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 13%, var(--surface-solid));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 35%, transparent);
 }
+.ib.on .i, .fv.on .i, .sfav.on .i { fill: currentColor; }
 
-.ib.on .i, .fv.on .i, .sfav.on .i {
-  fill: currentColor;
-}
-
-/* Inputs */
+/* ===== INPUTS ===== */
 .inp {
   width: 100%;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 46px;
+  padding: 0 15px;
   border-radius: var(--r-md);
-  border: 1px solid var(--border-strong);
+  border: 0;
+  outline: 0;
   background: var(--surface);
   color: var(--ink);
-  font-size: 14.5px;
-  outline: 0;
-  transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease);
+  font-size: 15px;
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    inset 0 0 0 1px var(--sep-strong),
+    0 1px 0 var(--glass-edge);
+  transition: box-shadow 0.2s var(--ease), background-color 0.2s;
 }
 
-.inp::placeholder {
-  color: var(--ink-3);
-}
+.inp::placeholder { color: var(--ink-3); }
 
 .inp:focus {
-  border-color: var(--ac);
-  box-shadow: 0 0 0 3px var(--gold-soft);
+  background: var(--surface-solid);
+  box-shadow:
+    inset 0 0 0 1.8px var(--ac),
+    0 0 0 4px color-mix(in srgb, var(--ac) 16%, transparent);
 }
 
 select.inp {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 34px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235a657a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235b657a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
 }
 
 label.f {
   display: block;
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
-label.f .inp {
-  margin-top: 6px;
-}
+label.f .inp { margin-top: 6px; }
 
 .req {
   display: inline-block;
   margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--bad);
   background: var(--bad-bg);
 }
 
-.pw {
-  position: relative;
-}
-
-.pw .inp {
-  padding-right: 46px;
-}
-
+.pw { position: relative; }
+.pw .inp { padding-right: 48px; }
 .eye {
   position: absolute;
   right: 4px;
@@ -361,11 +414,7 @@ label.f .inp {
   display: grid;
   place-items: center;
   color: var(--ink-3);
-  border-radius: 8px;
-}
-
-.eye:hover {
-  color: var(--ink);
+  border-radius: 50%;
 }
 
 .err {
@@ -373,9 +422,8 @@ label.f .inp {
   padding: 10px 14px;
   border-radius: var(--r-sm);
   background: var(--bad-bg);
-  border: 1px solid rgba(201, 59, 59, 0.2);
   color: var(--bad);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
@@ -386,71 +434,71 @@ label.f .inp {
   color: var(--ink-2);
 }
 
-/* Status pills */
+/* Status Pills */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
   font-weight: 600;
   background: var(--ok-bg);
   color: var(--ok);
   white-space: nowrap;
 }
+.pill.w { background: color-mix(in srgb, var(--ac) 14%, transparent); color: var(--ac); }
+.pill.b { background: var(--bad-bg); color: var(--bad); }
 
-.pill.w {
-  background: var(--warn-bg);
-  color: var(--warn);
-}
-
-.pill.b {
-  background: var(--bad-bg);
-  color: var(--bad);
-}
-
-/* Segmented control */
+/* ===== iOS SEGMENTED CONTROL ===== */
 .seg {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .seg button {
   position: relative;
+  z-index: 1;
   min-height: 38px;
   padding: 0 12px;
-  border-radius: var(--r-sm);
-  font-size: 13.5px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
-  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: color 0.25s var(--ease), background-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
 }
 
 .seg button.on {
-  background: var(--surface);
+  background: var(--surface-solid);
   color: var(--ink);
-  box-shadow: var(--sh-sm);
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html.dark .seg button.on {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 .seg .sdot {
   position: absolute;
-  top: 7px;
-  right: 10px;
+  top: 8px;
+  right: 12px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--gold-2);
+  background: var(--ac);
 }
-
 .seg .sdot[hidden] { display: none; }
 
-/* Auth Screen */
+/* ===== AUTH SCREEN (Clean White iOS Liquid Glass) ===== */
 .auth {
   min-height: 100dvh;
   display: flex;
@@ -462,129 +510,96 @@ label.f .inp {
 
 .alogo {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
 }
 
 .alogo-badge {
-  width: 68px;
-  height: 52px;
+  width: 76px;
+  height: 58px;
   margin: 0 auto 12px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-md);
+  border-radius: 20px;
   display: grid;
   place-items: center;
 }
 
-.alogo-badge svg {
-  width: 48px;
-  height: 34px;
-}
+.alogo-badge svg { width: 52px; height: 36px; }
 
 .alogo h1 {
-  font-size: 28px;
-  line-height: 1.15;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
-.alogo h1 b {
-  color: var(--gold-ink);
-}
-
-.alogo p {
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--ink-2);
-}
+.alogo h1 b { color: var(--ac); }
+.alogo p { margin-top: 4px; font-size: 14.5px; color: var(--ink-2); }
 
 .card {
   width: 100%;
   max-width: 400px;
-  padding: 24px;
+  padding: 24px 22px;
   border-radius: var(--r-xl);
-  box-shadow: var(--sh-md);
 }
 
-.card h2 {
-  font-size: 20px;
-}
-
-.card .mut {
-  margin-top: 2px;
-}
-
-.card .btn.p {
-  margin-top: 20px;
-  min-height: 48px;
-}
+.card h2 { font-size: 22px; }
+.card .mut { margin-top: 2px; }
+.card .btn.p { margin-top: 20px; min-height: 50px; font-size: 15.5px; }
 
 .sw {
   text-align: center;
   margin-top: 16px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
-.sw button {
-  color: var(--ink);
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+.sw button { color: var(--ac); font-weight: 700; }
 
 .perks {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 16px;
+  gap: 8px;
   margin-top: 20px;
-  color: var(--ink-2);
-  font-size: 12.5px;
-  font-weight: 500;
 }
 
 .perks span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim);
 }
 
-.perks .i {
-  width: 15px;
-  height: 15px;
-  color: var(--gold-ink);
-}
+.perks .i { width: 15px; height: 15px; color: var(--ac); }
 
-/* Floating Pill Header (Reference-inspired) */
+/* ===== FLOATING LIQUID GLASS HEADER ===== */
 .top {
   position: sticky;
   top: 0;
   z-index: 30;
-  padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
-  background: linear-gradient(180deg, var(--bg) 72%, rgba(246, 243, 235, 0));
-}
-
-html.dark .top {
-  background: linear-gradient(180deg, var(--bg) 72%, rgba(14, 20, 32, 0));
+  padding: calc(10px + env(safe-area-inset-top)) 16px 6px;
+  pointer-events: none;
 }
 
 .top-bar {
+  pointer-events: auto;
   max-width: 520px;
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px 8px 12px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-md);
-  transition: box-shadow 0.2s var(--ease);
+  gap: 10px;
+  padding: 7px 8px 7px 10px;
+  border-radius: var(--r-pill);
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
 }
 
 .top.sc .top-bar {
-  box-shadow: var(--sh-lg);
+  transform: scale(0.985);
 }
 
 .brand-wrap {
@@ -598,17 +613,14 @@ html.dark .top {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.12), inset 0 0 0 1px var(--sep);
   display: grid;
   place-items: center;
   flex: none;
 }
 
-.brand-mark svg {
-  width: 28px;
-  height: 20px;
-}
+.brand-mark svg { width: 28px; height: 20px; }
 
 .greet {
   min-width: 0;
@@ -619,7 +631,7 @@ html.dark .top {
   display: block;
   font-size: 11.5px;
   font-weight: 500;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .greet b {
@@ -630,7 +642,7 @@ html.dark .top {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 140px;
+  max-width: 135px;
 }
 
 .acts {
@@ -643,59 +655,52 @@ html.dark .top {
 .chipb {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 4px 4px 12px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 13px;
+  gap: 7px;
+  padding: 3px 3px 3px 12px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--sep);
+  font-size: 13.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .chipb .btn {
-  min-height: 28px;
-  width: 28px;
+  min-height: 30px;
+  width: 30px;
   padding: 0;
-  border-radius: 50%;
 }
 
-.chipb .i {
-  width: 15px;
-  height: 15px;
-  stroke-width: 2.3;
-}
+.chipb .i { width: 16px; height: 16px; stroke-width: 2.4; }
 
 .top-av {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #dcc69b, #b7955c);
-  color: #162032;
-  font-size: 14px;
+  background: linear-gradient(145deg, var(--cyan), var(--ac));
+  color: #fff;
+  font-size: 14.5px;
   font-weight: 700;
   display: grid;
   place-items: center;
   flex: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transition: transform 0.18s var(--ease);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px -4px color-mix(in srgb, var(--ac) 60%, transparent);
+  transition: transform 0.35s var(--spring);
 }
 
-.top-av:active {
-  transform: scale(0.95);
-}
+.top-av:active { transform: scale(0.92); transition-duration: 0.1s; }
 
 main.w {
-  padding-top: 8px;
-  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+  padding-top: 10px;
+  padding-bottom: calc(114px + env(safe-area-inset-bottom));
 }
 
 main > section:not([hidden]) {
-  animation: fadeUp 0.24s var(--ease) both;
+  animation: pageIn 0.32s var(--ease) both;
 }
 
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(6px); }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -705,54 +710,57 @@ main > section:not([hidden]) {
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   padding: 12px 16px;
   border-radius: var(--r-lg);
   text-align: left;
-  background: var(--surface);
-  border: 1px solid rgba(200, 170, 118, 0.45);
-  box-shadow: var(--sh-sm);
+  transition: transform 0.3s var(--spring);
 }
 
+.actb:active { transform: scale(0.98); }
+
 .actd {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   background: var(--ok);
+  box-shadow: 0 0 0 4px var(--ok-bg);
   flex: none;
 }
 
-.actx {
-  flex: 1;
-  min-width: 0;
-}
+.actx { flex: 1; min-width: 0; }
+.actx b { display: block; font-size: 14.5px; }
+.actx small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.actb .i { width: 17px; height: 17px; color: var(--ink-3); }
 
-.actx b {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.actx small {
-  display: block;
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
-
-.actb .i {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-3);
-}
-
-/* Hero Wallet Card (Deep Navy + Champagne CTA) */
+/* ===== ICONIC MOMENT: iOS LIQUID GLASS WALLET CARD ===== */
 .wal {
-  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  padding: 22px;
   border-radius: var(--r-xl);
-  color: #f8f6f1;
-  background: linear-gradient(155deg, #213047 0%, #151f2f 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: var(--sh-lg);
+  color: #ffffff;
+  background:
+    radial-gradient(110% 95% at 0% 0%, rgba(255, 255, 255, 0.34), transparent 52%),
+    radial-gradient(90% 80% at 100% 100%, rgba(90, 200, 250, 0.42), transparent 58%),
+    linear-gradient(148deg, var(--ac2) 0%, var(--ac) 56%, color-mix(in srgb, var(--ac) 82%, #002b80) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 22px 44px -18px color-mix(in srgb, var(--ac) 68%, transparent);
+}
+
+.wal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.72), transparent 40%, rgba(255, 255, 255, 0.25));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
 }
 
 .wt {
@@ -763,25 +771,26 @@ main > section:not([hidden]) {
 }
 
 .wb {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
-  color: rgba(248, 246, 241, 0.72);
+  color: rgba(255, 255, 255, 0.84);
 }
 
 .w-user-tag {
   font-size: 12px;
   font-weight: 600;
-  color: rgba(248, 246, 241, 0.78);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
 }
 
 .wn {
-  margin-top: 8px;
-  font-size: 36px;
+  margin-top: 6px;
+  font-size: 38px;
   line-height: 1.1;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.03em;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
@@ -791,26 +800,26 @@ main > section:not([hidden]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
 .w-stat {
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
   min-width: 0;
 }
 
 .w-stat span {
   display: block;
   font-size: 11.5px;
-  color: rgba(248, 246, 241, 0.65);
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .w-stat b {
   display: block;
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: 14.5px;
   font-weight: 700;
   color: #ffffff;
@@ -824,83 +833,68 @@ main > section:not([hidden]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .wf .btn {
   min-height: 46px;
-  border-radius: 999px;
-  font-size: 14px;
+  border-radius: var(--r-pill);
+  font-size: 14.5px;
   font-weight: 700;
-  border: 0;
 }
 
 .wf .wb1 {
-  color: #162032;
-  background: linear-gradient(180deg, #d7be8f, #c19f67);
-}
-
-.wf .wb1:hover {
-  filter: brightness(1.04);
+  color: var(--ac);
+  background: linear-gradient(180deg, #ffffff, rgba(255, 255, 255, 0.92));
+  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -8px rgba(0, 30, 90, 0.35);
 }
 
 .wf .wb2 {
-  color: #162032;
-  background: #f5f2ea;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
-.wf .wb2:hover {
-  background: #ffffff;
-}
-
-/* Quick 4-icon bar (Reference-inspired) */
+/* ===== QUICK 4-ICON BAR (Reference Layout, iOS Glass Material) ===== */
 .qbar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-top: 16px;
-  padding: 16px 12px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-sm);
+  gap: 6px;
+  margin-top: 14px;
+  padding: 14px 10px;
+  border-radius: var(--r-xl);
 }
 
 .qbtn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   padding: 4px 2px;
   border-radius: var(--r-md);
-  color: var(--ink);
-  transition: transform 0.18s var(--ease);
+  transition: transform 0.35s var(--spring);
 }
 
-.qbtn:active {
-  transform: scale(0.95);
-}
+.qbtn:active { transform: scale(0.93); transition-duration: 0.1s; }
 
 .qbtn .qic {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface-solid);
+  box-shadow:
+    0 4px 12px -4px rgba(15, 23, 42, 0.1),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--sep);
   display: grid;
   place-items: center;
-  color: var(--ink);
-  transition: background-color 0.18s var(--ease);
-}
-
-.qbtn:hover .qic {
-  background: var(--surface-3);
+  color: var(--ac);
 }
 
 .qbtn span:last-child {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--ink);
 }
 
 /* Announcement */
@@ -908,66 +902,44 @@ main > section:not([hidden]) {
   display: none;
   align-items: flex-start;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 14px;
   padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--gold-soft);
-  border: 1px solid rgba(200, 170, 118, 0.35);
-  font-size: 13px;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--ac) 10%, var(--surface-solid));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 24%, transparent);
+  font-size: 13.5px;
   line-height: 1.45;
-  color: var(--ink);
 }
-
 .ann.show { display: flex; }
+.ann .i { width: 18px; height: 18px; color: var(--ac); margin-top: 1px; }
+.ann b { color: var(--ac); }
 
-.ann .i {
-  width: 18px;
-  height: 18px;
-  color: var(--gold-ink);
-  margin-top: 1px;
-}
-
-.ann b {
-  color: var(--gold-ink);
-}
-
-/* Section Step Headers */
+/* Section Headers */
 .step {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 24px 0 12px;
-  font-size: 16px;
+  margin: 22px 2px 10px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--ink);
 }
 
 .step b {
-  font-family: var(--mono);
-  font-size: 11.5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--gold-ink);
-  background: var(--gold-soft);
-  padding: 3px 8px;
-  border-radius: 6px;
-}
-
-.step b::before {
-  content: "0";
-}
-
-.step::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
+  color: #fff;
+  background: var(--ac);
 }
 
 /* Service & Provider Panel */
 .pnl {
-  padding: 16px;
-  border-radius: var(--r-lg);
+  padding: 14px;
+  border-radius: var(--r-xl);
 }
 
 .svr {
@@ -976,50 +948,33 @@ main > section:not([hidden]) {
   gap: 12px;
   width: 100%;
   padding: 10px 12px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--fill);
   text-align: left;
-  transition: border-color 0.18s var(--ease);
+  transition: transform 0.3s var(--spring), background-color 0.2s;
 }
 
-.svr:hover {
-  border-color: var(--border-strong);
-}
+.svr:active { transform: scale(0.985); }
 
 .lg {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   color: #fff;
-  font: 700 16px var(--font);
+  font: 700 17px var(--font);
   flex: none;
 }
 
-.lg svg {
-  display: block;
-  width: 24px;
-  height: 24px;
-}
+.lg svg { display: block; width: 26px; height: 26px; }
 
-.svr > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.svr small {
-  display: block;
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
+.svr > div { flex: 1; min-width: 0; }
+.svr small { display: block; font-size: 12px; color: var(--ink-2); }
 .svr b {
   display: block;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1027,13 +982,13 @@ main > section:not([hidden]) {
 
 .svr em {
   font-style: normal;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--ac);
   padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-solid);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
 
 .sfav {
@@ -1041,98 +996,70 @@ main > section:not([hidden]) {
   align-items: center;
   gap: 6px;
   margin-top: 10px;
-  padding: 4px 2px;
+  padding: 4px 4px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sfav .i { width: 16px; height: 16px; }
+.sfav.on { color: var(--ac); }
+
+.sl {
+  margin: 14px 4px 8px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
-.sfav .i {
-  width: 16px;
-  height: 16px;
-}
-
-.sfav.on {
-  color: var(--gold-ink);
-}
-
-.sl {
-  margin: 16px 0 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
-}
-
-.prov {
-  display: grid;
-  gap: 8px;
-}
-
-.prio-box {
-  display: grid;
-  gap: 8px;
-}
+.prov { display: grid; gap: 8px; }
+.prio-box { display: grid; gap: 8px; }
 
 .prov .prio {
   width: 100%;
   min-height: 42px;
-  padding: 8px 14px;
-  border-radius: var(--r-md);
-  font-size: 13.5px;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  transition: background-color 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+  background: var(--fill);
+  transition: background-color 0.25s var(--ease), color 0.25s, box-shadow 0.25s;
 }
 
 .prov .prio.on {
-  background: var(--ac);
-  color: #fcfbf8;
-  border-color: transparent;
+  background: var(--surface-solid);
+  color: var(--ac);
+  box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.1), inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 35%, transparent);
 }
 
-html.dark .prov .prio.on {
-  color: #141c2b;
-}
-
-.prov .prio:disabled,
-.prov .prio.locked {
-  opacity: 0.72;
-  cursor: not-allowed;
-}
+.prov .prio:disabled, .prov .prio.locked { opacity: 0.7; cursor: not-allowed; }
 
 .prov .prio.friday-open {
-  background: var(--navy);
-  color: #fcfbf8;
-  border-color: rgba(200, 170, 118, 0.5);
+  background: linear-gradient(135deg, #5856d6, #007aff);
+  color: #fff;
+  box-shadow: 0 8px 18px -6px rgba(88, 86, 214, 0.45);
 }
 
 .prov .prio.force-open {
   background: var(--ok);
   color: #fff;
-  border-color: transparent;
 }
 
 .prio-badge {
   display: inline-block;
   margin-left: 8px;
   padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: var(--r-pill);
+  font-size: 10.5px;
   font-weight: 700;
-  background: var(--gold);
-  color: #162032;
+  background: rgba(255, 255, 255, 0.24);
   vertical-align: middle;
 }
 
 .prio-prog {
   padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--fill);
 }
 
 .prio-prog .ph {
@@ -1147,16 +1074,12 @@ html.dark .prov .prio.on {
   color: var(--ink-2);
 }
 
-.prio-prog .ph b {
-  color: var(--ink);
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-}
+.prio-prog .ph b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 .prio-bar {
-  height: 6px;
+  height: 7px;
   border-radius: 99px;
-  background: var(--surface-3);
+  background: var(--fill-2);
   overflow: hidden;
 }
 
@@ -1165,38 +1088,22 @@ html.dark .prov .prio.on {
   height: 100%;
   width: 0;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--gold-2), var(--gold));
-  transition: width 0.4s var(--ease);
+  background: linear-gradient(90deg, var(--ac), var(--cyan));
+  transition: width 0.45s var(--ease);
 }
 
-.prio-prog .hint {
-  margin-top: 8px;
-  font-size: 12px;
-}
-
-.prio-prog .ok {
-  color: var(--ok);
-  font-weight: 700;
-}
-
-.prio-prog.done {
-  background: var(--ok-bg);
-  border-color: rgba(29, 132, 85, 0.25);
-}
-
-.prio-prog.done .prio-bar i {
-  background: var(--ok);
-}
+.prio-prog .ok { color: var(--ok); font-weight: 700; }
+.prio-prog.done { background: var(--ok-bg); }
+.prio-prog.done .prio-bar i { background: var(--ok); }
 
 /* Quick services */
 .quick {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 0 6px;
+  padding: 2px 2px 8px;
   scrollbar-width: none;
 }
-
 .quick::-webkit-scrollbar { display: none; }
 
 .ch {
@@ -1204,42 +1111,24 @@ html.dark .prov .prio.on {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 40px;
-  padding: 4px 12px 4px 6px;
-  border-radius: var(--r-md);
-  font-size: 13.5px;
+  min-height: 42px;
+  padding: 4px 14px 4px 6px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-sm);
-  transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+  box-shadow: var(--glass-shadow-sm), inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px var(--glass-rim);
+  transition: transform 0.35s var(--spring), background-color 0.2s, color 0.2s;
 }
 
-.ch:active {
-  transform: scale(0.97);
-}
-
-.ch .lg {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.ch .lg svg {
-  width: 17px;
-  height: 17px;
-}
-
+.ch:active { transform: scale(0.95); transition-duration: 0.1s; }
+.ch .lg { width: 30px; height: 30px; border-radius: 50%; font-size: 12.5px; }
+.ch .lg svg { width: 18px; height: 18px; }
 .ch.on {
-  background: var(--ac);
-  color: #fcfbf8;
-  border-color: transparent;
-}
-
-html.dark .ch.on {
-  color: #141c2b;
+  color: #fff;
+  background: linear-gradient(180deg, var(--ac2), var(--ac));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 16px -6px color-mix(in srgb, var(--ac) 55%, transparent);
 }
 
 /* Toolbar & Offer list */
@@ -1250,89 +1139,69 @@ html.dark .ch.on {
   margin-bottom: 10px;
 }
 
-.tbar .inp:first-child {
-  flex: 1 1 100%;
-}
-
-.tbar #bSort {
-  flex: 0 0 auto;
-  background: var(--surface);
-}
-
-.tbar select.inp {
-  flex: 1 1 0;
-  min-width: 120px;
-  font-weight: 600;
-  font-size: 13.5px;
-}
+.tbar .inp:first-child { flex: 1 1 100%; }
+.tbar #bSort { flex: 0 0 auto; border-radius: var(--r-md); }
+.tbar select.inp { flex: 1 1 0; min-width: 120px; font-weight: 600; font-size: 14px; }
 
 .meta {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink-3);
-  margin: 0 2px 10px;
+  color: var(--ink-2);
+  margin: 0 4px 10px;
 }
 
-#oList {
-  display: grid;
-  gap: 10px;
-}
+#oList { display: grid; gap: 10px; }
 
 .off {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 13px 14px;
   border-radius: var(--r-lg);
   content-visibility: auto;
   contain-intrinsic-size: auto 84px;
-  transition: border-color 0.18s var(--ease), transform 0.18s var(--ease);
+  transition: transform 0.3s var(--spring);
 }
 
-.off:hover {
-  border-color: var(--border-strong);
-}
+.off:active { transform: scale(0.985); }
 
 .off.best {
-  border-color: rgba(200, 170, 118, 0.65);
+  box-shadow:
+    var(--glass-shadow-sm),
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 42%, transparent);
 }
 
 .fl {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   object-fit: cover;
   display: block;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--fill);
+  box-shadow: 0 0 0 1px var(--sep);
 }
 
 span.fl {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--mono);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-2);
 }
 
-.om {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
+.om { min-width: 0; display: grid; gap: 3px; }
 
 .nm {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 6px;
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
   line-height: 1.25;
-  color: var(--ink);
 }
 
 .dl {
@@ -1343,34 +1212,27 @@ span.fl {
 }
 
 .bdg {
-  padding: 2px 7px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
   font-size: 10.5px;
   font-weight: 700;
-  background: var(--gold-soft);
-  color: var(--gold-ink);
+  background: color-mix(in srgb, var(--ac) 13%, transparent);
+  color: var(--ac);
 }
 
 .fv {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: inline-grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 50%;
   color: var(--ink-3);
 }
-
-.fv .i {
-  width: 15px;
-  height: 15px;
-}
-
-.fv.on {
-  color: var(--gold-ink);
-}
+.fv .i { width: 15px; height: 15px; }
+.fv.on { color: #ff9500; }
 
 .stk {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
@@ -1395,61 +1257,49 @@ span.fl {
 }
 
 .ob b {
-  font-family: var(--mono);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .ob .btn {
-  min-height: 34px;
-  padding: 0 14px;
-  border-radius: var(--r-sm);
-  font-size: 13px;
+  min-height: 36px;
+  padding: 0 15px;
+  font-size: 13.5px;
 }
-
-.ob .btn .i {
-  width: 15px;
-  height: 15px;
-}
+.ob .btn .i { width: 15px; height: 15px; }
 
 /* Skeleton & Empty */
 .sk {
-  height: 82px;
+  height: 80px;
   border-radius: var(--r-lg);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  opacity: 0.65;
+  background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 38%, var(--fill) 62%);
+  background-size: 400% 100%;
+  animation: shm 1.4s ease infinite;
 }
+@keyframes shm { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 .emp {
   text-align: center;
   padding: 36px 20px;
   border-radius: var(--r-xl);
   color: var(--ink-2);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .emp-ic {
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
   margin: 0 auto 14px;
   border-radius: 50%;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
   display: grid;
   place-items: center;
-  color: var(--ink);
+  color: var(--ac);
 }
 
-.emp b {
-  display: block;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--ink);
-  margin-bottom: 4px;
-}
+.emp b { display: block; font-size: 18px; color: var(--ink); margin-bottom: 4px; }
 
 .flow {
   display: grid;
@@ -1465,89 +1315,47 @@ span.fl {
   gap: 6px;
   padding: 12px 4px;
   border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--fill);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
-.flow .i {
-  width: 18px;
-  height: 18px;
-  color: var(--ink);
-}
+.flow .i { width: 18px; height: 18px; color: var(--ac); }
 
 /* Page headers */
-.ph {
-  padding: 12px 0 14px;
-}
-
-.ph h2 {
-  font-size: 24px;
-  line-height: 1.2;
-}
-
-.ph p {
-  margin-top: 4px;
-  font-size: 13.5px;
-  color: var(--ink-2);
-}
-
+.ph { padding: 10px 2px 14px; }
+.ph h2 { font-size: 28px; line-height: 1.15; }
+.ph p { margin-top: 4px; font-size: 14px; color: var(--ink-2); }
 .ph .disc {
   margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  border-radius: var(--r-md);
   background: var(--bad-bg);
-  border: 1px solid rgba(201, 59, 59, 0.2);
   color: var(--bad);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 /* OTP Cards */
-#otpL {
-  display: grid;
-  gap: 12px;
-}
-
-.oc {
-  padding: 16px;
-  border-radius: var(--r-xl);
-}
-
-.ocH {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+#otpL { display: grid; gap: 12px; }
+.oc { padding: 16px; border-radius: var(--r-xl); }
+.ocH { display: flex; align-items: center; gap: 12px; }
 
 .hi {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
   flex: none;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--ink);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  color: var(--ac);
 }
 
-.ocT {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.ocT b {
-  font-size: 15px;
-}
-
-.ocT .mut {
-  font-size: 12.5px;
-}
+.ocT { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ocT b { font-size: 15.5px; }
+.ocT .mut { font-size: 12.5px; }
 
 .oc .tel {
   display: block;
@@ -1556,38 +1364,28 @@ span.fl {
   padding: 12px 14px;
   text-align: left;
   border-radius: var(--r-md);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  background: var(--fill);
   color: var(--ink);
-  font: 700 18px/1.2 var(--mono);
+  font: 700 19px/1.2 var(--mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
   cursor: copy;
 }
 
-.ocW {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
+.ocW { display: grid; gap: 10px; margin-top: 12px; }
 
 .oc .tmr {
   display: flex;
   justify-content: center;
   padding: 8px 12px;
-  border-radius: var(--r-sm);
-  background: var(--gold-soft);
-  color: var(--gold-ink);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ac) 13%, transparent);
+  color: var(--ac);
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-
-.oc .tmr.w {
-  background: var(--bad-bg);
-  color: var(--bad);
-}
+.oc .tmr.w { background: var(--bad-bg); color: var(--bad); }
 
 .oc .code {
   display: block;
@@ -1595,38 +1393,21 @@ span.fl {
   margin-top: 12px;
   padding: 14px;
   text-align: center;
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   background: var(--ok-bg);
-  border: 1px solid rgba(29, 132, 85, 0.25);
   color: var(--ok);
-  font: 700 32px/1.1 var(--mono);
+  font: 700 34px/1.1 var(--mono);
   letter-spacing: 0.16em;
   font-variant-numeric: tabular-nums;
   cursor: copy;
 }
 
-.oc .rb {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-.oc .rb .btn {
-  flex: 1;
-  min-width: 120px;
-}
-
-.oc .ocW .rb {
-  margin-top: 0;
-}
+.oc .rb { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.oc .rb .btn { flex: 1; min-width: 120px; }
+.oc .ocW .rb { margin-top: 0; }
 
 /* History Cards */
-#hList {
-  display: grid;
-  gap: 10px;
-}
-
+#hList { display: grid; gap: 10px; }
 .hc {
   display: flex;
   gap: 12px;
@@ -1636,163 +1417,99 @@ span.fl {
   content-visibility: auto;
   contain-intrinsic-size: auto 108px;
 }
-
-.hc b {
-  font-size: 15px;
-}
-
-.hc .mut {
-  margin-top: 2px;
-  font-size: 13px;
-}
-
-.hc .mut .pill {
-  margin-left: 6px;
-}
-
-.hc .htm {
-  margin-top: 8px;
-  font-family: var(--mono);
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--gold-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.hc .htm.w {
-  color: var(--bad);
-}
-
-.hbt {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 10px;
-}
-
+.hc b { font-size: 15.5px; }
+.hc .mut { margin-top: 2px; font-size: 13px; }
+.hc .mut .pill { margin-left: 6px; }
+.hc .htm { margin-top: 8px; font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--ac); }
+.hc .htm.w { color: var(--bad); }
+.hbt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .hbt .btn { width: 100%; }
 .hbt .btn.d { grid-column: 1 / -1; }
-
 .hc.dp { cursor: pointer; }
-.hc.dp:hover { border-color: var(--border-strong); }
+.dpH { font-size: 12.5px; font-weight: 600; color: var(--ac); margin-top: 6px; }
 
-.dpH {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--gold-ink);
-  margin-top: 6px;
-}
-
-/* Profile Tab + Referral & Help Cards (Reference-inspired) */
+/* ===== PROFILE TAB (iOS Settings + Referral Glass Card) ===== */
 .prof {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 15px;
   padding: 18px;
   border-radius: var(--r-xl);
 }
 
 .av {
-  width: 60px;
-  height: 60px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
-  color: #162032;
-  background: linear-gradient(145deg, #dfc9a0, #bc9a62);
+  color: #fff;
+  background: linear-gradient(145deg, var(--cyan), var(--ac));
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.5), 0 10px 22px -8px color-mix(in srgb, var(--ac) 55%, transparent);
   flex: none;
 }
 
-.pm {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.pm h3 {
-  font-size: 20px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.pm { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pm h3 { font-size: 22px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .idc {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 9px;
-  border-radius: 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-2);
 }
+.idc .i { width: 13px; height: 13px; }
 
-.idc .i {
-  width: 13px;
-  height: 13px;
-}
-
-/* Referral promo banner in dark navy (Reference Screenshot 2) */
 .ref-banner {
-  margin-top: 16px;
+  margin-top: 14px;
   padding: 20px;
   border-radius: var(--r-xl);
-  background: linear-gradient(155deg, #213047 0%, #151f2f 100%);
-  color: #f8f6f1;
+  background:
+    radial-gradient(100% 100% at 0% 0%, rgba(255, 255, 255, 0.25), transparent 55%),
+    linear-gradient(145deg, #1b2845 0%, #0f172a 100%);
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  box-shadow: var(--sh-md);
+  gap: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), var(--glass-shadow);
 }
 
-.ref-banner h3 {
-  font-size: 18px;
-  line-height: 1.25;
-  color: #ffffff;
-}
-
-.ref-banner p {
-  margin-top: 4px;
-  font-size: 13px;
-  color: rgba(248, 246, 241, 0.72);
-}
-
+.ref-banner h3 { font-size: 18px; color: #fff; }
+.ref-banner p { margin-top: 3px; font-size: 13px; color: rgba(255, 255, 255, 0.74); }
 .ref-banner .btn {
   margin-top: 14px;
   min-height: 38px;
   padding: 0 16px;
-  border-radius: 999px;
-  font-size: 13px;
+  font-size: 13.5px;
+  color: var(--ac);
+  background: #fff;
+  box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.4);
 }
 
 .ref-ic {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: rgba(200, 170, 118, 0.16);
-  border: 1px solid rgba(200, 170, 118, 0.3);
-  color: var(--gold);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  color: #64d2ff;
   display: grid;
   place-items: center;
   flex: none;
 }
-
-.ref-ic .i {
-  width: 26px;
-  height: 26px;
-}
+.ref-ic .i { width: 26px; height: 26px; }
 
 .menu {
-  margin-top: 16px;
+  margin-top: 14px;
   padding: 4px 16px;
   border-radius: var(--r-xl);
 }
@@ -1800,82 +1517,49 @@ span.fl {
 .mr {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   width: 100%;
   min-height: 60px;
   padding: 10px 0;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 0.5px solid var(--sep);
   cursor: pointer;
 }
-
 .mr:last-child { border-bottom: 0; }
 
+/* Authentic iOS Settings colored squircle icons */
 .mic {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   flex: none;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--ink);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
+.mic .i { width: 18px; height: 18px; }
 
-.mic .i {
-  width: 18px;
-  height: 18px;
-}
+.mr > span:nth-child(2) { flex: 1; min-width: 0; }
+.mr b { display: block; font-size: 15.5px; font-weight: 600; }
+.mr small { display: block; font-size: 12.5px; color: var(--ink-2); }
+.mr .chv { width: 16px; height: 16px; color: var(--ink-3); }
 
-.mr > span:nth-child(2) {
-  flex: 1;
-  min-width: 0;
-}
+.mr.pr { flex-wrap: wrap; padding-bottom: 14px; cursor: default; }
+.mr.pr .pal { flex: 0 0 100%; padding-left: 47px; margin-top: 4px; }
 
-.mr b {
-  display: block;
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.mr small {
-  display: block;
-  font-size: 12.5px;
-  color: var(--ink-2);
-}
-
-.mr .chv {
-  width: 16px;
-  height: 16px;
-  color: var(--ink-3);
-}
-
-.mr.pr {
-  flex-wrap: wrap;
-  padding-bottom: 14px;
-  cursor: default;
-}
-
-.mr.pr .pal {
-  flex: 0 0 100%;
-  padding-left: 50px;
-  margin-top: 4px;
-}
-
+/* Authentic iOS Switch with liquid stretch on press */
 .sw2 {
   appearance: none;
   -webkit-appearance: none;
   position: relative;
-  width: 46px;
-  height: 26px;
-  border-radius: 999px;
-  background: var(--surface-3);
-  border: 1px solid var(--border);
+  width: 51px;
+  height: 31px;
+  border-radius: 99px;
+  background: rgba(120, 120, 128, 0.28);
   cursor: pointer;
   flex: none;
-  transition: background-color 0.2s var(--ease);
+  transition: background-color 0.25s var(--ease);
 }
 
 .sw2::after {
@@ -1883,44 +1567,34 @@ span.fl {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  border-radius: 99px;
   background: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s var(--ease);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+  transition: transform 0.42s var(--spring), width 0.16s var(--ease);
 }
 
-.sw2:checked {
-  background: var(--ok);
-  border-color: transparent;
-}
+.sw2:checked { background: #34c759; }
+.sw2:checked::after { transform: translateX(20px); }
+.sw2:active::after { width: 32px; }
+.sw2:checked:active::after { transform: translateX(15px); }
 
-.sw2:checked::after {
-  transform: translateX(20px);
-}
-
-.pal {
-  display: flex;
-  gap: 10px;
-}
-
+.pal { display: flex; gap: 10px; }
 .pal button {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--c);
-  border: 2px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--border-strong);
-  transition: transform 0.15s var(--ease);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.25s var(--spring);
 }
-
 .pal button.on {
-  box-shadow: 0 0 0 2px var(--gold);
-  transform: scale(1.1);
+  box-shadow: 0 0 0 2px var(--surface-solid), 0 0 0 4px var(--c);
+  transform: scale(1.08);
 }
 
-/* Floating Bottom Dock (Reference-inspired) */
+/* ===== FLOATING iOS 26 LIQUID GLASS TAB BAR ===== */
 .tabs {
   position: fixed;
   left: 0;
@@ -1934,15 +1608,12 @@ span.fl {
 .tin {
   position: relative;
   pointer-events: auto;
-  max-width: 420px;
+  max-width: 400px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   padding: 6px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-lg);
+  border-radius: var(--r-pill);
 }
 
 .ind {
@@ -1951,17 +1622,23 @@ span.fl {
   bottom: 6px;
   left: 6px;
   width: calc((100% - 12px) / 4);
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.65));
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 6px 16px -6px rgba(15, 35, 80, 0.22);
   transform: translateX(calc(var(--k, 0) * 100%));
-  transition: transform 0.28s var(--ease);
+  transition: transform 0.52s var(--spring);
 }
 
 html.dark .ind {
-  background: var(--gold-soft);
-  border-color: rgba(210, 182, 132, 0.25);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 16px -6px rgba(0, 0, 0, 0.6);
 }
+
+.ind.lgs { animation: lgLens 0.45s var(--ease); }
+@keyframes lgLens { 35% { scale: 1.12 0.92; } }
 
 .tb {
   position: relative;
@@ -1969,41 +1646,32 @@ html.dark .ind {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 7px 4px;
+  gap: 2px;
+  min-height: 46px;
+  justify-content: center;
+  padding: 5px 4px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--ink-3);
-  transition: color 0.2s var(--ease);
+  color: var(--ink-2);
+  transition: color 0.22s var(--ease);
 }
 
-.tb .i {
-  width: 21px;
-  height: 21px;
-}
-
-.tb.on {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-html.dark .tb.on {
-  color: var(--gold);
-}
+.tb .i { width: 22px; height: 22px; }
+.tb.on { color: var(--ac); font-weight: 700; }
 
 .tb.dot::after {
   content: "";
   position: absolute;
   top: 6px;
-  right: calc(50% - 16px);
-  width: 7px;
-  height: 7px;
+  right: calc(50% - 17px);
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--gold-2);
-  box-shadow: 0 0 0 2px var(--surface);
+  background: #ff3b30;
+  box-shadow: 0 0 0 2px var(--surface-solid);
 }
 
-/* Bottom Sheets & Modals */
+/* ===== LIQUID GLASS BOTTOM SHEETS ===== */
 .bd {
   position: fixed;
   inset: 0;
@@ -2011,17 +1679,17 @@ html.dark .tb.on {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 12px 12px max(12px, env(safe-area-inset-bottom));
-  background: rgba(14, 20, 32, 0.45);
+  padding: 10px 10px max(10px, env(safe-area-inset-bottom));
+  background: rgba(15, 23, 42, 0.34);
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.22s var(--ease), visibility 0s 0.22s;
+  transition: opacity 0.26s var(--ease), visibility 0s 0.26s;
 }
 
 .bd.open {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.22s var(--ease);
+  transition: opacity 0.26s var(--ease);
 }
 
 .sheet {
@@ -2030,200 +1698,104 @@ html.dark .tb.on {
   max-height: 88dvh;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 12px 20px 24px;
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--sh-lg);
-  transform: translateY(24px);
-  transition: transform 0.28s var(--ease);
+  padding: 10px 20px 22px;
+  border-radius: 32px;
+  background: var(--glass-sheet);
+  -webkit-backdrop-filter: blur(34px) saturate(195%);
+  backdrop-filter: blur(34px) saturate(195%);
+  box-shadow:
+    inset 0 1.5px 0 var(--glass-edge),
+    inset 0 0 0 1px var(--glass-rim),
+    0 24px 64px -18px rgba(10, 20, 48, 0.38);
+  transform: translateY(105%);
+  transition: transform 0.5s var(--spring);
 }
 
-.bd.open .sheet {
-  transform: none;
-}
+.bd.open .sheet { transform: none; }
 
 .hd {
-  width: 40px;
-  height: 4px;
+  width: 38px;
+  height: 5px;
   border-radius: 99px;
   margin: 0 auto 16px;
-  background: var(--surface-3);
+  background: var(--fill-2);
 }
 
-.sheet h3 {
-  font-size: 20px;
-}
+.sheet h3 { font-size: 22px; }
+.sheet > p.mut { margin: 3px 0 14px; }
+.sheet .btn + .btn { margin-top: 8px; }
 
-.sheet > p.mut {
-  margin: 4px 0 14px;
-}
-
-.sheet .btn + .btn {
-  margin-top: 8px;
-}
-
-.amts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.amts .ch {
-  padding: 0 14px;
-  min-height: 38px;
-  font-family: var(--mono);
-  font-size: 13px;
-}
+.amts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.amts .ch { padding: 0 15px; min-height: 40px; font-size: 13.5px; }
 
 .cr {
   display: flex;
   justify-content: space-between;
   gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  border-bottom: 0.5px solid var(--sep);
+  font-size: 14.5px;
 }
-
 .cr:last-child { border-bottom: 0; }
-
 .cr span { color: var(--ink-2); }
+.cr b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.cr b {
-  text-align: right;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.svl {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
-  max-height: 54vh;
-  overflow: auto;
-}
-
+.svl { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; max-height: 54vh; overflow: auto; }
 .sp {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
+  min-height: 58px;
   padding: 8px 12px;
   border-radius: var(--r-md);
   text-align: left;
-  background: var(--surface-2);
-  border: 1px solid transparent;
+  background: var(--fill);
 }
-
 .sp.on {
-  border-color: var(--gold);
-  background: var(--gold-soft);
+  background: color-mix(in srgb, var(--ac) 12%, var(--surface-solid));
+  box-shadow: inset 0 0 0 1.5px var(--ac);
 }
-
-.sp small {
-  display: block;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--ink-2);
-}
+.sp small { display: block; font-size: 12px; color: var(--ink-2); }
 
 .qr {
   width: 224px;
   height: 224px;
   margin: 10px auto;
   display: block;
-  border-radius: var(--r-lg);
+  border-radius: 20px;
   background: #ffffff;
-  border: 1px solid var(--border);
   padding: 10px;
+  box-shadow: var(--glass-shadow-sm);
   object-fit: contain;
 }
 
-.bar {
-  height: 6px;
-  border-radius: 99px;
-  background: var(--surface-3);
-  overflow: hidden;
-}
+.bar { height: 7px; border-radius: 99px; background: var(--fill-2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--ac), var(--cyan)); transition: width 1s linear; }
 
-.bar i {
-  display: block;
-  height: 100%;
-  width: 100%;
-  border-radius: 99px;
-  background: var(--gold);
-  transition: width 1s linear;
-}
-
-.doc h4 {
-  margin: 14px 0 4px;
-  font-size: 14.5px;
-}
-
-.doc p, .doc li {
-  font-size: 13.5px;
-  line-height: 1.55;
-  color: var(--ink-2);
-}
-
-.doc ul, .doc ol {
-  padding-left: 18px;
-}
+.doc h4 { margin: 14px 0 4px; font-size: 15px; }
+.doc p, .doc li { font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.doc ul, .doc ol { padding-left: 18px; }
 
 /* Receipt Modal */
 .rck {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   margin: 4px auto 12px;
   display: grid;
   place-items: center;
-  background: var(--ok);
+  background: linear-gradient(145deg, #34c759, #24a148);
+  box-shadow: 0 10px 22px -10px rgba(52, 199, 89, 0.7);
 }
-
-.rct {
-  text-align: center;
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.rca {
-  text-align: center;
-  font-family: var(--mono);
-  font-size: 30px;
-  font-weight: 700;
-  margin: 6px 0 2px;
-  font-variant-numeric: tabular-nums;
-}
-
-.rcs {
-  text-align: center;
-  font-size: 13px;
-  color: var(--ink-2);
-  margin-bottom: 16px;
-}
-
-.rcl {
-  border-top: 1px dashed var(--border-strong);
-  padding-top: 4px;
-}
-
-.rcr {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  font-size: 13.5px;
-  border-bottom: 1px solid var(--border);
-}
-
+.rct { text-align: center; font-size: 19px; font-weight: 700; }
+.rca { text-align: center; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.rcs { text-align: center; font-size: 13px; color: var(--ink-2); margin-bottom: 16px; }
+.rcl { border-top: 1px dashed var(--sep-strong); padding-top: 4px; }
+.rcr { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; font-size: 14px; border-bottom: 0.5px solid var(--sep); }
 .rcr span { color: var(--ink-2); flex: none; }
 .rcr b { text-align: right; word-break: break-all; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rcr .cpy { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--gold-ink); }
+.rcr .cpy { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--ac); }
 .rcf { text-align: center; font-size: 12px; color: var(--ink-3); margin: 14px 0 12px; }
 #rcSh { margin-bottom: 8px; }
 .rs #amts, .rs label.f, .rs #dSum { display: none; }
@@ -2236,27 +1808,22 @@ html.dark .tb.on {
   top: calc(74px + env(safe-area-inset-top));
   z-index: 130;
   max-width: 90%;
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-size: 13.5px;
+  padding: 11px 18px;
+  border-radius: var(--r-pill);
+  font-size: 14px;
   font-weight: 600;
-  color: #fcfbf8;
-  background: var(--navy);
-  box-shadow: var(--sh-lg);
-  transform: translate(-50%, -10px);
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.84);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 16px 32px -12px rgba(15, 23, 42, 0.45);
+  transform: translate(-50%, -12px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+  transition: opacity 0.22s var(--ease), transform 0.35s var(--spring);
 }
-
-.toast.show {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-.toast.bad {
-  background: var(--bad);
-}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: rgba(215, 42, 36, 0.92); }
 
 .net {
   position: fixed;
@@ -2266,38 +1833,22 @@ html.dark .tb.on {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  font-size: 12.5px;
+  padding: 9px 15px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
   font-weight: 600;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--sh-md);
-  transform: translate(-50%, -10px);
+  transform: translate(-50%, -12px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: transform 0.25s var(--ease), opacity 0.2s var(--ease), visibility 0s 0.25s;
+  transition: transform 0.35s var(--spring), opacity 0.2s, visibility 0s 0.35s;
 }
-
-.net.show {
-  transform: translate(-50%, 0);
-  opacity: 1;
-  visibility: visible;
-  transition: transform 0.25s var(--ease), opacity 0.2s var(--ease);
-}
-
-.net i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--bad);
-}
-
+.net.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform 0.35s var(--spring), opacity 0.2s; }
+.net i { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 .net.up i { background: var(--ok); }
 
 .a2 {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2306,9 +1857,8 @@ html.dark .tb.on {
   font-size: 13px;
   color: var(--ink-2);
 }
-
 .a2 p { flex: 1; }
-.a2 b { display: block; color: var(--ink); font-size: 13.5px; }
+.a2 b { display: block; color: var(--ink); font-size: 14px; }
 
 /* Maintenance overlay */
 #mnt {
@@ -2320,34 +1870,18 @@ html.dark .tb.on {
   justify-items: center;
   padding: 24px 16px;
   text-align: center;
-  background: rgba(14, 20, 32, 0.72);
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
-
 #mnt.on { display: grid; }
-
-#mnt .box {
-  max-width: 380px;
-  width: 100%;
-  padding: 28px 24px;
-  border-radius: var(--r-xl);
-}
-
-#mnt h2 { font-size: 22px; margin: 12px 0 8px; }
+#mnt .box { max-width: 380px; width: 100%; padding: 28px 22px; border-radius: var(--r-xl); }
+#mnt h2 { font-size: 23px; margin: 10px 0 8px; }
 #mnt p { color: var(--ink-2); font-size: 14px; line-height: 1.5; }
-#mnt .note {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  font-size: 13px;
-  color: var(--ink-2);
-  text-align: left;
-}
+#mnt .note { margin-top: 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill); font-size: 13px; color: var(--ink-2); text-align: left; }
 
 /* Desktop Responsive Layout */
-.lgG {
-  display: block;
-}
+.lgG { display: block; }
 
 @media (min-width: 760px) {
   .w, .top-bar { max-width: 820px; }
@@ -2358,17 +1892,12 @@ html.dark .tb.on {
   .w, .top-bar { max-width: 1060px; }
   .lgG {
     display: grid;
-    grid-template-columns: 372px minmax(0, 1fr);
-    gap: 28px;
+    grid-template-columns: 376px minmax(0, 1fr);
+    gap: 26px;
     align-items: start;
   }
-  .lgG > .lc {
-    position: sticky;
-    top: 88px;
-  }
-  .lgG > .rc > .step:first-of-type {
-    margin-top: 4px;
-  }
+  .lgG > .lc { position: sticky; top: 86px; }
+  .lgG > .rc > .step:first-of-type { margin-top: 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2380,9 +1909,15 @@ html.dark .tb.on {
 </style>
 </head>
 <body>
+<div class="stage" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="logo" viewBox="0 0 120 80"><g fill="none" stroke="#c8aa76" stroke-linecap="round"><path d="M6 36h14M2 43h12M8 50h10" stroke-width="3.5"/><path d="M104 40C112 52 92 68 56 70 24 72 6 62 12 50" stroke-width="6" transform="rotate(-8 60 50)"/></g><rect x="47" y="3" width="22" height="34" rx="6" transform="rotate(14 58 20)" fill="none" stroke="#182334" stroke-width="3.5"/><g fill="none" stroke="#182334" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" transform="skewX(-14) translate(14 0)"><path d="M24 62V32l24 30V32M60 62V32h14a9 9 0 0 1 0 18H60m14 0 10 12"/></g><path d="M92 14h4l3 9h9" fill="none" stroke="#182334" stroke-width="2.5" stroke-linecap="round"/><circle cx="100" cy="28" r="2" fill="#182334"/><circle cx="108" cy="28" r="2" fill="#182334"/></symbol>
+<filter id="lg-refract" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"/>
+  <feGaussianBlur in="n" stdDeviation="6" result="nb"/>
+  <feDisplacementMap in="SourceGraphic" in2="nb" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+</filter>
+<symbol id="logo" viewBox="0 0 120 80"><g fill="none" stroke="#32ade6" stroke-linecap="round"><path d="M6 36h14M2 43h12M8 50h10" stroke-width="3.5"/><path d="M104 40C112 52 92 68 56 70 24 72 6 62 12 50" stroke-width="6" transform="rotate(-8 60 50)"/></g><rect x="47" y="3" width="22" height="34" rx="6" transform="rotate(14 58 20)" fill="none" stroke="#007aff" stroke-width="3.5"/><g fill="none" stroke="#007aff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" transform="skewX(-14) translate(14 0)"><path d="M24 62V32l24 30V32M60 62V32h14a9 9 0 0 1 0 18H60m14 0 10 12"/></g><path d="M92 14h4l3 9h9" fill="none" stroke="#007aff" stroke-width="2.5" stroke-linecap="round"/><circle cx="100" cy="28" r="2" fill="#007aff"/><circle cx="108" cy="28" r="2" fill="#007aff"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-cart" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
 <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7M17 12H7"/></symbol>
@@ -2411,28 +1946,28 @@ html.dark .tb.on {
 
 <main id="vAuth" class="auth" hidden>
   <div class="alogo">
-    <div class="alogo-badge"><svg viewBox="0 0 120 80" role="img" aria-label="NokosReceh"><use href="#logo"/></svg></div>
+    <div class="alogo-badge lg-chrome"><svg viewBox="0 0 120 80" role="img" aria-label="NokosReceh"><use href="#logo"/></svg></div>
     <h1>Nokos<b>Receh</b></h1>
     <p>Nomor virtual untuk verifikasi OTP instan</p>
   </div>
-  <form id="fAuth" class="glass card">
+  <form id="fAuth" class="lg-chrome card">
     <h2 id="aT">Masuk akun</h2>
     <p class="mut" id="aD"></p>
     <label class="f">Username
-      <input id="aU" class="inp" autocomplete="username" autocapitalize="none" autocorrect="off" placeholder="Masukkan username">
+      <input id="aU" class="inp" autocomplete="username" autocapitalize="none" autocorrect="off" placeholder="Username kamu">
     </label>
     <label class="f">Password
       <div class="pw">
-        <input id="aP" class="inp" type="password" autocomplete="current-password" placeholder="Masukkan password">
+        <input id="aP" class="inp" type="password" autocomplete="current-password" placeholder="Password">
         <button type="button" class="eye" id="aEye" aria-label="Lihat password"><svg class="i"><use href="#i-eye"/></svg></button>
       </div>
     </label>
     <label class="f" id="aPW" hidden>Nomor WhatsApp<span class="req">Wajib</span>
-      <input id="aPh" class="inp" type="tel" inputmode="tel" autocomplete="tel" placeholder="081234567890">
+      <input id="aPh" class="inp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 081234567890">
       <p class="hint">Dipakai admin untuk memberi kabar jika ada kendala pesanan. Pastikan aktif di WhatsApp.</p>
     </label>
     <label class="f" id="aRW" hidden>Kode referral (opsional)
-      <input id="aR" class="inp" autocomplete="off" placeholder="K7MP2X">
+      <input id="aR" class="inp" autocomplete="off" placeholder="Contoh: K7MP2X">
     </label>
     <p class="err" id="aE" hidden role="alert"></p>
     <button class="btn p blk" id="aS">Masuk</button>
@@ -2447,7 +1982,7 @@ html.dark .tb.on {
 
 <div id="vApp" hidden>
   <header class="top">
-    <div class="top-bar">
+    <div class="top-bar lg-chrome lg-refract">
       <div class="brand-wrap">
         <div class="brand-mark"><svg viewBox="0 0 120 80" aria-hidden="true"><use href="#logo"/></svg></div>
         <div class="greet">
@@ -2467,7 +2002,7 @@ html.dark .tb.on {
 
   <main class="w">
     <section id="tBeli">
-      <button class="actb" id="actBar" hidden>
+      <button class="actb lg-panel" id="actBar" hidden>
         <span class="actd"></span>
         <span class="actx"><b id="actT">—</b><small id="actS">—</small></span>
         <svg class="i"><use href="#i-chev"/></svg>
@@ -2497,7 +2032,7 @@ html.dark .tb.on {
             </div>
           </div>
 
-          <div class="qbar" aria-label="Menu cepat">
+          <div class="qbar lg-panel" aria-label="Menu cepat">
             <button class="qbtn" data-go="otp">
               <span class="qic"><svg class="i"><use href="#i-msg"/></svg></span>
               <span>Cek OTP</span>
@@ -2524,11 +2059,11 @@ html.dark .tb.on {
           </div>
 
           <div class="step dsp"><b>1</b>Pilih layanan &amp; provider</div>
-          <div class="pnl">
+          <div class="pnl lg-panel">
             <button class="svr" id="bSvc">
               <span id="sLg"></span>
               <div>
-                <small>Layanan tujuan OTP</small>
+                <small>Nomor dipakai untuk</small>
                 <b id="sNm">Pilih</b>
               </div>
               <em>Ganti</em>
@@ -2537,7 +2072,7 @@ html.dark .tb.on {
               <svg class="i"><use href="#i-star"/></svg>
               <span>Jadikan favorit</span>
             </button>
-            <div class="sl">Provider</div>
+            <div class="sl">Pilih provider</div>
             <div class="prov" id="sgSv">
               <div class="seg">
                 <button class="on" data-sv="s1">Provider Hemat</button>
@@ -2582,19 +2117,19 @@ html.dark .tb.on {
     <section id="tOtp" hidden>
       <div class="ph">
         <h2>Kode OTP</h2>
-        <p class="disc">Catatan: Diamkan nomor minimal 24 jam setelah verifikasi untuk mencegah ban spam.</p>
+        <p class="disc">Disclaimer: Nokos wajib didiamkan minimal 24 jam setelah verifikasi untuk menghindari ban spam.</p>
       </div>
-      <div class="emp" id="otpE">
+      <div class="emp lg-panel" id="otpE">
         <div class="emp-ic"><svg class="i"><use href="#i-msg"/></svg></div>
         <b>Belum ada nomor aktif</b>
-        Beli nomor virtual terlebih dahulu, kode OTP akan tampil otomatis di sini.
+        Beli nomor dulu, kode OTP akan tampil otomatis di sini.
         <div class="flow">
           <span><svg class="i"><use href="#i-wallet"/></svg>Top up</span>
           <span><svg class="i"><use href="#i-cart"/></svg>Beli nomor</span>
           <span><svg class="i"><use href="#i-qr"/></svg>Bayar QRIS</span>
           <span><svg class="i"><use href="#i-msg"/></svg>Terima OTP</span>
         </div>
-        <button class="btn p" style="margin-top:20px" data-go="beli">Beli nomor sekarang</button>
+        <button class="btn p" style="margin-top:20px" data-go="beli">Beli nomor</button>
       </div>
       <div id="otpL" hidden></div>
     </section>
@@ -2602,16 +2137,16 @@ html.dark .tb.on {
     <section id="tRiw" hidden>
       <div class="ph">
         <h2>Riwayat</h2>
-        <p>Semua transaksi pembelian nomor dan top up QRIS</p>
+        <p>Semua transaksi nomor dan top up QRIS</p>
       </div>
       <div class="seg" id="sgH" style="margin-bottom:12px">
         <button class="on" data-hs="buy">Pembelian</button>
         <button data-hs="dep">Top up</button>
       </div>
       <div class="tbar" id="hBar">
-        <input class="inp" id="hQ" placeholder="Cari layanan atau nomor">
+        <input class="inp" id="hQ" placeholder="Cari layanan / nomor">
         <select class="inp" id="hF" style="max-width:150px">
-          <option value="">Semua status</option>
+          <option value="">Semua</option>
           <option value="ok">Berhasil</option>
           <option value="wait">Menunggu</option>
           <option value="bad">Gagal</option>
@@ -2621,7 +2156,7 @@ html.dark .tb.on {
     </section>
 
     <section id="tProf" hidden>
-      <div class="prof">
+      <div class="prof lg-panel">
         <div class="av" id="pAv">?</div>
         <div class="pm">
           <h3 id="pU">—</h3>
@@ -2634,18 +2169,18 @@ html.dark .tb.on {
         <div>
           <h3>Ajak teman, dapat bonus</h3>
           <p>Bagikan kode referral akunmu ke teman</p>
-          <button class="btn gold" data-open-info>Lihat kode saya</button>
+          <button class="btn" data-open-info>Lihat kode saya</button>
         </div>
         <div class="ref-ic" aria-hidden="true"><svg class="i"><use href="#i-gift"/></svg></div>
       </div>
 
-      <div class="menu" id="menu"></div>
+      <div class="menu lg-panel" id="menu"></div>
       <button class="btn d blk" style="margin-top:16px" id="bOutAsk"><svg class="i"><use href="#i-out"/></svg>Keluar dari akun</button>
     </section>
   </main>
 
   <nav class="tabs" aria-label="Navigasi utama">
-    <div class="tin" id="tin">
+    <div class="tin lg-chrome lg-refract" id="tin">
       <span class="ind"></span>
       <button class="tb on" data-go="beli"><svg class="i"><use href="#i-cart"/></svg>Beli</button>
       <button class="tb" data-go="otp"><svg class="i"><use href="#i-msg"/></svg>OTP</button>
@@ -2656,7 +2191,7 @@ html.dark .tb.on {
 </div>
 
 <!-- Bottom Sheets -->
-<div class="bd" id="sDep"><div class="sheet"><div class="hd"></div><h3>Top up saldo</h3><p class="mut">Pilih nominal lalu scan QRIS dari e-wallet atau m-banking</p>
+<div class="bd" id="sDep"><div class="sheet"><div class="hd"></div><h3>Top up saldo</h3><p class="mut">Pilih nominal, lalu scan QRIS dari e-wallet atau m-banking.</p>
   <div class="amts" id="amts"></div>
   <label class="f">Nominal (Rp)<input class="inp mono" type="number" inputmode="numeric" id="dAmt" min="1000" step="1000"></label>
   <p class="mut" id="dSum" style="margin-top:10px"></p>
@@ -2664,7 +2199,7 @@ html.dark .tb.on {
     <div style="max-width:224px;margin:0 auto 10px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <span class="hint" style="margin:0">Sisa waktu</span>
-        <b id="qT" class="mono" style="font-size:13px">—</b>
+        <b id="qT" class="mono" style="font-size:13.5px">—</b>
       </div>
       <div class="bar"><i id="qBar"></i></div>
     </div>
@@ -2676,12 +2211,12 @@ html.dark .tb.on {
   <button class="btn blk" data-x>Tutup</button>
 </div></div>
 
-<div class="bd" id="sSvc"><div class="sheet"><div class="hd"></div><h3>Pilih layanan</h3><p class="mut">Aplikasi atau situs yang meminta kode OTP</p>
+<div class="bd" id="sSvc"><div class="sheet"><div class="hd"></div><h3>Pilih layanan</h3><p class="mut">Aplikasi atau situs yang meminta kode OTP.</p>
   <input class="inp" id="svQ" placeholder="Cari layanan" aria-label="Cari layanan">
   <div class="svl" id="svL"></div>
 </div></div>
 
-<div class="bd" id="sBuy"><div class="sheet"><div class="hd"></div><h3>Konfirmasi pembelian</h3><p class="mut">Periksa detail sebelum saldo dipotong</p>
+<div class="bd" id="sBuy"><div class="sheet"><div class="hd"></div><h3>Konfirmasi pembelian</h3><p class="mut">Periksa detail sebelum saldo dipotong.</p>
   <div id="bBody"></div>
   <button class="btn p blk" id="bGo" style="margin-top:16px">Konfirmasi beli</button>
   <button class="btn blk" data-x>Batalkan</button>
@@ -2689,7 +2224,7 @@ html.dark .tb.on {
 
 <div class="bd" id="sInfo"><div class="sheet"><div class="hd"></div><h3>Informasi akun</h3>
   <div id="iBody" style="margin-top:8px"></div>
-  <div class="card-box" style="padding:14px;border-radius:14px;margin-top:14px">
+  <div class="lg-row" style="padding:14px;border-radius:18px;margin-top:14px">
     <div class="mut" style="font-weight:600">Link referral kamu</div>
     <div id="rLink" class="mono" style="font-size:12.5px;word-break:break-all;margin:6px 0 12px">—</div>
     <div style="display:flex;gap:8px">
@@ -2708,7 +2243,7 @@ html.dark .tb.on {
 
 <div class="bd" id="sWa" data-lock><div class="sheet"><div class="hd"></div><h3>Lengkapi nomor WhatsApp</h3>
   <p class="mut" style="margin:6px 0 14px">Nomor ini dipakai admin untuk menghubungi jika ada kendala pada pesananmu.</p>
-  <label class="f">Nomor WhatsApp<span class="req">Wajib</span><input id="wPh" class="inp" type="tel" inputmode="tel" autocomplete="tel" placeholder="081234567890"></label>
+  <label class="f">Nomor WhatsApp<span class="req">Wajib</span><input id="wPh" class="inp" type="tel" inputmode="tel" autocomplete="tel" placeholder="Contoh: 081234567890"></label>
   <p class="err" id="wE" hidden></p>
   <button class="btn p blk" id="wGo" style="margin-top:16px">Simpan nomor</button>
   <button class="btn blk" id="wX" data-x hidden style="margin-top:8px">Batal</button>
@@ -2729,7 +2264,7 @@ html.dark .tb.on {
 <div class="bd" id="sRep"><div class="sheet"><div class="hd"></div><h3>Buat laporan</h3>
   <p class="mut">Isi nomor WhatsApp aktif. Username akunmu ikut terkirim ke admin.</p>
   <label class="f">Nomor WhatsApp *<input class="inp" id="rWa" type="tel" inputmode="tel" placeholder="62812xxxxxxx"></label>
-  <label class="f">Pesan<input class="inp" id="rMsg" placeholder="Jelaskan kendala pesanan"></label>
+  <label class="f">Pesan<input class="inp" id="rMsg" placeholder="Ceritakan masalahnya"></label>
   <button class="btn p blk" id="bRepGo" style="margin-top:16px">Kirim laporan</button>
   <button class="btn blk" data-x>Batal</button>
 </div></div>
@@ -2737,8 +2272,8 @@ html.dark .tb.on {
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="mnt" aria-live="polite">
-  <div class="box card-box">
-    <svg class="i" style="width:36px;height:36px;color:var(--gold-ink)"><use href="#i-alert"/></svg>
+  <div class="box lg-chrome">
+    <svg class="i" style="width:38px;height:38px;color:var(--ac)"><use href="#i-alert"/></svg>
     <h2>Sedang maintenance</h2>
     <p>Toko sedang dalam pembaruan sistem. Kamu tetap bisa masuk, namun beberapa fitur sementara dibatasi.</p>
     <div class="note" id="mntNote">Mohon tunggu sebentar. Coba muat ulang atau hubungi CS jika butuh bantuan segera.</div>
@@ -2907,7 +2442,7 @@ const api=(a,p={})=>post('/api/nokos',{action:a,...p},1),auth=(a,p={})=>post('/a
 /* Logo layanan & bendera */
 const BC={wa:'#25d366',tg:'#2aabee',ig:'linear-gradient(45deg,#feda75,#d62976,#4f5bd5)',fb:'#1877f2',lf:'#111827',ds:'#5865f2',nf:'#e50914',oi:'#fe3c72',tw:'#111827'};
 const GL={wa:'<path d="M12 5a7 7 0 0 0-6 10.5L5 19l3.6-.9A7 7 0 1 0 12 5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 9c.2 2.3 2.2 4.3 4.6 4.6l.9-1.1-1.5-.8-.7.5a3 3 0 0 1-1.7-1.7l.5-.7-.8-1.5z" fill="#fff"/>',tg:'<path d="M18.5 6.5 5.5 11.6l3.5 1.3 1.3 4.1 2-2.5 3.3 2.4z" fill="#fff"/>',ig:'<rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="15.3" cy="8.7" r=".9" fill="#fff"/>',fb:'<path d="M13.2 19v-6h2l.4-2.5h-2.4V9c0-.7.3-1.2 1.3-1.2h1.2V5.6c-.2 0-1-.1-1.9-.1-1.9 0-3.1 1.1-3.1 3.2v1.8H8.7V13h2v6z" fill="#fff"/>',lf:'<path d="M13.5 6v8.2a2.7 2.7 0 1 1-2.7-2.7M13.5 6c.3 1.9 1.5 3.1 3.5 3.3" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',tw:'<path d="M7 7l10 10M17 7 7 17" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>'};
-const lg=(c,n)=>{let b=BC[c];if(!b){let h=0;for(const x of c+n)h+=x.charCodeAt(0);b='hsl('+h*37%360+' 48% 42%)'}return'<span class="lg" style="background:'+b+'">'+(GL[c]?'<svg viewBox="0 0 24 24">'+GL[c]+'</svg>':esc((n||c||'?')[0].toUpperCase()))+'</span>'};
+const lg=(c,n)=>{let b=BC[c];if(!b){let h=0;for(const x of c+n)h+=x.charCodeAt(0);b='hsl('+h*37%360+' 65% 50%)'}return'<span class="lg" style="background:'+b+'">'+(GL[c]?'<svg viewBox="0 0 24 24">'+GL[c]+'</svg>':esc((n||c||'?')[0].toUpperCase()))+'</span>'};
 const nk=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/saint/g,'st').replace(/[^a-z]/g,'');
 let ISO=null;
 const FB={};'0:ru:7:Russia;1:ua:380:Ukraine;2:kz:7:Kazakhstan;3:cn:86:China;4:ph:63:Philippines;5:mm:95:Myanmar;6:id:62:Indonesia;7:my:60:Malaysia;8:ke:254:Kenya;9:tz:255:Tanzania;10:vn:84:Vietnam;11:kg:996:Kyrgyzstan;12:us:1:USA;13:il:972:Israel;14:hk:852:Hong Kong;15:pl:48:Poland;16:gb:44:England;17:mg:261:Madagascar;18:cd:243:DR Congo;19:ng:234:Nigeria;20:mo:853:Macao;21:eg:20:Egypt;22:in:91:India;23:ie:353:Ireland;24:kh:855:Cambodia;25:la:856:Laos;26:ht:509:Haiti;27:ci:225:Ivory Coast;28:gm:220:Gambia;29:rs:381:Serbia;30:ye:967:Yemen;31:za:27:South Africa;32:ro:40:Romania;33:co:57:Colombia;34:ee:372:Estonia;35:az:994:Azerbaijan;36:ca:1:Canada;37:ma:212:Morocco;38:gh:233:Ghana;39:ar:54:Argentina;40:uz:998:Uzbekistan;41:cm:237:Cameroon;42:td:235:Chad;43:de:49:Germany;44:lt:370:Lithuania;45:hr:385:Croatia;46:se:46:Sweden;47:iq:964:Iraq;48:nl:31:Netherlands;49:lv:371:Latvia;50:at:43:Austria;51:by:375:Belarus;52:th:66:Thailand;53:sa:966:Saudi Arabia;54:mx:52:Mexico;55:tw:886:Taiwan;56:es:34:Spain;57:ir:98:Iran;58:dz:213:Algeria;59:si:386:Slovenia;60:bd:880:Bangladesh;61:sn:221:Senegal;62:tr:90:Turkey;63:cz:420:Czech Republic;64:lk:94:Sri Lanka;65:pe:51:Peru;66:pk:92:Pakistan;67:nz:64:New Zealand;68:gn:224:Guinea;69:ml:223:Mali;70:ve:58:Venezuela;71:et:251:Ethiopia;72:mn:976:Mongolia;73:br:55:Brazil;74:af:93:Afghanistan;75:ug:256:Uganda;76:ao:244:Angola;77:cy:357:Cyprus;78:fr:33:France;79:pg:675:Papua New Guinea;80:mz:258:Mozambique;81:np:977:Nepal;82:be:32:Belgium;83:bg:359:Bulgaria;84:hu:36:Hungary;85:md:373:Moldova;86:it:39:Italy;87:py:595:Paraguay;88:hn:504:Honduras;89:tn:216:Tunisia;90:ni:505:Nicaragua;91:tl:670:Timor-Leste;92:bo:591:Bolivia;93:cr:506:Costa Rica;94:gt:502:Guatemala;95:ae:971:UAE;96:zw:263:Zimbabwe;97:pr:1:Puerto Rico;98:sd:249:Sudan;99:tg:228:Togo;100:kw:965:Kuwait;101:sv:503:El Salvador;102:ly:218:Libya;103:jm:1:Jamaica;104:tt:1:Trinidad and Tobago;105:ec:593:Ecuador;106:sz:268:Eswatini;107:om:968:Oman;108:ba:387:Bosnia and Herzegovina;109:do:1:Dominican Republic;110:sy:963:Syria;111:qa:974:Qatar;112:pa:507:Panama;113:cu:53:Cuba;114:mr:222:Mauritania;115:sl:232:Sierra Leone;116:jo:962:Jordan;117:pt:351:Portugal;118:bb:1:Barbados;119:bi:257:Burundi;120:bj:229:Benin;121:bn:673:Brunei;122:bs:1:Bahamas;123:bw:267:Botswana;124:bz:501:Belize;125:cf:236:Central African Republic;126:dm:1:Dominica;127:gd:1:Grenada;128:ge:995:Georgia;129:gr:30:Greece;130:gw:245:Guinea-Bissau;131:gy:592:Guyana;132:is:354:Iceland;133:km:269:Comoros;134:kn:1:Saint Kitts and Nevis;135:lr:231:Liberia;136:ls:266:Lesotho;137:mw:265:Malawi;138:na:264:Namibia;139:ne:227:Niger;140:rw:250:Rwanda;141:sk:421:Slovakia;142:sr:597:Suriname;143:tj:992:Tajikistan;144:mc:377:Monaco;145:bh:973:Bahrain;147:zm:260:Zambia;148:am:374:Armenia;149:so:252:Somalia;150:cg:242:Congo;151:cl:56:Chile;152:bf:226:Burkina Faso;153:lb:961:Lebanon;154:ga:241:Gabon;155:al:355:Albania;156:uy:598:Uruguay;157:mu:230:Mauritius;158:bt:975:Bhutan;159:mv:960:Maldives;161:tm:993:Turkmenistan;163:fi:358:Finland;165:lu:352:Luxembourg;171:me:382:Montenegro;172:dk:45:Denmark;173:ch:41:Switzerland;174:no:47:Norway;175:au:61:Australia;176:er:291:Eritrea;177:ss:211:South Sudan;182:jp:81:Japan;183:mk:389:North Macedonia;184:sc:248:Seychelles;186:cv:238:Cape Verde;187:us:1:USA;188:ps:970:Palestine;189:fj:679:Fiji;190:kr:82:South Korea;196:sg:65:Singapore'.split(';').forEach(x=>{const a=x.split(':');FB[a[0]]={i:a[1],d:'+'+a[2],n:a[3]}});
@@ -2947,7 +2482,7 @@ function showAuth(){
   $('#vAuth').hidden=false;
   const l=S.mode==='login';
   $('#aT').textContent=l?'Masuk akun':'Daftar akun';
-  $('#aD').textContent=l?'Masuk untuk top up, beli nomor, dan cek OTP':'Buat akun baru';
+  $('#aD').textContent=l?'Masuk untuk top up, beli nomor, dan cek OTP.':'Buat akun baru.';
   $('#aS').textContent=l?'Masuk':'Daftar sekarang';
   $('#aRW').hidden=l;$('#aPW').hidden=l;
   $('#aP').autocomplete=l?'current-password':'new-password';
@@ -2988,6 +2523,8 @@ function go(t){
   S.tab=t;
   TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);
   $$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));
+  const ind=$('.ind');
+  if(ind){ind.classList.remove('lgs');void ind.offsetWidth;ind.classList.add('lgs')}
   $('#tin').style.setProperty('--k',TABS.indexOf(t));
   scrollTo({top:0});
   if(t==='otp')renderOtp();
@@ -3033,7 +2570,7 @@ function renderSvc(){
   const ws=$('#wSvcNm');if(ws)ws.textContent=S.svc.name;
   const on=!!SFAV[S.svc.code];
   $('#bSFav').classList.toggle('on',on);
-  $('#bSFav span').textContent=on?'Favorit · hapus':'Jadikan favorit';
+  $('#bSFav span').textContent=on?'Favorit · ketuk untuk hapus':'Jadikan favorit';
 }
 function renderQuick(){
   const seen={},out=[];
@@ -3113,12 +2650,12 @@ function offers(){
   $('#lMeta').textContent=S.loading?'Memuat harga…':rows.length?rows.length+' negara tersedia · '+s.name:S.fail?'Gagal memuat':'Tidak ada hasil';
   if(S.loading){L.innerHTML='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';return}
   if(!rows.length){
-    L.innerHTML='<div class="emp"><div class="emp-ic">'+I('globe')+'</div><b>'+(S.fail?'Gagal memuat harga':'Tidak ada negara')+'</b>'+esc(S.fail||'Ubah pencarian atau filter harga.')+(S.fail?'<br><button class="btn p" style="margin-top:16px" id="bRetry">Coba lagi</button>':'')+'</div>';
+    L.innerHTML='<div class="emp lg-panel"><div class="emp-ic">'+I('globe')+'</div><b>'+(S.fail?'Gagal memuat harga':'Tidak ada negara')+'</b>'+esc(S.fail||'Ubah pencarian atau filter harga.')+(S.fail?'<br><button class="btn p" style="margin-top:16px" id="bRetry">Coba lagi</button>':'')+'</div>';
     return;
   }
   L.innerHTML=rows.slice(0,S.lim||24).map((r,i)=>{
     const id=r.countryId,n=cname(id,r.countryName),d=dial(id),best=i===0&&S.sort==='price';
-    return'<div class="off'+(best?' best':'')+'">'+flag(n)+'<div class="om"><div class="nm">'+esc(n)+(d?'<span class="dl">'+esc(d)+'</span>':'')+(best?'<span class="bdg">Termurah</span>':'')+'<button class="fv'+(FAV[id]?' on':'')+'" data-fav="'+id+'" aria-label="Favorit">'+I('star')+'</button></div><span class="stk">Stok '+Number(r.count).toLocaleString('id-ID')+'</span></div><div class="ob"><b>'+rp(r.priceIdr)+'</b><button class="btn or" data-buy="'+id+'">'+I('cart')+'Beli</button></div></div>';
+    return'<div class="off lg-row'+(best?' best':'')+'">'+flag(n)+'<div class="om"><div class="nm">'+esc(n)+(d?'<span class="dl">'+esc(d)+'</span>':'')+(best?'<span class="bdg">Termurah</span>':'')+'<button class="fv'+(FAV[id]?' on':'')+'" data-fav="'+id+'" aria-label="Favorit">'+I('star')+'</button></div><span class="stk">Stok '+Number(r.count).toLocaleString('id-ID')+'</span></div><div class="ob"><b>'+rp(r.priceIdr)+'</b><button class="btn or" data-buy="'+id+'">'+I('cart')+'Beli</button></div></div>';
   }).join('')+(rows.length>(S.lim||24)?'<button class="btn blk" data-more>Tampilkan lebih banyak ('+(rows.length-(S.lim||24))+')</button>':'');
 }
 $('#oList').onclick=e=>{
@@ -3168,7 +2705,7 @@ const tmrTxt=e=>{const l=e-Date.now();return l>0?'Sisa waktu: '+fmt(l):'Waktu ha
 function ordCard(h,hist){
   const ok=!!h.code,w=live(h),id=esc(h.activation_id),dl=dial(h.countryId),e=expOf(h);
   const st=ok?'Kode diterima':w?(e<Date.now()?'Kedaluwarsa':'Menunggu kode'):isWait(h)?'Kedaluwarsa':/CANCEL/.test(h.status||'')?'Dibatalkan':'Gagal';
-  let x='<div class="oc" data-id="'+id+'"><div class="ocH"><div class="hi">'+I('msg')+'</div><div class="ocT"><b>'+esc(h.serviceName||h.service)+'</b><span class="mut">'+esc(cname(h.countryId,h.countryName))+(dl?' ('+dl+')':'')+' · '+rp(h.price)+(hist?' · '+when(h.at):'')+'</span></div><span class="pill'+(ok?'':w&&e>Date.now()?' w':' b')+'">'+st+'</span></div>';
+  let x='<div class="oc lg-panel" data-id="'+id+'"><div class="ocH"><div class="hi">'+I('msg')+'</div><div class="ocT"><b>'+esc(h.serviceName||h.service)+'</b><span class="mut">'+esc(cname(h.countryId,h.countryName))+(dl?' ('+dl+')':'')+' · '+rp(h.price)+(hist?' · '+when(h.at):'')+'</span></div><span class="pill'+(ok?'':w&&e>Date.now()?' w':' b')+'">'+st+'</span></div>';
   if(h.phone)x+='<button class="tel" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">+'+esc(h.phone)+'</button>';
   const nb='<button class="btn sm" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">Salin nomor</button><button class="btn sm" data-a="cl" data-id="'+id+'">Tanpa kode negara</button>';
   if(w)x+='<div class="ocW"><span class="tmr'+(e-Date.now()<12e4?' w':'')+'" data-exp="'+e+'">'+tmrTxt(e)+'</span><div class="rb">'+nb+'</div><button class="btn d blk" data-a="cancel" data-id="'+id+'">Batalkan &amp; refund</button></div>';
@@ -3179,7 +2716,7 @@ function ordCard(h,hist){
 function histCard(h){
   const ok=!!h.code,w=live(h),e=expOf(h),id=esc(h.activation_id),late=w&&e<Date.now();
   const st=ok?'Berhasil':w?(late?'Kedaluwarsa':'Menunggu'):isWait(h)?'Kedaluwarsa':/CANCEL/.test(h.status||'')?'Dibatalkan':'Gagal';
-  let x='<div class="hc"><div class="hi">'+I('msg')+'</div><div style="flex:1;min-width:0"><b>'+esc(h.serviceName||h.service)+'</b><div class="mut mono">+'+esc(h.phone)+' · '+rp(h.price)+'</div><div class="mut">'+when(h.at)+'<span class="pill'+(ok?'':w&&!late?' w':' b')+'">'+st+'</span></div>'+(h.countryId?'<div class="mut">'+esc(cname(h.countryId,h.countryName))+'</div>':'')+(ok?'<div class="mut">OTP: <b class="mono">'+esc(h.code)+'</b></div>':'');
+  let x='<div class="hc lg-row"><div class="hi">'+I('msg')+'</div><div style="flex:1;min-width:0"><b>'+esc(h.serviceName||h.service)+'</b><div class="mut mono">+'+esc(h.phone)+' · '+rp(h.price)+'</div><div class="mut">'+when(h.at)+'<span class="pill'+(ok?'':w&&!late?' w':' b')+'">'+st+'</span></div>'+(h.countryId?'<div class="mut">'+esc(cname(h.countryId,h.countryName))+'</div>':'')+(ok?'<div class="mut">OTP: <b class="mono">'+esc(h.code)+'</b></div>':'');
   if(w)x+='<div class="htm'+(e-Date.now()<12e4?' w':'')+'" data-exp="'+e+'">'+tmrTxt(e)+'</div><div class="hbt"><button class="btn sm" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">Salin nomor</button><button class="btn sm" data-a="cl" data-id="'+id+'">Tanpa kode negara</button><button class="btn d sm" data-a="cancel" data-id="'+id+'">Batalkan &amp; refund</button></div>';
   else if(ok)x+='<div class="hbt"><button class="btn sm" data-a="cp" data-m="OTP disalin" data-v="'+esc(h.code)+'">Salin kode</button><button class="btn sm" data-a="cp" data-m="Nomor disalin" data-v="'+esc(h.phone)+'">Salin nomor</button></div>';
   return x+'<button class="btn sm" style="margin-top:10px" data-again="'+esc(h.service)+'" data-an="'+esc(h.serviceName||h.service)+'" data-ac="'+esc(h.countryId||'')+'">Beli lagi</button></div></div>';
@@ -3253,7 +2790,7 @@ function renderHist(){
   const L=$('#hList');$('#hBar').hidden=S.hs==='dep';
   if(S.hs==='dep'){
     const l=S.dep.slice().sort((a,b)=>b.at-a.at);
-    L.innerHTML=l.length?l.map(depCard).join(''):'<div class="emp"><div class="emp-ic">'+I('wallet')+'</div><b>Belum ada top up</b>Top up QRIS yang kamu buat akan tampil di sini.</div>';
+    L.innerHTML=l.length?l.map(depCard).join(''):'<div class="emp lg-panel"><div class="emp-ic">'+I('wallet')+'</div><b>Belum ada top up</b>Top up QRIS yang kamu buat akan tampil di sini.</div>';
     resolveDeps();return;
   }
   let l=S.hist.slice();const q=S.hq.toLowerCase();
@@ -3261,7 +2798,7 @@ function renderHist(){
   if(S.hf==='ok')l=l.filter(h=>h.code);
   if(S.hf==='wait')l=l.filter(h=>!h.code&&h.status==='STATUS_WAIT_CODE');
   if(S.hf==='bad')l=l.filter(h=>!h.code&&h.status!=='STATUS_WAIT_CODE');
-  L.innerHTML=l.length?l.map(histCard).join(''):'<div class="emp"><div class="emp-ic">'+I('clock')+'</div><b>Belum ada riwayat</b>Pembelian nomor akan tampil di sini.</div>';
+  L.innerHTML=l.length?l.map(histCard).join(''):'<div class="emp lg-panel"><div class="emp-ic">'+I('clock')+'</div><b>Belum ada riwayat</b>Pembelian nomor akan tampil di sini.</div>';
 }
 $('#hList').onclick=e=>{
   const b=e.target.closest('[data-again]');if(!b)return;
@@ -3300,7 +2837,7 @@ const depRefresh=()=>{if(S.tab==='riw'&&S.hs==='dep')renderHist()};
 const dtFull=t=>{const x=new Date(t);return x.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+' · '+x.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).replace(/\./g,':')};
 function depCard(d){
   const st=depSt(d),amt=st==='paid'?(d.credited||d.amount):d.amount,lab=st==='paid'?'Berhasil':st==='pending'?'Menunggu pembayaran':'Kedaluwarsa';
-  return'<div class="hc dp" data-dp="'+esc(d.id)+'" role="button"><div class="hi">'+I('wallet')+'</div><div style="flex:1;min-width:0"><b>Top up QRIS</b><div class="mut mono">'+(st==='paid'?'+':'')+rp(amt)+' · '+when(d.at)+'</div><div class="mut">ID '+esc(d.id)+'<span class="pill'+(st==='paid'?'':st==='pending'?' w':' b')+'">'+lab+'</span></div>'+(st==='pending'?'<div class="htm" data-dexp="'+d.exp+'">Sisa waktu bayar: '+fmtH(d.exp-Date.now())+'</div>':'')+'<div class="dpH">'+(st==='pending'?'Ketuk untuk bayar QRIS':st==='paid'?'Ketuk untuk lihat bukti':'Ketuk untuk buat ulang')+'</div></div></div>';
+  return'<div class="hc lg-row dp" data-dp="'+esc(d.id)+'" role="button"><div class="hi">'+I('wallet')+'</div><div style="flex:1;min-width:0"><b>Top up QRIS</b><div class="mut mono">'+(st==='paid'?'+':'')+rp(amt)+' · '+when(d.at)+'</div><div class="mut">ID '+esc(d.id)+'<span class="pill'+(st==='paid'?'':st==='pending'?' w':' b')+'">'+lab+'</span></div>'+(st==='pending'?'<div class="htm" data-dexp="'+d.exp+'">Sisa waktu bayar: '+fmtH(d.exp-Date.now())+'</div>':'')+'<div class="dpH">'+(st==='pending'?'Ketuk untuk bayar QRIS':st==='paid'?'Ketuk untuk lihat bukti':'Ketuk untuk buat ulang')+'</div></div></div>';
 }
 let rdAt=0;
 async function resolveDeps(force){
@@ -3317,7 +2854,7 @@ async function resolveDeps(force){
   }
   if(ch){saveDep();depRefresh()}
 }
-const dSub='Pilih nominal lalu scan QRIS dari e-wallet atau m-banking';
+const dSub='Pilih nominal, lalu scan QRIS dari e-wallet atau m-banking.';
 function openDep(){
   if(document.body.classList.contains('mnt-on'))return toast('Toko sedang maintenance. Top up ditutup sementara',1);
   QR=null;stopDep();$('#sDep').classList.remove('rs');$('#sDep h3').textContent='Top up saldo';
@@ -3381,24 +2918,24 @@ const rcRows=d=>{const c=d.credited||d.amount;return[['Status','Berhasil'],['Tan
 let RCP=null;
 function showRcp(d){
   RCP=d;const c=d.credited||d.amount;
-  $('#rcB').innerHTML='<div class="rck"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg></div><h3 class="rct">Top up berhasil</h3><div class="rca">'+rp(c)+'</div><div class="rcs">Saldo sudah masuk ke akunmu</div><div class="rcl">'+rcRows(d).map(r=>'<div class="rcr"><span>'+r[0]+'</span>'+(r[0]==='Status'?'<b class="pill">Berhasil</b>':r[0]==='ID transaksi'?'<b class="cpy mono" data-cpid="'+esc(d.id)+'">'+esc(d.id)+' '+I('copy')+'</b>':'<b>'+esc(r[1])+'</b>')+'</div>').join('')+'</div><div class="rcf">Bukti transaksi digital · NokosReceh</div>';
+  $('#rcB').innerHTML='<div class="rck"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4 10-10"/></svg></div><h3 class="rct">Top up berhasil</h3><div class="rca">'+rp(c)+'</div><div class="rcs">Saldo sudah masuk ke akunmu</div><div class="rcl">'+rcRows(d).map(r=>'<div class="rcr"><span>'+r[0]+'</span>'+(r[0]==='Status'?'<b class="pill">Berhasil</b>':r[0]==='ID transaksi'?'<b class="cpy mono" data-cpid="'+esc(d.id)+'">'+esc(d.id)+' '+I('copy')+'</b>':'<b>'+esc(r[1])+'</b>')+'</div>').join('')+'</div><div class="rcf">Bukti transaksi digital · NokosReceh</div>';
   open('sRcp');
 }
 function rcImg(d){
   const rows=rcRows(d),W=720,H=620+rows.length*76,c=document.createElement('canvas');c.width=W;c.height=H;
-  const x=c.getContext('2d'),F='"Plus Jakarta Sans",sans-serif',g=x.createLinearGradient(0,0,W,H);
-  g.addColorStop(0,'#213047');g.addColorStop(1,'#141e2e');x.fillStyle=g;x.fillRect(0,0,W,H);
-  x.fillStyle='#fcfbf8';x.font='700 34px '+F;x.textAlign='left';x.fillText('NokosReceh',48,84);
-  x.fillStyle='#c8aa76';x.font='600 22px '+F;x.fillText('Bukti transaksi',48,118);
-  x.fillStyle='#fcfbf8';x.beginPath();x.roundRect?x.roundRect(40,170,W-80,H-230,32):x.rect(40,170,W-80,H-230);x.fill();
-  x.fillStyle='#1d8455';x.beginPath();x.arc(W/2,170,50,0,7);x.fill();
+  const x=c.getContext('2d'),F='-apple-system,"Plus Jakarta Sans",sans-serif',g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#2f95ff');g.addColorStop(1,'#0062e3');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#fff';x.font='800 34px '+F;x.textAlign='left';x.fillText('NokosReceh',48,84);
+  x.globalAlpha=.85;x.font='600 22px '+F;x.fillText('Bukti transaksi',48,118);x.globalAlpha=1;
+  x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(40,170,W-80,H-230,36):x.rect(40,170,W-80,H-230);x.fill();
+  x.fillStyle='#34c759';x.beginPath();x.arc(W/2,170,52,0,7);x.fill();
   x.strokeStyle='#fff';x.lineWidth=8;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(W/2-20,170);x.lineTo(W/2-5,185);x.lineTo(W/2+22,155);x.stroke();
-  x.textAlign='center';x.fillStyle='#162032';x.font='700 34px '+F;x.fillText('Top up berhasil',W/2,282);
-  x.font='700 58px '+F;x.fillText(rp(d.credited||d.amount),W/2,356);
-  x.fillStyle='#5a657a';x.font='500 23px '+F;x.fillText('Saldo sudah masuk ke akunmu',W/2,400);
-  x.strokeStyle='#e2ded3';x.lineWidth=2;x.setLineDash([10,8]);x.beginPath();x.moveTo(72,440);x.lineTo(W-72,440);x.stroke();x.setLineDash([]);
-  rows.forEach((r,i)=>{const y=500+i*76;x.textAlign='left';x.fillStyle='#5a657a';x.font='500 24px '+F;x.fillText(r[0],72,y);const lw=x.measureText(r[0]).width;x.textAlign='right';x.fillStyle=r[0]==='Status'?'#1d8455':'#162032';let s=25;x.font='700 '+s+'px '+F;while(x.measureText(r[1]).width>W-144-lw-28&&s>14){s--;x.font='700 '+s+'px '+F}x.fillText(r[1],W-72,y);x.strokeStyle='#efece4';x.beginPath();x.moveTo(72,y+28);x.lineTo(W-72,y+28);x.stroke()});
-  x.textAlign='center';x.fillStyle='#8590a3';x.font='500 21px '+F;x.fillText('Bukti transaksi digital · NokosReceh',W/2,H-100);
+  x.textAlign='center';x.fillStyle='#0f172a';x.font='700 34px '+F;x.fillText('Top up berhasil',W/2,282);
+  x.font='800 58px '+F;x.fillText(rp(d.credited||d.amount),W/2,356);
+  x.fillStyle='#5b657a';x.font='500 23px '+F;x.fillText('Saldo sudah masuk ke akunmu',W/2,400);
+  x.strokeStyle='#e2e8f0';x.lineWidth=2;x.setLineDash([10,8]);x.beginPath();x.moveTo(72,440);x.lineTo(W-72,440);x.stroke();x.setLineDash([]);
+  rows.forEach((r,i)=>{const y=500+i*76;x.textAlign='left';x.fillStyle='#5b657a';x.font='500 24px '+F;x.fillText(r[0],72,y);const lw=x.measureText(r[0]).width;x.textAlign='right';x.fillStyle=r[0]==='Status'?'#24a148':'#0f172a';let s=25;x.font='700 '+s+'px '+F;while(x.measureText(r[1]).width>W-144-lw-28&&s>14){s--;x.font='700 '+s+'px '+F}x.fillText(r[1],W-72,y);x.strokeStyle='#f1f5f9';x.beginPath();x.moveTo(72,y+28);x.lineTo(W-72,y+28);x.stroke()});
+  x.textAlign='center';x.fillStyle='#8c95a8';x.font='500 21px '+F;x.fillText('Bukti transaksi digital · NokosReceh',W/2,H-100);
   return c;
 }
 $('#rcSh').onclick=async()=>{
@@ -3428,12 +2965,11 @@ const DOC={
   ios:['Pasang di iPhone','<ol><li>Ketuk tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>']
 };
 const doc=k=>{$('#dcT').textContent=DOC[k][0];$('#dcB').innerHTML=DOC[k][1];open('sDoc')};
-const ACC=[['#182334','#24354e'],['#1f5143','#286957'],['#7c4a2d','#995d3a'],['#374151','#4b5563'],['#2b3a67','#3b4f8c']];
+/* Apple iOS System Accent Palette */
+const ACC=[['#007aff','#329bff'],['#5856d6','#7b79ee'],['#00a896','#32c5b5'],['#ff2d55','#ff5c7c'],['#ff9500','#ffb340'],['#34c759','#5cd67a']];
 function setAcc(i){
-  const isDark=document.documentElement.classList.contains('dark');
   const c=ACC[i]||ACC[0],s=document.documentElement.style;
-  if(!isDark){s.setProperty('--ac',c[0]);s.setProperty('--ac2',c[1])}
-  else{s.removeProperty('--ac');s.removeProperty('--ac2')}
+  s.setProperty('--ac',c[0]);s.setProperty('--ac2',c[1]);
   LS.set('nok_acc',i);
   $$('.pal button').forEach((b,k)=>b.classList.toggle('on',k===i));
 }
@@ -3442,22 +2978,22 @@ function renderProf(){
   $('#pAv').textContent=(S.user||'?')[0].toUpperCase();
   $('#pU').textContent=S.user||'—';
   $('#pId').textContent=S.uid?'ID '+S.uid:'Kode '+(S.user||'—');
-  const R=(ic,t,d,id,x)=>'<div class="mr" role="button" tabindex="0" data-m="'+id+'"><span class="mic">'+I(ic)+'</span><span><b>'+t+'</b><small>'+d+'</small></span>'+(x||I('chev').replace('class="i"','class="i chv"'))+'</div>';
+  const R=(bg,ic,t,d,id,x)=>'<div class="mr" role="button" tabindex="0" data-m="'+id+'"><span class="mic" style="background:'+bg+'">'+I(ic)+'</span><span><b>'+t+'</b><small>'+d+'</small></span>'+(x||I('chev').replace('class="i"','class="i chv"'))+'</div>';
   const sw=(id,v)=>'<input type="checkbox" class="sw2" id="'+id+'"'+(v?' checked':'')+' aria-label="'+id+'">';
   $('#menu').innerHTML=
-    R('user','Informasi akun','Username, ID, dan kode referral','info')+
-    R('clock','Riwayat transaksi','Pembelian nomor dan top up','hist')+
-    R('bell','Suara OTP','Bunyi saat kode masuk','snd',sw('pSnd',PR.sound))+
-    R('bell','Notifikasi browser','Kabari saat OTP diterima','ntf',sw('pNtf',PR.notif))+
-    '<div class="mr pr"><span class="mic">'+I('star')+'</span><span><b>Warna aksen</b><small>Aksen tombol mode terang</small></span><div class="pal">'+ACC.map((c,i)=>'<button style="--c:'+c[0]+'" aria-label="Warna '+(i+1)+'"></button>').join('')+'</div></div>'+
-    R('moon','Mode gelap','Tampilan terang atau gelap','thm',sw('pThm',document.documentElement.classList.contains('dark')))+
-    R('help','Buat laporan','Kirim keluhan ke admin','rep')+
-    R('help','Cara pakai','Langkah beli nomor dan OTP','cara')+
-    R('help','FAQ','Pertanyaan umum','faq')+
-    R('doc','Syarat & Ketentuan','Aturan layanan','syarat')+
-    R('shield','Privasi','Data dan keamanan','privasi')+
-    (S.wa?R('msg','CS WhatsApp','Hubungi bantuan admin','cs'):'')+
-    (!standalone()&&(deferred||/iphone|ipad|ipod/i.test(navigator.userAgent))?R('dl','Pasang aplikasi','Buka dari layar utama','pwa'):'');
+    R('#007aff','user','Informasi akun','Username, ID, dan kode referral','info')+
+    R('#32ade6','clock','Riwayat transaksi','Pembelian nomor dan top up','hist')+
+    R('#ff2d55','bell','Suara OTP','Bunyi saat kode masuk','snd',sw('pSnd',PR.sound))+
+    R('#ff9500','bell','Notifikasi browser','Kabari saat OTP diterima','ntf',sw('pNtf',PR.notif))+
+    '<div class="mr pr"><span class="mic" style="background:linear-gradient(135deg,#007aff,#5856d6)">'+I('star')+'</span><span><b>Warna aksen</b><small>Warna khas iOS</small></span><div class="pal">'+ACC.map((c,i)=>'<button style="--c:'+c[0]+'" aria-label="Warna '+(i+1)+'"></button>').join('')+'</div></div>'+
+    R('#5856d6','moon','Mode gelap','Tampilan terang atau gelap','thm',sw('pThm',document.documentElement.classList.contains('dark')))+
+    R('#ff3b30','help','Buat laporan','Kirim keluhan ke admin','rep')+
+    R('#007aff','help','Cara pakai','Langkah beli nomor dan OTP','cara')+
+    R('#ff9500','help','FAQ','Pertanyaan umum','faq')+
+    R('#34c759','doc','Syarat & Ketentuan','Aturan layanan','syarat')+
+    R('#30b0c7','shield','Privasi','Data dan keamanan','privasi')+
+    (S.wa?R('#25d366','msg','CS WhatsApp','Hubungi bantuan admin','cs'):'')+
+    (!standalone()&&(deferred||/iphone|ipad|ipod/i.test(navigator.userAgent))?R('#ff2d55','dl','Pasang aplikasi','Buka dari layar utama','pwa'):'');
   setAcc(LS.get('nok_acc',0));
 }
 $('#menu').onclick=e=>{
@@ -3488,12 +3024,11 @@ $('#bRepGo').onclick=async()=>{const wa=$('#rWa').value.trim(),b=$('#bRepGo');if
 const toggleTheme=()=>{
   const d=document.documentElement.classList.toggle('dark');
   try{localStorage.nok_theme=d?'dark':'light'}catch{}
-  $('meta[name=theme-color]').content=d?'#0e1420':'#f6f3eb';
-  setAcc(LS.get('nok_acc',0));
+  $('meta[name=theme-color]').content=d?'#05070d':'#f5f7fb';
   return d;
 };
 
-/* Pengaturan toko: maintenance + pengumuman */
+/* Pengaturan toko */
 function isMaintViewer(){
   const u=String(S.user||S.uid||'').toLowerCase();
   return !!S.maintBypass||u==='ryuze'||String(S.role||'')==='maint_viewer';
@@ -3525,7 +3060,7 @@ function applyShopSettings(d){
     if(!vb){
       vb=document.createElement('div');
       vb.id='mntViewerBar';
-      vb.style.cssText='position:sticky;top:0;z-index:80;padding:8px 14px;text-align:center;font-size:12.5px;font-weight:600;background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--border)';
+      vb.style.cssText='position:sticky;top:0;z-index:80;padding:8px 14px;text-align:center;font-size:12.5px;font-weight:600;background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--sep)';
       const host=document.querySelector('main')||document.body;
       host.insertBefore(vb,host.firstChild);
     }
@@ -3547,8 +3082,8 @@ document.addEventListener('click',e=>{
 let seen=localStorage.nok_bc||'';
 async function bc(){if(!tok()||document.hidden)return;try{const r=await fetch('/api/notifications?latest=1',{cache:'no-store',headers:{'x-auth-token':tok()}});if(!r.ok)return;const j=await r.json(),n=j&&j.data;if(!n||!n.id||n.id===seen)return;const first=!seen;seen=n.id;localStorage.nok_bc=seen;if(first)return;toast((n.title||'NokosReceh')+' — '+(n.body||''));if(PR.notif&&'Notification' in window&&Notification.permission==='granted')new Notification(n.title||'NokosReceh',{body:n.body||''})}catch{}}
 
-/* Status koneksi, scroll header, & iOS A2HS */
-const net=document.createElement('div');net.className='net';net.setAttribute('role','status');net.innerHTML='<i></i><span></span>';document.body.appendChild(net);
+/* Status koneksi, scroll topbar, & iOS A2HS */
+const net=document.createElement('div');net.className='net lg-chrome';net.setAttribute('role','status');net.innerHTML='<i></i><span></span>';document.body.appendChild(net);
 let nt;const setNet=on=>{clearTimeout(nt);net.classList.toggle('up',on);net.lastChild.textContent=on?'Tersambung lagi':'Kamu offline. Beberapa fitur belum tersedia';net.classList.add('show');if(on)nt=setTimeout(()=>net.classList.remove('show'),2200)};
 addEventListener('offline',()=>setNet(false));addEventListener('online',()=>setNet(true));if(!navigator.onLine)setNet(false);
 
@@ -3559,7 +3094,7 @@ try{
   const sa=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
   if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{
     if(!document.body.classList.contains('in'))return;
-    const b=document.createElement('div');b.className='a2 card-box';
+    const b=document.createElement('div');b.className='a2 lg-panel';
     b.innerHTML='<p><b>Pasang NokosReceh</b>Ketuk Bagikan lalu "Tambah ke Layar Utama".</p><button class="btn sm">Nanti</button>';
     b.querySelector('button').onclick=()=>{try{localStorage.nok_a2hs=1}catch{}b.remove()};
     const h=$('#tBeli');h&&h.insertBefore(b,h.firstChild);
