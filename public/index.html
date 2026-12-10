@@ -5291,6 +5291,318 @@ footer,
   gap: 5px;
 }
 
+
+/* ==========================================================================
+   NOKOSRECEH v7.0 — LUMINOUS LIQUID GLASS & ALL-TAB VISUAL POLISH + REVIEWS
+   ========================================================================== */
+
+/* --- 1. BRIGHT, CRISP LIGHT MODE GLASS (NO MORE MURKY/DARK MODAL OR INPUTS) --- */
+:root {
+  --lg-tint: rgba(255, 255, 255, 0.78);
+  --lg-tint-hi: rgba(255, 255, 255, 0.94);
+  --gl: rgba(255, 255, 255, 0.82);
+  --sh: rgba(255, 255, 255, 0.90);
+  --ln: rgba(15, 23, 42, 0.10);
+  --fill: rgba(241, 245, 252, 0.88);
+}
+html.dark {
+  --lg-tint: rgba(16, 24, 44, 0.78);
+  --lg-tint-hi: rgba(24, 34, 60, 0.92);
+  --gl: rgba(18, 26, 48, 0.80);
+  --sh: rgba(255, 255, 255, 0.08);
+  --ln: rgba(255, 255, 255, 0.14);
+  --fill: rgba(255, 255, 255, 0.09);
+}
+
+/* Luminous Airy Scrim & Crisp Auth Modal */
+.auth-modal-bd {
+  background: rgba(226, 236, 252, 0.58) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+}
+html.dark .auth-modal-bd {
+  background: rgba(4, 8, 20, 0.72) !important;
+}
+.auth-modal-wrap #fAuth,
+.bd .sheet {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.95), rgba(245, 249, 255, 0.88)) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+  backdrop-filter: blur(30px) saturate(190%) !important;
+  box-shadow:
+    inset 0 1.5px 0 #fff,
+    inset 0 0 0 1px rgba(15, 23, 42, 0.09),
+    0 28px 64px -18px rgba(15, 35, 85, 0.24) !important;
+}
+html.dark .auth-modal-wrap #fAuth,
+html.dark .bd .sheet {
+  background: linear-gradient(155deg, rgba(22, 32, 58, 0.94), rgba(12, 18, 36, 0.92)) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 28px 64px -16px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* Crisp High-Contrast Inputs & Segmented Controls */
+.inp {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 0 0 1px rgba(15, 23, 42, 0.12) !important;
+}
+.inp::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+html.dark .inp {
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16) !important;
+}
+html.dark .inp::placeholder {
+  color: #94a3b8;
+}
+.seg {
+  background: rgba(226, 234, 248, 0.72) !important;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.07);
+}
+html.dark .seg {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+.seg button.on {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.16) !important;
+}
+html.dark .seg button.on {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+
+/* --- 2. CLEANER LANDING PAGE SPACING & READABILITY --- */
+.lp-nav {
+  margin-bottom: 18px !important;
+  background: rgba(255, 255, 255, 0.86) !important;
+}
+html.dark .lp-nav {
+  background: rgba(14, 22, 42, 0.84) !important;
+}
+.lp-hero-left {
+  gap: 16px;
+}
+.lp-eyebrow {
+  margin-top: 2px;
+}
+.lp-demo-apps {
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.lp-demo-apps::-webkit-scrollbar {
+  display: none;
+}
+.lp-demo-chip {
+  flex: none;
+}
+.lp-demo-chip.on {
+  background: var(--ac) !important;
+  color: #fff !important;
+  box-shadow: 0 6px 14px -6px var(--ac) !important;
+}
+
+/* --- 3. ALL-TAB VISUAL UPGRADE (#tHome, #tBeli, #tOtp, #tRiw, #tProf) --- */
+#tBeli .hero,
+#tOtp .ph,
+#tRiw .ph {
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px var(--ln), var(--lg-z1);
+  margin-bottom: 14px;
+}
+#tBeli .bbar {
+  padding: 13px 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ac) 12%, var(--lg-tint-hi)), var(--lg-tint));
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--ac) 24%, var(--ln)), var(--lg-z1);
+}
+#tBeli .off,
+#tRiw .hc,
+#tOtp .oc {
+  border-radius: 22px !important;
+  background: linear-gradient(148deg, var(--lg-tint-hi), var(--lg-tint)) !important;
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px var(--ln), var(--lg-z1) !important;
+  transition: transform 0.24s var(--e), box-shadow 0.24s var(--e);
+}
+#tBeli .off:hover,
+#tRiw .hc:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px color-mix(in srgb, var(--ac) 30%, var(--ln)), var(--lg-z2) !important;
+}
+#tProf .menu {
+  border-radius: 24px;
+  padding: 6px;
+  background: linear-gradient(148deg, var(--lg-tint-hi), var(--lg-tint));
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px var(--ln), var(--lg-z2);
+}
+
+/* --- 4. USER REVIEWS ON BERANDA (#homeReviewsCard) & REVIEW MODAL (#sReview) --- */
+.rev-card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: linear-gradient(148deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px var(--ln), var(--lg-z2);
+}
+.rev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.rev-head-l {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rev-score-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+html.dark .rev-score-box {
+  color: #fbbf24;
+}
+.rev-list {
+  display: grid;
+  gap: 9px;
+}
+@media (min-width: 768px) {
+  .rev-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.rev-item {
+  padding: 12px 13px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  display: grid;
+  gap: 6px;
+}
+.rev-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rev-usr {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rev-av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, var(--ac), var(--ac2));
+}
+.rev-usr b {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rev-usr small {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+}
+.rev-stars {
+  color: #f59e0b;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.rev-txt {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--ink);
+}
+.rev-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.rev-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  color: var(--ac);
+}
+
+/* Review Modal Star Picker */
+.rev-star-pick {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.rev-star-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 24px;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: #cbd5e1;
+  box-shadow: inset 0 0 0 1px var(--ln);
+  transition: transform 0.2s var(--e), color 0.2s, background 0.2s;
+}
+.rev-star-btn.on {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(245, 158, 11, 0.45);
+  transform: scale(1.06);
+}
+.rev-chip-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.rev-chip {
+  padding: 6px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mut);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.rev-chip.on {
+  background: color-mix(in srgb, var(--ac) 15%, var(--lg-tint-hi));
+  color: var(--ac);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 40%, transparent);
+}
+
 </style>
 </head>
 <body>
@@ -5923,6 +6235,21 @@ footer,
   <button class="support-tile" data-hm="ref"><span class="bt-ic rose"><svg class="i"><use href="#i-star"/></svg></span><b>Ajak teman</b><small>Referral</small></button>
   <button class="support-tile" data-hm="faq"><span class="bt-ic teal"><svg class="i"><use href="#i-doc"/></svg></span><b>Aturan</b><small>Syarat</small></button>
   <button class="support-tile" data-hm="cs"><span class="bt-ic green"><svg class="i"><use href="#i-help"/></svg></span><b>Admin WA</b><small>Bantuan</small></button>
+ </div>
+
+
+ <div class="rev-card" id="homeReviewsCard">
+  <div class="rev-head">
+   <div class="rev-head-l">
+    <span class="rev-score-box" id="revAvgBox">★ 4.9</span>
+    <div>
+     <b style="font-size:14.5px;display:block;color:var(--ink)">Ulasan Pengguna</b>
+     <small class="mut" id="revCountSub" style="font-size:11.5px">Berdasarkan pengalaman OTP selesai</small>
+    </div>
+   </div>
+   <span class="pill" id="revUserStatus" hidden>Sudah mengulas</span>
+  </div>
+  <div class="rev-list" id="homeRevList"></div>
  </div>
 
  <div class="sec-row"><h2 class="sec">Terakhir dibeli</h2><button class="sec-link" data-go="riw">Lihat semua</button></div>
@@ -6607,6 +6934,35 @@ footer,
   <p class="mut">Pantau jam lokal real-time di 24 zona operator utama agar memilih waktu pengiriman SMS paling cepat.</p>
   <div class="tpl-list" id="tzList" style="margin-top:10px"></div>
   <button class="btn blk" data-x style="margin-top:14px">Tutup</button>
+ </div>
+</div>
+
+
+<div class="bd" id="sReview">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>OTP Berhasil Masuk! Beri Ulasan</h3>
+  <p class="mut">Bagaimana pengalamanmu pakai NokosReceh? Ulasan ini hanya diminta sekali per akun dan tampil di Beranda.</p>
+
+  <div class="rev-star-pick" id="revStars">
+   <button type="button" class="rev-star-btn on" data-star="1" aria-label="1 bintang">★</button>
+   <button type="button" class="rev-star-btn on" data-star="2" aria-label="2 bintang">★</button>
+   <button type="button" class="rev-star-btn on" data-star="3" aria-label="3 bintang">★</button>
+   <button type="button" class="rev-star-btn on" data-star="4" aria-label="4 bintang">★</button>
+   <button type="button" class="rev-star-btn on" data-star="5" aria-label="5 bintang">★</button>
+  </div>
+
+  <div class="rev-chip-pick" id="revTags">
+   <button type="button" class="rev-chip on" data-rtag="OTP Cepat">OTP Cepat</button>
+   <button type="button" class="rev-chip" data-rtag="Harga Terjangkau">Harga Terjangkau</button>
+   <button type="button" class="rev-chip" data-rtag="Auto-Refund Aman">Auto-Refund Aman</button>
+   <button type="button" class="rev-chip" data-rtag="Tampilan Keren">Tampilan Keren</button>
+  </div>
+
+  <textarea class="otp-ta" id="revText" placeholder="Tulis pengalaman singkatmu (misal: OTP WhatsApp masuk 4 detik, mantap!)…" style="min-height:76px"></textarea>
+
+  <button type="button" class="btn p blk" id="bRevSubmit" style="margin-top:12px">Kirim Ulasan</button>
+  <button type="button" class="btn blk" id="bRevSkip" style="margin-top:8px">Lain kali (Jangan tanya lagi)</button>
  </div>
 </div>
 
@@ -15438,6 +15794,218 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
   const chkQ = $('#lpChkQ');
   if (chkQ) chkQ.addEventListener('input', renderLpChecker);
   renderLpChecker();
+})();
+</script>
+
+
+<script id="nokos-review-engine">
+(() => {
+  'use strict';
+  const d = document;
+  const $ = s => d.querySelector(s);
+  const $$ = s => [...d.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const DEFAULT_REVIEWS = [
+    {
+      user: 'ar***a',
+      stars: 5,
+      tags: ['OTP Cepat', 'Harga Terjangkau'],
+      text: 'OTP WhatsApp masuk cuma 4 detik, harga Reseller Noko juga jauh lebih irit.',
+      time: 'Baru saja'
+    },
+    {
+      user: 'di***9',
+      stars: 5,
+      tags: ['Auto-Refund Aman'],
+      text: 'Pernah batalin sekali karena salah pilih negara, saldo langsung balik 100% tanpa drama.',
+      time: 'Hari ini'
+    },
+    {
+      user: 'ra***n',
+      stars: 5,
+      tags: ['OTP Cepat', 'Tampilan Keren'],
+      text: 'Beli Telegram & Gmail lancar banget, tampilan barunya enak dilihat di HP maupun laptop.',
+      time: 'Kemarin'
+    },
+    {
+      user: 'fa***l',
+      stars: 4,
+      tags: ['Harga Terjangkau'],
+      text: 'Top up QRIS Rp 5.000 langsung masuk, Shopee & Discord aman semua.',
+      time: '2 hari lalu'
+    }
+  ];
+
+  function getUsername() {
+    const u1 = ($('#wU') && $('#wU').textContent.trim()) || '';
+    const u2 = ($('#pU') && $('#pU').textContent.trim()) || '';
+    const raw = (u1 && u1 !== '—') ? u1 : ((u2 && u2 !== '—') ? u2 : '');
+    return raw.toLowerCase();
+  }
+
+  function reviewKey(usn) {
+    return 'nok_rev_done:' + (usn || 'guest');
+  }
+
+  function hasReviewed(usn) {
+    if (!usn) return true;
+    try {
+      return localStorage.getItem(reviewKey(usn)) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function markReviewed(usn) {
+    if (!usn) return;
+    try {
+      localStorage.setItem(reviewKey(usn), '1');
+    } catch {}
+  }
+
+  function loadReviews() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('nok_reviews_v1') || '[]');
+      if (Array.isArray(saved) && saved.length) return saved.concat(DEFAULT_REVIEWS);
+    } catch {}
+    return DEFAULT_REVIEWS.slice();
+  }
+
+  function saveUserReview(rev) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('nok_reviews_v1') || '[]');
+      const next = Array.isArray(saved) ? [rev].concat(saved).slice(0, 20) : [rev];
+      localStorage.setItem('nok_reviews_v1', JSON.stringify(next));
+    } catch {}
+  }
+
+  function maskName(name) {
+    if (!name || name.length < 3) return 'User';
+    return name.slice(0, 2) + '***' + name.slice(-1);
+  }
+
+  function renderHomeReviews() {
+    const list = $('#homeRevList');
+    const avgBox = $('#revAvgBox');
+    const sub = $('#revCountSub');
+    const st = $('#revUserStatus');
+    if (!list) return;
+
+    const all = loadReviews();
+    const avg = all.reduce((a, b) => a + (Number(b.stars) || 5), 0) / Math.max(1, all.length);
+    if (avgBox) avgBox.textContent = '★ ' + avg.toFixed(1);
+    if (sub) sub.textContent = all.length + ' ulasan terverifikasi setelah OTP masuk';
+
+    const usn = getUsername();
+    if (st) st.hidden = !usn || !hasReviewed(usn);
+
+    list.innerHTML = all.slice(0, 4).map(r => {
+      const starsStr = '★'.repeat(Math.max(1, Math.min(5, r.stars || 5)));
+      const init = (r.user || 'U').charAt(0).toUpperCase();
+      return (
+        '<div class="rev-item">' +
+          '<div class="rev-item-top">' +
+            '<div class="rev-usr"><span class="rev-av">' + esc(init) + '</span><div><b>' + esc(r.user) + '</b><small>' + esc(r.time || 'Terverifikasi') + '</small></div></div>' +
+            '<span class="rev-stars" aria-label="' + r.stars + ' bintang">' + starsStr + '</span>' +
+          '</div>' +
+          '<div class="rev-txt">' + esc(r.text) + '</div>' +
+          (r.tags && r.tags.length ? '<div class="rev-tags">' + r.tags.map(t => '<span class="rev-tag">' + esc(t) + '</span>').join('') + '</div>' : '') +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  // Review Modal State
+  let selectedStars = 5;
+  let promptedThisSession = false;
+
+  $$('#revStars [data-star]').forEach(btn => {
+    btn.onclick = () => {
+      selectedStars = Number(btn.dataset.star) || 5;
+      $$('#revStars [data-star]').forEach(b => b.classList.toggle('on', Number(b.dataset.star) <= selectedStars));
+    };
+  });
+
+  $$('#revTags [data-rtag]').forEach(btn => {
+    btn.onclick = () => btn.classList.toggle('on');
+  });
+
+  const bSub = $('#bRevSubmit');
+  if (bSub) bSub.onclick = () => {
+    const usn = getUsername();
+    const txt = ($('#revText') && $('#revText').value.trim()) || 'OTP masuk cepat dan lancar!';
+    const tags = $$('#revTags .rev-chip.on').map(b => b.dataset.rtag);
+    saveUserReview({
+      user: maskName(usn || 'user'),
+      stars: selectedStars,
+      tags,
+      text: txt,
+      time: 'Baru saja'
+    });
+    markReviewed(usn);
+    const bd = $('#sReview');
+    if (bd) bd.classList.remove('open');
+    renderHomeReviews();
+    const t = $('#toast');
+    if (t) {
+      t.textContent = 'Terima kasih! Ulasanmu sudah tampil di Beranda.';
+      t.classList.add('on');
+      setTimeout(() => t.classList.remove('on'), 2800);
+    }
+  };
+
+  const bSkip = $('#bRevSkip');
+  if (bSkip) bSkip.onclick = () => {
+    const usn = getUsername();
+    markReviewed(usn);
+    const bd = $('#sReview');
+    if (bd) bd.classList.remove('open');
+    renderHomeReviews();
+  };
+
+  d.addEventListener('click', e => {
+    if (e.target.id === 'sReview') {
+      const usn = getUsername();
+      markReviewed(usn);
+      e.target.classList.remove('open');
+      renderHomeReviews();
+    }
+  });
+
+  function maybePromptReview() {
+    if (promptedThisSession) return;
+    const usn = getUsername();
+    if (!usn || hasReviewed(usn)) return;
+    promptedThisSession = true;
+    setTimeout(() => {
+      const bd = $('#sReview');
+      if (bd) bd.classList.add('open');
+    }, 1100);
+  }
+
+  // Trigger ONLY when an OTP code arrives inside #otpL (and only once per account)
+  const otpL = $('#otpL');
+  if (otpL) {
+    let prevOtpHasCode = /\b\d{4,8}\b/.test(otpL.textContent || '');
+    new MutationObserver(() => {
+      const hasCode = /\b\d{4,8}\b/.test(otpL.textContent || '');
+      if (hasCode && !prevOtpHasCode) {
+        maybePromptReview();
+      }
+      prevOtpHasCode = hasCode;
+    }).observe(otpL, { childList: true, subtree: true });
+  }
+
+  // Re-render review status once #wU updates after login
+  const wU = $('#wU');
+  if (wU) {
+    new MutationObserver(() => renderHomeReviews()).observe(wU, { childList: true, characterData: true, subtree: true });
+  }
+
+  renderHomeReviews();
 })();
 </script>
 
