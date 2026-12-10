@@ -3182,7 +3182,7 @@ html body .hav,.thb{width:40px;height:40px;border-radius:50%;border:1px solid va
 #tHome{gap:14px;padding:8px 0 20px}main>section:not([hidden]),#tHome{animation:none!important}
 .sim{padding:1px;border-radius:24px;background:var(--ln);clip-path:polygon(0 0,calc(100% - 44px) 0,100% 44px,100% 100%,0 100%)}
 .sim-in{padding:18px 20px;border-radius:23px;background:linear-gradient(150deg,#2c2c36,#1b1b22);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);clip-path:polygon(0 0,calc(100% - 43.5px) 0,100% 43.5px,100% 100%,0 100%)}
-.sim-top{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:700}.chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(#0000 31%,#7a4a00 31% 34%,#0000 34% 65%,#7a4a00 65% 68%,#0000 68%),linear-gradient(90deg,#0000 32%,#7a4a00 32% 35%,#0000 35% 64%,#7a4a00 64% 67%,#0000 67%),#ffc566}
+.sim-top{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:700}.chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(#0000 31%,#717789 31% 34%,#0000 34% 65%,#717789 65% 68%,#0000 68%),linear-gradient(90deg,#0000 32%,#717789 32% 35%,#0000 35% 64%,#717789 64% 67%,#0000 67%),#d9dde8}
 .sim small,.sim-ft{color:#b9b9c6;font-size:13px}.sim-bal{font-size:44px;font-weight:800;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.sim-ft{display:flex;gap:20px;margin-top:14px}.sim-ft b{color:#fff;font-size:16px}
 .cta{display:grid;grid-template-columns:2fr 1fr;gap:10px}#tHome .cta button{height:54px;border-radius:17px;font:700 17px "Bricolage Grotesque",sans-serif;border:1px solid var(--ln);background:var(--card);color:var(--ink)}#tHome .cta .go{background:var(--ac);border-color:var(--ac);color:#fff}
 .sec{font-size:19px;margin:8px 4px -6px}.tip{margin:0 4px -4px;color:var(--mut);font-size:13.5px}
@@ -3207,7 +3207,30 @@ html body #vAuth #fAuth,html.dark body #vAuth #fAuth{max-width:none;background:v
 html body #fAuth #aS,html.dark body #fAuth #aS{background:var(--ac)!important;border-color:var(--ac)!important;color:#fff!important}.sw button{color:var(--ac)!important}
 .perks{display:flex!important}
 </style>
-</head>
+<style id="v4">
+html{--ac:#4657e8;--spring:cubic-bezier(.34,1.35,.5,1);--out:cubic-bezier(.22,1,.36,1)}
+/* ringan: tanpa blur/bayangan di konten, tanpa animasi yang jalan terus */
+html body :is(.top,.sheet,.toast,.bd,.glass,.pnl,.card,.grp,.sim,#mnt){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body :is(.grp,.glass,.pnl,.menu,.prof,.emp,.oc,.tk,#oList>*,#hList>*){box-shadow:none!important;transition:transform .25s var(--out)}
+html.dark:root body header.top,html.dark:root body header.top.sc,html:root body header.top,html:root body header.top.sc{background:var(--bg)!important}
+html body #tin,html.dark body #tin{-webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important}
+.nxf *,.prov .prio,.prov .prio::after,.off,.wal{animation:none!important}
+html body *{will-change:auto}
+#oList>*,#hList>*{content-visibility:auto;contain-intrinsic-size:auto 76px}
+/* tekan */
+html body button{transition:transform .22s var(--spring),background-color .25s,color .25s,opacity .2s!important}
+html body button:active{transform:scale(.95)!important;transition-duration:.08s!important}
+/* pilihan provider & riwayat: penanda meluncur */
+html body .seg{position:relative;isolation:isolate}
+.seg::before{content:""!important;display:block!important;position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 9px)/2);border-radius:999px;background:var(--card);box-shadow:0 2px 8px -3px rgba(0,0,0,.35);transition:transform .45s var(--spring),opacity .2s}
+.seg:has(button:nth-child(2).on)::before{transform:translateX(calc(100% + 3px))}
+.seg:not(:has(button.on))::before{opacity:0}
+html body .seg button.on,html.dark body .seg button.on{background:none!important;box-shadow:none!important}
+/* popup naik dari bawah */
+.bd.open .sheet{animation:up .42s var(--out) both}
+@keyframes up{from{transform:translate3d(0,60%,0)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.bd.open .sheet{animation:none}.seg::before{transition:none}}
+</style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -3727,7 +3750,7 @@ syarat:['Syarat & Ketentuan','<ul><li>NokosReceh menyediakan nomor virtual semen
 privasi:['Privasi','<ul><li>Data diproses: username, saldo, riwayat order dan top up, serta data laporan yang kamu kirim.</li><li>Dipakai untuk operasional, bantuan, dan keamanan.</li><li>Pembayaran dan provider nomor adalah pihak ketiga.</li><li>Kami tidak menjual data pribadi. Hapus akun lewat CS.</li></ul>'],
 ios:['Pasang di iPhone','<ol><li>Ketuk tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>']};
 const doc=k=>{$('#dcT').textContent=DOC[k][0];$('#dcB').innerHTML=DOC[k][1];open('sDoc')};
-const ACC=[['#d95f00','#d95f00'],['#0a66e0','#0a66e0'],['#6a45d9','#6a45d9'],['#d12e6d','#d12e6d'],['#14804a','#14804a'],['#07798a','#07798a']];
+const ACC=[['#4657e8','#4657e8'],['#0a66e0','#0a66e0'],['#6a45d9','#6a45d9'],['#d12e6d','#d12e6d'],['#14804a','#14804a'],['#07798a','#07798a']];
 function setAcc(i){const c=ACC[i]||ACC[0],s=document.documentElement.style;s.setProperty('--ac',c[0]);s.setProperty('--ac2',c[1]);LS.set('nok_acc',i);$$('.pal button').forEach((b,k)=>b.classList.toggle('on',k===i))}
 let deferred=null;const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone;
 function renderProf(){$('#pAv').textContent=(S.user||'?')[0].toUpperCase();$('#pU').textContent=S.user||'—';$('#pId').textContent=S.uid?'ID '+S.uid:'Kode '+(S.user||'—');
@@ -3904,10 +3927,6 @@ const mark=box=>{const now=Date.now(),fast=now-last<700;last=now;if(fast)return;
 </div>
 
 <script>(()=>{const d=document,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let cur=null;const lit=e=>{if(!cur)return;const r=cur.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;cur.style.setProperty('--x',x+'px');cur.style.setProperty('--y',y+'px');cur.style.setProperty('--g','.75');cur.style.setProperty('--a',(Math.atan2(y-r.height/2,x-r.width/2)*57.3+90)+'deg')};
-const off=()=>{if(!cur)return;cur.style.removeProperty('--g');cur.classList.remove('press');cur=null};
-d.addEventListener('pointerdown',e=>{cur=e.target.closest('.lq,.hm-card');if(cur&&!calm){if(cur.matches('button'))cur.classList.add('press');lit(e)}},{passive:true});
-d.addEventListener('pointermove',lit,{passive:true});d.addEventListener('pointerup',off);d.addEventListener('pointercancel',off);
 /* geser tetes di dock */
 const t=d.querySelector('#tin'),ind=t&&t.querySelector('.ind');if(!t)return;let x0=null,moved=false;
 const pos=e=>{const r=t.getBoundingClientRect(),w=(r.width-12)/5;return Math.max(0,Math.min(4,(e.clientX-r.left-6)/w-.5))};
@@ -3916,4 +3935,15 @@ t.addEventListener('pointermove',e=>{if(x0===null)return;if(!moved&&Math.abs(e.c
 const end=e=>{if(x0===null)return;x0=null;if(!moved)return;t.classList.remove('drag');ind.style.transform='';t.querySelectorAll('.tb')[Math.round(pos(e))].click()};
 t.addEventListener('pointerup',end);t.addEventListener('pointercancel',end);
 })();</script>
-</body></html>
+<script>(()=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches||!Element.prototype.animate)return;
+const d=document,$=s=>d.querySelector(s),E='cubic-bezier(.22,1,.36,1)',S='cubic-bezier(.34,1.35,.5,1)';
+const go=(el,from,ms=340,delay=0,ease=E)=>el&&el.animate([from,{opacity:1,transform:'none'}],{duration:ms,delay,easing:ease,fill:'backwards'});
+/* pindah halaman: geser sesuai arah tab */
+const order=['tHome','tRiw','tBeli','tOtp','tProf'];let last=0;
+order.forEach(id=>{const el=d.getElementById(id);if(!el)return;new MutationObserver(()=>{if(el.hidden)return;const i=order.indexOf(id);go(el,{opacity:0,transform:'translate3d('+(i<last?-28:28)+'px,0,0)'});last=i}).observe(el,{attributes:true,attributeFilter:['hidden']})});
+/* daftar muncul berurutan (hanya 10 teratas) */
+const list=(sel,step=28)=>{const el=$(sel);if(!el)return;let t=0;new MutationObserver(()=>{const n=performance.now();if(n-t<400)return;t=n;[...el.children].slice(0,10).forEach((c,i)=>go(c,{opacity:0,transform:'translate3d(0,14px,0)'},320,i*step))}).observe(el,{childList:true})};
+['#oList','#hList','#otpL'].forEach(s=>list(s));list('#svL',18);
+/* ganti layanan */
+const nm=$('#sNm');if(nm){let old=nm.textContent;new MutationObserver(()=>{if(nm.textContent===old)return;old=nm.textContent;go($('#sLg'),{opacity:0,transform:'scale(.4) rotate(-25deg)'},480,0,S);go(nm.parentNode,{opacity:0,transform:'translate3d(18px,0,0)'},360)}).observe(nm,{childList:true,characterData:true,subtree:true})}
+})();</script></body></html>
