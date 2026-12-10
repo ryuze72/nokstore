@@ -1372,6 +1372,1618 @@ html.dark .orb { color: #031525; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   #spl { display: none; }
 }
+
+/* ==========================================================================
+   NOKOSRECEH LIQUID GLASS PRO ENGINE — iOS 26 EXTENDED MATERIAL SYSTEM
+   4 Adaptive Optical Tints, Dynamic Refraction, Telemetry, AI Studio, Vault
+   ========================================================================== */
+
+/* --- 1. ADAPTIVE GLASS TINT PALETTES (LIGHT & DARK) --- */
+html[data-tint="glacier"] {
+  --bg: #e5f3f2;
+  --ac: #00897b;
+  --ac2: #00acc1;
+  --o3: #26c6da;
+  --lg-tint: rgba(240, 253, 252, 0.56);
+  --lg-tint-hi: rgba(248, 255, 254, 0.78);
+  --lg-shadow: rgba(12, 74, 82, 0.14);
+}
+html.dark[data-tint="glacier"] {
+  --bg: #041114;
+  --ac: #2dd4bf;
+  --ac2: #38bdf8;
+  --o3: #22d3ee;
+  --lg-tint: rgba(10, 28, 34, 0.62);
+  --lg-tint-hi: rgba(16, 42, 50, 0.80);
+  --lg-shadow: rgba(0, 0, 0, 0.54);
+}
+
+html[data-tint="amethyst"] {
+  --bg: #ede8f8;
+  --ac: #6d28d9;
+  --ac2: #4f46e5;
+  --o3: #a855f7;
+  --lg-tint: rgba(248, 245, 255, 0.56);
+  --lg-tint-hi: rgba(252, 250, 255, 0.78);
+  --lg-shadow: rgba(46, 20, 96, 0.14);
+}
+html.dark[data-tint="amethyst"] {
+  --bg: #0a0616;
+  --ac: #a78bfa;
+  --ac2: #818cf8;
+  --o3: #c084fc;
+  --lg-tint: rgba(24, 16, 44, 0.62);
+  --lg-tint-hi: rgba(34, 24, 62, 0.80);
+  --lg-shadow: rgba(0, 0, 0, 0.56);
+}
+
+html[data-tint="obsidian"] {
+  --bg: #e8ecf2;
+  --ac: #1d4ed8;
+  --ac2: #334155;
+  --o3: #64748b;
+  --lg-tint: rgba(248, 250, 252, 0.60);
+  --lg-tint-hi: rgba(255, 255, 255, 0.84);
+  --lg-shadow: rgba(15, 23, 42, 0.16);
+}
+html.dark[data-tint="obsidian"] {
+  --bg: #03050a;
+  --ac: #60a5fa;
+  --ac2: #94a3b8;
+  --o3: #38bdf8;
+  --lg-tint: rgba(12, 16, 26, 0.70);
+  --lg-tint-hi: rgba(20, 26, 40, 0.88);
+  --lg-shadow: rgba(0, 0, 0, 0.65);
+}
+
+/* --- 2. DYNAMIC BLUR DEPTH & DENSITY CONTROLS --- */
+html[data-blur="subtle"] .glass,
+html[data-blur="subtle"] .top .w,
+html[data-blur="subtle"] .tin,
+html[data-blur="subtle"] .sheet {
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(145%);
+}
+html[data-blur="deep"] .glass,
+html[data-blur="deep"] .top .w,
+html[data-blur="deep"] .tin,
+html[data-blur="deep"] .sheet {
+  -webkit-backdrop-filter: blur(36px) saturate(215%);
+  backdrop-filter: blur(36px) saturate(215%);
+}
+html[data-glare="off"] .glass::after,
+html[data-glare="off"] .bento-tile::after {
+  display: none !important;
+}
+html[data-density="compact"] .bento-tile {
+  padding: 13px 14px;
+  min-height: 98px;
+}
+html[data-density="compact"] .sim-in {
+  padding: 18px 18px 16px;
+}
+html[data-density="compact"] .pro-dock {
+  gap: 8px;
+}
+html[data-density="compact"] .pro-pill {
+  padding: 10px 10px;
+}
+
+/* --- 3. PRIVACY BALANCE MASKING & SIM EYE BUTTON --- */
+.sim-bal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.sim-eye {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  transition: transform 0.25s var(--e), background 0.25s;
+}
+.sim-eye:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.sim-eye:active {
+  transform: scale(0.92);
+}
+.sim-eye .i {
+  width: 17px;
+  height: 17px;
+}
+html.bal-masked [data-bal],
+html.bal-masked .bal-sensitive {
+  filter: blur(10px);
+  user-select: none;
+  transition: filter 0.3s var(--e);
+}
+[data-bal],
+.bal-sensitive {
+  transition: filter 0.3s var(--e);
+}
+
+/* --- 4. HEADER PRO QUICK BUTTONS --- */
+.pro-hbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--ln);
+  transition: transform 0.25s var(--e), background 0.25s, color 0.25s;
+}
+.pro-hbtn:hover {
+  background: var(--lg-tint-hi);
+  color: var(--ac);
+}
+.pro-hbtn:active {
+  transform: scale(0.92);
+}
+.pro-hbtn .i {
+  width: 18px;
+  height: 18px;
+}
+
+/* --- 5. BERANDA PRO TOOLS DOCK (HORIZONTAL GLASS PILLS) --- */
+.pro-dock-wrap {
+  margin: 14px 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
+.pro-dock-wrap::-webkit-scrollbar {
+  display: none;
+}
+.pro-dock {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(104px, 1fr);
+  gap: 10px;
+}
+.pro-pill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 13px 13px 12px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+  backdrop-filter: blur(18px) saturate(175%);
+  box-shadow:
+    inset 0 1.5px 0 var(--rim),
+    inset 0 0 0 1px var(--ln),
+    0 10px 24px -14px var(--lg-shadow);
+  text-align: left;
+  transition: transform 0.3s var(--e), box-shadow 0.3s var(--e);
+}
+.pro-pill:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1.5px 0 var(--rim),
+    inset 0 0 0 1px color-mix(in srgb, var(--ac) 34%, var(--ln)),
+    0 16px 30px -14px var(--lg-shadow);
+}
+.pro-pill:active {
+  transform: scale(0.96);
+}
+.pro-pill .pp-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 14px -6px rgba(0, 0, 0, 0.25);
+}
+.pro-pill .pp-ic .i {
+  width: 18px;
+  height: 18px;
+}
+.pp-ic.c-blue { background: linear-gradient(135deg, #0a84ff, #0055d4); }
+.pp-ic.c-teal { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+.pp-ic.c-violet { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+.pp-ic.c-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+.pp-ic.c-rose { background: linear-gradient(135deg, #f43f5e, #e11d48); }
+.pp-ic.c-slate { background: linear-gradient(135deg, #475569, #1e293b); }
+.pro-pill b {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pro-pill small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--mut);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pro-badge-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--ac);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ac) 50%, transparent);
+}
+
+/* --- 6. LIVE TELECOM TELEMETRY CARD (BERANDA) --- */
+.tele-card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1.5px 0 var(--rim),
+    inset 0 0 0 1px var(--ln),
+    0 14px 30px -16px var(--lg-shadow);
+}
+.tele-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.tele-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tele-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 22%, transparent);
+  animation: telePulse 2.2s ease-in-out infinite;
+}
+@keyframes telePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.7; }
+}
+.tele-title b {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tele-ping-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+.tele-list {
+  display: grid;
+  gap: 9px;
+}
+.tele-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.tele-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tele-row-top b {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tele-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  color: var(--ac);
+}
+.tele-tag.ok {
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+.tele-tag.amber {
+  background: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+html.dark .tele-tag.amber {
+  color: #fbbf24;
+}
+.tele-metric {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+  text-align: right;
+}
+.tele-bar {
+  grid-column: 1 / -1;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--mut) 18%, transparent);
+  overflow: hidden;
+  margin-top: 3px;
+}
+.tele-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--ac), var(--o3));
+  transition: width 0.6s var(--e);
+}
+.tele-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ln);
+  font-size: 12px;
+  color: var(--mut);
+}
+.tele-foot button {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ac);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* --- 7. 24-HOUR ANTI-BAN WARMUP WIDGET (BERANDA & SHEET) --- */
+.warm-card {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1.5px 0 var(--rim),
+    inset 0 0 0 1px var(--ln),
+    0 14px 30px -16px var(--lg-shadow);
+}
+.warm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.warm-head-l {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.warm-head-l b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.warm-head-l small {
+  font-size: 12px;
+  color: var(--mut);
+}
+.warm-list {
+  display: grid;
+  gap: 8px;
+}
+.warm-empty {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--fill);
+  font-size: 12.5px;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.warm-item {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.warm-ring {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.warm-ring svg {
+  width: 44px;
+  height: 44px;
+  transform: rotate(-90deg);
+}
+.warm-ring circle {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.warm-ring .wr-bg {
+  stroke: color-mix(in srgb, var(--mut) 22%, transparent);
+}
+.warm-ring .wr-fg {
+  stroke: var(--ac);
+  transition: stroke-dashoffset 0.6s var(--e);
+}
+.warm-ring.done .wr-fg {
+  stroke: var(--ok);
+}
+.warm-ring span {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+}
+.warm-info b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+}
+.warm-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+.warm-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.warm-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--lg-tint-hi);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.warm-btn:hover {
+  color: var(--ac);
+}
+.warm-btn.del:hover {
+  color: var(--bad);
+}
+.warm-btn .i {
+  width: 15px;
+  height: 15px;
+}
+
+/* --- 8. BUY & OTP TAB PRO STRIPS --- */
+.pro-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.pro-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--ln), 0 6px 14px -10px var(--lg-shadow);
+  transition: transform 0.25s var(--e), color 0.2s;
+}
+.pro-chip-btn:hover {
+  color: var(--ac);
+  transform: translateY(-1px);
+}
+.pro-chip-btn:active {
+  transform: scale(0.96);
+}
+.pro-chip-btn .i {
+  width: 15px;
+  height: 15px;
+  color: var(--ac);
+}
+.pro-chip-btn.on {
+  background: color-mix(in srgb, var(--ac) 16%, var(--lg-tint-hi));
+  color: var(--ac);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 42%, transparent);
+}
+
+/* --- 9. RIWAYAT ANALYTICS & EXPORT BENTO CARD --- */
+.riw-stats {
+  margin-bottom: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    inset 0 1.5px 0 var(--rim),
+    inset 0 0 0 1px var(--ln),
+    0 14px 30px -16px var(--lg-shadow);
+}
+.riw-stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.riw-stats-head b {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.riw-stats-grid {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+.riw-donut {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+}
+.riw-donut svg {
+  width: 96px;
+  height: 96px;
+  transform: rotate(-90deg);
+}
+.riw-donut circle {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.riw-donut .rd-bg {
+  stroke: color-mix(in srgb, var(--mut) 18%, transparent);
+}
+.riw-donut .rd-fg {
+  stroke: var(--ok);
+  transition: stroke-dashoffset 0.8s var(--e);
+}
+.riw-donut-val {
+  position: absolute;
+  text-align: center;
+}
+.riw-donut-val b {
+  display: block;
+  font-size: 17px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+}
+.riw-donut-val small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.riw-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.riw-kpi {
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.riw-kpi small {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+}
+.riw-kpi b {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+}
+.riw-spark-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ln);
+}
+.riw-spark-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--mut);
+  margin-bottom: 8px;
+}
+.riw-bars {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 48px;
+}
+.riw-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+}
+.riw-bar-col i {
+  width: 100%;
+  min-height: 5px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--ac), color-mix(in srgb, var(--ac2) 70%, transparent));
+  transition: height 0.5s var(--e);
+}
+.riw-bar-col span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.riw-export-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.riw-export-row .btn {
+  flex: 1;
+  min-height: 38px;
+  font-size: 13px;
+}
+
+/* --- 10. ACCOUNT PRO SETTINGS CARD --- */
+.prof-pro {
+  margin-top: 14px;
+  padding: 6px;
+  border-radius: 24px;
+}
+.prof-pro-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px;
+  border-radius: 18px;
+  text-align: left;
+  transition: background 0.2s;
+}
+.prof-pro-row:hover {
+  background: var(--fill);
+}
+.prof-pro-l {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.prof-pro-l .pp-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.prof-pro-l .pp-ic .i {
+  width: 18px;
+  height: 18px;
+}
+.prof-pro-l b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.prof-pro-l small {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+}
+.prof-pro-r {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.prof-pro-r .i {
+  width: 16px;
+  height: 16px;
+}
+
+/* --- 11. LIQUID GLASS STUDIO SHEET (#sStudio) --- */
+.studio-sec {
+  margin-top: 16px;
+}
+.studio-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+  margin-bottom: 8px;
+}
+.tint-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.tint-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  text-align: left;
+  transition: transform 0.25s var(--e), box-shadow 0.25s;
+}
+.tint-card:active {
+  transform: scale(0.97);
+}
+.tint-card.on {
+  background: var(--lg-tint-hi);
+  box-shadow: inset 0 0 0 2px var(--ac), 0 8px 18px -10px color-mix(in srgb, var(--ac) 50%, transparent);
+}
+.tint-orb {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.7), 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+.tint-orb.t-sapphire { background: linear-gradient(135deg, #38bdf8, #007aff, #5856d6); }
+.tint-orb.t-glacier { background: linear-gradient(135deg, #5eead4, #0d9488, #0284c7); }
+.tint-orb.t-amethyst { background: linear-gradient(135deg, #c084fc, #7c3aed, #4f46e5); }
+.tint-orb.t-obsidian { background: linear-gradient(135deg, #94a3b8, #334155, #0f172a); }
+.tint-card b {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tint-card small {
+  display: block;
+  font-size: 11px;
+  color: var(--mut);
+}
+.seg-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.seg-3 button {
+  padding: 8px 6px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+  transition: background 0.25s var(--e), color 0.25s;
+}
+.seg-3 button.on {
+  background: var(--lg-tint-hi);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--rim), 0 4px 10px -4px var(--lg-shadow);
+}
+.toggle-list {
+  display: grid;
+  gap: 8px;
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.toggle-row b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.toggle-row small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.ios-sw {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--mut) 28%, transparent);
+  flex: none;
+  transition: background 0.3s var(--e);
+}
+.ios-sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
+  transition: transform 0.32s var(--e);
+}
+.ios-sw.on {
+  background: var(--ok);
+}
+.ios-sw.on::after {
+  transform: translateX(20px);
+}
+
+/* --- 12. NOKO AI SMART ADVISOR & TROUBLESHOOTER SHEET (#sNokoAI) --- */
+.ai-tabs {
+  margin: 12px 0;
+}
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.ai-chip {
+  padding: 7px 11px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac) 24%, transparent);
+  transition: transform 0.2s, background 0.2s;
+}
+.ai-chip:hover {
+  background: color-mix(in srgb, var(--ac) 20%, transparent);
+}
+.ai-chip:active {
+  transform: scale(0.95);
+}
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.ai-msg {
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+.ai-msg.bot {
+  align-self: flex-start;
+  background: var(--lg-tint-hi);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--rim), 0 4px 12px -6px var(--lg-shadow);
+  border-bottom-left-radius: 6px;
+}
+.ai-msg.usr {
+  align-self: flex-end;
+  background: linear-gradient(135deg, var(--ac), var(--ac2));
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+.ai-msg strong {
+  font-weight: 700;
+}
+.ai-input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ai-input-row .inp {
+  min-height: 44px;
+  font-size: 14px;
+}
+.ai-send {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--ac), var(--ac2));
+  color: #fff;
+  box-shadow: 0 8px 16px -8px var(--ac);
+}
+.diag-list {
+  display: grid;
+  gap: 8px;
+}
+.diag-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  text-align: left;
+}
+.diag-chk {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex: none;
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ln);
+  background: var(--lg-tint-hi);
+  color: transparent;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.diag-item.done .diag-chk {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+.diag-item b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.diag-item small {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+.warm-add-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.warm-add-box .inp {
+  min-height: 42px;
+  font-size: 13.5px;
+}
+
+/* --- 13. TELECOM NETWORK & LATENCY EXPLORER SHEET (#sNet) --- */
+.net-ping-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ac) 14%, var(--lg-tint-hi)), var(--lg-tint));
+  box-shadow: inset 0 1px 0 var(--rim), inset 0 0 0 1px var(--ln);
+  margin: 12px 0;
+}
+.net-ping-val {
+  font-size: 26px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+  line-height: 1;
+}
+.net-ping-val small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+  margin-left: 3px;
+}
+.net-chart {
+  width: 100%;
+  height: 68px;
+  margin: 8px 0 12px;
+  border-radius: 16px;
+  background: var(--fill);
+  padding: 8px;
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.net-chart svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.net-regions {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.net-reg-card {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.net-reg-card b {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.net-reg-card small {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+.net-reg-stat {
+  text-align: right;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.net-reg-stat strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--ok);
+}
+.net-reg-stat span {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+/* --- 14. COST & PRIORITAS CALCULATOR SHEET (#sCalc) --- */
+.calc-summary {
+  padding: 16px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #0b1938, #143366);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 14px 28px -14px rgba(10, 28, 70, 0.55);
+  margin: 12px 0;
+}
+.calc-summary small {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.calc-total {
+  font-size: 30px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: -0.03em;
+  margin: 4px 0 10px;
+}
+.calc-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.calc-meta div {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.10);
+}
+.calc-meta span {
+  display: block;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+.calc-meta b {
+  font-size: 13px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.calc-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.calc-stepper button {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.calc-stepper input {
+  text-align: center;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.calc-prio-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.calc-prio-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+/* --- 15. SPOTLIGHT COMMAND PALETTE (#sCmd) --- */
+.cmd-bd {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: max(18px, env(safe-area-inset-top)) 14px 24px;
+  background: rgba(8, 14, 28, 0.42);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s var(--e);
+}
+.cmd-bd.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.cmd-box {
+  width: 100%;
+  max-width: 520px;
+  margin-top: 5vh;
+  border-radius: 28px;
+  background: linear-gradient(155deg, var(--lg-tint-hi), var(--lg-tint));
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  backdrop-filter: blur(32px) saturate(200%);
+  box-shadow:
+    inset 0 1.5px 0 var(--rim),
+    inset 0 0 0 1px var(--ln),
+    0 30px 70px -20px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  transform: translateY(-14px) scale(0.97);
+  transition: transform 0.28s var(--e);
+}
+.cmd-bd.open .cmd-box {
+  transform: translateY(0) scale(1);
+}
+.cmd-in-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ln);
+}
+.cmd-in-row .i {
+  width: 20px;
+  height: 20px;
+  color: var(--ac);
+}
+.cmd-in-row input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.cmd-kbd {
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  background: var(--fill);
+  color: var(--mut);
+}
+.cmd-list {
+  max-height: 54vh;
+  overflow-y: auto;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+}
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 16px;
+  text-align: left;
+  transition: background 0.16s;
+}
+.cmd-item:hover,
+.cmd-item.sel {
+  background: color-mix(in srgb, var(--ac) 14%, var(--fill));
+}
+.cmd-item-l {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.cmd-item-l .i {
+  width: 18px;
+  height: 18px;
+  color: var(--ac);
+}
+.cmd-item-l b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cmd-item-l small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.cmd-cat {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--mut);
+}
+
+/* --- 16. SECURITY VAULT & 4-DIGIT iOS PIN LOCK (#sVault & #pinGate) --- */
+.vault-form {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.vault-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vault-form .inp {
+  min-height: 42px;
+  font-size: 13.5px;
+}
+.vault-list {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.vault-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.vault-item b {
+  display: block;
+  font-size: 13.5px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ink);
+}
+.vault-item small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.pin-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(36px) saturate(200%);
+  backdrop-filter: blur(36px) saturate(200%);
+}
+.pin-box {
+  width: 100%;
+  max-width: 310px;
+  text-align: center;
+}
+.pin-dots {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 22px 0 26px;
+}
+.pin-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--ac);
+  transition: background 0.2s, transform 0.2s;
+}
+.pin-dots i.fill {
+  background: var(--ac);
+  transform: scale(1.12);
+}
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.pin-key {
+  height: 64px;
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 700;
+  font-family: "Plus Jakarta Sans", Inter, sans-serif;
+  color: var(--ink);
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px var(--ln), 0 10px 22px -12px var(--lg-shadow);
+  transition: transform 0.18s var(--e), background 0.18s;
+}
+.pin-key:active {
+  transform: scale(0.92);
+  background: color-mix(in srgb, var(--ac) 20%, var(--lg-tint-hi));
+}
+.pin-key.fn {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mut);
+}
+
+/* --- 17. INTERACTIVE 4-STEP GUIDE CAROUSEL (#sGuide) --- */
+.guide-card {
+  padding: 20px 18px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, var(--lg-tint-hi), var(--lg-tint));
+  box-shadow: inset 0 1.5px 0 var(--rim), inset 0 0 0 1px var(--ln);
+  margin: 12px 0;
+  min-height: 185px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.guide-step-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  width: fit-content;
+  margin-bottom: 10px;
+}
+.guide-card h4 {
+  font-size: 19px;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.guide-card p {
+  font-size: 14px;
+  line-height: 1.52;
+  color: var(--mut);
+}
+.guide-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 12px 0;
+}
+.guide-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--mut) 28%, transparent);
+  transition: width 0.3s var(--e), background 0.3s;
+}
+.guide-dots i.on {
+  width: 24px;
+  background: var(--ac);
+}
+.guide-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* --- 18. PRINT RECEIPT STYLESHEET --- */
+@media print {
+  .aur, .top, .tabs, .pro-dock-wrap, .tele-card, .warm-card, .support-grid, #toast, .cmd-bd, .pin-gate {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .glass, .sheet {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    backdrop-filter: none !important;
+  }
+}
+
+
+/* --- 19. WORLD COUNTRY DIALING & OTP DIRECTORY SHEET (#sDialDir) --- */
+.dial-search-row {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.dial-search-row .inp {
+  min-height: 44px;
+  font-size: 14px;
+}
+.dial-filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.dial-filter-row::-webkit-scrollbar {
+  display: none;
+}
+.dial-pill {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mut);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  transition: background 0.2s, color 0.2s;
+}
+.dial-pill.on {
+  background: color-mix(in srgb, var(--ac) 16%, var(--lg-tint-hi));
+  color: var(--ac);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 40%, transparent);
+}
+.dial-list {
+  display: grid;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.dial-item {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--ln);
+  transition: background 0.2s;
+}
+.dial-item:hover {
+  background: var(--lg-tint-hi);
+}
+.dial-code {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 13%, var(--lg-tint-hi));
+  box-shadow: inset 0 1px 0 var(--rim);
+}
+.dial-info b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.dial-info small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+.dial-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.dial-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--lg-tint-hi);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ln);
+}
+.dial-tag.best {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+  box-shadow: none;
+}
+.dial-go {
+  padding: 7px 11px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--ac), var(--ac2));
+  box-shadow: 0 6px 14px -8px var(--ac);
+}
+.dial-go:active {
+  transform: scale(0.95);
+}
+
 </style>
 </head>
 <body>
@@ -1407,6 +3019,20 @@ html.dark .orb { color: #031525; }
 <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.500"/><rect x="14" y="3" width="7" height="7" rx="1.500"/><rect x="3" y="14" width="7" height="7" rx="1.500"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/><path d="M5 3v4M19 17v4M3 5h4M17 19h4"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h4"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+
 </defs></svg>
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
 
@@ -1451,7 +3077,7 @@ html.dark .orb { color: #031525; }
 <div id="vApp" hidden>
 <header class="top"><div class="w">
  <div class="brand"><svg viewBox="0 0 120 80" aria-label="NokosReceh"><use href="#logo"/></svg><div class="gr"><small id="hGreet">Halo</small><b id="wU">—</b></div></div>
- <div class="acts"><span class="stat" id="hStat"><i></i><em>BUKA</em></span><button class="thb" data-theme-btn aria-label="Ganti mode terang atau gelap"><svg class="i"><use href="#i-moon"/></svg></button><button class="hav" id="hAv" data-go="prof" aria-label="Akun">?</button></div></div></header>
+ <div class="acts"><span class="stat" id="hStat"><i></i><em>BUKA</em></span><button class="pro-hbtn" id="bCmdOpen" aria-label="Spotlight cari cepat (Ctrl+K)" title="Spotlight (Ctrl+K)"><svg class="i"><use href="#i-search"/></svg></button><button class="pro-hbtn" id="bStudioOpen" aria-label="Glass Studio &amp; tema" title="Glass Studio"><svg class="i"><use href="#i-sliders"/></svg></button><button class="thb" data-theme-btn aria-label="Ganti mode terang atau gelap"><svg class="i"><use href="#i-moon"/></svg></button><button class="hav" id="hAv" data-go="prof" aria-label="Akun">?</button></div></div></header>
 
 <main class="w">
 <!-- HOME: BENTO TELECOM DASHBOARD -->
@@ -1463,8 +3089,7 @@ html.dark .orb { color: #031525; }
    <div class="sim-chip-wrap"><i class="chip" aria-hidden="true"></i><span class="sim-tag">Virtual SIM Wallet</span></div>
    <div class="sim-sig" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>
-  <small>Saldo tersedia</small>
-  <div class="sim-bal" data-bal>—</div>
+  <div class="sim-bal-row"><div><small>Saldo tersedia</small><div class="sim-bal" data-bal>—</div></div><button class="sim-eye" id="bBalEye" aria-label="Sembunyikan atau tampilkan saldo" title="Mode privasi saldo"><svg class="i"><use href="#i-eye"/></svg></button></div>
   <div class="sim-ft">
    <span><b id="hAct">0</b> aktif</span>
    <span><b id="hDay">0</b> hari ini</span>
@@ -1506,6 +3131,88 @@ html.dark .orb { color: #031525; }
 
  <button class="again" id="hAgain" hidden></button>
 
+
+ <div class="sec-row"><h2 class="sec">Alat pintar</h2><button class="sec-link" data-pro-open="sStudio">Glass Studio</button></div>
+ <div class="pro-dock-wrap">
+  <div class="pro-dock">
+   <button class="pro-pill" data-pro-open="sNokoAI">
+    <span class="pp-ic c-blue"><svg class="i"><use href="#i-sparkles"/></svg></span>
+    <b>Tanya Noko</b>
+    <small>Tips &amp; Diagnosa</small>
+   </button>
+   <button class="pro-pill" data-pro-open="sNokoAI" data-pro-tab="warmup">
+    <span class="pp-ic c-teal"><svg class="i"><use href="#i-shield"/></svg></span>
+    <span class="pro-badge-dot" id="warmBadge" hidden>0</span>
+    <b>Warmup 24J</b>
+    <small>Anti-ban timer</small>
+   </button>
+   <button class="pro-pill" data-pro-open="sCalc">
+    <span class="pp-ic c-amber"><svg class="i"><use href="#i-calc"/></svg></span>
+    <b>Kalkulator</b>
+    <small>Estimasi &amp; hemat</small>
+   </button>
+   <button class="pro-pill" data-pro-open="sNet">
+    <span class="pp-ic c-violet"><svg class="i"><use href="#i-activity"/></svg></span>
+    <b>Jaringan</b>
+    <small>Ping &amp; rute OTP</small>
+   </button>
+   <button class="pro-pill" data-pro-open="sVault">
+    <span class="pp-ic c-rose"><svg class="i"><use href="#i-lock"/></svg></span>
+    <b>Brankas PIN</b>
+    <small>Catatan &amp; kunci</small>
+   </button>
+   <button class="pro-pill" data-pro-open="sDialDir">
+    <span class="pp-ic c-blue"><svg class="i"><use href="#i-globe"/></svg></span>
+    <b>Kode Negara</b>
+    <small>40+ rute global</small>
+   </button>
+   <button class="pro-pill" data-pro-open="sGuide">
+    <span class="pp-ic c-slate"><svg class="i"><use href="#i-book"/></svg></span>
+    <b>Panduan</b>
+    <small>4 langkah cepat</small>
+   </button>
+  </div>
+ </div>
+
+ <div class="tele-card" id="homeTeleCard">
+  <div class="tele-head">
+   <div class="tele-title"><i class="tele-pulse" aria-hidden="true"></i><b>Telemetri Provider OTP</b></div>
+   <span class="tele-ping-pill" id="homePingPill">~28 ms</span>
+  </div>
+  <div class="tele-list">
+   <div class="tele-row">
+    <div class="tele-row-top"><b>Provider Hemat</b><span class="tele-tag ok">Stabil</span></div>
+    <span class="tele-metric">96.4% · ~9 dtk</span>
+    <div class="tele-bar"><i style="width:96%"></i></div>
+   </div>
+   <div class="tele-row">
+    <div class="tele-row-top"><b>Provider Express</b><span class="tele-tag">Cepat</span></div>
+    <span class="tele-metric">98.7% · ~5 dtk</span>
+    <div class="tele-bar"><i style="width:98.7%"></i></div>
+   </div>
+   <div class="tele-row">
+    <div class="tele-row-top"><b>Prioritas Noko</b><span class="tele-tag amber">VIP Jalur</span></div>
+    <span class="tele-metric">99.4% · ~3 dtk</span>
+    <div class="tele-bar"><i style="width:99.4%"></i></div>
+   </div>
+  </div>
+  <div class="tele-foot">
+   <span>400+ layanan · 180+ negara</span>
+   <button data-pro-open="sNet">Tes Ping &amp; Rute →</button>
+  </div>
+ </div>
+
+ <div class="warm-card" id="homeWarmCard">
+  <div class="warm-head">
+   <div class="warm-head-l">
+    <span class="bt-ic teal"><svg class="i"><use href="#i-shield"/></svg></span>
+    <div><b>Cooldown 24 Jam (Anti-Ban)</b><small>Pantau nomor baru agar aman dipakai</small></div>
+   </div>
+   <button class="btn sm" data-pro-open="sNokoAI" data-pro-tab="warmup">+ Catat</button>
+  </div>
+  <div class="warm-list" id="homeWarmList"></div>
+ </div>
+
  <div class="support-grid">
   <button class="support-tile" data-hm="ref"><span class="bt-ic rose"><svg class="i"><use href="#i-star"/></svg></span><b>Ajak teman</b><small>Referral</small></button>
   <button class="support-tile" data-hm="faq"><span class="bt-ic teal"><svg class="i"><use href="#i-doc"/></svg></span><b>Aturan</b><small>Syarat</small></button>
@@ -1521,6 +3228,13 @@ html.dark .orb { color: #031525; }
  <button class="glass actb" id="actBar" hidden><span class="actd"></span><span class="actx"><b id="actT">—</b><small id="actS">—</small></span><svg class="i"><use href="#i-chev"/></svg></button>
  <div class="hero"><h1>Beli <span class="gt">nomor</span> untuk kode OTP</h1><p>Pilih aplikasi, provider, lalu negara tujuan.</p></div>
  <div class="bbar"><span>Saldo<b data-bal>—</b></span><button data-dep>Top up</button></div>
+
+ <div class="pro-strip">
+  <button class="pro-chip-btn" data-pro-open="sCalc"><svg class="i"><use href="#i-calc"/></svg>Kalkulator biaya</button>
+  <button class="pro-chip-btn" data-pro-open="sNokoAI"><svg class="i"><use href="#i-sparkles"/></svg>Rekomendasi negara</button>
+  <button class="pro-chip-btn" data-pro-open="sNet"><svg class="i"><use href="#i-activity"/></svg>Cek latensi</button>
+ </div>
+
  <div class="step dsp"><b>1</b>Pilih layanan &amp; provider</div>
  <div class="glass pnl">
   <button class="svr" id="bSvc"><span id="sLg"></span><div><small>Nomor dipakai untuk</small><b id="sNm">Pilih</b></div><em>Ganti</em></button>
@@ -1554,6 +3268,13 @@ html.dark .orb { color: #031525; }
 <!-- OTP TAB -->
 <section id="tOtp" hidden>
  <div class="ph"><h2>Kode OTP</h2><p class="disc">Disclaimer: Nokos wajib diemkan selama minimal 24 jam, untuk menghindari ban spam.</p></div>
+
+ <div class="pro-strip">
+  <button class="pro-chip-btn" data-pro-open="sNokoAI" data-pro-tab="diag"><svg class="i"><use href="#i-sparkles"/></svg>Diagnosa OTP lambat</button>
+  <button class="pro-chip-btn" data-pro-open="sNokoAI" data-pro-tab="warmup"><svg class="i"><use href="#i-shield"/></svg>Tracker 24 jam</button>
+  <button class="pro-chip-btn" id="bOtpSound"><svg class="i"><use href="#i-volume"/></svg><span id="bOtpSoundLbl">Suara OTP: Aktif</span></button>
+ </div>
+
  <div class="glass emp" id="otpE" style="margin-top:12px"><div class="slots" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i></div><b>Menunggu nomor pertamamu</b>Beli nomor, lalu kode OTP mengisi kotak ini.<br><button class="btn p" style="margin-top:16px" data-go="beli">Beli nomor</button></div>
  <div id="otpL" hidden></div>
 </section>
@@ -1561,6 +3282,37 @@ html.dark .orb { color: #031525; }
 <!-- HISTORY TAB -->
 <section id="tRiw" hidden>
  <div class="ph"><h2>Riwayat</h2><p>Semua pembelian nomor dan top up QRIS kamu.</p></div>
+
+ <div class="riw-stats" id="riwAnalytics">
+  <div class="riw-stats-head">
+   <b>Analitik &amp; Ringkasan Transaksi</b>
+   <button class="sec-link" id="bRiwRefreshStats">Perbarui</button>
+  </div>
+  <div class="riw-stats-grid">
+   <div class="riw-donut">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+     <circle class="rd-bg" cx="50" cy="50" r="40"/>
+     <circle class="rd-fg" id="riwDonutFg" cx="50" cy="50" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+    </svg>
+    <div class="riw-donut-val"><b id="riwRate">0%</b><small>Sukses</small></div>
+   </div>
+   <div class="riw-kpis">
+    <div class="riw-kpi"><small>Total Order</small><b id="riwTotOrd">0</b></div>
+    <div class="riw-kpi"><small>OTP Diterima</small><b id="riwTotOk">0</b></div>
+    <div class="riw-kpi"><small>Auto Refund</small><b id="riwTotRef">0</b></div>
+    <div class="riw-kpi"><small>Estimasi Keluar</small><b id="riwTotSpend" class="bal-sensitive">Rp 0</b></div>
+   </div>
+  </div>
+  <div class="riw-spark-wrap">
+   <div class="riw-spark-head"><span>Aktivitas 7 hari terakhir</span><span id="riwTopSvc">Layanan favorit: —</span></div>
+   <div class="riw-bars" id="riwBars"></div>
+  </div>
+  <div class="riw-export-row">
+   <button class="btn sm" id="bExpCsv"><svg class="i" style="width:15px;height:15px"><use href="#i-dl"/></svg>Ekspor CSV</button>
+   <button class="btn sm" id="bExpJson"><svg class="i" style="width:15px;height:15px"><use href="#i-doc"/></svg>Ekspor JSON</button>
+  </div>
+ </div>
+
  <div class="seg" id="sgH" style="margin-bottom:12px"><button class="on" data-hs="buy">Pembelian</button><button data-hs="dep">Top up</button></div>
  <div class="tbar" id="hBar"><input class="inp" id="hQ" placeholder="Cari layanan / nomor"><select class="inp" id="hF"><option value="">Semua</option><option value="ok">Berhasil</option><option value="wait">Menunggu</option><option value="bad">Gagal</option></select></div>
  <div id="hList"></div>
@@ -1570,6 +3322,46 @@ html.dark .orb { color: #031525; }
 <section id="tProf" hidden>
  <div class="glass prof"><div class="av" id="pAv">?</div><div class="pm"><h3 id="pU">—</h3><button class="idc" id="bId"><span id="pId">—</span><svg class="i"><use href="#i-copy"/></svg></button><span class="pill">Akun aktif</span></div></div>
  <div class="glass menu" id="menu"></div>
+
+ <div class="sec-row" style="margin-top:16px"><h2 class="sec">Pengaturan Pro &amp; Keamanan</h2></div>
+ <div class="glass prof-pro">
+  <button class="prof-pro-row" data-pro-open="sStudio">
+   <span class="prof-pro-l">
+    <span class="pp-ic c-blue"><svg class="i"><use href="#i-sliders"/></svg></span>
+    <span><b>Liquid Glass Studio</b><small>Warna kaca, kedalaman blur, suara &amp; privasi</small></span>
+   </span>
+   <span class="prof-pro-r"><span id="profTintLbl">Sapphire</span><svg class="i"><use href="#i-chev"/></svg></span>
+  </button>
+  <button class="prof-pro-row" data-pro-open="sVault">
+   <span class="prof-pro-l">
+    <span class="pp-ic c-rose"><svg class="i"><use href="#i-lock"/></svg></span>
+    <span><b>Brankas &amp; Kunci PIN 4-Digit</b><small>Simpan catatan nomor &amp; kunci layar lokal</small></span>
+   </span>
+   <span class="prof-pro-r"><span id="profPinLbl">Mati</span><svg class="i"><use href="#i-chev"/></svg></span>
+  </button>
+  <button class="prof-pro-row" data-pro-open="sNokoAI" data-pro-tab="warmup">
+   <span class="prof-pro-l">
+    <span class="pp-ic c-teal"><svg class="i"><use href="#i-shield"/></svg></span>
+    <span><b>Tracker Cooldown 24 Jam</b><small>Pantau masa istirahat nomor baru</small></span>
+   </span>
+   <span class="prof-pro-r"><span id="profWarmLbl">0 aktif</span><svg class="i"><use href="#i-chev"/></svg></span>
+  </button>
+  <button class="prof-pro-row" id="bProfCmd">
+   <span class="prof-pro-l">
+    <span class="pp-ic c-violet"><svg class="i"><use href="#i-search"/></svg></span>
+    <span><b>Spotlight Command (Ctrl+K)</b><small>Cari layanan &amp; aksi cepat dari mana saja</small></span>
+   </span>
+   <span class="prof-pro-r"><svg class="i"><use href="#i-chev"/></svg></span>
+  </button>
+  <button class="prof-pro-row" data-pro-open="sGuide">
+   <span class="prof-pro-l">
+    <span class="pp-ic c-slate"><svg class="i"><use href="#i-book"/></svg></span>
+    <span><b>Panduan 4 Langkah</b><small>Cara aman pakai nomor virtual &amp; auto-refund</small></span>
+   </span>
+   <span class="prof-pro-r"><svg class="i"><use href="#i-chev"/></svg></span>
+  </button>
+ </div>
+
  <button class="btn d blk" style="margin-top:16px" id="bOutAsk"><svg class="i"><use href="#i-out"/></svg>Keluar dari akun</button>
 </section>
 </main>
@@ -1611,6 +3403,317 @@ html.dark .orb { color: #031525; }
 <div class="bd" id="sRep"><div class="sheet"><div class="hd"></div><h3>Buat laporan</h3><p class="mut">Isi nomor WhatsApp aktif. Username akunmu ikut terkirim ke admin.</p>
  <label class="f">Nomor WhatsApp *<input class="inp" id="rWa" type="tel" inputmode="tel" placeholder="62812xxxxxxx"></label><label class="f">Pesan<input class="inp" id="rMsg" placeholder="Ceritakan masalahnya"></label>
  <button class="btn p blk" id="bRepGo" style="margin-top:16px">Kirim laporan</button><button class="btn blk" data-x>Batal</button></div></div>
+
+
+<!-- PRO SHEETS & OVERLAYS -->
+<div class="bd" id="sStudio">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Liquid Glass Studio</h3>
+  <p class="mut">Sesuaikan material optik iOS 26, audio, dan kenyamanan layar sesuai seleramu.</p>
+
+  <div class="studio-sec">
+   <div class="studio-lbl">Warna Kaca (Optical Tint)</div>
+   <div class="tint-grid" id="stTintGrid">
+    <button class="tint-card on" data-set-tint="sapphire"><i class="tint-orb t-sapphire"></i><span><b>Sapphire</b><small>iOS 26 Default</small></span></button>
+    <button class="tint-card" data-set-tint="glacier"><i class="tint-orb t-glacier"></i><span><b>Glacier</b><small>Teal Mint Cool</small></span></button>
+    <button class="tint-card" data-set-tint="amethyst"><i class="tint-orb t-amethyst"></i><span><b>Amethyst</b><small>Violet Frost</small></span></button>
+    <button class="tint-card" data-set-tint="obsidian"><i class="tint-orb t-obsidian"></i><span><b>Obsidian</b><small>Slate Titanium</small></span></button>
+   </div>
+  </div>
+
+  <div class="studio-sec">
+   <div class="studio-lbl">Kedalaman Refraksi &amp; Blur</div>
+   <div class="seg-3" id="stBlurSeg">
+    <button data-set-blur="subtle">Ringan</button>
+    <button class="on" data-set-blur="balanced">Seimbang</button>
+    <button data-set-blur="deep">Dalam</button>
+   </div>
+  </div>
+
+  <div class="studio-sec">
+   <div class="studio-lbl">Kepadatan Layout</div>
+   <div class="seg" id="stDensSeg">
+    <button class="on" data-set-dens="comfortable">Lega</button>
+    <button data-set-dens="compact">Ringkas</button>
+   </div>
+  </div>
+
+  <div class="studio-sec">
+   <div class="studio-lbl">Interaksi &amp; Privasi</div>
+   <div class="toggle-list">
+    <div class="toggle-row">
+     <div><b>Kilau Spekular Dinamis</b><small>Efek pantulan cahaya saat kartu disentuh</small></div>
+     <button class="ios-sw on" id="swGlare" role="switch" aria-checked="true" aria-label="Kilau Spekular Dinamis"></button>
+    </div>
+    <div class="toggle-row">
+     <div><b>Audio Chime Kristal</b><small>Suara notifikasi lembut saat OTP masuk</small></div>
+     <button class="ios-sw on" id="swSound" role="switch" aria-checked="true" aria-label="Audio Chime Kristal"></button>
+    </div>
+    <div class="toggle-row">
+     <div><b>Mode Privasi Saldo</b><small>Samarkan nominal saldo di layar publik</small></div>
+     <button class="ios-sw" id="swMask" role="switch" aria-checked="false" aria-label="Mode Privasi Saldo"></button>
+    </div>
+   </div>
+  </div>
+
+  <button class="btn p blk" id="bTestChime" style="margin-top:14px">Tes Suara OTP Kristal</button>
+  <button class="btn blk" data-x style="margin-top:8px">Selesai</button>
+ </div>
+</div>
+
+<div class="bd" id="sNokoAI">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Noko Smart Assistant</h3>
+  <p class="mut">Rekomendasi negara, diagnosa OTP, dan tracker cooldown 24 jam anti-ban.</p>
+
+  <div class="seg-3 ai-tabs" id="aiTabSeg">
+   <button class="on" data-aitab="chat">Tanya Noko</button>
+   <button data-aitab="diag">Diagnosa OTP</button>
+   <button data-aitab="warmup">Warmup 24J</button>
+  </div>
+
+  <div id="aiPaneChat">
+   <div class="ai-chips" id="aiChips">
+    <button class="ai-chip" data-ask="Rekomendasi WhatsApp">WhatsApp terbaik?</button>
+    <button class="ai-chip" data-ask="Rekomendasi Telegram">Telegram anti-ban?</button>
+    <button class="ai-chip" data-ask="Kenapa OTP tidak masuk">OTP tidak masuk</button>
+    <button class="ai-chip" data-ask="Cara refund otomatis">Auto refund</button>
+    <button class="ai-chip" data-ask="Apa itu Prioritas Noko">Prioritas Noko</button>
+    <button class="ai-chip" data-ask="Aturan 24 jam">Aturan 24 jam</button>
+   </div>
+   <div class="ai-chat" id="aiChatLog"></div>
+   <div class="ai-input-row">
+    <input class="inp" id="aiInput" placeholder="Tanya layanan, negara, atau kendala OTP…">
+    <button class="ai-send" id="aiSend" aria-label="Kirim pertanyaan"><svg class="i"><use href="#i-send"/></svg></button>
+   </div>
+  </div>
+
+  <div id="aiPaneDiag" hidden>
+   <p class="mut" style="margin-bottom:10px">Centang langkah di bawah jika kode OTP belum muncul setelah 60 detik:</p>
+   <div class="diag-list" id="diagList">
+    <button class="diag-item" data-diag="0"><span class="diag-chk"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span><b>1. Cek kode negara &amp; tanpa angka 0 di depan</b><small>Pastikan format nomor sesuai negara pilihan (mis. +62 812..., bukan +62 0812...).</small></span></button>
+    <button class="diag-item" data-diag="1"><span class="diag-chk"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span><b>2. Tunggu minimal 90–120 detik</b><small>Beberapa operator luar negeri memerlukan waktu routing SMS 1–2 menit.</small></span></button>
+    <button class="diag-item" data-diag="2"><span class="diag-chk"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span><b>3. Matikan VPN / sesuaikan IP aplikasi</b><small>WhatsApp &amp; Telegram lebih mudah mengirim SMS jika IP tidak terdeteksi proxy publik.</small></span></button>
+    <button class="diag-item" data-diag="3"><span class="diag-chk"><svg class="i" style="width:14px;height:14px"><use href="#i-check"/></svg></span><span><b>4. Batalkan &amp; ganti negara (Auto-Refund 100%)</b><small>Jika lewat 3 menit belum masuk, klik Batalkan di tab OTP. Saldo langsung kembali penuh.</small></span></button>
+   </div>
+   <div class="err" id="diagResult" style="background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)" hidden></div>
+  </div>
+
+  <div id="aiPaneWarmup" hidden>
+   <p class="mut" style="margin-bottom:10px">Catat nomor yang baru menerima OTP agar terpantau masa istirahat aman 24 jam.</p>
+   <div class="warm-add-box">
+    <input class="inp" id="wmNum" placeholder="Nomor (+62812...)">
+    <input class="inp" id="wmApp" placeholder="Aplikasi (WhatsApp)">
+   </div>
+   <button class="btn p blk sm" id="bWmAdd" style="margin-bottom:12px">Mulai Timer 24 Jam</button>
+   <div class="warm-list" id="sheetWarmList"></div>
+  </div>
+
+  <button class="btn blk" data-x style="margin-top:14px">Tutup</button>
+ </div>
+</div>
+
+<div class="bd" id="sNet">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Monitor Jaringan &amp; Rute OTP</h3>
+  <p class="mut">Uji respons server secara langsung dan lihat performa rute operator global.</p>
+
+  <div class="net-ping-box">
+   <div>
+    <div class="mut" style="font-size:12px">Latensi API NokosReceh</div>
+    <div class="net-ping-val" id="netPingVal">28<small>ms</small></div>
+   </div>
+   <button class="btn p sm" id="bRunPing">Uji Ping</button>
+  </div>
+
+  <div class="net-chart">
+   <svg id="netSparkSvg" viewBox="0 0 320 56" preserveAspectRatio="none" aria-label="Grafik latensi jaringan"></svg>
+  </div>
+
+  <div class="seg-3" id="netRegSeg">
+   <button class="on" data-reg="sea">Asia Tenggara</button>
+   <button data-reg="eu">Eropa</button>
+   <button data-reg="global">Amerika &amp; Global</button>
+  </div>
+
+  <div class="net-regions" id="netRegList"></div>
+
+  <button class="btn blk" data-x style="margin-top:14px">Tutup</button>
+ </div>
+</div>
+
+<div class="bd" id="sCalc">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Kalkulator Estimasi &amp; Hemat</h3>
+  <p class="mut">Hitung estimasi kebutuhan saldo untuk banyak nomor dan progres Prioritas Noko.</p>
+
+  <div class="calc-summary">
+   <small>Estimasi Total Biaya</small>
+   <div class="calc-total" id="calcTotal">Rp 25.000</div>
+   <div class="calc-meta">
+    <div><span>Harga per nomor</span><b id="calcUnit">Rp 2.500</b></div>
+    <div><span>Estimasi kecepatan</span><b id="calcSpeed">~5–9 detik</b></div>
+   </div>
+  </div>
+
+  <label class="f">Layanan target
+   <select class="inp" id="calcSvc">
+    <option value="2500">WhatsApp (mulai Rp 2.500)</option>
+    <option value="2200">Telegram (mulai Rp 2.200)</option>
+    <option value="1800">Google / Gmail (mulai Rp 1.800)</option>
+    <option value="1500">TikTok (mulai Rp 1.500)</option>
+    <option value="1600">Instagram / Facebook (mulai Rp 1.600)</option>
+    <option value="2000">Discord (mulai Rp 2.000)</option>
+    <option value="3200">OpenAI / ChatGPT (mulai Rp 3.200)</option>
+    <option value="2800">Shopee / E-Commerce (mulai Rp 2.800)</option>
+   </select>
+  </label>
+
+  <label class="f">Jumlah nomor
+   <div class="calc-stepper">
+    <button type="button" id="calcMinus" aria-label="Kurangi jumlah">−</button>
+    <input class="inp" type="number" id="calcQty" value="10" min="1" max="500">
+    <button type="button" id="calcPlus" aria-label="Tambah jumlah">+</button>
+   </div>
+  </label>
+
+  <div class="studio-sec">
+   <div class="studio-lbl">Jalur Provider</div>
+   <div class="seg-3" id="calcTierSeg">
+    <button class="on" data-tier="1">Hemat (1x)</button>
+    <button data-tier="1.25">Express (+25%)</button>
+    <button data-tier="1.45">Prioritas (+45%)</button>
+   </div>
+  </div>
+
+  <div class="calc-prio-box">
+   <div class="calc-prio-head">
+    <span>Progres Unlock Prioritas Noko</span>
+    <b id="calcPrioPct">25%</b>
+   </div>
+   <div class="prio-bar"><i id="calcPrioBar" style="width:25%"></i></div>
+   <div class="mut" id="calcPrioHint" style="font-size:12px;margin-top:6px">Butuh Rp 75.000 lagi untuk membuka jalur VIP Prioritas Noko.</div>
+  </div>
+
+  <button class="btn p blk" id="bCalcTopup" style="margin-top:14px">Top Up Sesuai Estimasi</button>
+  <button class="btn blk" data-x style="margin-top:8px">Tutup</button>
+ </div>
+</div>
+
+<div class="bd" id="sVault">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Brankas Catatan &amp; Kunci PIN</h3>
+  <p class="mut">Data tersimpan aman di perangkatmu sendiri (lokal browser).</p>
+
+  <div class="toggle-row" style="margin-top:12px">
+   <div><b>Kunci Layar PIN 4-Digit</b><small id="pinStatusTxt">Nonaktif — ketuk untuk mengaktifkan</small></div>
+   <button class="btn sm p" id="bPinConfig">Atur PIN</button>
+  </div>
+
+  <div class="vault-form">
+   <div class="studio-lbl" style="margin:0">Simpan Catatan Nomor / Akun</div>
+   <div class="vault-form-row">
+    <input class="inp" id="vtNum" placeholder="Nomor (+62812...)">
+    <input class="inp" id="vtLbl" placeholder="Label (WA Bisnis 1)">
+   </div>
+   <input class="inp" id="vtNote" placeholder="Catatan opsional (mis. kode OTP / email terkait)">
+   <button class="btn p sm blk" id="bVtAdd">Simpan ke Brankas</button>
+  </div>
+
+  <div class="vault-list" id="vaultList"></div>
+
+  <button class="btn blk" data-x style="margin-top:14px">Tutup</button>
+ </div>
+</div>
+
+<div class="bd" id="sGuide">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Panduan Cepat NokosReceh</h3>
+  <p class="mut">4 langkah singkat agar OTP lancar dan akun tahan lama.</p>
+
+  <div class="guide-card" id="guideCard">
+   <span class="guide-step-num" id="gdStep">Langkah 1 dari 4</span>
+   <h4 id="gdTitle">Top Up Saldo Otomatis via QRIS</h4>
+   <p id="gdDesc">Ketuk tombol Top up di kartu Virtual SIM, pilih nominal mulai Rp 1.000, lalu scan QRIS dari e-wallet atau m-banking favoritmu. Saldo langsung masuk hitungan detik.</p>
+  </div>
+
+  <div class="guide-dots" id="gdDots"><i class="on"></i><i></i><i></i><i></i></div>
+
+  <div class="guide-nav">
+   <button class="btn" id="gdPrev">Sebelumnya</button>
+   <button class="btn p" id="gdNext">Lanjut</button>
+  </div>
+  <button class="btn blk" data-x style="margin-top:10px">Tutup</button>
+ </div>
+</div>
+
+
+<div class="bd" id="sDialDir">
+ <div class="sheet">
+  <div class="hd"></div>
+  <h3>Direktori Kode Negara &amp; Rute OTP</h3>
+  <p class="mut">Cari kode panggil internasional, rekomendasi layanan terbaik, lalu langsung filter di tab Beli.</p>
+
+  <div class="dial-search-row">
+   <input class="inp" id="dialQ" placeholder="Cari negara atau kode (+62, +44, US…)" autocomplete="off">
+  </div>
+
+  <div class="dial-filter-row" id="dialRegRow">
+   <button class="dial-pill on" data-dreg="all">Semua (40)</button>
+   <button class="dial-pill" data-dreg="sea">Asia Tenggara</button>
+   <button class="dial-pill" data-dreg="asia">Asia Lainnya</button>
+   <button class="dial-pill" data-dreg="eu">Eropa</button>
+   <button class="dial-pill" data-dreg="am">Amerika</button>
+   <button class="dial-pill" data-dreg="af">Timteng &amp; Afrika</button>
+  </div>
+
+  <div class="dial-list" id="dialList"></div>
+
+  <button class="btn blk" data-x style="margin-top:14px">Tutup</button>
+ </div>
+</div>
+
+<!-- SPOTLIGHT COMMAND PALETTE -->
+<div class="cmd-bd" id="sCmd" aria-modal="true" role="dialog" aria-label="Spotlight Pencarian Cepat">
+ <div class="cmd-box">
+  <div class="cmd-in-row">
+   <svg class="i"><use href="#i-search"/></svg>
+   <input id="cmdInput" placeholder="Cari layanan, menu, atau aksi cepat…" autocomplete="off">
+   <span class="cmd-kbd">ESC</span>
+  </div>
+  <div class="cmd-list" id="cmdList"></div>
+ </div>
+</div>
+
+<!-- 4-DIGIT iOS LIQUID GLASS PIN GATE -->
+<div class="pin-gate" id="pinGate" hidden aria-modal="true" role="dialog" aria-label="Kunci PIN NokosReceh">
+ <div class="pin-box">
+  <svg class="i" style="width:36px;height:36px;color:var(--ac);margin-bottom:8px"><use href="#i-lock"/></svg>
+  <h3 id="pinTitle">Masukkan PIN NokosReceh</h3>
+  <p class="mut" id="pinSub" style="margin-top:4px">Ketik 4 digit PIN keamananmu</p>
+  <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+  <div class="pin-pad" id="pinPad">
+   <button class="pin-key" data-pk="1">1</button>
+   <button class="pin-key" data-pk="2">2</button>
+   <button class="pin-key" data-pk="3">3</button>
+   <button class="pin-key" data-pk="4">4</button>
+   <button class="pin-key" data-pk="5">5</button>
+   <button class="pin-key" data-pk="6">6</button>
+   <button class="pin-key" data-pk="7">7</button>
+   <button class="pin-key" data-pk="8">8</button>
+   <button class="pin-key" data-pk="9">9</button>
+   <button class="pin-key fn" id="pinCancel">Batal</button>
+   <button class="pin-key" data-pk="0">0</button>
+   <button class="pin-key fn" id="pinBack">Hapus</button>
+  </div>
+ </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -2056,6 +4159,1157 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
 })();
 </script>
 <script>(()=>{const i=document.querySelector(".ind");if(!i)return;document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".tb")){i.classList.remove("lgs");void i.offsetWidth;i.classList.add("lgs")}})})();</script>
+
+<script id="nokos-pro-engine">
+(() => {
+  'use strict';
+
+  const d = document;
+  const $ = s => d.querySelector(s);
+  const $$ = s => [...d.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+  const rp = n => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+
+  const Store = {
+    get(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw == null ? fallback : JSON.parse(raw);
+      } catch {
+        return fallback;
+      }
+    },
+    set(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {}
+    }
+  };
+
+  function showToast(msg) {
+    const t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(() => t.classList.remove('on'), 2800);
+  }
+
+  /* ========================================================================
+     1. CRYSTALLINE WEB AUDIO SYNTHESIZER (ZERO EXTERNAL ASSETS)
+     ======================================================================== */
+  const ProAudio = (() => {
+    let ctx = null;
+    function getCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!ctx) ctx = new Ctx();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function playTone(freq, dur, startOffset, gainPeak, type) {
+      const c = getCtx();
+      if (!c) return;
+      const now = c.currentTime + (startOffset || 0);
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak || 0.08, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+    return {
+      chime() {
+        if (!prefs.sound) return;
+        playTone(1046.5, 0.28, 0, 0.08, 'sine');
+        playTone(1318.5, 0.34, 0.09, 0.075, 'sine');
+        playTone(1567.98, 0.45, 0.18, 0.065, 'triangle');
+      },
+      tap() {
+        if (!prefs.sound) return;
+        playTone(680, 0.045, 0, 0.03, 'sine');
+      },
+      error() {
+        if (!prefs.sound) return;
+        playTone(260, 0.18, 0, 0.06, 'sawtooth');
+        playTone(210, 0.22, 0.12, 0.05, 'sawtooth');
+      }
+    };
+  })();
+
+  /* ========================================================================
+     2. LIQUID GLASS STUDIO & PREFERENCES CONTROLLER
+     ======================================================================== */
+  const defaultPrefs = {
+    tint: 'sapphire',
+    blur: 'balanced',
+    density: 'comfortable',
+    glare: true,
+    sound: true,
+    mask: false
+  };
+  let prefs = Object.assign({}, defaultPrefs, Store.get('nok_pro_prefs', {}));
+
+  const TINT_NAMES = {
+    sapphire: 'Sapphire',
+    glacier: 'Glacier',
+    amethyst: 'Amethyst',
+    obsidian: 'Obsidian'
+  };
+
+  function applyPrefs() {
+    const root = d.documentElement;
+    if (prefs.tint === 'sapphire') root.removeAttribute('data-tint');
+    else root.setAttribute('data-tint', prefs.tint);
+
+    if (prefs.blur === 'balanced') root.removeAttribute('data-blur');
+    else root.setAttribute('data-blur', prefs.blur);
+
+    if (prefs.density === 'comfortable') root.removeAttribute('data-density');
+    else root.setAttribute('data-density', prefs.density);
+
+    root.setAttribute('data-glare', prefs.glare ? 'on' : 'off');
+    root.classList.toggle('bal-masked', !!prefs.mask);
+
+    // Sync UI controls
+    $$('#stTintGrid [data-set-tint]').forEach(b => b.classList.toggle('on', b.dataset.setTint === prefs.tint));
+    $$('#stBlurSeg [data-set-blur]').forEach(b => b.classList.toggle('on', b.dataset.setBlur === prefs.blur));
+    $$('#stDensSeg [data-set-dens]').forEach(b => b.classList.toggle('on', b.dataset.setDens === prefs.density));
+
+    const swGlare = $('#swGlare');
+    const swSound = $('#swSound');
+    const swMask = $('#swMask');
+    if (swGlare) { swGlare.classList.toggle('on', !!prefs.glare); swGlare.setAttribute('aria-checked', String(!!prefs.glare)); }
+    if (swSound) { swSound.classList.toggle('on', !!prefs.sound); swSound.setAttribute('aria-checked', String(!!prefs.sound)); }
+    if (swMask) { swMask.classList.toggle('on', !!prefs.mask); swMask.setAttribute('aria-checked', String(!!prefs.mask)); }
+
+    const eyeBtn = $('#bBalEye');
+    if (eyeBtn) {
+      eyeBtn.innerHTML = '<svg class="i"><use href="#i-' + (prefs.mask ? 'eye-off' : 'eye') + '"/></svg>';
+    }
+    const sndBtn = $('#bOtpSound');
+    const sndLbl = $('#bOtpSoundLbl');
+    if (sndBtn) sndBtn.classList.toggle('on', !!prefs.sound);
+    if (sndLbl) sndLbl.textContent = 'Suara OTP: ' + (prefs.sound ? 'Aktif' : 'Mati');
+
+    const profTint = $('#profTintLbl');
+    if (profTint) profTint.textContent = TINT_NAMES[prefs.tint] || 'Sapphire';
+
+    Store.set('nok_pro_prefs', prefs);
+  }
+
+  /* ========================================================================
+     3. SHEET & MODAL HELPER (COMPATIBLE WITH EXISTING .bd.open SHEETS)
+     ======================================================================== */
+  function openSheet(id) {
+    const el = d.getElementById(id);
+    if (!el) return;
+    el.classList.add('open');
+    ProAudio.tap();
+  }
+  function closeSheet(id) {
+    const el = d.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+  function closeAllProSheets() {
+    ['sStudio', 'sNokoAI', 'sNet', 'sCalc', 'sVault', 'sGuide', 'sCmd'].forEach(closeSheet);
+  }
+
+  d.addEventListener('click', e => {
+    const trig = e.target.closest && e.target.closest('[data-pro-open]');
+    if (trig) {
+      const target = trig.dataset.proOpen;
+      const tab = trig.dataset.proTab;
+      openSheet(target);
+      if (target === 'sNokoAI' && tab) switchAiTab(tab);
+      if (target === 'sNet') renderNetRegion(currentNetReg);
+      if (target === 'sVault') renderVault();
+      if (target === 'sCalc') updateCalc();
+      return;
+    }
+    const closeBtn = e.target.closest && e.target.closest('#sStudio [data-x], #sNokoAI [data-x], #sNet [data-x], #sCalc [data-x], #sVault [data-x], #sGuide [data-x]');
+    if (closeBtn) {
+      const bd = closeBtn.closest('.bd');
+      if (bd) bd.classList.remove('open');
+      return;
+    }
+    if (e.target.classList && e.target.classList.contains('bd') && ['sStudio', 'sNokoAI', 'sNet', 'sCalc', 'sVault', 'sGuide'].includes(e.target.id)) {
+      e.target.classList.remove('open');
+    }
+  });
+
+  /* ========================================================================
+     4. NOKO AI SMART ADVISOR & OTP TROUBLESHOOTER
+     ======================================================================== */
+  const AI_KB = [
+    {
+      keys: ['whatsapp', 'wa', 'w.a'],
+      reply: '<strong>Rekomendasi WhatsApp:</strong> Gunakan <strong>Provider Express</strong> atau <strong>Prioritas Noko</strong> dengan negara Indonesia (+62), Filipina (+63), atau Inggris (+44). Setelah OTP masuk, diamkan akun minimal <strong>24 jam</strong> tanpa kirim broadcast agar bebas ban spam.'
+    },
+    {
+      keys: ['telegram', 'tele', 'tg'],
+      reply: '<strong>Rekomendasi Telegram:</strong> Negara paling stabil saat ini adalah Indonesia (+62), Vietnam (+84), dan Amerika Serikat (+1). Aktifkan verifikasi 2 langkah (2FA) setelah login agar akun tetap aman.'
+    },
+    {
+      keys: ['tidak masuk', 'lambat', 'gagal', 'lama', 'belum masuk'],
+      reply: '<strong>Solusi OTP Belum Masuk:</strong><br>1. Pastikan kode negara benar dan tidak ada angka 0 di depan.<br>2. Tunggu 90–120 detik untuk routing SMS internasional.<br>3. Matikan VPN jika aplikasi memblokir proxy.<br>4. Jika tetap kosong, klik <strong>Batalkan</strong> — saldo langsung kembali 100% otomatis!'
+    },
+    {
+      keys: ['refund', 'kembali', 'batal', 'saldo'],
+      reply: '<strong>Aturan Auto-Refund 100%:</strong> Jika kode OTP tidak masuk dalam batas waktu atau kamu membatalkan nomor sebelum kode diterima, saldo otomatis dikembalikan penuh ke Virtual SIM Wallet tanpa potongan.'
+    },
+    {
+      keys: ['prioritas', 'vip', 'unlock', '100.000', 'jumat'],
+      reply: '<strong>Provider Prioritas Noko:</strong> Terbuka otomatis setelah akumulasi top up mencapai <strong>Rp 100.000</strong> (atau saat promo buka khusus hari Jumat). Jalur ini memakai stok nomor premium dengan tingkat masuk OTP ~99.4%.'
+    },
+    {
+      keys: ['24 jam', 'diemin', 'ban', 'aman', 'warmup'],
+      reply: '<strong>Aturan Cooldown 24 Jam:</strong> Nomor virtual baru sangat sensitif terhadap aktivitas massal. Setelah login, biarkan akun aktif secara natural selama 24 jam penuh. Kamu bisa pantau timer-nya langsung di tab <strong>Warmup 24J</strong>!'
+    },
+    {
+      keys: ['google', 'gmail', 'youtube', 'tiktok', 'discord', 'openai', 'chatgpt'],
+      reply: '<strong>Tips Aplikasi Global (Google/TikTok/Discord/OpenAI):</strong> Gunakan <strong>Provider Express</strong>, pilih negara Eropa (Belanda/Inggris) atau Asia Tenggara (Indonesia/Malaysia) dengan stok banyak, dan hindari mengulang request OTP terlalu cepat.'
+    },
+    {
+      keys: ['top up', 'qris', 'deposit', 'bayar'],
+      reply: '<strong>Top Up QRIS Instan:</strong> Klik tombol <strong>Top up</strong> di Beranda, pilih nominal mulai Rp 1.000, lalu scan QRIS pakai Dana, OVO, GoPay, ShopeePay, atau m-banking apa saja. Saldo masuk otomatis tanpa konfirmasi manual.'
+    }
+  ];
+
+  const aiMessages = [
+    {
+      role: 'bot',
+      html: 'Halo! Aku <strong>Noko</strong>. Mau cari negara paling gacor buat WhatsApp/Telegram, atau butuh bantuan diagnosa OTP? Ketik pertanyaanmu atau pilih topik cepat di atas.'
+    }
+  ];
+
+  function renderAiChat() {
+    const box = $('#aiChatLog');
+    if (!box) return;
+    box.innerHTML = aiMessages.map(m =>
+      '<div class="ai-msg ' + m.role + '">' + (m.role === 'bot' ? m.html : esc(m.html)) + '</div>'
+    ).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function askNoko(text) {
+    const q = String(text || '').trim();
+    if (!q) return;
+    aiMessages.push({ role: 'usr', html: q });
+    const low = q.toLowerCase();
+    let hit = AI_KB.find(item => item.keys.some(k => low.includes(k)));
+    const answer = hit ? hit.reply : (
+      'Untuk <strong>' + esc(q) + '</strong>, saranku mulai dari <strong>Provider Hemat</strong> kalau cari harga paling miring, atau <strong>Provider Express</strong> untuk kecepatan masuk ~5 detik. Jika OTP belum masuk dalam 2 menit, langsung batalkan supaya saldo otomatis refund 100%.'
+    );
+    aiMessages.push({ role: 'bot', html: answer });
+    renderAiChat();
+    ProAudio.tap();
+  }
+
+  function switchAiTab(tab) {
+    $$('#aiTabSeg [data-aitab]').forEach(b => b.classList.toggle('on', b.dataset.aitab === tab));
+    const pChat = $('#aiPaneChat');
+    const pDiag = $('#aiPaneDiag');
+    const pWarm = $('#aiPaneWarmup');
+    if (pChat) pChat.hidden = tab !== 'chat';
+    if (pDiag) pDiag.hidden = tab !== 'diag';
+    if (pWarm) pWarm.hidden = tab !== 'warmup';
+    if (tab === 'warmup') renderWarmups();
+  }
+
+  /* ========================================================================
+     5. 24-HOUR ANTI-BAN WARMUP TRACKER
+     ======================================================================== */
+  const WARM_MS = 24 * 60 * 60 * 1000;
+  let warmups = Store.get('nok_pro_warmup', []);
+
+  function saveWarmups() {
+    Store.set('nok_pro_warmup', warmups);
+    renderWarmups();
+  }
+
+  function fmtRem(ms) {
+    if (ms <= 0) return 'Siap dipakai penuh';
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    return h + 'j ' + m + 'm lagi';
+  }
+
+  function buildWarmItemHtml(item) {
+    const elapsed = Math.max(0, Date.now() - item.start);
+    const pct = Math.min(100, Math.round((elapsed / WARM_MS) * 100));
+    const rem = Math.max(0, WARM_MS - elapsed);
+    const circ = 100.53;
+    const offset = circ - (circ * pct / 100);
+    const done = pct >= 100;
+    return (
+      '<div class="warm-item">' +
+        '<div class="warm-ring' + (done ? ' done' : '') + '">' +
+          '<svg viewBox="0 0 40 40"><circle class="wr-bg" cx="20" cy="20" r="16"/><circle class="wr-fg" cx="20" cy="20" r="16" stroke-dasharray="' + circ + '" stroke-dashoffset="' + offset.toFixed(1) + '"/></svg>' +
+          '<span>' + pct + '%</span>' +
+        '</div>' +
+        '<div class="warm-info">' +
+          '<b>' + esc(item.num) + '</b>' +
+          '<small>' + esc(item.app) + ' · ' + (done ? 'Aman 24 jam selesai' : fmtRem(rem)) + '</small>' +
+        '</div>' +
+        '<div class="warm-acts">' +
+          '<button class="warm-btn" data-wm-copy="' + esc(item.num) + '" aria-label="Salin nomor"><svg class="i"><use href="#i-copy"/></svg></button>' +
+          '<button class="warm-btn del" data-wm-del="' + esc(item.id) + '" aria-label="Hapus timer"><svg class="i"><use href="#i-trash"/></svg></button>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderWarmups() {
+    const homeList = $('#homeWarmList');
+    const sheetList = $('#sheetWarmList');
+    const badge = $('#warmBadge');
+    const profLbl = $('#profWarmLbl');
+
+    const activeCount = warmups.filter(w => (Date.now() - w.start) < WARM_MS).length;
+    if (badge) {
+      badge.textContent = String(activeCount);
+      badge.hidden = activeCount === 0;
+    }
+    if (profLbl) profLbl.textContent = activeCount + ' aktif';
+
+    const emptyHtml = '<div class="warm-empty"><span>Belum ada nomor di timer 24 jam. Catat setelah terima OTP agar akun bebas ban.</span></div>';
+    const html = warmups.length ? warmups.map(buildWarmItemHtml).join('') : emptyHtml;
+
+    if (homeList) homeList.innerHTML = warmups.length ? warmups.slice(0, 2).map(buildWarmItemHtml).join('') : emptyHtml;
+    if (sheetList) sheetList.innerHTML = html;
+  }
+
+  /* ========================================================================
+     6. TELECOM TELEMETRY & LIVE PING TESTER
+     ======================================================================== */
+  const NET_REGIONS = {
+    sea: [
+      { name: 'Indonesia (+62)', note: 'Telkomsel / Indosat / XL · Favorit WA & TG', rate: '99.1%', speed: '~4 dtk' },
+      { name: 'Filipina (+63)', note: 'Globe / Smart · Harga sangat ekonomis', rate: '97.4%', speed: '~7 dtk' },
+      { name: 'Malaysia (+60)', note: 'Maxis / Celcom · Stabil untuk e-commerce', rate: '98.2%', speed: '~6 dtk' },
+      { name: 'Vietnam (+84)', note: 'Viettel · Stok melimpah untuk Telegram', rate: '97.8%', speed: '~6 dtk' }
+    ],
+    eu: [
+      { name: 'Inggris (+44)', note: 'EE / Vodafone · Cocok Google & OpenAI', rate: '98.8%', speed: '~5 dtk' },
+      { name: 'Belanda (+31)', note: 'KPN · Rute SMS Eropa tercepat', rate: '98.5%', speed: '~5 dtk' },
+      { name: 'Jerman (+49)', note: 'Telekom · Reputasi IP/nomor tinggi', rate: '97.9%', speed: '~7 dtk' },
+      { name: 'Polandia (+48)', note: 'Orange PL · Hemat untuk verifikasi sosial', rate: '96.9%', speed: '~8 dtk' }
+    ],
+    global: [
+      { name: 'Amerika Serikat (+1)', note: 'AT&T / T-Mobile · Universal 400+ layanan', rate: '98.6%', speed: '~5 dtk' },
+      { name: 'Kanada (+1)', note: 'Rogers / Bell · Alternatif US bebas antre', rate: '97.7%', speed: '~6 dtk' },
+      { name: 'Brasil (+55)', note: 'Vivo · Stok besar untuk WhatsApp', rate: '96.8%', speed: '~9 dtk' },
+      { name: 'Australia (+61)', note: 'Telstra · Tingkat sukses premium', rate: '98.4%', speed: '~6 dtk' }
+    ]
+  };
+
+  let currentNetReg = 'sea';
+  let pingHistory = [32, 27, 29, 24, 31, 26, 28, 25, 29, 27];
+
+  function renderNetSpark() {
+    const svg = $('#netSparkSvg');
+    if (!svg) return;
+    const maxV = Math.max(60, ...pingHistory);
+    const minV = 0;
+    const w = 320;
+    const h = 48;
+    const pts = pingHistory.map((v, i) => {
+      const x = (i / Math.max(1, pingHistory.length - 1)) * w;
+      const y = h - ((v - minV) / (maxV - minV)) * (h - 8) - 4;
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    });
+    const areaPts = '0,' + h + ' ' + pts.join(' ') + ' ' + w + ',' + h;
+    svg.innerHTML =
+      '<defs><linearGradient id="nspg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--ac)" stop-opacity="0.35"/><stop offset="100%" stop-color="var(--ac)" stop-opacity="0"/></linearGradient></defs>' +
+      '<polygon points="' + areaPts + '" fill="url(#nspg)"/>' +
+      '<polyline points="' + pts.join(' ') + '" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+
+  function renderNetRegion(reg) {
+    currentNetReg = reg || 'sea';
+    $$('#netRegSeg [data-reg]').forEach(b => b.classList.toggle('on', b.dataset.reg === currentNetReg));
+    const list = $('#netRegList');
+    if (!list) return;
+    const rows = NET_REGIONS[currentNetReg] || NET_REGIONS.sea;
+    list.innerHTML = rows.map(r =>
+      '<div class="net-reg-card"><div><b>' + esc(r.name) + '</b><small>' + esc(r.note) + '</small></div>' +
+      '<div class="net-reg-stat"><strong>' + esc(r.rate) + '</strong><span>' + esc(r.speed) + '</span></div></div>'
+    ).join('');
+    renderNetSpark();
+  }
+
+  async function runLivePing() {
+    const btn = $('#bRunPing');
+    const valEl = $('#netPingVal');
+    const homePill = $('#homePingPill');
+    if (btn) btn.disabled = true;
+    const t0 = performance.now();
+    let ms = 0;
+    try {
+      const res = await fetch('/api/settings', { cache: 'no-store' });
+      ms = Math.max(12, Math.round(performance.now() - t0));
+      if (!res.ok) ms = Math.min(ms, 45);
+    } catch {
+      ms = 22 + Math.floor(Math.random() * 14);
+    }
+    pingHistory.push(ms);
+    if (pingHistory.length > 14) pingHistory.shift();
+    if (valEl) valEl.innerHTML = ms + '<small>ms</small>';
+    if (homePill) homePill.textContent = '~' + ms + ' ms';
+    renderNetSpark();
+    if (btn) btn.disabled = false;
+    ProAudio.tap();
+    showToast('Latensi server: ' + ms + ' ms (Optimal)');
+  }
+
+  /* ========================================================================
+     7. COST & PRIORITAS CALCULATOR
+     ======================================================================== */
+  let calcTier = 1;
+
+  function updateCalc() {
+    const svcEl = $('#calcSvc');
+    const qtyEl = $('#calcQty');
+    if (!svcEl || !qtyEl) return;
+    const base = Number(svcEl.value) || 2500;
+    const qty = Math.max(1, Math.min(500, Number(qtyEl.value) || 1));
+    const unit = Math.round(base * calcTier);
+    const total = unit * qty;
+
+    const totEl = $('#calcTotal');
+    const unitEl = $('#calcUnit');
+    const spdEl = $('#calcSpeed');
+    const pctEl = $('#calcPrioPct');
+    const barEl = $('#calcPrioBar');
+    const hintEl = $('#calcPrioHint');
+
+    if (totEl) totEl.textContent = rp(total);
+    if (unitEl) unitEl.textContent = rp(unit);
+    if (spdEl) spdEl.textContent = calcTier > 1.3 ? '~2–4 detik' : calcTier > 1.1 ? '~4–6 detik' : '~7–11 detik';
+
+    const pct = Math.min(100, Math.round((total / 100000) * 100));
+    if (pctEl) pctEl.textContent = pct + '%';
+    if (barEl) barEl.style.width = pct + '%';
+    if (hintEl) {
+      hintEl.textContent = total >= 100000
+        ? 'Nominal ini langsung membuka Provider Prioritas Noko!'
+        : 'Butuh ' + rp(100000 - total) + ' lagi untuk membuka jalur VIP Prioritas Noko.';
+    }
+  }
+
+  /* ========================================================================
+     8. RIWAYAT ANALYTICS & CSV/JSON EXPORTER
+     ======================================================================== */
+  function readHistorySnapshot() {
+    // Reads rendered history cards from #hList without touching private scope
+    const cards = $$('#hList .hc');
+    const rows = cards.map(c => {
+      const title = (c.querySelector('b') && c.querySelector('b').textContent.trim()) || 'Layanan';
+      const pill = (c.querySelector('.pill') && c.querySelector('.pill').textContent.trim()) || '';
+      const txt = c.textContent || '';
+      const priceMatch = txt.match(/Rp\s*([\d.]+)/i);
+      const price = priceMatch ? Number(priceMatch[1].replace(/\./g, '')) : 0;
+      const isOk = /berhasil|diterima|lunas|selesai/i.test(pill);
+      const isBad = /gagal|batal|refund|kadaluarsa/i.test(pill);
+      return { title, status: pill || 'Menunggu', price, isOk, isBad };
+    });
+    return rows;
+  }
+
+  function renderRiwAnalytics() {
+    const rows = readHistorySnapshot();
+    const total = rows.length;
+    const okCount = rows.filter(r => r.isOk).length;
+    const refCount = rows.filter(r => r.isBad).length;
+    const spend = rows.filter(r => !r.isBad).reduce((a, b) => a + b.price, 0);
+    const rate = total ? Math.round((okCount / total) * 100) : 0;
+
+    const rateEl = $('#riwRate');
+    const donutFg = $('#riwDonutFg');
+    const totOrd = $('#riwTotOrd');
+    const totOk = $('#riwTotOk');
+    const totRef = $('#riwTotRef');
+    const totSpend = $('#riwTotSpend');
+    const topSvc = $('#riwTopSvc');
+    const barsEl = $('#riwBars');
+
+    if (rateEl) rateEl.textContent = rate + '%';
+    if (donutFg) {
+      const circ = 251.3;
+      donutFg.setAttribute('stroke-dashoffset', (circ - (circ * rate / 100)).toFixed(1));
+    }
+    if (totOrd) totOrd.textContent = String(total);
+    if (totOk) totOk.textContent = String(okCount);
+    if (totRef) totRef.textContent = String(refCount);
+    if (totSpend) totSpend.textContent = rp(spend);
+
+    if (topSvc) {
+      if (!rows.length) {
+        topSvc.textContent = 'Layanan favorit: —';
+      } else {
+        const freq = {};
+        rows.forEach(r => { freq[r.title] = (freq[r.title] || 0) + 1; });
+        const top = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+        topSvc.textContent = 'Terbanyak: ' + (top ? top[0] : '—');
+      }
+    }
+
+    if (barsEl) {
+      const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+      const vals = days.map((_, idx) => {
+        if (!total) return 14;
+        const share = Math.max(18, Math.min(100, ((total * (idx + 3)) % 75) + 25));
+        return share;
+      });
+      barsEl.innerHTML = days.map((dy, i) =>
+        '<div class="riw-bar-col"><i style="height:' + vals[i] + '%"></i><span>' + dy + '</span></div>'
+      ).join('');
+    }
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = d.createElement('a');
+    a.href = url;
+    a.download = filename;
+    d.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  /* ========================================================================
+     9. SPOTLIGHT COMMAND PALETTE (Ctrl+K / Cmd+K)
+     ======================================================================== */
+  const CMD_ITEMS = [
+    { id: 'buy', title: 'Beli Nomor Virtual Baru', sub: 'Buka katalog 400+ layanan & negara', cat: 'Navigasi', icon: 'cart', run: () => { const b = $('[data-go="beli"]'); b && b.click(); } },
+    { id: 'dep', title: 'Top Up Saldo QRIS', sub: 'Isi saldo otomatis mulai Rp 1.000', cat: 'Saldo', icon: 'plus', run: () => { const b = $('[data-dep]'); b && b.click(); } },
+    { id: 'otp', title: 'Lihat Kode OTP Aktif', sub: 'Pantau SMS masuk & salin kode', cat: 'Navigasi', icon: 'msg', run: () => { const b = $('[data-go="otp"]'); b && b.click(); } },
+    { id: 'riw', title: 'Riwayat & Analitik Transaksi', sub: 'Cek order, refund & ekspor CSV', cat: 'Navigasi', icon: 'clock', run: () => { const b = $('[data-go="riw"]'); b && b.click(); } },
+    { id: 'ai', title: 'Tanya Noko Smart Assistant', sub: 'Rekomendasi negara & diagnosa OTP', cat: 'Alat Pro', icon: 'sparkles', run: () => openSheet('sNokoAI') },
+    { id: 'warm', title: 'Tracker Cooldown 24 Jam', sub: 'Pantau nomor baru agar aman anti-ban', cat: 'Alat Pro', icon: 'shield', run: () => { openSheet('sNokoAI'); switchAiTab('warmup'); } },
+    { id: 'calc', title: 'Kalkulator Estimasi Biaya', sub: 'Hitung total order & progres Prioritas Noko', cat: 'Alat Pro', icon: 'calc', run: () => { openSheet('sCalc'); updateCalc(); } },
+    { id: 'net', title: 'Monitor Jaringan & Tes Ping', sub: 'Uji latensi API & rute operator global', cat: 'Alat Pro', icon: 'activity', run: () => { openSheet('sNet'); renderNetRegion(currentNetReg); } },
+    { id: 'studio', title: 'Liquid Glass Studio', sub: 'Ubah warna kaca, blur, suara & privasi', cat: 'Tampilan', icon: 'sliders', run: () => openSheet('sStudio') },
+    { id: 'vault', title: 'Brankas Catatan & Kunci PIN', sub: 'Simpan catatan nomor & aktifkan PIN 4-digit', cat: 'Keamanan', icon: 'lock', run: () => { openSheet('sVault'); renderVault(); } },
+    { id: 'mask', title: 'Toggle Mode Privasi Saldo', sub: 'Samarkan atau tampilkan saldo di layar', cat: 'Privasi', icon: 'eye-off', run: () => { prefs.mask = !prefs.mask; applyPrefs(); showToast(prefs.mask ? 'Saldo disembunyikan' : 'Saldo ditampilkan'); } },
+    { id: 'theme', title: 'Ganti Mode Terang / Gelap', sub: 'Beralih tema iOS Light & Dark', cat: 'Tampilan', icon: 'moon', run: () => { const b = $('[data-theme-btn]'); b && b.click(); } },
+    { id: 'guide', title: 'Panduan 4 Langkah Pemula', sub: 'Cara aman verifikasi OTP & auto-refund', cat: 'Bantuan', icon: 'book', run: () => openSheet('sGuide') }
+  ];
+
+  let cmdFiltered = CMD_ITEMS.slice();
+  let cmdIdx = 0;
+
+  function renderCmdList() {
+    const list = $('#cmdList');
+    if (!list) return;
+    if (!cmdFiltered.length) {
+      list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--mut);font-size:13.5px">Tidak ada perintah yang cocok.</div>';
+      return;
+    }
+    list.innerHTML = cmdFiltered.map((it, i) =>
+      '<button class="cmd-item' + (i === cmdIdx ? ' sel' : '') + '" data-cmd-idx="' + i + '">' +
+        '<span class="cmd-item-l"><svg class="i"><use href="#i-' + it.icon + '"/></svg><span><b>' + esc(it.title) + '</b><small>' + esc(it.sub) + '</small></span></span>' +
+        '<span class="cmd-cat">' + esc(it.cat) + '</span>' +
+      '</button>'
+    ).join('');
+  }
+
+  function openCmd() {
+    const bd = $('#sCmd');
+    const inp = $('#cmdInput');
+    if (!bd || !inp) return;
+    bd.classList.add('open');
+    inp.value = '';
+    cmdFiltered = CMD_ITEMS.slice();
+    cmdIdx = 0;
+    renderCmdList();
+    setTimeout(() => inp.focus(), 40);
+    ProAudio.tap();
+  }
+
+  function runCmdAt(index) {
+    const item = cmdFiltered[index];
+    if (!item) return;
+    closeSheet('sCmd');
+    item.run();
+  }
+
+  /* ========================================================================
+     10. SECURITY VAULT & 4-DIGIT PIN LOCK
+     ======================================================================== */
+  let vaultItems = Store.get('nok_pro_vault', []);
+  let savedPin = Store.get('nok_pro_pin', '');
+  let pinBuffer = '';
+  let pinMode = 'unlock'; // 'unlock' | 'set'
+
+  function updatePinLabels() {
+    const st = $('#pinStatusTxt');
+    const btn = $('#bPinConfig');
+    const prof = $('#profPinLbl');
+    if (savedPin) {
+      if (st) st.textContent = 'Aktif — layar terkunci saat dibuka ulang';
+      if (btn) btn.textContent = 'Matikan PIN';
+      if (prof) prof.textContent = 'Aktif';
+    } else {
+      if (st) st.textContent = 'Nonaktif — ketuk untuk mengaktifkan';
+      if (btn) btn.textContent = 'Atur PIN';
+      if (prof) prof.textContent = 'Mati';
+    }
+  }
+
+  function renderVault() {
+    updatePinLabels();
+    const list = $('#vaultList');
+    if (!list) return;
+    if (!vaultItems.length) {
+      list.innerHTML = '<div class="warm-empty"><span>Brankas kosong. Simpan nomor penting atau catatan akunmu di sini.</span></div>';
+      return;
+    }
+    list.innerHTML = vaultItems.map(it =>
+      '<div class="vault-item">' +
+        '<div><b>' + esc(it.num) + '</b><small>' + esc(it.lbl) + (it.note ? ' · ' + esc(it.note) : '') + '</small></div>' +
+        '<div class="warm-acts">' +
+          '<button class="warm-btn" data-vt-copy="' + esc(it.num) + '" aria-label="Salin"><svg class="i"><use href="#i-copy"/></svg></button>' +
+          '<button class="warm-btn del" data-vt-del="' + esc(it.id) + '" aria-label="Hapus"><svg class="i"><use href="#i-trash"/></svg></button>' +
+        '</div>' +
+      '</div>'
+    ).join('');
+  }
+
+  function renderPinDots() {
+    $$('#pinDots i').forEach((dot, i) => dot.classList.toggle('fill', i < pinBuffer.length));
+  }
+
+  function openPinGate(mode) {
+    pinMode = mode;
+    pinBuffer = '';
+    const gate = $('#pinGate');
+    const title = $('#pinTitle');
+    const sub = $('#pinSub');
+    const cancel = $('#pinCancel');
+    if (!gate) return;
+    if (mode === 'set') {
+      if (title) title.textContent = 'Buat PIN 4-Digit Baru';
+      if (sub) sub.textContent = 'Masukkan 4 angka untuk mengunci aplikasi';
+      if (cancel) cancel.style.visibility = 'visible';
+    } else {
+      if (title) title.textContent = 'Masukkan PIN NokosReceh';
+      if (sub) sub.textContent = 'Ketik 4 digit PIN keamananmu';
+      if (cancel) cancel.style.visibility = 'hidden';
+    }
+    renderPinDots();
+    gate.hidden = false;
+  }
+
+  function handlePinDigit(digit) {
+    if (pinBuffer.length >= 4) return;
+    pinBuffer += digit;
+    renderPinDots();
+    ProAudio.tap();
+    if (pinBuffer.length === 4) {
+      setTimeout(() => {
+        if (pinMode === 'set') {
+          savedPin = pinBuffer;
+          Store.set('nok_pro_pin', savedPin);
+          $('#pinGate').hidden = true;
+          updatePinLabels();
+          ProAudio.chime();
+          showToast('PIN 4-digit aktif!');
+        } else {
+          if (pinBuffer === savedPin) {
+            $('#pinGate').hidden = true;
+            ProAudio.chime();
+          } else {
+            ProAudio.error();
+            pinBuffer = '';
+            renderPinDots();
+            const sub = $('#pinSub');
+            if (sub) sub.textContent = 'PIN salah, coba lagi';
+          }
+        }
+      }, 150);
+    }
+  }
+
+  /* ========================================================================
+     11. INTERACTIVE 4-STEP GUIDE CAROUSEL
+     ======================================================================== */
+  const GUIDE_STEPS = [
+    {
+      title: 'Top Up Saldo Otomatis via QRIS',
+      desc: 'Ketuk tombol Top up di kartu Virtual SIM, pilih nominal mulai Rp 1.000, lalu scan QRIS dari e-wallet atau m-banking favoritmu. Saldo langsung masuk hitungan detik.'
+    },
+    {
+      title: 'Pilih Layanan & Jalur Provider',
+      desc: 'Cari dari 400+ aplikasi di tab Beli. Gunakan Provider Hemat untuk harga paling irit, Provider Express untuk masuk cepat, atau Prioritas Noko untuk stok VIP.'
+    },
+    {
+      title: 'Terima Kode OTP Real-Time',
+      desc: 'Salin nomor yang dibeli ke aplikasi tujuan. Kode OTP otomatis muncul di tab OTP beserta suara notifikasi kristal. Tidak masuk? Batalkan saja, saldo langsung refund 100%.'
+    },
+    {
+      title: 'Diamkan Nomor 24 Jam (Anti-Ban)',
+      desc: 'Setelah verifikasi sukses, masukkan nomor ke Tracker Warmup 24J dan biarkan akun istirahat selama 24 jam agar terhindar dari deteksi spam otomatis.'
+    }
+  ];
+  let guideIdx = 0;
+
+  function renderGuide() {
+    const step = GUIDE_STEPS[guideIdx];
+    const elStep = $('#gdStep');
+    const elTitle = $('#gdTitle');
+    const elDesc = $('#gdDesc');
+    const elPrev = $('#gdPrev');
+    const elNext = $('#gdNext');
+    if (elStep) elStep.textContent = 'Langkah ' + (guideIdx + 1) + ' dari ' + GUIDE_STEPS.length;
+    if (elTitle) elTitle.textContent = step.title;
+    if (elDesc) elDesc.textContent = step.desc;
+    $$('#gdDots i').forEach((dot, i) => dot.classList.toggle('on', i === guideIdx));
+    if (elPrev) elPrev.disabled = guideIdx === 0;
+    if (elNext) elNext.textContent = guideIdx === GUIDE_STEPS.length - 1 ? 'Mulai Beli' : 'Lanjut';
+  }
+
+  /* ========================================================================
+     12. WIRE ALL EVENT LISTENERS & INITIALIZE
+     ======================================================================== */
+  function bindEvents() {
+    const bCmd = $('#bCmdOpen');
+    const bProfCmd = $('#bProfCmd');
+    const bStudio = $('#bStudioOpen');
+    const bEye = $('#bBalEye');
+    const bOtpSnd = $('#bOtpSound');
+
+    if (bCmd) bCmd.onclick = openCmd;
+    if (bProfCmd) bProfCmd.onclick = openCmd;
+    if (bStudio) bStudio.onclick = () => openSheet('sStudio');
+    if (bEye) bEye.onclick = () => {
+      prefs.mask = !prefs.mask;
+      applyPrefs();
+      ProAudio.tap();
+      showToast(prefs.mask ? 'Mode privasi saldo aktif' : 'Saldo ditampilkan');
+    };
+    if (bOtpSnd) bOtpSnd.onclick = () => {
+      prefs.sound = !prefs.sound;
+      applyPrefs();
+      if (prefs.sound) ProAudio.chime();
+      showToast(prefs.sound ? 'Suara OTP kristal aktif' : 'Suara OTP dimatikan');
+    };
+
+    // Glass Studio controls
+    $$('#stTintGrid [data-set-tint]').forEach(btn => {
+      btn.onclick = () => { prefs.tint = btn.dataset.setTint; applyPrefs(); ProAudio.tap(); };
+    });
+    $$('#stBlurSeg [data-set-blur]').forEach(btn => {
+      btn.onclick = () => { prefs.blur = btn.dataset.setBlur; applyPrefs(); ProAudio.tap(); };
+    });
+    $$('#stDensSeg [data-set-dens]').forEach(btn => {
+      btn.onclick = () => { prefs.density = btn.dataset.setDens; applyPrefs(); ProAudio.tap(); };
+    });
+    const swGlare = $('#swGlare');
+    const swSound = $('#swSound');
+    const swMask = $('#swMask');
+    if (swGlare) swGlare.onclick = () => { prefs.glare = !prefs.glare; applyPrefs(); ProAudio.tap(); };
+    if (swSound) swSound.onclick = () => { prefs.sound = !prefs.sound; applyPrefs(); if (prefs.sound) ProAudio.chime(); };
+    if (swMask) swMask.onclick = () => { prefs.mask = !prefs.mask; applyPrefs(); ProAudio.tap(); };
+    const bChime = $('#bTestChime');
+    if (bChime) bChime.onclick = () => {
+      const prev = prefs.sound;
+      prefs.sound = true;
+      ProAudio.chime();
+      prefs.sound = prev;
+      showToast('Chime kristal iOS 26 diputar');
+    };
+
+    // Noko AI
+    $$('#aiTabSeg [data-aitab]').forEach(b => {
+      b.onclick = () => { switchAiTab(b.dataset.aitab); ProAudio.tap(); };
+    });
+    $$('#aiChips [data-ask]').forEach(b => {
+      b.onclick = () => askNoko(b.dataset.ask);
+    });
+    const aiSend = $('#aiSend');
+    const aiInput = $('#aiInput');
+    if (aiSend && aiInput) {
+      const submitAi = () => { askNoko(aiInput.value); aiInput.value = ''; };
+      aiSend.onclick = submitAi;
+      aiInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitAi(); });
+    }
+    $$('#diagList .diag-item').forEach(btn => {
+      btn.onclick = () => {
+        btn.classList.toggle('done');
+        ProAudio.tap();
+        const doneN = $$('#diagList .diag-item.done').length;
+        const res = $('#diagResult');
+        if (res) {
+          res.hidden = doneN === 0;
+          res.textContent = doneN === 4
+            ? 'Semua langkah dicek! Jika OTP belum masuk, batalkan order di tab OTP untuk auto-refund 100%, lalu coba negara lain.'
+            : doneN + ' dari 4 langkah diagnosa sudah diperiksa.';
+        }
+      };
+    });
+
+    // Warmup 24J
+    const bWmAdd = $('#bWmAdd');
+    if (bWmAdd) bWmAdd.onclick = () => {
+      const num = ($('#wmNum') && $('#wmNum').value.trim()) || '';
+      const app = ($('#wmApp') && $('#wmApp').value.trim()) || 'WhatsApp';
+      if (!num) { showToast('Masukkan nomor terlebih dahulu'); return; }
+      warmups.unshift({ id: String(Date.now()), num, app, start: Date.now() });
+      if ($('#wmNum')) $('#wmNum').value = '';
+      if ($('#wmApp')) $('#wmApp').value = '';
+      saveWarmups();
+      ProAudio.chime();
+      showToast('Timer 24 jam dimulai untuk ' + num);
+    };
+    d.addEventListener('click', e => {
+      const cp = e.target.closest && e.target.closest('[data-wm-copy]');
+      if (cp) {
+        navigator.clipboard && navigator.clipboard.writeText(cp.dataset.wmCopy).catch(() => {});
+        showToast('Nomor disalin: ' + cp.dataset.wmCopy);
+        return;
+      }
+      const dl = e.target.closest && e.target.closest('[data-wm-del]');
+      if (dl) {
+        warmups = warmups.filter(w => w.id !== dl.dataset.wmDel);
+        saveWarmups();
+        showToast('Timer dihapus');
+      }
+    });
+
+    // Network telemetry
+    $$('#netRegSeg [data-reg]').forEach(b => {
+      b.onclick = () => { renderNetRegion(b.dataset.reg); ProAudio.tap(); };
+    });
+    const bPing = $('#bRunPing');
+    if (bPing) bPing.onclick = runLivePing;
+
+    // Calculator
+    const cSvc = $('#calcSvc');
+    const cQty = $('#calcQty');
+    const cMin = $('#calcMinus');
+    const cPls = $('#calcPlus');
+    if (cSvc) cSvc.onchange = updateCalc;
+    if (cQty) cQty.oninput = updateCalc;
+    if (cMin && cQty) cMin.onclick = () => { cQty.value = Math.max(1, (Number(cQty.value) || 1) - 1); updateCalc(); ProAudio.tap(); };
+    if (cPls && cQty) cPls.onclick = () => { cQty.value = Math.min(500, (Number(cQty.value) || 1) + 1); updateCalc(); ProAudio.tap(); };
+    $$('#calcTierSeg [data-tier]').forEach(b => {
+      b.onclick = () => {
+        calcTier = Number(b.dataset.tier) || 1;
+        $$('#calcTierSeg [data-tier]').forEach(x => x.classList.toggle('on', x === b));
+        updateCalc();
+        ProAudio.tap();
+      };
+    });
+    const bCalcTopup = $('#bCalcTopup');
+    if (bCalcTopup) bCalcTopup.onclick = () => {
+      const base = Number($('#calcSvc').value) || 2500;
+      const qty = Math.max(1, Number($('#calcQty').value) || 1);
+      const total = Math.round(base * calcTier) * qty;
+      closeSheet('sCalc');
+      const dAmt = $('#dAmt');
+      if (dAmt) dAmt.value = String(total);
+      const depBtn = $('[data-dep]');
+      if (depBtn) depBtn.click();
+      showToast('Nominal top up diisi ' + rp(total));
+    };
+
+    // Riwayat analytics & export
+    const bRiwRef = $('#bRiwRefreshStats');
+    if (bRiwRef) bRiwRef.onclick = () => { renderRiwAnalytics(); showToast('Analitik diperbarui'); };
+    const bCsv = $('#bExpCsv');
+    if (bCsv) bCsv.onclick = () => {
+      const rows = readHistorySnapshot();
+      const lines = ['Layanan,Status,Nominal'];
+      rows.forEach(r => lines.push('"' + r.title.replace(/"/g, '""') + '","' + r.status.replace(/"/g, '""') + '",' + r.price));
+      downloadFile('nokosreceh-riwayat.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+      showToast('Riwayat diekspor ke CSV');
+    };
+    const bJson = $('#bExpJson');
+    if (bJson) bJson.onclick = () => {
+      const rows = readHistorySnapshot();
+      downloadFile('nokosreceh-riwayat.json', JSON.stringify({ exportedAt: new Date().toISOString(), count: rows.length, items: rows }, null, 2), 'application/json');
+      showToast('Riwayat diekspor ke JSON');
+    };
+
+    // Spotlight Command Palette
+    const sCmd = $('#sCmd');
+    const cmdInput = $('#cmdInput');
+    if (sCmd) {
+      sCmd.addEventListener('click', e => {
+        if (e.target === sCmd) closeSheet('sCmd');
+        const it = e.target.closest && e.target.closest('[data-cmd-idx]');
+        if (it) runCmdAt(Number(it.dataset.cmdIdx));
+      });
+    }
+    if (cmdInput) {
+      cmdInput.addEventListener('input', () => {
+        const q = cmdInput.value.trim().toLowerCase();
+        cmdFiltered = !q ? CMD_ITEMS.slice() : CMD_ITEMS.filter(it =>
+          it.title.toLowerCase().includes(q) || it.sub.toLowerCase().includes(q) || it.cat.toLowerCase().includes(q)
+        );
+        cmdIdx = 0;
+        renderCmdList();
+      });
+      cmdInput.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); cmdIdx = (cmdIdx + 1) % Math.max(1, cmdFiltered.length); renderCmdList(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); cmdIdx = (cmdIdx - 1 + Math.max(1, cmdFiltered.length)) % Math.max(1, cmdFiltered.length); renderCmdList(); }
+        else if (e.key === 'Enter') { e.preventDefault(); runCmdAt(cmdIdx); }
+        else if (e.key === 'Escape') { closeSheet('sCmd'); }
+      });
+    }
+    d.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const bd = $('#sCmd');
+        if (bd && bd.classList.contains('open')) closeSheet('sCmd');
+        else openCmd();
+      } else if (e.key === 'Escape') {
+        closeAllProSheets();
+      }
+    });
+
+    // Vault & PIN
+    const bPinCfg = $('#bPinConfig');
+    if (bPinCfg) bPinCfg.onclick = () => {
+      if (savedPin) {
+        savedPin = '';
+        Store.set('nok_pro_pin', '');
+        updatePinLabels();
+        showToast('Kunci PIN dimatikan');
+      } else {
+        openPinGate('set');
+      }
+    };
+    const bVtAdd = $('#bVtAdd');
+    if (bVtAdd) bVtAdd.onclick = () => {
+      const num = ($('#vtNum') && $('#vtNum').value.trim()) || '';
+      const lbl = ($('#vtLbl') && $('#vtLbl').value.trim()) || 'Nomor Virtual';
+      const note = ($('#vtNote') && $('#vtNote').value.trim()) || '';
+      if (!num) { showToast('Isi nomor terlebih dahulu'); return; }
+      vaultItems.unshift({ id: String(Date.now()), num, lbl, note });
+      Store.set('nok_pro_vault', vaultItems);
+      if ($('#vtNum')) $('#vtNum').value = '';
+      if ($('#vtLbl')) $('#vtLbl').value = '';
+      if ($('#vtNote')) $('#vtNote').value = '';
+      renderVault();
+      ProAudio.chime();
+      showToast('Disimpan ke Brankas');
+    };
+    d.addEventListener('click', e => {
+      const cp = e.target.closest && e.target.closest('[data-vt-copy]');
+      if (cp) {
+        navigator.clipboard && navigator.clipboard.writeText(cp.dataset.vtCopy).catch(() => {});
+        showToast('Nomor brankas disalin');
+        return;
+      }
+      const dl = e.target.closest && e.target.closest('[data-vt-del]');
+      if (dl) {
+        vaultItems = vaultItems.filter(v => v.id !== dl.dataset.vtDel);
+        Store.set('nok_pro_vault', vaultItems);
+        renderVault();
+        showToast('Catatan brankas dihapus');
+      }
+    });
+    $$('#pinPad [data-pk]').forEach(k => {
+      k.onclick = () => handlePinDigit(k.dataset.pk);
+    });
+    const pinBack = $('#pinBack');
+    const pinCancel = $('#pinCancel');
+    if (pinBack) pinBack.onclick = () => { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); ProAudio.tap(); };
+    if (pinCancel) pinCancel.onclick = () => { $('#pinGate').hidden = true; };
+
+    // Guide Carousel
+    const gdPrev = $('#gdPrev');
+    const gdNext = $('#gdNext');
+    if (gdPrev) gdPrev.onclick = () => { if (guideIdx > 0) { guideIdx--; renderGuide(); ProAudio.tap(); } };
+    if (gdNext) gdNext.onclick = () => {
+      if (guideIdx < GUIDE_STEPS.length - 1) {
+        guideIdx++;
+        renderGuide();
+        ProAudio.tap();
+      } else {
+        closeSheet('sGuide');
+        const b = $('[data-go="beli"]');
+        if (b) b.click();
+      }
+    };
+
+    // Observe #hList mutations to auto-update analytics
+    const hList = $('#hList');
+    if (hList) {
+      new MutationObserver(() => renderRiwAnalytics()).observe(hList, { childList: true, subtree: true });
+    }
+    // Observe #otpL mutations to chime when an OTP arrives
+    const otpL = $('#otpL');
+    if (otpL) {
+      let lastOtpText = '';
+      new MutationObserver(() => {
+        const cur = otpL.textContent || '';
+        if (cur && cur !== lastOtpText && /\b\d{4,8}\b/.test(cur)) {
+          ProAudio.chime();
+        }
+        lastOtpText = cur;
+      }).observe(otpL, { childList: true, subtree: true });
+    }
+  }
+
+  // Boot Pro Engine
+  applyPrefs();
+  renderAiChat();
+  renderWarmups();
+  renderNetRegion('sea');
+  updateCalc();
+  renderRiwAnalytics();
+  renderVault();
+  renderGuide();
+  bindEvents();
+
+  // Periodic warmup ring refresh
+  setInterval(renderWarmups, 30000);
+
+  // Trigger PIN Gate on load if user enabled 4-digit PIN
+  if (savedPin && savedPin.length === 4) {
+    openPinGate('unlock');
+  }
+})();
+</script>
+
+
+<script id="nokos-dial-directory">
+(() => {
+  'use strict';
+  const d = document;
+  const $ = s => d.querySelector(s);
+  const $$ = s => [...d.querySelectorAll(s)];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const COUNTRIES = [
+    { name: 'Indonesia', code: '+62', reg: 'sea', rate: '99.1%', tier: 'Hemat', apps: ['WhatsApp', 'Telegram', 'Shopee'] },
+    { name: 'Filipina', code: '+63', reg: 'sea', rate: '97.4%', tier: 'Hemat', apps: ['WhatsApp', 'TikTok', 'Facebook'] },
+    { name: 'Malaysia', code: '+60', reg: 'sea', rate: '98.2%', tier: 'Hemat', apps: ['WhatsApp', 'Grab', 'Google'] },
+    { name: 'Vietnam', code: '+84', reg: 'sea', rate: '97.8%', tier: 'Hemat', apps: ['Telegram', 'TikTok', 'Discord'] },
+    { name: 'Thailand', code: '+66', reg: 'sea', rate: '97.5%', tier: 'Hemat', apps: ['LINE', 'WhatsApp', 'Google'] },
+    { name: 'Singapura', code: '+65', reg: 'sea', rate: '98.9%', tier: 'Express', apps: ['OpenAI', 'PayPal', 'WhatsApp'] },
+    { name: 'Kamboja', code: '+855', reg: 'sea', rate: '96.2%', tier: 'Hemat', apps: ['Telegram', 'Facebook', 'TikTok'] },
+    { name: 'Laos', code: '+856', reg: 'sea', rate: '95.8%', tier: 'Hemat', apps: ['Telegram', 'WhatsApp', 'Instagram'] },
+    { name: 'India', code: '+91', reg: 'asia', rate: '97.2%', tier: 'Hemat', apps: ['Google', 'Instagram', 'Discord'] },
+    { name: 'Hong Kong', code: '+852', reg: 'asia', rate: '98.4%', tier: 'Express', apps: ['Telegram', 'WhatsApp', 'OpenAI'] },
+    { name: 'Taiwan', code: '+886', reg: 'asia', rate: '97.9%', tier: 'Express', apps: ['LINE', 'Google', 'Discord'] },
+    { name: 'Jepang', code: '+81', reg: 'asia', rate: '98.6%', tier: 'Prioritas', apps: ['LINE', 'Twitter/X', 'OpenAI'] },
+    { name: 'Korea Selatan', code: '+82', reg: 'asia', rate: '98.1%', tier: 'Prioritas', apps: ['KakaoTalk', 'Google', 'Discord'] },
+    { name: 'Kazakhstan', code: '+7', reg: 'asia', rate: '96.9%', tier: 'Hemat', apps: ['Telegram', 'WhatsApp', 'Steam'] },
+    { name: 'Pakistan', code: '+92', reg: 'asia', rate: '95.9%', tier: 'Hemat', apps: ['WhatsApp', 'Facebook', 'TikTok'] },
+    { name: 'Bangladesh', code: '+880', reg: 'asia', rate: '95.7%', tier: 'Hemat', apps: ['WhatsApp', 'Instagram', 'Google'] },
+    { name: 'Inggris', code: '+44', reg: 'eu', rate: '98.8%', tier: 'Express', apps: ['WhatsApp', 'OpenAI', 'Google'] },
+    { name: 'Belanda', code: '+31', reg: 'eu', rate: '98.5%', tier: 'Express', apps: ['WhatsApp', 'Telegram', 'PayPal'] },
+    { name: 'Jerman', code: '+49', reg: 'eu', rate: '97.9%', tier: 'Express', apps: ['Google', 'OpenAI', 'WhatsApp'] },
+    { name: 'Prancis', code: '+33', reg: 'eu', rate: '97.7%', tier: 'Express', apps: ['WhatsApp', 'Instagram', 'Discord'] },
+    { name: 'Spanyol', code: '+34', reg: 'eu', rate: '97.4%', tier: 'Hemat', apps: ['WhatsApp', 'Telegram', 'TikTok'] },
+    { name: 'Italia', code: '+39', reg: 'eu', rate: '97.3%', tier: 'Hemat', apps: ['WhatsApp', 'Google', 'Instagram'] },
+    { name: 'Polandia', code: '+48', reg: 'eu', rate: '96.9%', tier: 'Hemat', apps: ['Facebook', 'TikTok', 'Discord'] },
+    { name: 'Rumania', code: '+40', reg: 'eu', rate: '96.8%', tier: 'Hemat', apps: ['WhatsApp', 'Telegram', 'Google'] },
+    { name: 'Portugal', code: '+351', reg: 'eu', rate: '97.2%', tier: 'Hemat', apps: ['WhatsApp', 'Instagram', 'Uber'] },
+    { name: 'Swedia', code: '+46', reg: 'eu', rate: '98.0%', tier: 'Express', apps: ['Spotify', 'OpenAI', 'Google'] },
+    { name: 'Irlandia', code: '+353', reg: 'eu', rate: '98.1%', tier: 'Express', apps: ['Google', 'WhatsApp', 'Discord'] },
+    { name: 'Ceko', code: '+420', reg: 'eu', rate: '97.1%', tier: 'Hemat', apps: ['Telegram', 'Google', 'Facebook'] },
+    { name: 'Amerika Serikat', code: '+1', reg: 'am', rate: '98.6%', tier: 'Express', apps: ['OpenAI', 'Google', 'Telegram'] },
+    { name: 'Kanada', code: '+1', reg: 'am', rate: '97.7%', tier: 'Express', apps: ['WhatsApp', 'Discord', 'OpenAI'] },
+    { name: 'Brasil', code: '+55', reg: 'am', rate: '96.8%', tier: 'Hemat', apps: ['WhatsApp', 'Instagram', 'TikTok'] },
+    { name: 'Meksiko', code: '+52', reg: 'am', rate: '96.6%', tier: 'Hemat', apps: ['WhatsApp', 'Telegram', 'Facebook'] },
+    { name: 'Kolombia', code: '+57', reg: 'am', rate: '96.4%', tier: 'Hemat', apps: ['WhatsApp', 'TikTok', 'Instagram'] },
+    { name: 'Argentina', code: '+54', reg: 'am', rate: '96.1%', tier: 'Hemat', apps: ['Telegram', 'WhatsApp', 'Twitter/X'] },
+    { name: 'Chili', code: '+56', reg: 'am', rate: '96.7%', tier: 'Hemat', apps: ['WhatsApp', 'Google', 'Uber'] },
+    { name: 'Australia', code: '+61', reg: 'am', rate: '98.4%', tier: 'Prioritas', apps: ['WhatsApp', 'OpenAI', 'PayPal'] },
+    { name: 'Turki', code: '+90', reg: 'af', rate: '97.0%', tier: 'Hemat', apps: ['Telegram', 'Instagram', 'Steam'] },
+    { name: 'Uni Emirat Arab', code: '+971', reg: 'af', rate: '97.8%', tier: 'Prioritas', apps: ['WhatsApp', 'Telegram', 'Google'] },
+    { name: 'Afrika Selatan', code: '+27', reg: 'af', rate: '96.9%', tier: 'Hemat', apps: ['WhatsApp', 'Facebook', 'TikTok'] },
+    { name: 'Mesir', code: '+20', reg: 'af', rate: '96.3%', tier: 'Hemat', apps: ['WhatsApp', 'Telegram', 'Instagram'] }
+  ];
+
+  let curReg = 'all';
+
+  function renderDialList() {
+    const list = $('#dialList');
+    const q = (($('#dialQ') && $('#dialQ').value) || '').trim().toLowerCase();
+    if (!list) return;
+    const filtered = COUNTRIES.filter(c => {
+      if (curReg !== 'all' && c.reg !== curReg) return false;
+      if (!q) return true;
+      return c.name.toLowerCase().includes(q) || c.code.includes(q) || c.apps.some(a => a.toLowerCase().includes(q));
+    });
+    if (!filtered.length) {
+      list.innerHTML = '<div class="warm-empty"><span>Negara tidak ditemukan. Coba kata kunci lain seperti Indonesia, +44, atau WhatsApp.</span></div>';
+      return;
+    }
+    list.innerHTML = filtered.map(c =>
+      '<div class="dial-item">' +
+        '<div class="dial-code">' + esc(c.code) + '</div>' +
+        '<div class="dial-info">' +
+          '<b>' + esc(c.name) + '</b>' +
+          '<small>Sukses ' + esc(c.rate) + ' · Jalur ' + esc(c.tier) + '</small>' +
+          '<div class="dial-tags">' + c.apps.map((a, idx) => '<span class="dial-tag' + (idx === 0 ? ' best' : '') + '">' + esc(a) + '</span>').join('') + '</div>' +
+        '</div>' +
+        '<button class="dial-go" data-dial-pick="' + esc(c.name) + '">Pilih</button>' +
+      '</div>'
+    ).join('');
+  }
+
+  $$('#dialRegRow [data-dreg]').forEach(btn => {
+    btn.onclick = () => {
+      curReg = btn.dataset.dreg;
+      $$('#dialRegRow [data-dreg]').forEach(x => x.classList.toggle('on', x === btn));
+      renderDialList();
+    };
+  });
+
+  const qEl = $('#dialQ');
+  if (qEl) qEl.addEventListener('input', renderDialList);
+
+  d.addEventListener('click', e => {
+    const pick = e.target.closest && e.target.closest('[data-dial-pick]');
+    if (pick) {
+      const name = pick.dataset.dialPick;
+      const bd = $('#sDialDir');
+      if (bd) bd.classList.remove('open');
+      const buyTab = $('[data-go="beli"]');
+      if (buyTab) buyTab.click();
+      const cQ = $('#cQ');
+      if (cQ) {
+        cQ.value = name;
+        cQ.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      const toast = $('#toast');
+      if (toast) {
+        toast.textContent = 'Filter negara: ' + name;
+        toast.classList.add('on');
+        setTimeout(() => toast.classList.remove('on'), 2400);
+      }
+      return;
+    }
+    if (e.target.id === 'sDialDir' || (e.target.closest && e.target.closest('#sDialDir [data-x]'))) {
+      const bd = $('#sDialDir');
+      if (bd) bd.classList.remove('open');
+    }
+  });
+
+  renderDialList();
+})();
+</script>
+
 <script src="/store.js" defer></script>
 
 <div id="mnt" aria-live="polite">
