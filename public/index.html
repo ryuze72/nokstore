@@ -5603,6 +5603,277 @@ html.dark .rev-score-box {
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ac) 40%, transparent);
 }
 
+
+/* ==========================================================================
+   NOKOSRECEH v8.0 — 120FPS INSTANT RENDER + LUXURY ADAPTIVE DESIGN SYSTEM
+   Zero Scroll-Lag Compositing, Crisp Mobile Header, Executive Desktop Shell
+   ========================================================================== */
+
+/* --- 1. INSTANT FIRST PAINT: ZERO SPLASH DELAY & ZERO GPU THRASHING --- */
+#spl {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Remove expensive per-card backdrop-filter & mask-composite on scrolling cards
+   (keeps true backdrop-filter ONLY on floating chrome: .top .w, .tin, .lp-nav, .sheet, #fAuth) */
+.bento-tile,
+.tele-card,
+.warm-card,
+.rev-card,
+.riw-stats,
+.pro-pill,
+.support-tile,
+.lp-feat-card,
+.lp-checker,
+.lp-demo-panel,
+.lp-price-card,
+.lp-step,
+.astat,
+#tBeli .hero,
+#tOtp .ph,
+#tRiw .ph,
+#tBeli .off,
+#tRiw .hc,
+#tOtp .oc {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  contain: layout style;
+}
+.glass::before,
+.bento-tile::before,
+.tele-card::before,
+.warm-card::before,
+.riw-stats::before {
+  display: none !important;
+}
+
+/* --- 2. NEXT-GEN LUXURY SURFACE ELEVATION & CONTRAST --- */
+:root {
+  --bg: #eef2f9;
+  --surface: #ffffff;
+  --surface-soft: #f6f8fd;
+  --ink: #0b1222;
+  --mut: #52607a;
+  --ln: rgba(15, 23, 42, 0.08);
+  --card-sh: 0 2px 6px -1px rgba(15, 23, 42, 0.04), 0 12px 28px -12px rgba(15, 35, 80, 0.11);
+  --card-sh-hi: 0 4px 12px -2px rgba(15, 23, 42, 0.06), 0 20px 38px -14px rgba(15, 35, 80, 0.16);
+}
+html.dark {
+  --bg: #060913;
+  --surface: #11182c;
+  --surface-soft: #172038;
+  --ink: #f4f7ff;
+  --mut: #94a3c2;
+  --ln: rgba(255, 255, 255, 0.10);
+  --card-sh: 0 2px 8px rgba(0, 0, 0, 0.35), 0 14px 32px -12px rgba(0, 0, 0, 0.55);
+  --card-sh-hi: 0 6px 16px rgba(0, 0, 0, 0.45), 0 22px 44px -14px rgba(0, 0, 0, 0.7);
+}
+
+/* Sculpted Tactile Elevated Cards */
+.bento-tile,
+.tele-card,
+.warm-card,
+.rev-card,
+.riw-stats,
+.pro-pill,
+.support-tile,
+.lp-feat-card,
+.lp-checker,
+.lp-demo-panel,
+.lp-price-card:not(.pop),
+.lp-step,
+.astat,
+#tBeli .pnl,
+#tBeli .hero,
+#tOtp .ph,
+#tOtp .emp,
+#tRiw .ph,
+#tProf .prof,
+#tProf .menu,
+#tProf .prof-pro,
+#tBeli .off,
+#tRiw .hc,
+#tOtp .oc {
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-soft) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px var(--ln),
+    var(--card-sh) !important;
+}
+html.dark .bento-tile,
+html.dark .tele-card,
+html.dark .warm-card,
+html.dark .rev-card,
+html.dark .riw-stats,
+html.dark .pro-pill,
+html.dark .support-tile,
+html.dark .lp-feat-card,
+html.dark .lp-checker,
+html.dark .lp-demo-panel,
+html.dark .lp-price-card:not(.pop),
+html.dark .lp-step,
+html.dark .astat,
+html.dark #tBeli .pnl,
+html.dark #tBeli .hero,
+html.dark #tOtp .ph,
+html.dark #tOtp .emp,
+html.dark #tRiw .ph,
+html.dark #tProf .prof,
+html.dark #tProf .menu,
+html.dark #tProf .prof-pro,
+html.dark #tBeli .off,
+html.dark #tRiw .hc,
+html.dark #tOtp .oc {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px var(--ln),
+    var(--card-sh) !important;
+}
+
+/* --- 3. FIX CROWDED MOBILE HEADER & FLUID 10-DIGIT VIRTUAL SIM CARD --- */
+#vApp .top .w {
+  background: rgba(255, 255, 255, 0.86) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--ln), 0 10px 26px -12px rgba(15, 35, 80, 0.14) !important;
+}
+html.dark #vApp .top .w {
+  background: rgba(15, 22, 42, 0.84) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px var(--ln), 0 12px 28px -10px rgba(0, 0, 0, 0.6) !important;
+}
+#vApp .brand {
+  min-width: 0;
+  flex: 1;
+}
+#vApp .brand .gr {
+  min-width: 0;
+}
+#vApp .brand .gr b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  #vApp .top .w {
+    padding: 7px 10px 7px 12px;
+    gap: 8px;
+  }
+  /* Hide secondary header buttons on narrow phones so username never truncates */
+  #bCmdOpen,
+  #bStudioOpen {
+    display: none !important;
+  }
+  #hStat em {
+    display: none;
+  }
+  #hStat {
+    padding: 6px;
+    min-width: 24px;
+    justify-content: center;
+  }
+}
+
+/* Flagship Obsidian-Titanium Virtual SIM Card */
+.sim-in {
+  background:
+    radial-gradient(120% 90% at 90% 0%, rgba(56, 189, 248, 0.36), transparent 55%),
+    radial-gradient(90% 90% at 5% 100%, rgba(99, 102, 241, 0.34), transparent 58%),
+    linear-gradient(135deg, #060e20 0%, #0d1f44 50%, #102d63 100%) !important;
+  border-radius: 28px !important;
+  padding: 22px 20px 18px !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 24px 48px -18px rgba(7, 20, 58, 0.52) !important;
+}
+.sim-bal {
+  font-size: clamp(22px, 6.2vw, 34px) !important;
+  font-weight: 800;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+.sim-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.sim-actions .go {
+  background: #ffffff !important;
+  color: #0b1222 !important;
+  font-weight: 800;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
+}
+.sim-actions .top-up {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  font-weight: 700;
+}
+
+/* Fix single-line KPI numbers & Riwayat spark header */
+.riw-kpi b {
+  white-space: nowrap;
+  font-size: clamp(12.5px, 3.3vw, 15px) !important;
+}
+.riw-spark-head {
+  gap: 8px;
+}
+.riw-spark-head span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+
+/* Crisp Floating Bottom Dock (Mobile) */
+@media (max-width: 1023px) {
+  #vApp .tin {
+    background: rgba(255, 255, 255, 0.88) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
+    backdrop-filter: blur(26px) saturate(190%) !important;
+    box-shadow:
+      inset 0 1.5px 0 #fff,
+      0 0 0 1px rgba(15, 23, 42, 0.08),
+      0 18px 40px -12px rgba(15, 35, 80, 0.28) !important;
+  }
+  html.dark #vApp .tin {
+    background: rgba(15, 22, 42, 0.86) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 0 0 1px rgba(255, 255, 255, 0.10),
+      0 18px 40px -10px rgba(0, 0, 0, 0.7) !important;
+  }
+}
+
+/* --- 4. EXECUTIVE DESKTOP MULTI-COLUMN DASHBOARD (>= 1024px) --- */
+@media (min-width: 1024px) {
+  #vApp .tin {
+    background: rgba(255, 255, 255, 0.86) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(185%) !important;
+    backdrop-filter: blur(24px) saturate(185%) !important;
+    box-shadow: inset 0 1px 0 #fff, 0 0 0 1px var(--ln), var(--card-sh) !important;
+  }
+  html.dark #vApp .tin {
+    background: rgba(15, 22, 42, 0.86) !important;
+  }
+  /* 2-Column Home Executive Grid: Virtual SIM + Telemetry / Warmup balanced */
+  .sim-in {
+    padding: 26px 28px 24px !important;
+  }
+  .pro-dock {
+    grid-auto-columns: minmax(134px, 1fr);
+    gap: 12px;
+  }
+  .support-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 </style>
 </head>
 <body>
@@ -8559,7 +8830,7 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
     btn.onclick = () => {
       curReg = btn.dataset.dreg;
       $$('#dialRegRow [data-dreg]').forEach(x => x.classList.toggle('on', x === btn));
-      renderDialList();
+      (window.requestIdleCallback || (fn => setTimeout(fn, 300)))(() => renderDialList());
     };
   });
 
@@ -10216,9 +10487,8 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
     faqCount: FAQ_ULTRA.length
   };
 
-  renderCatalogPro();
-  renderFormatter();
-  updateReseller();
+  const _defer = window.requestIdleCallback || (fn => setTimeout(fn, 250));
+  _defer(() => { renderCatalogPro(); renderFormatter(); updateReseller(); });
 })();
 </script>
 
@@ -12543,9 +12813,8 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
   /* ------------------------------------------------------------------------
      D. WIRE EVENTS FOR PASS 2 SHEETS
      ------------------------------------------------------------------------ */
-  populateRouteCountries();
-  renderRouteCompare();
-  renderFaqPro();
+  const _defer2 = window.requestIdleCallback || (fn => setTimeout(fn, 350));
+  _defer2(() => { populateRouteCountries(); renderRouteCompare(); renderFaqPro(); });
 
   const rcC = $('#rcCountry');
   const rcA = $('#rcApp');
@@ -13977,8 +14246,8 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
     }
   });
 
-  initPlaybook();
-  initFx();
+  const _defer3 = window.requestIdleCallback || (fn => setTimeout(fn, 450));
+  _defer3(() => { initPlaybook(); initFx(); });
 })();
 </script>
 
@@ -14992,8 +15261,8 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
     }
   });
 
-  renderTemplates();
-  renderGlossary();
+  const _defer4 = window.requestIdleCallback || (fn => setTimeout(fn, 550));
+  _defer4(() => { renderTemplates(); renderGlossary(); });
 })();
 </script>
 
@@ -15390,7 +15659,7 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
       if (bd) bd.classList.remove('open');
     }
   });
-  renderSenders();
+  (window.requestIdleCallback || (fn => setTimeout(fn, 600)))(() => renderSenders());
 })();
 </script>
 
@@ -15594,7 +15863,7 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
       if (bd) bd.classList.remove('open');
     }
   });
-  renderZones();
+  (window.requestIdleCallback || (fn => setTimeout(fn, 650)))(() => renderZones());
   setInterval(renderZones, 60000);
 })();
 </script>
