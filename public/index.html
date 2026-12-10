@@ -3275,6 +3275,26 @@ html:root body #tin{-webkit-backdrop-filter:blur(18px) saturate(200%)!important;
 #tHome .grp button>.i:last-child{transition:transform .3s var(--spring)}#tHome .grp button:active>.i:last-child{transform:translateX(7px)}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 @media(prefers-reduced-motion:reduce){.nxf svg,.sim.shine::after{animation:none!important}}
+</style><style id="v8">
+/* header selalu pekat, isi tidak tembus */
+html:root body header.top,html:root body header.top.sc,html.dark:root body header.top{background:linear-gradient(var(--bg) 78%,color-mix(in srgb,var(--bg) 88%,transparent))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .prio-badge:not([hidden]){display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--gl2)}
+html:root body .inp{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)!important}
+/* kartu SIM berwarna */
+html:root body #tHome .sim{overflow:hidden;background:radial-gradient(90% 90% at 100% 0,#35d0ff,transparent 60%),radial-gradient(80% 80% at 0 100%,#a05cff,transparent 65%),linear-gradient(135deg,#2548d8,#1b2a86)!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 22px 36px -20px #2548d8!important}
+html:root body .sim .sim-in{color:#fff}html:root body .sim small,html:root body .sim .sim-ft{color:#dce6ff}html:root body .sim .sim-ft b{color:#fff}
+.sim-in{position:relative}.sim-in::before{content:"";position:absolute;right:-70px;bottom:-90px;width:200px;height:200px;border-radius:50%;border:1px solid rgba(255,255,255,.3);box-shadow:0 0 0 26px rgba(255,255,255,.07),0 0 0 56px rgba(255,255,255,.04)}
+.chip{background-color:#ffd977!important}
+.find{display:flex;align-items:center;gap:12px;width:100%;padding:8px 8px 8px 18px;border:0;border-radius:99px;background:var(--g);box-shadow:var(--rim);font:600 15px inherit;color:var(--mut)!important}.find span{flex:1;text-align:left}.find em{font-style:normal;padding:10px 18px;border-radius:99px;background:var(--ac);color:#fff}
+.live{padding:14px;border-radius:26px;background:var(--g);box-shadow:var(--rim);display:grid;grid-template-columns:1fr 1fr;gap:8px}.lv-t{grid-column:1/-1;display:flex;align-items:center;gap:8px}.lv-t span{margin-left:auto;font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums}.lv-t i{width:9px;height:9px;border-radius:50%;background:#22c55e;animation:blink 1.2s infinite}
+.live button{border:0;border-radius:16px;padding:11px 6px;background:var(--gl2);font-weight:800;color:var(--ink)}.live small{display:block;font-weight:600;font-size:11.5px;color:var(--mut)}.live button.lv-c{background:var(--ac);color:#fff!important}.live .lv-c small{color:#fff}
+.again{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;border-radius:24px;background:var(--g);box-shadow:var(--rim);text-align:left}.again[hidden]{display:none}.again span{flex:1;font-size:12.5px;color:var(--mut)}.again b{display:block;font-size:16px;color:var(--ink)}
+html:root body .fast{grid-template-columns:repeat(4,1fr);row-gap:2px}
+.slots{display:flex;gap:7px;justify-content:center;margin:6px 0 18px}.slots i{width:34px;height:44px;border-radius:12px;background:var(--gl2);box-shadow:var(--rim);display:grid;place-items:center}
+.slots i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ac);animation:slot 1.8s calc(var(--k)*.16s) infinite both}
+@keyframes slot{0%,100%{transform:scale(0);opacity:0}30%,70%{transform:none;opacity:1}}@keyframes blink{50%{opacity:.25}}
+html:root body .bd .sheet,html.dark:root body .bd .sheet{background:color-mix(in srgb,var(--bg) 94%,transparent)!important}
+@media(prefers-reduced-motion:reduce){.slots i::after,.lv-t i{animation:none!important}}
 </style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
@@ -3330,10 +3350,12 @@ html:root body #tin{-webkit-backdrop-filter:blur(18px) saturate(200%)!important;
 <main class="w">
 <section id="tHome">
  <div class="ann glass" id="annBar" role="status"><svg class="i"><use href="#i-info"/></svg><div id="annTxt"></div></div>
+ <button class="find" data-find><svg class="i"><use href="#i-globe"/></svg><span>Mau OTP aplikasi apa?</span><em>Cari</em></button>
  <div class="sim"><div class="sim-in">
   <div class="sim-top"><i class="chip" aria-hidden="true"></i><span>NokosReceh</span></div>
   <small>Saldo kamu</small><div class="sim-bal" data-bal>—</div>
   <div class="sim-ft"><span><b id="hAct">0</b> nomor aktif</span><span><b id="hDay">0</b> dibeli hari ini</span></div></div></div>
+ <div id="hLive"></div>
  <div class="cta"><button class="go" data-go="beli">Beli nomor</button><button class="top-up" data-dep>Top up</button></div>
  <h2 class="sec">Beli cepat</h2><p class="tip">Ketuk aplikasi, pilih negara, lalu kodenya muncul di menu OTP.</p><div class="fast" id="fast"></div>
  <div class="grp">
@@ -3343,6 +3365,7 @@ html:root body #tin{-webkit-backdrop-filter:blur(18px) saturate(200%)!important;
   <button data-hm="ref"><svg class="i"><use href="#i-star"/></svg><span><b>Ajak teman</b><small>Bagikan kode referralmu</small></span><svg class="i"><use href="#i-chev"/></svg></button>
   <button data-hm="faq"><svg class="i"><use href="#i-doc"/></svg><span><b>Aturan layanan</b><small>Syarat dan ketentuan</small></span><svg class="i"><use href="#i-chev"/></svg></button>
   <button data-hm="cs"><svg class="i"><use href="#i-help"/></svg><span><b>Hubungi admin</b><small>Lewat WhatsApp</small></span><svg class="i"><use href="#i-chev"/></svg></button></div>
+ <button class="again" id="hAgain" hidden></button>
  <h2 class="sec">Terakhir dibeli</h2><div class="grp hm-act" id="hList3"></div>
 </section>
 <section id="tBeli" hidden>
@@ -3382,7 +3405,7 @@ html:root body #tin{-webkit-backdrop-filter:blur(18px) saturate(200%)!important;
 
 <section id="tOtp" hidden>
  <div class="ph"><h2>Kode OTP</h2><p class="disc">Disclaimer: Nokos wajib diemkan selama minimal 24 jam, untuk menghindari ban spam.</p></div>
- <div class="glass emp" id="otpE" style="margin-top:12px"><b>Belum ada nomor aktif</b>Beli nomor dulu, kodenya muncul di sini.<div class="flow"><span><svg class="i"><use href="#i-wallet"/></svg>Top up</span><span><svg class="i"><use href="#i-cart"/></svg>Beli nomor</span><span><svg class="i"><use href="#i-qr"/></svg>Bayar QRIS</span><span><svg class="i"><use href="#i-msg"/></svg>Terima OTP</span></div><br><button class="btn p" style="margin-top:16px" data-go="beli">Beli nomor</button></div>
+ <div class="glass emp" id="otpE" style="margin-top:12px"><div class="slots" aria-hidden="true"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i></div><b>Menunggu nomor pertamamu</b>Beli nomor, lalu kode OTP mengisi kotak ini.<br><button class="btn p" style="margin-top:16px" data-go="beli">Beli nomor</button></div>
  <div id="otpL" hidden></div>
 </section>
 
@@ -3623,7 +3646,7 @@ $('#bOut').onclick=async()=>{await auth('logout');setTok('');localStorage.remove
 const TABS=['home','riw','beli','otp','prof'],ID={home:'tHome',beli:'tBeli',otp:'tOtp',riw:'tRiw',prof:'tProf'};
 function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));scrollTo({top:0});if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct();renderHome()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-theme-btn]'))toggleTheme();const q=e.target.closest('[data-bq]');if(q){pick(q.dataset.bq,q.dataset.n);go('beli')}});
-function renderHome(){if(!$('#tHome'))return;const F=$('#fast');if(!F.innerHTML)F.innerHTML=QK.slice(0,4).map(q=>'<button data-bq="'+q[0]+'" data-n="'+q[1]+'">'+lg(q[0],q[1])+'<span>'+q[1]+'</span></button>').join('');const set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
+function renderHome(){if(!$('#tHome'))return;const F=$('#fast');if(!F.innerHTML)F.innerHTML=QK.slice(0,8).map(q=>'<button data-bq="'+q[0]+'" data-n="'+q[1]+'">'+lg(q[0],q[1])+'<span>'+q[1]+'</span></button>').join('');const set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
  const hr=new Date().getHours();set('#hGreet','Selamat '+(hr<11?'pagi':hr<15?'siang':hr<18?'sore':'malam'));set('#hAv',(S.user||'?')[0].toUpperCase());
  const mt=document.body.classList.contains('mnt-on');set('#hStat em',mt?'TUTUP':'BUKA');$('#hStat').classList.toggle('off',mt);
  const l=acts(),today=new Date().toDateString();set('#hAct',l.length);set('#hDay',S.hist.filter(h=>atOf(h)&&new Date(atOf(h)).toDateString()===today).length);
@@ -3631,8 +3654,13 @@ function renderHome(){if(!$('#tHome'))return;const F=$('#fast');if(!F.innerHTML)
  const done=prioPaidSum(),open=isPrioUnlocked(),pc=open?100:Math.min(100,Math.floor(done/PRIO_TARGET*100));set('#hPct',pc+'%');$('#hRing').style.setProperty('--p',pc);
  set('#hPrio',open?'Sudah terbuka, siap dipakai':rp(Math.min(done,PRIO_TARGET))+' dari '+rp(PRIO_TARGET));
  const r=S.hist.slice(0,3),html=r.length?r.map(h=>'<button data-go="riw"><span><b>'+esc(h.serviceName||h.service||'Nomor')+'</b><small>'+esc(h.phone||'')+'</small></span><em class="'+(h.code?'ok':'')+'">'+(h.code?'Berhasil':isWait(h)&&live(h)?'Menunggu':'Selesai')+'</em></button>').join(''):'<div class="no">'+I('msg')+'<b>Belum ada pembelian</b><small>Beli nomor pertamamu untuk mulai</small></div>';
+ const o=l[0],LV=$('#hLive'),key=o?o.activation_id+'|'+(o.code||''):'';
+ if(LV._k!==key){LV._k=key;LV.innerHTML=o?'<div class="live"><div class="lv-t"><i></i><b>'+esc(o.serviceName||o.service||'Nomor')+'</b><span id="lvT"></span></div><button data-a="cp" data-v="'+esc(o.phone)+'" data-m="Nomor disalin">'+esc(o.phone)+'<small>Salin nomor</small></button>'+(o.code?'<button class="lv-c" data-a="cp" data-v="'+esc(o.code)+'" data-m="Kode disalin">'+esc(o.code)+'<small>Salin kode</small></button>':'<button data-go="otp">Menunggu kode…<small>Buka OTP</small></button>')+'</div>':''}
+ if(o){const s=Math.max(0,Math.floor((expOf(o)-Date.now())/1000));set('#lvT',o.code?'Kode masuk':Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))}
+ const g=S.hist[0],AG=$('#hAgain');AG.hidden=!g||!g.service;if(g&&g.service&&AG._k!==g.service){AG._k=g.service;AG.dataset.bq=g.service;AG.dataset.n=g.serviceName||g.service;AG.innerHTML=lg(g.service,AG.dataset.n)+'<span>Beli lagi<b>'+esc(AG.dataset.n)+'</b></span>'+I('chev')}
  const L=$('#hList3');if(L._h!==html){L._h=html;L.innerHTML=html}}
-setInterval(()=>{if(S.tab==='home'&&!document.hidden&&!$('#vApp').hidden)renderHome()},1500);
+document.addEventListener('click',e=>{if(e.target.closest('[data-find]')){go('beli');$('#bSvc').click()}});
+setInterval(()=>{if(S.tab==='home'&&!document.hidden&&!$('#vApp').hidden)renderHome()},1000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hm]');if(!b)return;const k=b.dataset.hm;if(k==='ref'){go('prof');const m=$('#menu [data-m="info"]');m&&m.click()}else if(k==='cs'){window.open('https://wa.me/'+((S.waCs||'').replace(/\D/g,'')||'6283829596033')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener')}else{go('prof');const m=$('#menu [data-m="syarat"]');m&&m.click()}});
 function showApp(){document.body.classList.add('in');dispatchEvent(new Event('nok-app'));$('#vAuth').hidden=true;$('#vApp').hidden=false;$('#wU').textContent=S.user||'—';go(S.tab);renderSvc();renderQuick();renderPrio();try{refreshShopSettings()}catch{}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const b=e.target.closest('.bd');if(b&&!b.hasAttribute('data-lock')&&(e.target===b||e.target.closest('[data-x]')))shut(b.id);else if(b&&b.hasAttribute('data-lock')&&e.target.closest('[data-x]'))shut(b.id);const d=e.target.closest('[data-dep]');if(d)openDep()});
