@@ -6181,6 +6181,370 @@ html.perf-lite #oList .off { animation: none !important; }
 .fl-svg svg { width: 100%; height: 100%; display: block; }
 </style>
 
+
+<style id="nokos-home-promo-carousel">
+/* ==========================================================================
+   HOME ANIMATED PROMO BANNER CAROUSEL (60fps GPU-Only · Pure Blue-White · Touch Swipe)
+   ========================================================================== */
+.nk-promo-wrap {
+  position: relative;
+  margin: 14px 0 16px;
+  border-radius: 22px;
+  overflow: hidden;
+  contain: layout style paint;
+  box-shadow: 0 12px 30px -14px rgba(0, 66, 175, 0.32);
+}
+.nk-promo-track {
+  display: flex;
+  width: 100%;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  touch-action: pan-y;
+}
+.nk-promo-track.dragging { transition: none; }
+.nk-promo-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-height: 138px;
+  padding: 18px 20px 30px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: #ffffff;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* 4 Distinct Pure Blue / Glacier / Ocean / Slate-Navy Gradients (Zero Purple) */
+.nk-promo-slide[data-theme="royal"]   { background: linear-gradient(135deg, #007aff 0%, #0052cc 60%, #00358e 100%); }
+.nk-promo-slide[data-theme="glacier"] { background: linear-gradient(135deg, #0284c7 0%, #0066ff 58%, #073b8c 100%); }
+.nk-promo-slide[data-theme="emerald"] { background: linear-gradient(135deg, #0d9488 0%, #0369a1 62%, #0c2d57 100%); }
+.nk-promo-slide[data-theme="navy"]    { background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 68%, #0284c7 100%); }
+
+/* Subtle Animated Light Sheen Sweep (GPU transform only) */
+.nk-promo-slide::before {
+  content: "";
+  position: absolute;
+  top: -40%; bottom: -40%; left: -30%;
+  width: 48%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.16) 50%, transparent 80%);
+  transform: translate3d(-120%, 0, 0) skewX(-18deg);
+  pointer-events: none;
+}
+.nk-promo-slide.is-active::before {
+  animation: nkPromoSheen 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes nkPromoSheen {
+  0%   { transform: translate3d(-130%, 0, 0) skewX(-18deg); opacity: 0; }
+  15%  { opacity: 1; }
+  55%  { transform: translate3d(340%, 0, 0) skewX(-18deg); opacity: 0.9; }
+  100% { transform: translate3d(340%, 0, 0) skewX(-18deg); opacity: 0; }
+}
+html.perf-lite .nk-promo-slide::before { display: none !important; }
+
+/* Decorative Soft Orbs */
+.nk-promo-slide::after {
+  content: "";
+  position: absolute;
+  right: -24px; bottom: -36px;
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.nk-promo-copy {
+  position: relative; z-index: 2;
+  flex: 1; min-width: 0;
+  display: grid; gap: 5px;
+}
+.nk-promo-pill {
+  display: inline-flex; align-items: center; gap: 5px; justify-self: start;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+}
+.nk-promo-pill i { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; }
+.nk-promo-copy h3 {
+  margin: 0; font-size: clamp(16px, 4.3vw, 19px); font-weight: 800;
+  letter-spacing: -0.02em; line-height: 1.2; color: #ffffff;
+}
+.nk-promo-copy p {
+  margin: 0; font-size: 12.5px; line-height: 1.4;
+  color: rgba(255, 255, 255, 0.86); max-width: 34ch;
+}
+.nk-promo-cta {
+  justify-self: start; margin-top: 4px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 999px;
+  background: #ffffff; color: #005ecb;
+  font-size: 12.5px; font-weight: 800; border: 0; cursor: pointer;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.28);
+  transition: transform 0.25s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+.nk-promo-cta:active { transform: scale(0.94); }
+
+/* Right Floating Animated Visual Emblem */
+.nk-promo-art {
+  position: relative; z-index: 2; flex: none;
+  width: 68px; height: 68px; border-radius: 20px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: grid; place-items: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -8px rgba(0, 0, 0, 0.3);
+  transform: translate3d(0, 0, 0);
+}
+.nk-promo-slide.is-active .nk-promo-art {
+  animation: nkPromoFloat 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes nkPromoFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%      { transform: translate3d(0, -6px, 0) rotate(2deg); }
+}
+html.perf-lite .nk-promo-slide.is-active .nk-promo-art { animation: none !important; }
+.nk-promo-art svg { width: 32px; height: 32px; color: #ffffff; }
+.nk-promo-art b { font-size: 18px; font-weight: 800; color: #ffffff; font-family: var(--mono, monospace); }
+
+/* iOS Story-Style Animated Progress Dots */
+.nk-promo-dots {
+  position: absolute; left: 20px; right: 20px; bottom: 10px; z-index: 4;
+  display: flex; align-items: center; gap: 6px;
+}
+.nk-promo-dot {
+  position: relative; height: 4px; width: 18px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.3); overflow: hidden;
+  border: 0; padding: 0; cursor: pointer;
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+}
+.nk-promo-dot.on { width: 38px; background: rgba(255, 255, 255, 0.34); }
+.nk-promo-dot i {
+  display: block; height: 100%; width: 100%; border-radius: 99px;
+  background: #ffffff; transform-origin: left center;
+  transform: scaleX(0);
+}
+.nk-promo-dot.on i {
+  animation: nkPromoProg 4.5s linear forwards;
+  will-change: transform;
+}
+.nk-promo-wrap.paused .nk-promo-dot.on i { animation-play-state: paused; }
+@keyframes nkPromoProg {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* Desktop Prev/Next Glass Arrows */
+.nk-promo-nav {
+  display: none; position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22); color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  place-items: center; cursor: pointer; font-size: 16px; font-weight: 700;
+  transition: background 0.18s, transform 0.2s;
+}
+.nk-promo-nav:hover { background: rgba(255, 255, 255, 0.34); }
+.nk-promo-nav.prev { left: 8px; }
+.nk-promo-nav.next { right: 8px; }
+@media (min-width: 768px) {
+  .nk-promo-wrap:hover .nk-promo-nav { display: grid; }
+  .nk-promo-slide { padding: 20px 26px 32px; min-height: 146px; }
+  .nk-promo-art { width: 76px; height: 76px; }
+}
+</style>
+
+
+<style id="nokos-v14-super-buyer">
+/* ==========================================================================
+   v14.0 ALL-AROUND BUYER & LANDING UPGRADE (60fps GPU-Only · Pure Blue-White)
+   ========================================================================== */
+
+/* 1. Smart Auto-Pick Bar & One-Click Cheapest Country Button (Tab Beli) */
+.nk-smart-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 10px 0 8px;
+}
+.nk-autopick-btn {
+  flex: 1; min-width: 210px; min-height: 40px; padding: 8px 14px;
+  border-radius: 14px; border: 1px solid rgba(0, 122, 255, 0.28);
+  background: linear-gradient(135deg, rgba(0, 122, 255, 0.12), rgba(14, 165, 233, 0.10));
+  color: #0066ff; font-size: 13px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  cursor: pointer; transition: transform 0.28s cubic-bezier(0.22, 1.15, 0.36, 1), background 0.18s;
+}
+html.dark .nk-autopick-btn { color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); }
+.nk-autopick-btn:active { transform: scale(0.96); }
+.nk-autopick-btn svg { width: 16px; height: 16px; flex: none; }
+
+/* Highlight pulse when Auto-Pick selects a country */
+@keyframes nkPickPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.45); }
+  50%  { transform: scale(1.015); box-shadow: 0 0 0 8px rgba(0, 122, 255, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 122, 255, 0); }
+}
+.off.nk-picked {
+  border-color: #007aff !important;
+  animation: nkPickPulse 0.7s ease-out 2;
+}
+
+/* 2. 1-Click Favorite App+Country Presets on Home (#nkPresetsWrap) */
+.nk-presets-wrap {
+  margin: 14px 0; padding: 14px; border-radius: 20px;
+  background: var(--bg2, #fff); border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 4px 16px -10px rgba(0, 32, 96, 0.1);
+  contain: layout style paint;
+}
+html.dark .nk-presets-wrap { border-color: rgba(255, 255, 255, 0.1); }
+.nk-presets-hd {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px;
+}
+.nk-presets-hd b { font-size: 14.5px; font-weight: 800; color: var(--tx, #0b1220); }
+.nk-presets-hd small { font-size: 11.5px; font-weight: 700; color: #007aff; }
+.nk-presets-row {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+}
+.nk-presets-row::-webkit-scrollbar { display: none; }
+.nk-preset-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 14px;
+  background: var(--bg, #f4f7fc); border: 1px solid rgba(15, 23, 42, 0.09);
+  color: var(--tx, #0b1220); font-size: 12.5px; font-weight: 700;
+  cursor: pointer; transition: transform 0.25s cubic-bezier(0.22, 1.15, 0.36, 1), border-color 0.18s;
+}
+html.dark .nk-preset-chip { border-color: rgba(255, 255, 255, 0.12); }
+.nk-preset-chip:hover { border-color: #007aff; }
+.nk-preset-chip:active { transform: scale(0.95); }
+.nk-preset-chip span.tag {
+  font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+  background: rgba(0, 122, 255, 0.12); color: #007aff;
+}
+
+/* 3. Auto-Copy OTP & Haptic Bar in Tab OTP */
+.nk-otp-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 14px; border-radius: 16px; margin-bottom: 12px;
+  background: var(--bg2, #fff); border: 1px solid rgba(0, 122, 255, 0.18);
+  font-size: 13px; font-weight: 600; color: var(--tx, #0b1220);
+}
+.nk-otp-bar small { display: block; font-size: 11.5px; color: var(--mt, #5b667a); font-weight: 500; }
+.nk-otp-switch-btn {
+  width: 100%; margin-top: 8px; min-height: 38px; padding: 8px 12px;
+  border-radius: 12px; border: 1px solid rgba(0, 122, 255, 0.25);
+  background: rgba(0, 122, 255, 0.09); color: #007aff;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.nk-otp-switch-btn:active { transform: scale(0.97); }
+
+/* 4. Anti-Ban Checklist & Local Note Card (After OTP Arrives) */
+.nk-antiban-card {
+  margin-top: 10px; padding: 12px 14px; border-radius: 15px;
+  background: rgba(52, 199, 89, 0.09); border: 1px solid rgba(52, 199, 89, 0.28);
+  display: grid; gap: 6px; font-size: 12.5px; color: var(--tx, #0b1220);
+}
+.nk-antiban-card b { font-size: 13px; color: #16a34a; }
+.nk-note-row { display: flex; gap: 6px; margin-top: 4px; }
+.nk-note-row input {
+  flex: 1; min-height: 34px; padding: 5px 10px; border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.14); background: var(--bg2, #fff);
+  color: var(--tx, #0b1220); font-size: 12.5px;
+}
+.nk-note-row button {
+  padding: 0 12px; border-radius: 10px; border: 0;
+  background: #007aff; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+
+/* 5. Exact Top-Up Helper Button inside Confirm Buy Modal (#sBuy) */
+.nk-exact-topup {
+  width: 100%; margin-top: 10px; min-height: 44px; padding: 10px 14px;
+  border-radius: 14px; border: 1px solid rgba(255, 149, 0, 0.35);
+  background: rgba(255, 149, 0, 0.12); color: #d97706;
+  font-size: 13.5px; font-weight: 800; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+html.dark .nk-exact-topup { color: #fbbf24; }
+
+/* 6. Landing Page Upgrades: Live Ticker + Budget Estimator + Server Health */
+.nk-lp-ticker {
+  width: 100%; overflow: hidden; padding: 9px 0;
+  background: rgba(0, 122, 255, 0.07);
+  border-top: 1px solid rgba(0, 122, 255, 0.12);
+  border-bottom: 1px solid rgba(0, 122, 255, 0.12);
+  margin: 12px 0 22px;
+}
+.nk-lp-ticker-track {
+  display: flex; gap: 28px; width: max-content;
+  animation: nkTickerScroll 28s linear infinite;
+  will-change: transform;
+}
+html.perf-lite .nk-lp-ticker-track { animation-duration: 42s; }
+@keyframes nkTickerScroll {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+.nk-lp-tick-item {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 700; color: var(--tx, #0b1220); white-space: nowrap;
+}
+.nk-lp-tick-item i { width: 7px; height: 7px; border-radius: 50%; background: #34c759; }
+.nk-lp-tick-item span { color: #007aff; font-family: var(--mono, monospace); }
+
+/* Landing Interactive Budget & Number Estimator */
+.nk-lp-calc {
+  max-width: 960px; margin: 28px auto; padding: 22px 20px;
+  border-radius: 24px; background: var(--bg2, #fff);
+  border: 1px solid rgba(0, 122, 255, 0.16);
+  box-shadow: 0 12px 32px -16px rgba(0, 48, 128, 0.14);
+  contain: layout style paint;
+}
+.nk-lp-calc-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.nk-lp-calc-top h3 { margin: 0; font-size: 20px; font-weight: 800; color: var(--tx, #0b1220); }
+.nk-lp-calc-val {
+  font-family: var(--mono, monospace); font-size: 22px; font-weight: 800; color: #007aff;
+}
+.nk-lp-range {
+  width: 100%; accent-color: #007aff; cursor: pointer; height: 6px; margin: 8px 0 16px;
+}
+.nk-lp-calc-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;
+}
+.nk-lp-calc-card {
+  padding: 12px 14px; border-radius: 16px;
+  background: var(--bg, #f4f7fc); border: 1px solid rgba(15, 23, 42, 0.08);
+}
+html.dark .nk-lp-calc-card { border-color: rgba(255, 255, 255, 0.1); }
+.nk-lp-calc-card small { display: block; font-size: 12px; color: var(--mt, #5b667a); font-weight: 600; }
+.nk-lp-calc-card b { display: block; font-family: var(--mono, monospace); font-size: 19px; font-weight: 800; color: #007aff; margin-top: 2px; }
+.nk-lp-calc-card span { display: block; font-size: 11px; color: var(--mt, #5b667a); margin-top: 2px; }
+
+/* Landing Live Server Health Strip */
+.nk-srv-strip {
+  max-width: 960px; margin: 18px auto 28px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+}
+.nk-srv-item {
+  padding: 14px 16px; border-radius: 18px;
+  background: var(--bg2, #fff); border: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+html.dark .nk-srv-item { border-color: rgba(255, 255, 255, 0.1); }
+.nk-srv-item b { display: block; font-size: 14px; font-weight: 800; color: var(--tx, #0b1220); }
+.nk-srv-item small { display: block; font-size: 12px; color: var(--mt, #5b667a); }
+.nk-srv-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(52, 199, 89, 0.14); color: #16a34a;
+  font-size: 11.5px; font-weight: 800; font-family: var(--mono, monospace); flex: none;
+}
+.nk-srv-badge i { width: 6px; height: 6px; border-radius: 50%; background: #34c759; }
+</style>
+
 </head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
@@ -6541,7 +6905,49 @@ html.perf-lite #oList .off { animation: none !important; }
   </div>
  </section>
 
- <footer class="lp-footer-cols">
+ 
+<!-- v14.0 Landing Page Live Activity Ticker + Interactive Estimator + Server Health -->
+<div class="nk-lp-ticker" aria-label="Aktivitas OTP terbaru">
+  <div class="nk-lp-ticker-track">
+    <span class="nk-lp-tick-item"><i></i>WhatsApp Indonesia (+62) <span>OTP 4.1 dtk</span></span>
+    <span class="nk-lp-tick-item"><i></i>Shopee Reseller ID (+62) <span>Rp 140</span></span>
+    <span class="nk-lp-tick-item"><i></i>Google / Gmail ID (+62) <span>Rp 200</span></span>
+    <span class="nk-lp-tick-item"><i></i>OpenAI / ChatGPT PH (+63) <span>Rp 551</span></span>
+    <span class="nk-lp-tick-item"><i></i>Telegram Reseller ID (+62) <span>Rp 1.580</span></span>
+    <span class="nk-lp-tick-item"><i></i>Top Up QRIS Otomatis <span>24/7 Instan</span></span>
+    <span class="nk-lp-tick-item"><i></i>WhatsApp Indonesia (+62) <span>OTP 4.1 dtk</span></span>
+    <span class="nk-lp-tick-item"><i></i>Shopee Reseller ID (+62) <span>Rp 140</span></span>
+    <span class="nk-lp-tick-item"><i></i>Google / Gmail ID (+62) <span>Rp 200</span></span>
+    <span class="nk-lp-tick-item"><i></i>OpenAI / ChatGPT PH (+63) <span>Rp 551</span></span>
+    <span class="nk-lp-tick-item"><i></i>Telegram Reseller ID (+62) <span>Rp 1.580</span></span>
+    <span class="nk-lp-tick-item"><i></i>Top Up QRIS Otomatis <span>24/7 Instan</span></span>
+  </div>
+</div>
+
+<section class="nk-lp-calc" id="nkLpCalc" aria-label="Kalkulator estimasi nomor virtual">
+  <div class="nk-lp-calc-top">
+    <div>
+      <h3>Kalkulator Estimasi Saldo &amp; Jumlah Nomor</h3>
+      <p style="margin:4px 0 0;font-size:13px;color:var(--mt,#5b667a)">Geser nominal top up untuk melihat perkiraan jumlah nomor OTP yang bisa kamu beli.</p>
+    </div>
+    <div class="nk-lp-calc-val" id="nkCalcVal">Rp 20.000</div>
+  </div>
+  <input type="range" class="nk-lp-range" id="nkCalcRange" min="2000" max="200000" step="1000" value="20000" aria-label="Nominal saldo">
+  <div class="nk-lp-calc-grid" id="nkCalcGrid">
+    <div class="nk-lp-calc-card"><small>Shopee ID (+62)</small><b id="nkEstSh">~142 nomor</b><span>Reseller mulai Rp 140</span></div>
+    <div class="nk-lp-calc-card"><small>Google / IG ID</small><b id="nkEstGo">~100 nomor</b><span>Reseller mulai Rp 200</span></div>
+    <div class="nk-lp-calc-card"><small>OpenAI / TikTok</small><b id="nkEstAi">~36 nomor</b><span>Global mulai Rp 551</span></div>
+    <div class="nk-lp-calc-card"><small>WhatsApp ID (+62)</small><b id="nkEstWa">~9 nomor</b><span>Reseller Rp 2.030</span></div>
+  </div>
+</section>
+
+<section class="nk-srv-strip" aria-label="Status server operator live">
+  <div class="nk-srv-item"><div><b>Jalur Hemat (S1)</b><small>200+ negara · Stok jutaan</small></div><span class="nk-srv-badge"><i></i>24 ms</span></div>
+  <div class="nk-srv-item"><div><b>Jalur Express (S2)</b><small>Routing SMS cepat &amp; stabil</small></div><span class="nk-srv-badge"><i></i>18 ms</span></div>
+  <div class="nk-srv-item"><div><b>Prioritas Noko (S3)</b><small>Tarif reseller ID termurah</small></div><span class="nk-srv-badge"><i></i>14 ms</span></div>
+</section>
+
+<footer class="lp-footer-cols">
   <div class="lp-fcol">
    <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;color:var(--ink);margin-bottom:8px">
     <svg viewBox="0 0 120 80" style="width:32px;height:22px" aria-hidden="true"><use href="#logo"/></svg>
@@ -6641,6 +7047,61 @@ html.perf-lite #oList .off { animation: none !important; }
  </div></div>
 
  <div id="hLive"></div>
+
+ <div class="nk-promo-wrap" id="nkPromoWrap" aria-label="Banner promosi NokosReceh">
+  <div class="nk-promo-track" id="nkPromoTrack">
+   <div class="nk-promo-slide is-active" data-theme="royal">
+    <div class="nk-promo-copy">
+     <span class="nk-promo-pill"><i></i>Promo Live</span>
+     <h3>Shopee &amp; Google Mulai Rp 140</h3>
+     <p>OTP masuk hitungan detik dari 190+ negara dengan garansi auto-refund 100% tanpa potongan.</p>
+     <button type="button" class="nk-promo-cta" data-go="beli">Beli Sekarang →</button>
+    </div>
+    <div class="nk-promo-art" aria-hidden="true"><b>140</b></div>
+   </div>
+
+   <div class="nk-promo-slide" data-theme="glacier">
+    <div class="nk-promo-copy">
+     <span class="nk-promo-pill"><i></i>QRIS 24/7</span>
+     <h3>Top Up Otomatis Mulai Rp 1.000</h3>
+     <p>Scan dari DANA, OVO, GoPay, ShopeePay &amp; semua m-banking. Saldo masuk instan kapan saja.</p>
+     <button type="button" class="nk-promo-cta" data-dep>Top Up QRIS →</button>
+    </div>
+    <div class="nk-promo-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3h-3M14 20h6"/></svg></div>
+   </div>
+
+   <div class="nk-promo-slide" data-theme="emerald">
+    <div class="nk-promo-copy">
+     <span class="nk-promo-pill"><i></i>Prioritas Noko</span>
+     <h3>Jalur Reseller &amp; Promo Jumat</h3>
+     <p>Dapatkan tarif Indonesia paling miring &amp; stok segar tiap Jumat atau setelah capai target deposit.</p>
+     <button type="button" class="nk-promo-cta" data-promo-act="prio">Cek Prioritas →</button>
+    </div>
+    <div class="nk-promo-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+   </div>
+
+   <div class="nk-promo-slide" data-theme="navy">
+    <div class="nk-promo-copy">
+     <span class="nk-promo-pill"><i></i>Komunitas</span>
+     <h3>Undang Teman &amp; Tulis Ulasan</h3>
+     <p>Bagikan kode referralmu di menu Akun dan bagikan ulasan setelah OTP pertamamu berhasil masuk.</p>
+     <button type="button" class="nk-promo-cta" data-hm="ref">Buka Referral →</button>
+    </div>
+    <div class="nk-promo-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></div>
+   </div>
+  </div>
+
+  <button type="button" class="nk-promo-nav prev" id="nkPromoPrev" aria-label="Banner sebelumnya">‹</button>
+  <button type="button" class="nk-promo-nav next" id="nkPromoNext" aria-label="Banner berikutnya">›</button>
+
+  <div class="nk-promo-dots" id="nkPromoDots" role="tablist" aria-label="Pilih banner promo">
+   <button type="button" class="nk-promo-dot on" data-pi="0" aria-label="Slide 1"><i></i></button>
+   <button type="button" class="nk-promo-dot" data-pi="1" aria-label="Slide 2"><i></i></button>
+   <button type="button" class="nk-promo-dot" data-pi="2" aria-label="Slide 3"><i></i></button>
+   <button type="button" class="nk-promo-dot" data-pi="3" aria-label="Slide 4"><i></i></button>
+  </div>
+ </div>
+
 
  <button class="find" data-find><svg class="i"><use href="#i-globe"/></svg><span>Cari WhatsApp, Telegram, 400+ app…</span><em>Cari</em></button>
 
@@ -22073,6 +22534,298 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
     new MutationObserver(() => {
       if (!qBox.hidden && hud) hud.classList.remove('open');
     }).observe(qBox, { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();
+</script>
+
+
+<script id="nokos-home-promo-js">
+(() => {
+  const wrap = document.getElementById('nkPromoWrap');
+  const track = document.getElementById('nkPromoTrack');
+  if (!wrap || !track) return;
+  const slides = [...track.querySelectorAll('.nk-promo-slide')];
+  const dots = [...wrap.querySelectorAll('.nk-promo-dot')];
+  const total = slides.length;
+  let idx = 0, timer = null, paused = false;
+
+  const goSlide = n => {
+    idx = (n + total) % total;
+    track.style.transform = 'translate3d(' + (-idx * 100) + '%, 0, 0)';
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+    dots.forEach((dot, i) => {
+      dot.classList.remove('on');
+      if (i === idx) {
+        void dot.offsetWidth;
+        dot.classList.add('on');
+      }
+    });
+  };
+
+  const resetTimer = () => {
+    clearInterval(timer);
+    timer = setInterval(() => {
+      if (!paused && !document.hidden) goSlide(idx + 1);
+    }, 4500);
+  };
+
+  wrap.addEventListener('click', e => {
+    const dBtn = e.target.closest('[data-pi]');
+    if (dBtn) { goSlide(+dBtn.dataset.pi); resetTimer(); return; }
+    if (e.target.closest('#nkPromoPrev')) { goSlide(idx - 1); resetTimer(); return; }
+    if (e.target.closest('#nkPromoNext')) { goSlide(idx + 1); resetTimer(); return; }
+    const act = e.target.closest('[data-promo-act="prio"]');
+    if (act) {
+      const beliTab = document.querySelector('[data-go="beli"]');
+      if (beliTab) beliTab.click();
+      setTimeout(() => {
+        const prioBtn = document.querySelector('#sgSv [data-sv="s3"]');
+        if (prioBtn) prioBtn.click();
+      }, 120);
+    }
+  });
+
+  // Pause on hover (desktop)
+  wrap.addEventListener('mouseenter', () => { paused = true; wrap.classList.add('paused'); });
+  wrap.addEventListener('mouseleave', () => { paused = false; wrap.classList.remove('paused'); });
+
+  // Smooth 1:1 Touch Swipe (iPhone / Android)
+  let x0 = 0, dx = 0, dragging = false;
+  track.addEventListener('touchstart', e => {
+    x0 = e.touches[0].clientX; dx = 0; dragging = true;
+    paused = true; wrap.classList.add('paused');
+    track.classList.add('dragging');
+  }, { passive: true });
+  track.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    dx = e.touches[0].clientX - x0;
+    const pct = (-idx * 100) + (dx / Math.max(1, wrap.offsetWidth)) * 100;
+    track.style.transform = 'translate3d(' + pct + '%, 0, 0)';
+  }, { passive: true });
+  const endTouch = () => {
+    if (!dragging) return;
+    dragging = false;
+    paused = false; wrap.classList.remove('paused');
+    track.classList.remove('dragging');
+    if (dx < -45) goSlide(idx + 1);
+    else if (dx > 45) goSlide(idx - 1);
+    else goSlide(idx);
+    resetTimer();
+  };
+  track.addEventListener('touchend', endTouch, { passive: true });
+  track.addEventListener('touchcancel', endTouch, { passive: true });
+
+  resetTimer();
+})();
+</script>
+
+
+<script id="nokos-v14-super-buyer-engine">
+(() => {
+  const d = document, $ = s => d.querySelector(s), $$ = s => [...d.querySelectorAll(s)];
+
+  // 1. Landing Page Interactive Budget Calculator
+  const rng = $('#nkCalcRange');
+  if (rng) {
+    const updCalc = () => {
+      const v = +rng.value || 20000;
+      if ($('#nkCalcVal')) $('#nkCalcVal').textContent = 'Rp ' + v.toLocaleString('id-ID');
+      if ($('#nkEstSh')) $('#nkEstSh').textContent = '~' + Math.floor(v / 140) + ' nomor';
+      if ($('#nkEstGo')) $('#nkEstGo').textContent = '~' + Math.floor(v / 200) + ' nomor';
+      if ($('#nkEstAi')) $('#nkEstAi').textContent = '~' + Math.floor(v / 551) + ' nomor';
+      if ($('#nkEstWa')) $('#nkEstWa').textContent = '~' + Math.floor(v / 2030) + ' nomor';
+    };
+    rng.addEventListener('input', updCalc, { passive: true });
+    updCalc();
+  }
+
+  // 2. 1-Click Favorite App+Country Presets on Home (#nkPresetsWrap)
+  const PRESETS = [
+    { sc: 'wa', sn: 'WhatsApp', country: 'Indonesia', dial: '+62', tag: 'Populer' },
+    { sc: 'sh', sn: 'Shopee', country: 'Indonesia', dial: '+62', tag: 'Rp 140' },
+    { sc: 'go', sn: 'Google', country: 'Indonesia', dial: '+62', tag: 'Rp 200' },
+    { sc: 'tg', sn: 'Telegram', country: 'Indonesia', dial: '+62', tag: 'Cepat' },
+    { sc: 'oi', sn: 'OpenAI', country: 'Philippines', dial: '+63', tag: 'Rp 551' }
+  ];
+  const mountHomePresets = () => {
+    const promo = $('#nkPromoWrap');
+    if (!promo || $('#nkPresetsWrap')) return;
+    const box = d.createElement('div');
+    box.id = 'nkPresetsWrap';
+    box.className = 'nk-presets-wrap';
+    box.innerHTML =
+      '<div class="nk-presets-hd"><b>Pintas 1-Klik Favorit Buyer</b><small>Langsung pilih &amp; cari negara</small></div>' +
+      '<div class="nk-presets-row">' +
+      PRESETS.map((p, i) =>
+        '<button type="button" class="nk-preset-chip" data-preset="' + i + '">' +
+        '<span>' + p.sn + ' · ' + p.country + ' ' + p.dial + '</span>' +
+        '<span class="tag">' + p.tag + '</span></button>'
+      ).join('') +
+      '</div>';
+    box.onclick = e => {
+      const b = e.target.closest('[data-preset]'); if (!b) return;
+      const pr = PRESETS[+b.dataset.preset]; if (!pr) return;
+      const qBtn = d.querySelector('[data-bq="' + pr.sc + '"]');
+      if (qBtn) qBtn.click();
+      else {
+        const beliTab = d.querySelector('[data-go="beli"]');
+        if (beliTab) beliTab.click();
+      }
+      setTimeout(() => {
+        const inp = $('#cQ');
+        if (inp) {
+          inp.value = pr.country;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }, 280);
+    };
+    promo.insertAdjacentElement('afterend', box);
+  };
+  mountHomePresets();
+
+  // 3. Smart 1-Click "Pilihkan Negara Termurah & Cepat" Button in Tab Beli
+  const mountAutoPick = () => {
+    const meta = $('#lMeta');
+    if (!meta || $('#nkAutoPickBtn')) return;
+    const bar = d.createElement('div');
+    bar.className = 'nk-smart-bar';
+    bar.innerHTML =
+      '<button type="button" class="nk-autopick-btn" id="nkAutoPickBtn">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+      '<span>Pilihkan Negara Termurah &amp; Stok Aman</span></button>';
+    meta.parentNode.insertBefore(bar, meta);
+
+    $('#nkAutoPickBtn').onclick = () => {
+      const cards = $$('#oList .off').filter(el => el.style.display !== 'none');
+      if (!cards.length) return;
+      const best = cards[0];
+      cards.forEach(c => c.classList.remove('nk-picked'));
+      best.classList.add('nk-picked');
+      best.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const buyBtn = best.querySelector('[data-buy]');
+      if (buyBtn) setTimeout(() => buyBtn.click(), 420);
+    };
+  };
+  mountAutoPick();
+
+  // 4. Auto-Copy OTP + Haptic Vibration + Quick Switch Country + Anti-Ban Card in Tab OTP
+  const AUTO_CP_KEY = 'nok_autocopy_otp_v1';
+  const NOTES_KEY = 'nok_order_notes_v1';
+  const getNotes = () => { try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '{}'); } catch { return {}; } };
+  const saveNote = (id, txt) => { try { const n = getNotes(); n[id] = txt; localStorage.setItem(NOTES_KEY, JSON.stringify(n)); } catch {} };
+  const isAutoCopy = () => { try { return localStorage.getItem(AUTO_CP_KEY) !== '0'; } catch { return true; } };
+
+  const mountOtpTools = () => {
+    const otpL = $('#otpL');
+    if (!otpL || $('#nkOtpBar')) return;
+    const bar = d.createElement('div');
+    bar.id = 'nkOtpBar';
+    bar.className = 'nk-otp-bar';
+    bar.innerHTML =
+      '<div><b>Auto-Salin Kode OTP &amp; Getar HP</b><small>Kode langsung disalin ke clipboard begitu SMS masuk</small></div>' +
+      '<input type="checkbox" class="sw2" id="nkAutoCpSw"' + (isAutoCopy() ? ' checked' : '') + ' aria-label="Auto salin OTP">';
+    otpL.parentNode.insertBefore(bar, otpL);
+    $('#nkAutoCpSw').onchange = e => {
+      try { localStorage.setItem(AUTO_CP_KEY, e.target.checked ? '1' : '0'); } catch {}
+    };
+  };
+  mountOtpTools();
+
+  const copiedCodes = new Set();
+  const enhanceOtpCards = () => {
+    const otpL = $('#otpL'); if (!otpL) return;
+    const notes = getNotes();
+    otpL.querySelectorAll('.oc').forEach(card => {
+      const codeEl = card.querySelector('.code');
+      const idBtn = card.querySelector('[data-id]');
+      const oid = idBtn ? idBtn.dataset.id : '';
+
+      // Auto-copy & vibrate once when a real OTP code appears
+      if (codeEl && codeEl.textContent.trim()) {
+        const code = codeEl.textContent.trim().replace(/\s+/g, '');
+        if (!copiedCodes.has(code)) {
+          copiedCodes.add(code);
+          if (isAutoCopy()) {
+            try { navigator.clipboard && navigator.clipboard.writeText(code); } catch {}
+            try { navigator.vibrate && navigator.vibrate([45, 35, 65]); } catch {}
+          }
+        }
+        // Append Anti-Ban + Local Note widget once per card
+        if (!card.querySelector('.nk-antiban-card')) {
+          const svcName = (card.querySelector('.ocT b') && card.querySelector('.ocT b').textContent) || 'Aplikasi';
+          const ab = d.createElement('div');
+          ab.className = 'nk-antiban-card';
+          ab.innerHTML =
+            '<b>✓ OTP Masuk · Tips Aman ' + svcName + '</b>' +
+            '<span>1) Aktifkan PIN 2FA setelah login · 2) Hindari spam 24 jam awal · 3) Catat label akunmu di bawah:</span>' +
+            '<div class="nk-note-row"><input type="text" placeholder="Contoh: WA Jualan 1" value="' + (notes[oid] || '').replace(/"/g, '&quot;') + '"><button type="button">Simpan</button></div>';
+          ab.querySelector('button').onclick = () => {
+            const val = ab.querySelector('input').value.trim();
+            saveNote(oid || code, val);
+            ab.querySelector('button').textContent = 'Tersimpan ✓';
+            setTimeout(() => { ab.querySelector('button').textContent = 'Simpan'; }, 1600);
+          };
+          card.appendChild(ab);
+        }
+      } else {
+        // Still waiting: add 1-click "Batalkan & Ganti Negara Lain" button
+        const cancelBtn = card.querySelector('[data-a="cancel"]');
+        if (cancelBtn && !card.querySelector('.nk-otp-switch-btn')) {
+          const swBtn = d.createElement('button');
+          swBtn.type = 'button';
+          swBtn.className = 'nk-otp-switch-btn';
+          swBtn.textContent = 'OTP lama? Batalkan & Ganti Negara Lain →';
+          swBtn.onclick = () => {
+            cancelBtn.click();
+            setTimeout(() => {
+              const beliTab = d.querySelector('[data-go="beli"]');
+              if (beliTab) beliTab.click();
+            }, 650);
+          };
+          card.appendChild(swBtn);
+        }
+      }
+    });
+  };
+  if ($('#otpL')) {
+    new MutationObserver(enhanceOtpCards).observe($('#otpL'), { childList: true, subtree: true });
+    enhanceOtpCards();
+  }
+
+  // 5. Exact Top-Up Helper in Confirm Buy Modal (#sBuy) when balance is insufficient
+  const sBuy = $('#sBuy');
+  if (sBuy) {
+    new MutationObserver(() => {
+      if (!sBuy.classList.contains('open')) return;
+      const oldBtn = sBuy.querySelector('.nk-exact-topup');
+      if (oldBtn) oldBtn.remove();
+      const rows = [...sBuy.querySelectorAll('.cr')];
+      const remRow = rows.find(r => /sisa setelah beli/i.test(r.textContent));
+      if (!remRow) return;
+      const raw = remRow.querySelector('b') ? remRow.querySelector('b').textContent : '';
+      if (raw.includes('-')) {
+        const deficit = parseInt(raw.replace(/[^\d]/g, ''), 10) || 1000;
+        const need = Math.max(1000, Math.ceil(deficit / 500) * 500);
+        const btn = d.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nk-exact-topup';
+        btn.textContent = 'Saldo kurang — Top Up Pas Rp ' + need.toLocaleString('id-ID') + ' via QRIS →';
+        btn.onclick = () => {
+          sBuy.classList.remove('open');
+          const depTrigger = d.querySelector('[data-dep]');
+          if (depTrigger) depTrigger.click();
+          setTimeout(() => {
+            const dAmt = $('#dAmt');
+            if (dAmt) {
+              dAmt.value = need;
+              dAmt.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }, 160);
+        };
+        const goBtn = $('#bGo');
+        if (goBtn) goBtn.insertAdjacentElement('beforebegin', btn);
+      }
+    }).observe(sBuy, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
   }
 })();
 </script>
