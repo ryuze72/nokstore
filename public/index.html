@@ -5876,86 +5876,6 @@ html.dark #vApp .top .w {
 
 </style>
 
-<style id="nokos-glacier-ios26-concept">
-/* === KONSEP BARU: iOS 26 GLACIER BLUE & OLED TITANIUM (Zero Purple, 120fps Spring) === */
-:root {
-  --ac: #007aff !important;
-  --ac2: #005ecb !important;
-  --accent: #007aff !important;
-  --p: #007aff !important;
-  --bg: #f4f7fc !important;
-  --bg2: #ffffff !important;
-  --card: #ffffff !important;
-  --tx: #0b1220 !important;
-  --mt: #5b667a !important;
-  --spring-ios: linear(0, 0.18 4%, 0.55 10%, 0.88 17%, 1.05 24%, 1.08 30%, 1.04 38%, 0.99 48%, 1 74%, 1);
-  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
-}
-html.dark {
-  --ac: #2994ff !important;
-  --ac2: #0a84ff !important;
-  --accent: #2994ff !important;
-  --p: #2994ff !important;
-  --bg: #050811 !important;
-  --bg2: #0f1626 !important;
-  --card: #111827 !important;
-  --tx: #f4f7fb !important;
-  --mt: #94a3b8 !important;
-}
-
-/* Glacier Blue Atmospheric Backdrop */
-body {
-  background-color: var(--bg) !important;
-  background-image:
-    radial-gradient(64vmax 44vmax at 8% -6%, rgba(0, 122, 255, 0.11), transparent 62%),
-    radial-gradient(50vmax 38vmax at 94% 6%, rgba(14, 165, 233, 0.09), transparent 58%) !important;
-  background-attachment: fixed !important;
-}
-html.dark body {
-  background-image:
-    radial-gradient(64vmax 44vmax at 8% -6%, rgba(10, 132, 255, 0.18), transparent 62%),
-    radial-gradient(50vmax 38vmax at 94% 6%, rgba(14, 165, 233, 0.12), transparent 58%) !important;
-}
-
-/* iOS 26 Liquid Glass Specular Rim on Floating Chrome & Sheets */
-.lp-nav, .tin, .sheet, .auth-modal, .toast, #toast {
-  -webkit-backdrop-filter: blur(26px) saturate(200%) !important;
-  backdrop-filter: blur(26px) saturate(200%) !important;
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.78),
-    0 14px 36px -12px rgba(0, 36, 102, 0.16) !important;
-}
-html.dark .lp-nav, html.dark .tin, html.dark .sheet, html.dark .auth-modal {
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.18),
-    0 18px 42px -12px rgba(0, 0, 0, 0.65) !important;
-}
-
-/* Luminous Apple Royal Blue Primary Buttons & Hero Wallet Card */
-.btn.p, .btn.or, .lp-btn-p {
-  background: linear-gradient(180deg, #2994ff 0%, #0066ff 100%) !important;
-  color: #ffffff !important;
-  border: 0 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 8px 22px -6px rgba(0, 102, 255, 0.52) !important;
-  transition: transform 0.38s var(--spring-ios), filter 0.18s !important;
-}
-.btn.p:active, .btn.or:active, .tb:active, .off:active, .mr:active {
-  transform: scale(0.965) !important;
-  transition-duration: 0.09s !important;
-}
-
-/* Crisp Modal Button Spacing & iOS Dynamic Island Toast */
-.sheet .btn.blk + .btn.blk { margin-top: 10px !important; }
-#toast {
-  border-radius: 999px !important;
-  background: rgba(12, 18, 30, 0.92) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-}
-#toast.bad { background: rgba(215, 38, 38, 0.94) !important; }
-</style>
-
-
 <style id="nokos-v13-ultra-60fps">
 /* ==========================================================================
    v13.0 ULTRA DETAIL, RICH LOADING ANIMATIONS & 60FPS POTATO-PHONE ENGINE
@@ -6543,6 +6463,258 @@ html.dark .nk-srv-item { border-color: rgba(255, 255, 255, 0.1); }
   font-size: 11.5px; font-weight: 800; font-family: var(--mono, monospace); flex: none;
 }
 .nk-srv-badge i { width: 6px; height: 6px; border-radius: 50%; background: #34c759; }
+</style>
+
+
+<style id="nokos-v15-total-redesign">
+/* ==========================================================================
+   v15.0 TOTAL VISUAL CONCEPT REDESIGN — APPLE FINTECH STUDIO
+   Cobalt Metal + Porcelain White (Light) / Midnight Sapphire (Dark)
+   Zero Purple · Strict Concentric Geometry · 60fps GPU-Only
+   ========================================================================== */
+:root {
+  --ac: #0057ff !important;
+  --ac2: #0041c2 !important;
+  --accent: #0057ff !important;
+  --p: #0057ff !important;
+  --bg: #f6f8fc !important;
+  --bg2: #ffffff !important;
+  --card: #ffffff !important;
+  --tx: #081226 !important;
+  --mt: #5a6782 !important;
+  --bd: rgba(8, 18, 38, 0.08) !important;
+  --ok: #00b87c !important;
+  --bad: #ef4444 !important;
+  --warn: #f59e0b !important;
+  --spring-v15: linear(0, 0.18 4%, 0.55 10%, 0.88 17%, 1.05 24%, 1.08 30%, 1.04 38%, 0.99 48%, 1 74%, 1);
+  --ease-v15: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  --ac: #38a3ff !important;
+  --ac2: #007aff !important;
+  --accent: #38a3ff !important;
+  --p: #38a3ff !important;
+  --bg: #040814 !important;
+  --bg2: #0d1528 !important;
+  --card: #0f1930 !important;
+  --tx: #f3f7ff !important;
+  --mt: #8fa1c2 !important;
+  --bd: rgba(148, 179, 255, 0.12) !important;
+}
+
+/* 1. Architectural Porcelain / Midnight Sapphire Canvas */
+html, body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "Inter", system-ui, sans-serif !important;
+  background-color: var(--bg) !important;
+  color: var(--tx) !important;
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  background-image:
+    radial-gradient(70vmax 46vmax at 10% -10%, rgba(0, 87, 255, 0.10), transparent 62%),
+    radial-gradient(52vmax 38vmax at 94% 4%, rgba(0, 184, 124, 0.06), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,0.5) 0%, transparent 240px) !important;
+  background-attachment: fixed !important;
+}
+html.dark body {
+  background-image:
+    radial-gradient(70vmax 46vmax at 10% -10%, rgba(0, 102, 255, 0.22), transparent 62%),
+    radial-gradient(52vmax 38vmax at 94% 4%, rgba(14, 165, 233, 0.12), transparent 58%) !important;
+}
+
+/* 2. Dynamic Island Live Status Pill (#islandBtn) */
+.island-wrap { margin: 4px 0 12px !important; display: flex; justify-content: center; }
+.island-pill {
+  background: #070b14 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+.island-pill b { color: #38bdf8 !important; font-family: var(--mono, monospace); }
+
+/* 3. Redesigned Metallic Cobalt Virtual SIM Wallet (.sim) */
+.sim {
+  border-radius: 26px !important;
+  background: linear-gradient(135deg, #061842 0%, #0046c7 52%, #007aff 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 22px 46px -18px rgba(0, 70, 199, 0.58) !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+.sim::before {
+  content: "" !important;
+  position: absolute !important; inset: 0 !important; pointer-events: none !important;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(125, 211, 252, 0.32), transparent 46%),
+    radial-gradient(circle at 12% 90%, rgba(0, 184, 124, 0.18), transparent 45%) !important;
+}
+.sim-in { position: relative !important; z-index: 2 !important; padding: 22px 20px 20px !important; }
+.sim-tag {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  padding: 4px 10px !important; border-radius: 999px !important;
+  font-size: 11px !important; font-weight: 700 !important; letter-spacing: 0.02em;
+}
+.sim-bal {
+  font-family: var(--mono, monospace) !important;
+  font-size: clamp(30px, 8vw, 38px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}
+.sim-actions {
+  display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important;
+  margin-top: 16px !important;
+}
+.sim-actions .go {
+  background: #ffffff !important;
+  color: #0046c7 !important;
+  border: 0 !important;
+  border-radius: 15px !important;
+  min-height: 44px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35) !important;
+  transition: transform 0.32s var(--spring-v15) !important;
+}
+.sim-actions .top-up {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-radius: 15px !important;
+  min-height: 44px !important;
+  font-weight: 800 !important;
+  transition: transform 0.32s var(--spring-v15) !important;
+}
+.sim-actions button:active { transform: scale(0.95) !important; }
+
+/* 4. Architectural Cards, Lists, & Section Rhythm */
+.card, .box, .off, .oc, .hbt, .dp, .rev-card, .nk-presets-wrap, .nk-lp-calc, .nk-srv-item, #menu, .menu {
+  background: var(--bg2) !important;
+  border: 1px solid var(--bd) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 1px 2px rgba(8, 18, 38, 0.03), 0 8px 24px -16px rgba(8, 28, 72, 0.10) !important;
+}
+html.dark .card, html.dark .box, html.dark .off, html.dark .oc, html.dark .hbt, html.dark .dp, html.dark #menu, html.dark .menu {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.38) !important;
+}
+.off.best {
+  border-color: rgba(0, 87, 255, 0.36) !important;
+  box-shadow: inset 3px 0 0 #0057ff, 0 8px 24px -14px rgba(0, 87, 255, 0.2) !important;
+}
+
+/* 5. Redesigned iOS 26 Segmented Controls */
+.seg {
+  background: rgba(8, 18, 38, 0.06) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+  border: 1px solid var(--bd) !important;
+}
+html.dark .seg { background: rgba(255, 255, 255, 0.06) !important; }
+.seg button {
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  transition: background 0.22s var(--ease-v15), color 0.18s, box-shadow 0.22s !important;
+}
+.seg button.on {
+  background: var(--bg2) !important;
+  color: var(--ac) !important;
+  box-shadow: 0 3px 10px -3px rgba(0, 87, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+
+/* 6. Redesigned Primary Buttons & Inputs */
+.btn.p, .btn.or, .lp-btn-p {
+  background: linear-gradient(180deg, #1f75ff 0%, #0052e0 100%) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 10px 24px -8px rgba(0, 82, 224, 0.52) !important;
+  transition: transform 0.36s var(--spring-v15), filter 0.18s !important;
+}
+.btn.p:hover, .btn.or:hover, .lp-btn-p:hover { filter: brightness(1.06); }
+.btn.p:active, .btn.or:active, .lp-btn-p:active { transform: scale(0.95) !important; transition-duration: 0.09s !important; }
+
+input, select, textarea, .inp {
+  border-radius: 14px !important;
+  border: 1px solid var(--bd) !important;
+  transition: border-color 0.18s, box-shadow 0.18s !important;
+}
+input:focus, select:focus, textarea:focus, .inp:focus {
+  border-color: var(--ac) !important;
+  box-shadow: 0 0 0 3.5px rgba(0, 87, 255, 0.14) !important;
+}
+
+/* 7. Redesigned Floating iOS 26 Capsule Dock (.tin) & Navbar (.lp-nav) */
+.lp-nav, .tin {
+  background: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(200%) !important;
+  backdrop-filter: blur(26px) saturate(200%) !important;
+  border: 1px solid rgba(8, 18, 38, 0.08) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 14px 36px -12px rgba(8, 28, 72, 0.16) !important;
+}
+html.dark .lp-nav, html.dark .tin {
+  background: rgba(13, 21, 40, 0.80) !important;
+  border-color: rgba(148, 179, 255, 0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 18px 42px -12px rgba(0, 0, 0, 0.65) !important;
+}
+.tb.on { color: var(--ac) !important; }
+
+/* 8. Redesigned Landing Page Hero & Typography Polish */
+#vAuth h1 {
+  letter-spacing: -0.038em !important;
+  font-weight: 800 !important;
+  line-height: 1.08 !important;
+}
+#vAuth h2 {
+  letter-spacing: -0.03em !important;
+  font-weight: 800 !important;
+}
+
+/* 9. Redesigned Bottom Sheets & Modals (.sheet) */
+.sheet {
+  border-radius: 30px 30px 0 0 !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid var(--bd) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 -10px 40px -12px rgba(8, 28, 72, 0.22) !important;
+}
+html.dark .sheet {
+  background: rgba(13, 21, 40, 0.95) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 -12px 44px -10px rgba(0, 0, 0, 0.72) !important;
+}
+@media (min-width: 768px) {
+  .sheet { border-radius: 28px !important; }
+}
+.sheet .btn.blk + .btn.blk { margin-top: 10px !important; }
+
+/* 10. Dynamic Island Toast */
+#toast {
+  background: #070b14 !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.55) !important;
+  font-weight: 700 !important;
+}
+#toast.bad { background: #dc2626 !important; }
+
+/* Respect 60fps Low-End Phone Mode */
+html.perf-lite .lp-nav, html.perf-lite .tin, html.perf-lite .sheet {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 </style>
 
 </head>
