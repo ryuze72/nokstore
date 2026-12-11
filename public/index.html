@@ -1104,9 +1104,408 @@ span.fl {
 .g { background: var(--surface); }
 span.fl { font-size: 17px; line-height: 1; }
 
+
+/* ==========================================================================
+   v11.0 — iOS 26 LIQUID GLASS & NATIVE iPHONE MOTION SYSTEM
+   ========================================================================== */
+:root {
+  /* Authentic iOS 26 System Palette (Light) — Pure Apple Blue + System Grouped */
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface-sub: #e9e9ef;
+  --ink: #000000;
+  --ink-2: #3c3c43;
+  --ink-3: rgba(60, 60, 67, 0.62);
+  --line: rgba(60, 60, 67, 0.11);
+  --line-strong: rgba(60, 60, 67, 0.2);
+  --accent: #007aff;
+  --accent-hi: #2994ff;
+  --accent-lo: #005ecb;
+  --accent-soft: rgba(0, 122, 255, 0.11);
+  --ok: #34c759;
+  --ok-bg: rgba(52, 199, 89, 0.14);
+  --bad: #ff3b30;
+  --bad-bg: rgba(255, 59, 48, 0.12);
+  --warn: #ff9500;
+  --warn-bg: rgba(255, 149, 0, 0.14);
+
+  /* iOS 26 Liquid Glass Optical Material */
+  --glass-bg: rgba(255, 255, 255, 0.66);
+  --glass-strong: rgba(255, 255, 255, 0.84);
+  --glass-edge: rgba(255, 255, 255, 0.92);
+  --glass-edge-soft: rgba(255, 255, 255, 0.28);
+  --glass-shadow:
+    0 1px 1px rgba(15, 23, 42, 0.05),
+    0 10px 28px -8px rgba(15, 35, 80, 0.16),
+    0 24px 48px -16px rgba(15, 35, 80, 0.14);
+  --card-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 6px 20px -12px rgba(0, 32, 96, 0.09);
+
+  /* Apple SF Pro Typography & Spring Physics */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", system-ui, sans-serif;
+  --spring: linear(0, 0.18 4%, 0.55 10%, 0.88 17%, 1.05 24%, 1.08 30%, 1.04 38%, 0.99 48%, 0.99 58%, 1 74%, 1);
+  --spring-snappy: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --spring-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.dark {
+  /* Authentic iPhone OLED Dark Mode */
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-sub: #2c2c2e;
+  --ink: #ffffff;
+  --ink-2: #ebebf5;
+  --ink-3: rgba(235, 235, 245, 0.6);
+  --line: rgba(255, 255, 255, 0.11);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --accent: #0a84ff;
+  --accent-hi: #409cff;
+  --accent-lo: #0066d6;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+  --ok: #30d158;
+  --bad: #ff453a;
+  --warn: #ff9f0a;
+  --glass-bg: rgba(28, 28, 30, 0.68);
+  --glass-strong: rgba(36, 36, 40, 0.86);
+  --glass-edge: rgba(255, 255, 255, 0.28);
+  --glass-edge-soft: rgba(255, 255, 255, 0.08);
+  --glass-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.5),
+    0 14px 36px -8px rgba(0, 0, 0, 0.65),
+    0 28px 56px -14px rgba(0, 0, 0, 0.55);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* Subtle iOS Atmospheric Sky Light Plane behind Glass Chrome (zero purple) */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(62vmax 46vmax at 12% -6%, rgba(0, 122, 255, 0.10), transparent 62%),
+    radial-gradient(50vmax 40vmax at 92% 10%, rgba(56, 189, 248, 0.09), transparent 60%);
+}
+html.dark body::before {
+  background:
+    radial-gradient(60vmax 44vmax at 12% -8%, rgba(10, 132, 255, 0.16), transparent 62%),
+    radial-gradient(48vmax 38vmax at 90% 8%, rgba(14, 165, 233, 0.11), transparent 58%);
+}
+
+/* iOS 26 Liquid Glass Specular Rim & Optical Highlight on Floating Chrome */
+.lp-nav, .app-bar, .tin, .sheet, .auth-modal-card {
+  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  backdrop-filter: blur(28px) saturate(210%);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0.5px var(--glass-edge),
+    inset 0 -1px 0 var(--glass-edge-soft);
+}
+@supports (backdrop-filter: url(#ios-refract)) and (not (-webkit-hyphens: none)) {
+  .lp-nav, .tin {
+    -webkit-backdrop-filter: url(#ios-refract) blur(16px) saturate(200%);
+    backdrop-filter: url(#ios-refract) blur(16px) saturate(200%);
+  }
+}
+
+/* Scroll-aware iOS Navigation Bar */
+.app-bar {
+  transition: background 0.28s var(--spring-sheet), box-shadow 0.28s var(--spring-sheet), border-color 0.28s;
+}
+.app-bar.scrolled {
+  background: var(--glass-strong);
+  border-bottom-color: var(--line);
+}
+
+/* iOS Large Title Typography */
+.ph h1, .hero h1 {
+  letter-spacing: -0.032em;
+  font-weight: 800;
+}
+.ph h1 { font-size: clamp(26px, 6.2vw, 32px); line-height: 1.12; }
+
+/* Tactile iOS Spring Press on Interactive Controls */
+.btn, .off, .fast button, .ch, .tb, .mr, .hbt, .dp, #bSvc, #hAgain {
+  transition:
+    transform 0.42s var(--spring),
+    background-color 0.2s var(--spring-sheet),
+    border-color 0.2s var(--spring-sheet),
+    box-shadow 0.25s var(--spring-sheet),
+    color 0.18s;
+  will-change: transform;
+}
+.btn:active, .fast button:active, .ch:active, .tb:active {
+  transform: scale(0.955);
+  transition-duration: 0.1s;
+}
+.off:active, .mr:active, .hbt:active, .dp:active, #bSvc:active, #hAgain:active {
+  transform: scale(0.982);
+  transition-duration: 0.1s;
+}
+
+/* Primary iOS Liquid Glass Button Sheen */
+.btn.p, .btn.or {
+  background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    0 8px 20px -6px rgba(0, 122, 255, 0.48);
+}
+.btn.p:hover, .btn.or:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+/* Interactive Specular Light Follow on Hero SIM Pass & Balance Card */
+.sim-card, .bal-card {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%; --my: 20%;
+}
+.sim-card::after, .bal-card::after {
+  content: "";
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.22), transparent 58%);
+  opacity: 0; transition: opacity 0.3s ease;
+}
+.sim-card:hover::after, .bal-card:hover::after { opacity: 1; }
+
+/* iOS 26 Floating Capsule Tab Bar with Sliding Liquid Glass Pill (.ind) */
+@media (max-width: 1023px) {
+  .tabs {
+    transition: transform 0.38s var(--spring-sheet);
+  }
+  .tabs.compact {
+    transform: translateY(6px) scale(0.94);
+  }
+  .tin {
+    position: relative;
+    padding: 5px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-edge-soft);
+  }
+  .tin .ind {
+    display: block !important;
+    position: absolute;
+    top: 5px; bottom: 5px; left: 5px;
+    width: calc((100% - 10px) / 5);
+    border-radius: var(--r-pill);
+    background: var(--glass-strong);
+    box-shadow:
+      inset 0 1px 0 var(--glass-edge),
+      0 4px 14px -4px rgba(0, 122, 255, 0.22),
+      0 1px 3px rgba(0, 0, 0, 0.08);
+    transform: translateX(calc(var(--k, 0) * 100%));
+    transition: transform 0.48s var(--spring);
+    pointer-events: none;
+    z-index: 0;
+  }
+  html.dark .tin .ind {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+  .tin .tb {
+    position: relative; z-index: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+    min-height: 48px;
+  }
+  .tin .tb.on {
+    color: var(--accent) !important;
+    background: transparent !important;
+  }
+  .tin .tb.fab {
+    color: var(--accent);
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .tin .tb.fab .orb {
+    width: 30px; height: 22px; border-radius: 99px;
+    background: var(--accent); color: #fff;
+    box-shadow: 0 4px 10px -2px rgba(0, 122, 255, 0.55);
+  }
+  .tin .tb.fab .orb .i { width: 15px; height: 15px; }
+  .tin .tb.on svg { transform: scale(1.08); transition: transform 0.38s var(--spring); }
+}
+
+/* iOS Spring Sliding Segmented Controls (#sgSv, #sgH, #aSeg) */
+.seg {
+  position: relative;
+  background: rgba(118, 118, 128, 0.12);
+  padding: 3px;
+  border-radius: 13px;
+  border: 0;
+}
+html.dark .seg { background: rgba(118, 118, 128, 0.26); }
+.seg .seg-thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+  transition: transform 0.44s var(--spring), width 0.44s var(--spring);
+  pointer-events: none; z-index: 0;
+}
+html.dark .seg .seg-thumb {
+  background: #3a3a3c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.seg button {
+  position: relative; z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.seg button.on { color: var(--ink); font-weight: 700; }
+
+/* iOS 26 Native Squishy Switch (.sw2 — 51x31 Apple spec + stretch on press) */
+input.sw2, .sw2 {
+  width: 51px; height: 31px; border-radius: 99px;
+  background: rgba(120, 120, 128, 0.28);
+  transition: background 0.26s var(--spring-sheet);
+}
+input.sw2::after, .sw2::after {
+  top: 2px; left: 2px; width: 27px; height: 27px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.1);
+  transition: transform 0.44s var(--spring), width 0.18s ease;
+}
+input.sw2:checked, .sw2.on { background: #34c759; }
+input.sw2:checked::after, .sw2.on::after { transform: translateX(20px); }
+input.sw2:active::after, .sw2:active::after { width: 33px; }
+input.sw2:checked:active::after, .sw2.on:active::after { transform: translateX(14px); }
+
+/* iOS Settings-Style Inset Grouped Menu (#menu) */
+.menu {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.menu .mr {
+  position: relative;
+  border-radius: 0;
+  padding: 12px 16px;
+}
+.menu .mr + .mr::before {
+  content: "";
+  position: absolute; top: 0; left: 62px; right: 0; height: 1px;
+  background: var(--line);
+}
+.menu .mr:hover { background: rgba(120, 120, 128, 0.06); }
+.menu .mr:active { background: rgba(120, 120, 128, 0.14); transform: none; }
+.menu .mic {
+  width: 32px; height: 32px; border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* iOS PageSheet Presentation + Background Depth Scale */
+#vApp {
+  transition: transform 0.42s var(--spring-sheet), border-radius 0.42s var(--spring-sheet), filter 0.32s ease;
+  transform-origin: center top;
+}
+body.sheet-open #vApp {
+  transform: scale(0.974);
+  border-radius: 26px;
+}
+.bd {
+  transition: opacity 0.28s var(--spring-sheet);
+  background: rgba(0, 0, 0, 0.34);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+html.dark .bd { background: rgba(0, 0, 0, 0.62); }
+.sheet {
+  border-radius: 32px 32px 0 0;
+  transform: translateY(104%);
+  transition: transform 0.48s var(--spring-sheet);
+}
+.bd.open .sheet { transform: translateY(0); }
+.sheet .hd {
+  width: 40px; height: 5px; border-radius: 99px;
+  background: rgba(120, 120, 128, 0.36);
+  margin: 0 auto 14px; cursor: grab;
+}
+@media (min-width: 1024px) {
+  .sheet {
+    border-radius: 28px;
+    transform: translateY(16px) scale(0.95);
+    opacity: 0;
+    transition: transform 0.44s var(--spring), opacity 0.24s ease;
+  }
+  .bd.open .sheet { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* iOS Dynamic Island Toast (#toast) */
+#toast {
+  top: max(14px, env(safe-area-inset-top));
+  bottom: auto !important;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px) scale(0.86);
+  background: rgba(20, 22, 28, 0.90);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 11px 20px;
+  font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em;
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 14px 36px -8px rgba(0, 0, 0, 0.42);
+  transition: transform 0.46s var(--spring), opacity 0.24s ease;
+  z-index: 200;
+}
+#toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+#toast.bad {
+  background: rgba(210, 32, 32, 0.92);
+  border-color: rgba(255, 180, 180, 0.3);
+}
+
+/* Smooth iOS Tab Pane Entrance Animation */
+@keyframes iosPaneIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.992); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.pane:not([hidden]) {
+  animation: iosPaneIn 0.34s var(--spring-sheet) both;
+}
+
+/* Reduced Motion & Reduced Transparency Safety */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lp-nav, .app-bar, .tin, .sheet, .auth-modal-card, #toast {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface) !important;
+  }
+}
+
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <filter id="ios-refract" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.009 0.014" numOctaves="2" seed="7" result="noise"/>
+      <feGaussianBlur in="noise" stdDeviation="5" result="softNoise"/>
+      <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
 <div class="stage" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></symbol>
@@ -2288,6 +2687,99 @@ setAcc(LS.get('nok_acc',0));loadMe();
     }).observe(otpList, { childList: true, subtree: true, characterData: true });
   }
   renderReviews();
+
+  // === v11.0 iOS 26 Native Motion Controller ===
+  (function initIos26Motion() {
+    const syncSheetState = () => {
+      const anyOpen = !!d.querySelector('.bd.open');
+      d.body.classList.toggle('sheet-open', anyOpen);
+    };
+    const mo = new MutationObserver(syncSheetState);
+    d.querySelectorAll('.bd').forEach(bd => mo.observe(bd, { attributes: true, attributeFilter: ['class'] }));
+
+    // 1. Sliding spring thumb for iOS Segmented Controls (#sgSv, #sgH, #aSeg)
+    const syncSeg = seg => {
+      if (!seg) return;
+      let thumb = seg.querySelector('.seg-thumb');
+      if (!thumb) {
+        thumb = d.createElement('span');
+        thumb.className = 'seg-thumb';
+        thumb.setAttribute('aria-hidden', 'true');
+        seg.insertBefore(thumb, seg.firstChild);
+      }
+      const active = seg.querySelector('button.on') || seg.querySelector('button');
+      if (!active || !active.offsetWidth) return;
+      thumb.style.width = active.offsetWidth + 'px';
+      thumb.style.transform = 'translateX(' + (active.offsetLeft - 3) + 'px)';
+    };
+    const syncAllSegs = () => d.querySelectorAll('.seg').forEach(syncSeg);
+    requestAnimationFrame(syncAllSegs);
+    window.addEventListener('resize', syncAllSegs, { passive: true });
+    d.addEventListener('click', e => {
+      const seg = e.target.closest('.seg');
+      if (seg) requestAnimationFrame(() => syncSeg(seg));
+      if (e.target.closest('[data-go], [data-bq], [data-open-auth]')) {
+        setTimeout(syncAllSegs, 40);
+      }
+    });
+    window.addEventListener('nok-app', () => setTimeout(syncAllSegs, 60));
+
+    // 2. Scroll-aware iOS Navbar + Compacting Floating Tab Bar
+    let lastY = 0;
+    const appBar = d.querySelector('.app-bar');
+    const tabs = d.querySelector('.tabs');
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY || 0;
+      if (appBar) appBar.classList.toggle('scrolled', y > 12);
+      if (tabs && window.innerWidth < 1024) {
+        if (y > 80 && y > lastY + 8) tabs.classList.add('compact');
+        else if (y < lastY - 6 || y < 40) tabs.classList.remove('compact');
+      }
+      lastY = y;
+    }, { passive: true });
+
+    // 3. Touch Swipe-Down to Dismiss iOS Bottom Sheets
+    d.querySelectorAll('.bd:not([data-lock]) .sheet').forEach(sheet => {
+      let startY = 0, dy = 0, dragging = false;
+      sheet.addEventListener('touchstart', e => {
+        if (sheet.scrollTop > 4) return;
+        startY = e.touches[0].clientY;
+        dy = 0; dragging = true;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+      sheet.addEventListener('touchmove', e => {
+        if (!dragging) return;
+        dy = Math.max(0, e.touches[0].clientY - startY);
+        if (dy > 0) sheet.style.transform = 'translateY(' + dy + 'px)';
+      }, { passive: true });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+        if (dy > 90) {
+          const bd = sheet.closest('.bd');
+          if (bd) {
+            bd.classList.remove('open');
+            bd.classList.add('closing');
+            setTimeout(() => bd.classList.remove('closing'), 220);
+          }
+        }
+      };
+      sheet.addEventListener('touchend', endDrag, { passive: true });
+      sheet.addEventListener('touchcancel', endDrag, { passive: true });
+    });
+
+    // 4. Interactive Specular Light Follow on Hero SIM Pass & Balance Card
+    d.querySelectorAll('.sim-card, .bal-card').forEach(card => {
+      card.addEventListener('pointermove', e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+        card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+      }, { passive: true });
+    });
+  })();
+
 })();
 </script>
 <script src="/store.js" defer></script>
