@@ -4750,7 +4750,7 @@ html.dark .lp-brand svg {
   #vApp .tin .tb.fab:hover {
     filter: brightness(1.06);
   }
-  #vApp .tin .tb.fab .orb {
+  #vApp .tin .tb.fab .orb { left:auto!important;right:auto!important;margin-left:auto!important;margin-right:auto!important;
     width: 22px;
     height: 22px;
     background: none;
@@ -5822,347 +5822,691 @@ html.dark #vApp .top .w {
 <style id="nokos-v13-ultra-60fps">#oList .off,#hList .hbt,#hList .dp,#svL button,.pr-row{content-visibility:auto;contain-intrinsic-size:0 74px;contain:layout style paint}html.perf-lite .lp-nav,html.perf-lite .app-bar,html.perf-lite .tin,html.perf-lite .sheet,html.perf-lite .auth-modal,html.perf-lite .toast,html.perf-lite #toast,html.perf-lite .glass{box-shadow:0 2px 10px rgba(0,0,0,0.08) !important}html.perf-lite body{background-image:none !important}html.perf-lite .radar-ring,html.perf-lite .proc-orb{animation-duration:2.2s !important}.nk-load-banner{grid-column:1 / -1;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--bg2,#fff);border:1px solid rgba(0,122,255,0.2);box-shadow:0 4px 18px -8px rgba(0,122,255,0.18);margin-bottom:6px}.nk-radar{position:relative;width:38px;height:38px;flex:none;display:grid;place-items:center}.nk-radar-core{width:12px;height:12px;border-radius:50%;background:#007aff;box-shadow:0 0 0 3px rgba(0,122,255,0.22)}.nk-radar-ring{position:absolute;inset:0;border-radius:50%;border:2px solid #007aff;opacity:0;animation:nkRadarPulse 1.6s cubic-bezier(0.2,0.7,0.2,1) 1;will-change:transform,opacity}.nk-radar-ring:nth-child(2){animation-delay:0.55s}@keyframes nkRadarPulse{0%{transform:scale(0.35);opacity:0.85}100%{transform:scale(1.15);opacity:0}}.nk-load-tx{flex:1;min-width:0}.nk-load-tx b{display:block;font-size:14px;font-weight:700;color:var(--tx,#0b1220)}.nk-load-tx small{display:block;font-size:12px;color:var(--mt,#5b667a);margin-top:2px}.nk-load-dots{display:inline-flex;gap:4px;align-items:center}.nk-load-dots i{width:6px;height:6px;border-radius:50%;background:#007aff;animation:nkDotBounce 1.1s ease-in-out 1;will-change:transform,opacity}.nk-load-dots i:nth-child(2){animation-delay:0.16s}.nk-load-dots i:nth-child(3){animation-delay:0.32s}@keyframes nkDotBounce{0%,80%,100%{transform:translateY(0) scale(0.75);opacity:0.35}40%{transform:translateY(-5px) scale(1);opacity:1}}.nk-sk-card{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;background:var(--bg2,#fff);border:1px solid rgba(15,23,42,0.08);overflow:hidden;position:relative;animation:nkSkFadeIn 0.32s cubic-bezier(0.22,1,0.36,1) both}html.dark .nk-sk-card{border-color:rgba(255,255,255,0.09)}@keyframes nkSkFadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}.nk-sk-card::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(0,122,255,0.07) 50%,transparent 100%);transform:translateX(-100%);animation:nkGpuShimmer 1.35s linear 1;will-change:transform}@keyframes nkGpuShimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}.nk-sk-fl{width:36px;height:26px;border-radius:7px;background:rgba(120,130,150,0.16);flex:none}.nk-sk-mid{flex:1;display:grid;gap:6px}.nk-sk-line{height:12px;border-radius:6px;background:rgba(120,130,150,0.16)}.nk-sk-line.w65{width:65%}.nk-sk-line.w40{width:40%;height:9px;opacity:0.7}.nk-sk-btn{width:72px;height:32px;border-radius:99px;background:rgba(0,122,255,0.14);flex:none}#nkProcHud{position:fixed;inset:0;z-index:260;display:grid;place-items:center;padding:20px;background:rgba(5,10,22,0.45);opacity:0;pointer-events:none;transition:opacity 0.22s ease}#nkProcHud.open{opacity:1;pointer-events:auto}.nk-proc-card{width:100%;max-width:340px;padding:24px 22px;border-radius:26px;background:var(--bg2,#fff);border:1px solid rgba(0,122,255,0.2);box-shadow:0 24px 60px -16px rgba(0,24,72,0.4);text-align:center;transform:scale(0.92) translateY(12px);transition:transform 0.38s cubic-bezier(0.22,1.15,0.36,1);will-change:transform}#nkProcHud.open .nk-proc-card{transform:scale(1) translateY(0)}.nk-proc-ring-wrap{position:relative;width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center}.nk-proc-ring{position:absolute;inset:0;border-radius:50%;border:3px solid rgba(0,122,255,0.16);border-top-color:#007aff;border-right-color:#0ea5e9;animation:nkSpin 0.85s linear 1;will-change:transform}@keyframes nkSpin{to{transform:rotate(360deg)}}.nk-proc-flag{width:36px;height:24px;border-radius:6px;overflow:hidden;display:grid;place-items:center;font-size:18px}.nk-proc-title{font-size:16.5px;font-weight:800;color:var(--tx,#0b1220);margin-bottom:4px}.nk-proc-sub{font-size:13px;color:var(--mt,#5b667a);margin-bottom:14px}.nk-proc-steps{display:grid;gap:7px;text-align:left}.nk-proc-st{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:11px;background:rgba(120,130,150,0.08);font-size:12.5px;font-weight:600;color:var(--mt,#5b667a);transition:background 0.2s,color 0.2s,transform 0.2s}.nk-proc-st.active{background:rgba(0,122,255,0.11);color:#007aff;transform:translateX(2px)}.nk-proc-st.done{background:rgba(52,199,89,0.13);color:#16a34a}.nk-proc-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}.nk-reg-bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px 0 10px;padding-bottom:2px}.nk-reg-bar::-webkit-scrollbar{display:none}.nk-reg-btn{flex:none;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--bg2,#fff);color:var(--mt,#5b667a);border:1px solid rgba(15,23,42,0.1);transition:transform 0.2s,background 0.18s,color 0.18s}html.dark .nk-reg-btn{border-color:rgba(255,255,255,0.12)}.nk-reg-btn.on{background:#007aff;color:#ffffff;border-color:#007aff}.nk-reg-btn:active{transform:scale(0.94)}.nk-perf-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:700;font-family:var(--mono,monospace);background:rgba(0,122,255,0.1);color:#007aff;border:1px solid rgba(0,122,255,0.18);cursor:pointer;transition:transform 0.2s}.nk-perf-chip:active{transform:scale(0.94)}.nk-perf-chip i{width:6px;height:6px;border-radius:50%;background:#34c759}html.perf-lite .nk-perf-chip{background:rgba(52,199,89,0.14);color:#16a34a;border-color:rgba(52,199,89,0.28)}@keyframes nkCardPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}#oList .off{animation:nkCardPop 0.26s cubic-bezier(0.22,1,0.36,1) both}#oList .off:nth-child(2){animation-delay:0.025s}#oList .off:nth-child(3){animation-delay:0.05s}#oList .off:nth-child(4){animation-delay:0.075s}#oList .off:nth-child(5){animation-delay:0.1s}#oList .off:nth-child(6){animation-delay:0.125s}html.perf-lite #oList .off{animation:none !important}@keyframes nkOtpGlow{0%{transform:scale(0.96);opacity:0.7}60%{transform:scale(1.02);opacity:1}100%{transform:scale(1);opacity:1}}.oc .code,.live .lv-c{animation:nkOtpGlow 0.42s cubic-bezier(0.22,1.15,0.36,1) both}.fl-svg{width:34px;height:24px;border-radius:6px;overflow:hidden;flex:none;display:inline-block;border:1px solid rgba(15,23,42,0.1);background:var(--bg,#f4f7fc)}.fl-svg svg{width:100%;height:100%;display:block}</style>
 <style id="nokos-home-promo-carousel">.nk-promo-wrap{position:relative;margin:14px 0 16px;border-radius:22px;overflow:hidden;contain:layout style paint;box-shadow:0 12px 30px -14px rgba(0,66,175,0.32)}.nk-promo-track{display:flex;width:100%;transform:translate3d(0,0,0);transition:transform 0.52s cubic-bezier(0.22,1,0.36,1);will-change:transform;touch-action:pan-y}.nk-promo-track.dragging{transition:none}.nk-promo-slide{flex:0 0 100%;width:100%;min-height:138px;padding:18px 20px 30px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:14px;color:#ffffff;user-select:none;-webkit-user-select:none}.nk-promo-slide[data-theme="royal"]{background:linear-gradient(135deg,#007aff 0%,#0052cc 60%,#00358e 100%)}.nk-promo-slide[data-theme="glacier"]{background:linear-gradient(135deg,#0284c7 0%,#0066ff 58%,#073b8c 100%)}.nk-promo-slide[data-theme="emerald"]{background:linear-gradient(135deg,#0d9488 0%,#0369a1 62%,#0c2d57 100%)}.nk-promo-slide[data-theme="navy"]{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 68%,#0284c7 100%)}.nk-promo-slide::before{content:"";position:absolute;top:-40%;bottom:-40%;left:-30%;width:48%;background:linear-gradient(105deg,transparent 20%,rgba(255,255,255,0.16) 50%,transparent 80%);transform:translate3d(-120%,0,0) skewX(-18deg);pointer-events:none}.nk-promo-slide.is-active::before{animation:nkPromoSheen 3.8s cubic-bezier(0.22,1,0.36,1) 1}@keyframes nkPromoSheen{0%{transform:translate3d(-130%,0,0) skewX(-18deg);opacity:0}15%{opacity:1}55%{transform:translate3d(340%,0,0) skewX(-18deg);opacity:0.9}100%{transform:translate3d(340%,0,0) skewX(-18deg);opacity:0}}html.perf-lite .nk-promo-slide::before{display:none !important}.nk-promo-slide::after{content:"";position:absolute;right:-24px;bottom:-36px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,0.22) 0%,transparent 70%);pointer-events:none}.nk-promo-copy{position:relative;z-index:2;flex:1;min-width:0;display:grid;gap:5px}.nk-promo-pill{display:inline-flex;align-items:center;gap:5px;justify-self:start;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.24);font-size:10.5px;font-weight:800;letter-spacing:0.03em;text-transform:uppercase}.nk-promo-pill i{width:6px;height:6px;border-radius:50%;background:#4ade80}.nk-promo-copy h3{margin:0;font-size:clamp(16px,4.3vw,19px);font-weight:800;letter-spacing:-0.02em;line-height:1.2;color:#ffffff}.nk-promo-copy p{margin:0;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,0.86);max-width:34ch}.nk-promo-cta{justify-self:start;margin-top:4px;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:#ffffff;color:#005ecb;font-size:12.5px;font-weight:800;border:0;cursor:pointer;box-shadow:0 4px 12px -4px rgba(0,0,0,0.28);transition:transform 0.25s cubic-bezier(0.22,1.15,0.36,1)}.nk-promo-cta:active{transform:scale(0.94)}.nk-promo-art{position:relative;z-index:2;flex:none;width:68px;height:68px;border-radius:20px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.28);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 10px 24px -8px rgba(0,0,0,0.3);transform:translate3d(0,0,0)}.nk-promo-slide.is-active .nk-promo-art{animation:nkPromoFloat 3.2s ease-in-out 1;will-change:transform}@keyframes nkPromoFloat{0%,100%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(0,-6px,0) rotate(2deg)}}html.perf-lite .nk-promo-slide.is-active .nk-promo-art{animation:none !important}.nk-promo-art svg{width:32px;height:32px;color:#ffffff}.nk-promo-art b{font-size:18px;font-weight:800;color:#ffffff;font-family:var(--mono,monospace)}.nk-promo-dots{position:absolute;left:20px;right:20px;bottom:10px;z-index:4;display:flex;align-items:center;gap:6px}.nk-promo-dot{position:relative;height:4px;width:18px;border-radius:99px;background:rgba(255,255,255,0.3);overflow:hidden;border:0;padding:0;cursor:pointer;transition:width 0.32s cubic-bezier(0.22,1,0.36,1),background 0.2s}.nk-promo-dot.on{width:38px;background:rgba(255,255,255,0.34)}.nk-promo-dot i{display:block;height:100%;width:100%;border-radius:99px;background:#ffffff;transform-origin:left center;transform:scaleX(0)}.nk-promo-dot.on i{animation:nkPromoProg 4.5s linear forwards;will-change:transform}.nk-promo-wrap.paused .nk-promo-dot.on i{animation-play-state:paused}@keyframes nkPromoProg{from{transform:scaleX(0)}to{transform:scaleX(1)}}.nk-promo-nav{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,0.22);color:#ffffff;border:1px solid rgba(255,255,255,0.28);place-items:center;cursor:pointer;font-size:16px;font-weight:700;transition:background 0.18s,transform 0.2s}.nk-promo-nav:hover{background:rgba(255,255,255,0.34)}.nk-promo-nav.prev{left:8px}.nk-promo-nav.next{right:8px}@media (min-width:768px){.nk-promo-wrap:hover .nk-promo-nav{display:grid}.nk-promo-slide{padding:20px 26px 32px;min-height:146px}.nk-promo-art{width:76px;height:76px}}</style>
 <style id="nokos-v14-super-buyer">.nk-smart-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 8px}.nk-autopick-btn{flex:1;min-width:210px;min-height:40px;padding:8px 14px;border-radius:14px;border:1px solid rgba(0,122,255,0.28);background:linear-gradient(135deg,rgba(0,122,255,0.12),rgba(14,165,233,0.10));color:#0066ff;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:transform 0.28s cubic-bezier(0.22,1.15,0.36,1),background 0.18s}html.dark .nk-autopick-btn{color:#38bdf8;border-color:rgba(56,189,248,0.3)}.nk-autopick-btn:active{transform:scale(0.96)}.nk-autopick-btn svg{width:16px;height:16px;flex:none}@keyframes nkPickPulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(0,122,255,0.45)}50%{transform:scale(1.015);box-shadow:0 0 0 8px rgba(0,122,255,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(0,122,255,0)}}.off.nk-picked{border-color:#007aff !important;animation:nkPickPulse 0.7s ease-out 2}.nk-presets-wrap{margin:14px 0;padding:14px;border-radius:20px;background:var(--bg2,#fff);border:1px solid rgba(15,23,42,0.08);box-shadow:0 4px 16px -10px rgba(0,32,96,0.1);contain:layout style paint}html.dark .nk-presets-wrap{border-color:rgba(255,255,255,0.1)}.nk-presets-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.nk-presets-hd b{font-size:14.5px;font-weight:800;color:var(--tx,#0b1220)}.nk-presets-hd small{font-size:11.5px;font-weight:700;color:#007aff}.nk-presets-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.nk-presets-row::-webkit-scrollbar{display:none}.nk-preset-chip{flex:none;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:var(--bg,#f4f7fc);border:1px solid rgba(15,23,42,0.09);color:var(--tx,#0b1220);font-size:12.5px;font-weight:700;cursor:pointer;transition:transform 0.25s cubic-bezier(0.22,1.15,0.36,1),border-color 0.18s}html.dark .nk-preset-chip{border-color:rgba(255,255,255,0.12)}.nk-preset-chip:hover{border-color:#007aff}.nk-preset-chip:active{transform:scale(0.95)}.nk-preset-chip span.tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px;background:rgba(0,122,255,0.12);color:#007aff}.nk-otp-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:16px;margin-bottom:12px;background:var(--bg2,#fff);border:1px solid rgba(0,122,255,0.18);font-size:13px;font-weight:600;color:var(--tx,#0b1220)}.nk-otp-bar small{display:block;font-size:11.5px;color:var(--mt,#5b667a);font-weight:500}.nk-otp-switch-btn{width:100%;margin-top:8px;min-height:38px;padding:8px 12px;border-radius:12px;border:1px solid rgba(0,122,255,0.25);background:rgba(0,122,255,0.09);color:#007aff;font-size:13px;font-weight:700;cursor:pointer}.nk-otp-switch-btn:active{transform:scale(0.97)}.nk-antiban-card{margin-top:10px;padding:12px 14px;border-radius:15px;background:rgba(52,199,89,0.09);border:1px solid rgba(52,199,89,0.28);display:grid;gap:6px;font-size:12.5px;color:var(--tx,#0b1220)}.nk-antiban-card b{font-size:13px;color:#16a34a}.nk-note-row{display:flex;gap:6px;margin-top:4px}.nk-note-row input{flex:1;min-height:34px;padding:5px 10px;border-radius:10px;border:1px solid rgba(15,23,42,0.14);background:var(--bg2,#fff);color:var(--tx,#0b1220);font-size:12.5px}.nk-note-row button{padding:0 12px;border-radius:10px;border:0;background:#007aff;color:#fff;font-size:12px;font-weight:700;cursor:pointer}.nk-exact-topup{width:100%;margin-top:10px;min-height:44px;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,149,0,0.35);background:rgba(255,149,0,0.12);color:#d97706;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}html.dark .nk-exact-topup{color:#fbbf24}.nk-lp-ticker{width:100%;overflow:hidden;padding:9px 0;background:rgba(0,122,255,0.07);border-top:1px solid rgba(0,122,255,0.12);border-bottom:1px solid rgba(0,122,255,0.12);margin:12px 0 22px}.nk-lp-ticker-track{display:flex;gap:28px;width:max-content;animation:nkTickerScroll 28s linear 1;will-change:transform}html.perf-lite .nk-lp-ticker-track{animation-duration:42s}@keyframes nkTickerScroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}.nk-lp-tick-item{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:var(--tx,#0b1220);white-space:nowrap}.nk-lp-tick-item i{width:7px;height:7px;border-radius:50%;background:#34c759}.nk-lp-tick-item span{color:#007aff;font-family:var(--mono,monospace)}.nk-lp-calc{max-width:960px;margin:28px auto;padding:22px 20px;border-radius:24px;background:var(--bg2,#fff);border:1px solid rgba(0,122,255,0.16);box-shadow:0 12px 32px -16px rgba(0,48,128,0.14);contain:layout style paint}.nk-lp-calc-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.nk-lp-calc-top h3{margin:0;font-size:20px;font-weight:800;color:var(--tx,#0b1220)}.nk-lp-calc-val{font-family:var(--mono,monospace);font-size:22px;font-weight:800;color:#007aff}.nk-lp-range{width:100%;accent-color:#007aff;cursor:pointer;height:6px;margin:8px 0 16px}.nk-lp-calc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.nk-lp-calc-card{padding:12px 14px;border-radius:16px;background:var(--bg,#f4f7fc);border:1px solid rgba(15,23,42,0.08)}html.dark .nk-lp-calc-card{border-color:rgba(255,255,255,0.1)}.nk-lp-calc-card small{display:block;font-size:12px;color:var(--mt,#5b667a);font-weight:600}.nk-lp-calc-card b{display:block;font-family:var(--mono,monospace);font-size:19px;font-weight:800;color:#007aff;margin-top:2px}.nk-lp-calc-card span{display:block;font-size:11px;color:var(--mt,#5b667a);margin-top:2px}.nk-srv-strip{max-width:960px;margin:18px auto 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.nk-srv-item{padding:14px 16px;border-radius:18px;background:var(--bg2,#fff);border:1px solid rgba(15,23,42,0.08);display:flex;align-items:center;justify-content:space-between;gap:10px}html.dark .nk-srv-item{border-color:rgba(255,255,255,0.1)}.nk-srv-item b{display:block;font-size:14px;font-weight:800;color:var(--tx,#0b1220)}.nk-srv-item small{display:block;font-size:12px;color:var(--mt,#5b667a)}.nk-srv-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(52,199,89,0.14);color:#16a34a;font-size:11.5px;font-weight:800;font-family:var(--mono,monospace);flex:none}.nk-srv-badge i{width:6px;height:6px;border-radius:50%;background:#34c759}</style>
-<style id="nokos-ios26-clean">
-/* ==========================================================================
-   NokosReceh — Clean iOS 26 Liquid Glass · Strict 60fps · iPhone 360-430px
-   ========================================================================== */
+<style id="nokos-v17-ios26-true-glass">
 :root{
-  --bg-grad:linear-gradient(155deg,#eef2ff 0%,#e5eeff 48%,#f1ebff 100%);
-  --ink-hi:#0b1224;
-  --ink-mid:#334155;
-  --ink-lo:#475569;
-  --accent:#2563eb;
-  --accent-2:#4f46e5;
-  --glass-bg:rgba(255,255,255,.12);
-  --glass-border:rgba(255,255,255,.42);
-  --glass-inset:rgba(255,255,255,.72);
-  --glass-shadow:0 10px 28px -8px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06);
-  --card-bg:rgba(255,255,255,.76);
-  --card-border:rgba(255,255,255,.82);
-  --card-shadow:0 4px 16px -4px rgba(15,23,42,.08);
-  --sheet-bg:rgba(255,255,255,.82);
-  --btn-p-bg:linear-gradient(180deg,rgba(59,130,246,.82) 0%,rgba(37,99,235,.88) 100%);
-  --dock-h:72px;
-  --ease-ios:cubic-bezier(.22,1,.36,1);
+  --lg-bg:rgba(255,255,255,0.28);
+  --lg-card:rgba(255,255,255,0.40);
+  --lg-pill:rgba(255,255,255,0.58);
+  --lg-rim:rgba(255,255,255,0.94);
+  --lg-rim-lo:rgba(0,108,255,0.16);
+  --lg-shadow:0 12px 32px -10px rgba(0,52,144,0.20),0 2px 6px rgba(0,28,84,0.06);
+  --spring-lg:cubic-bezier(0.22,1,0.36,1);
 }
 html.dark{
-  --bg-grad:linear-gradient(155deg,#070b1a 0%,#0d1430 50%,#14102b 100%);
-  --ink-hi:#f8fafc;
-  --ink-mid:#cbd5e1;
-  --ink-lo:#94a3b8;
-  --accent:#60a5fa;
-  --accent-2:#818cf8;
-  --glass-bg:rgba(255,255,255,.12);
-  --glass-border:rgba(255,255,255,.22);
-  --glass-inset:rgba(255,255,255,.32);
-  --glass-shadow:0 14px 32px -8px rgba(0,0,0,.55);
-  --card-bg:rgba(15,23,42,.72);
-  --card-border:rgba(255,255,255,.12);
-  --card-shadow:0 6px 20px -6px rgba(0,0,0,.45);
-  --sheet-bg:rgba(15,23,42,.86);
-  --btn-p-bg:linear-gradient(180deg,rgba(59,130,246,.78) 0%,rgba(37,99,235,.86) 100%);
+  --lg-bg:rgba(12,24,52,0.34);
+  --lg-card:rgba(14,28,58,0.42);
+  --lg-pill:rgba(56,168,255,0.26);
+  --lg-rim:rgba(205,234,255,0.36);
+  --lg-rim-lo:rgba(56,189,248,0.20);
+  --lg-shadow:0 16px 40px -10px rgba(0,0,0,0.68),0 2px 8px rgba(0,0,0,0.4);
 }
-
-/* --- BASE & IPHONE 360-430PX SAFE LAYOUT (100dvh, zero horizontal scroll) --- */
-html{
-  min-height:100dvh;
-  overflow-x:clip;
-  -webkit-text-size-adjust:100%;
-}
+/* Pure Blue-Cyan Luminous Sky Canvas (ZERO Purple, ZERO Orange) */
+html{min-height:100dvh;overflow-x:clip}
 body{
-  min-height:100dvh!important;
-  max-width:100%!important;
-  overflow-x:clip!important;
-  background-color:#e8eeff!important;
-  background-image:var(--bg-grad)!important;
-  background-attachment:scroll!important;
-  color:var(--ink-hi)!important;
-  padding-top:env(safe-area-inset-top,0px);
+  min-height:100dvh!important;max-width:100%!important;overflow-x:clip!important;
+  background-color:#dfecfb!important;
+  background-image:
+    radial-gradient(62vmax 46vmax at 8% 0%,rgba(0,122,255,0.32),transparent 62%),
+    radial-gradient(56vmax 44vmax at 94% 16%,rgba(14,185,248,0.28),transparent 60%),
+    radial-gradient(50vmax 42vmax at 18% 72%,rgba(56,189,248,0.22),transparent 62%),
+    radial-gradient(58vmax 46vmax at 82% 94%,rgba(0,98,255,0.24),transparent 64%)!important;
+  background-attachment:fixed!important;
+  color:#071329;
 }
 html.dark body{
-  background-color:#090e21!important;
-  background-image:var(--bg-grad)!important;
-  color:var(--ink-hi)!important;
+  background-color:#030814!important;
+  background-image:
+    radial-gradient(64vmax 48vmax at 8% 0%,rgba(0,122,255,0.38),transparent 62%),
+    radial-gradient(56vmax 44vmax at 94% 16%,rgba(14,165,233,0.30),transparent 60%),
+    radial-gradient(52vmax 42vmax at 22% 76%,rgba(2,132,199,0.24),transparent 62%),
+    radial-gradient(58vmax 46vmax at 84% 94%,rgba(0,87,255,0.28),transparent 64%)!important;
+  color:#eef6ff;
 }
-.app,.pg,.wrap,.lp,.lp-sec,.lp-hero{
-  max-width:100%!important;
-  overflow-x:clip;
-  background-color:transparent!important;
+#vApp{min-height:100dvh!important;padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))!important}
+.lp-feat-ic.lp-ic-blue{
+  width:46px!important;height:46px!important;border-radius:14px!important;
+  display:inline-grid!important;place-items:center!important;margin-bottom:12px!important;
+  background:linear-gradient(145deg,#2994ff 0%,#0057ff 100%)!important;
+  color:#ffffff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.45),0 10px 22px -8px rgba(0,87,255,0.55)!important;
 }
-/* Ensure content is NEVER covered by the larger floating bottom dock */
-.app,.pg{
-  padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important;
-}
-
-/* --- 1. LIQUID GLASS SURFACES (STRICTLY 4: Header, Dock, Bottom Sheet, Primary Btn) --- */
-/* Surface A: Header / Top Bar */
+/* Crystal Top Header & Navbar */
 .top,.hdr,.app-bar,.lp-nav{
-  background:var(--glass-bg)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(180%)!important;
-  backdrop-filter:blur(14px) saturate(180%)!important;
-  border-bottom:1px solid var(--glass-border)!important;
-  box-shadow:inset 0 1px 0 var(--glass-inset),var(--glass-shadow)!important;
-  color:var(--ink-hi)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,0.38) 0%,rgba(242,249,255,0.22) 100%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(225%) brightness(1.05)!important;
+  backdrop-filter:blur(22px) saturate(225%) brightness(1.05)!important;
+  border-bottom:1.25px solid var(--lg-rim)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.92),0 8px 26px -12px rgba(0,52,140,0.16)!important;
 }
-
-/* Surface B: Floating Bottom Dock (Larger, Clean, Zero Black Box on Beli) */
+html.dark .top,html.dark .hdr,html.dark .app-bar,html.dark .lp-nav{
+  background:linear-gradient(180deg,rgba(18,34,68,0.42) 0%,rgba(10,20,42,0.26) 100%)!important;
+  border-bottom-color:rgba(195,230,255,0.28)!important;
+}
+/* Crystal Transparent Cards */
+.card,.box,.off,.oc,.hbt,.dp,.rev-card,.nk-presets-wrap,.nk-lp-calc,.nk-srv-item,.nk-otp-bar,.emp,.no,#menu,.menu,.lp-feat-card,.lp-feat,.lp-card,.glass,.grp{
+  background:linear-gradient(180deg,rgba(255,255,255,0.50) 0%,rgba(242,249,255,0.32) 100%)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(200%)!important;
+  backdrop-filter:blur(16px) saturate(200%)!important;
+  border:1.25px solid var(--lg-rim)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.94),inset 0 -1px 0 rgba(0,102,255,0.10),0 12px 32px -12px rgba(0,52,144,0.18),0 2px 6px rgba(0,28,84,0.05)!important;
+}
+html.dark .card,html.dark .box,html.dark .off,html.dark .oc,html.dark .hbt,html.dark .dp,html.dark .rev-card,html.dark .nk-presets-wrap,html.dark .nk-lp-calc,html.dark .nk-srv-item,html.dark .nk-otp-bar,html.dark .emp,html.dark .no,html.dark #menu,html.dark .menu,html.dark .lp-feat-card,html.dark .lp-feat,html.dark .lp-card,html.dark .glass,html.dark .grp{
+  background:linear-gradient(180deg,rgba(24,44,86,0.46) 0%,rgba(12,24,50,0.32) 100%)!important;
+  border-color:rgba(195,230,255,0.26)!important;
+  box-shadow:inset 0 1.25px 0 rgba(215,238,255,0.32),inset 0 -1px 0 rgba(0,0,0,0.38),0 14px 36px -12px rgba(0,0,0,0.62)!important;
+}
+/* Floating Bottom Dock (.tabs / .tin) */
 .tabs{
-  position:fixed!important;
-  left:12px!important;
-  right:12px!important;
+  position:fixed!important;left:12px!important;right:12px!important;
   bottom:max(12px,env(safe-area-inset-bottom,0px))!important;
-  width:auto!important;
-  padding:0!important;
-  margin:0!important;
-  background:transparent!important;
-  border:0!important;
-  box-shadow:none!important;
-  display:flex!important;
-  justify-content:center!important;
-  pointer-events:none!important;
-  z-index:80!important;
+  width:auto!important;padding:0!important;margin:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  display:flex!important;justify-content:center!important;
+  pointer-events:none!important;z-index:80!important;
+  transition:transform 0.34s var(--spring-lg)!important;
 }
 .tin{
-  pointer-events:auto!important;
-  position:relative!important;
-  width:100%!important;
-  max-width:420px!important;
-  min-height:var(--dock-h)!important;
-  display:grid!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  align-items:center!important;
-  padding:8px!important;
-  border-radius:999px!important;
-  background:var(--glass-bg)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(180%)!important;
-  backdrop-filter:blur(14px) saturate(180%)!important;
-  border:1px solid var(--glass-border)!important;
-  box-shadow:inset 0 1px 0 var(--glass-inset),var(--glass-shadow)!important;
-  overflow:visible!important;
+  pointer-events:auto!important;position:relative!important;
+  width:100%!important;max-width:420px!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;
+  padding:6px!important;border-radius:999px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,0.36) 0%,rgba(240,248,255,0.20) 100%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(240%) brightness(1.06)!important;
+  backdrop-filter:blur(22px) saturate(240%) brightness(1.06)!important;
+  border:1.5px solid var(--lg-rim)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.96),inset 0 -1.5px 0 rgba(255,255,255,0.42),0 16px 38px -10px rgba(0,52,144,0.26),0 2px 10px rgba(0,28,84,0.08)!important;
+  overflow:visible!important;isolation:isolate!important;
 }
-/* Auto-gliding active pill (NO nested backdrop-filter, GPU transform-only) */
+html.dark .tin{
+  background:linear-gradient(180deg,rgba(24,44,86,0.42) 0%,rgba(10,20,44,0.28) 100%)!important;
+  box-shadow:inset 0 1.5px 0 rgba(215,238,255,0.42),inset 0 -1px 0 rgba(56,189,248,0.22),0 18px 42px -10px rgba(0,0,0,0.72)!important;
+}
 .tin .ind{
-  display:block!important;
-  position:absolute!important;
-  top:8px!important;
-  bottom:8px!important;
-  left:8px!important;
-  width:calc((100% - 16px)/5)!important;
-  border-radius:999px!important;
-  background:rgba(255,255,255,.55)!important;
-  border:1px solid rgba(255,255,255,.72)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 2px 8px rgba(15,23,42,.08)!important;
+  display:block!important;position:absolute!important;top:6px!important;bottom:6px!important;left:6px!important;
+  width:calc((100% - 12px)/5)!important;border-radius:999px!important;
+  background:linear-gradient(180deg,rgba(255,255,255,0.72) 0%,rgba(232,245,255,0.38) 100%)!important;
+  border:1px solid rgba(255,255,255,0.94)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.98),0 6px 16px -4px rgba(0,96,255,0.22)!important;
   transform:translate3d(var(--ind-x,0px),0,0)!important;
-  transition:transform .32s var(--ease-ios),opacity .2s ease!important;
-  pointer-events:none!important;
-  z-index:1!important;
+  transition:transform 0.42s cubic-bezier(0.34,1.56,0.64,1),opacity 0.22s ease!important;
+  pointer-events:none!important;z-index:1!important;
 }
 html.dark .tin .ind{
-  background:rgba(96,165,250,.22)!important;
-  border-color:rgba(147,197,253,.35)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
-}
-.tin.fab-active .ind{
-  opacity:0!important;
+  background:linear-gradient(180deg,rgba(56,178,255,0.32) 0%,rgba(14,108,255,0.18) 100%)!important;
+  border-color:rgba(195,232,255,0.42)!important;
 }
 .tin .tb{
-  position:relative!important;
-  z-index:2!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:4px!important;
-  min-height:56px!important;
-  min-width:44px!important;
-  padding:4px 2px!important;
-  margin:0!important;
-  background:transparent!important;
-  border:0!important;
-  box-shadow:none!important;
-  border-radius:999px!important;
-  color:var(--ink-mid)!important;
-  font-size:11px!important;
-  font-weight:700!important;
-  line-height:1.1!important;
-  transition:transform .2s var(--ease-ios),opacity .2s ease!important;
+  position:relative!important;z-index:2!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;
+  min-height:52px!important;padding:6px 2px!important;margin:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;border-radius:999px!important;
+  color:rgba(12,24,48,0.68)!important;font-size:10.5px!important;font-weight:700!important;
 }
-.tin .tb:active{
-  transform:scale3d(.94,.94,1)!important;
-}
-.tin .tb.on{
-  color:var(--accent)!important;
-}
-.tin .tb .i{
-  width:22px!important;
-  height:22px!important;
-}
-
-/* Prominent Center "Beli" Button — NO black box, clean floating orb */
-.tin .tb.fab{
-  background:transparent!important;
-  border:0!important;
-  box-shadow:none!important;
-  overflow:visible!important;
-  justify-content:flex-end!important;
-  padding:0 2px 4px!important;
-  gap:4px!important;
-}
-.tin .tb.fab::before,
-.tin .tb.fab::after{
-  display:none!important;
-  content:none!important;
-}
-.tin .tb.fab .orb{
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  width:58px!important;
-  height:58px!important;
-  margin-top:-28px!important;
-  border-radius:50%!important;
-  background:linear-gradient(145deg,#3b82f6 0%,#2563eb 55%,#4f46e5 100%)!important;
-  border:2px solid rgba(255,255,255,.88)!important;
-  color:#ffffff!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 10px 24px -6px rgba(37,99,235,.48)!important;
-  transition:transform .22s var(--ease-ios)!important;
-}
-html.dark .tin .tb.fab .orb{
-  border-color:rgba(255,255,255,.45)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -6px rgba(37,99,235,.6)!important;
-}
-.tin .tb.fab:active .orb{
-  transform:scale3d(.92,.92,1)!important;
-}
-.tin .tb.fab.on .orb{
-  transform:translate3d(0,-2px,0) scale3d(1.06,1.06,1)!important;
-}
-.tin .tb.fab .orb .i{
-  width:24px!important;
-  height:24px!important;
-  color:#ffffff!important;
-  stroke:#ffffff!important;
-}
-.tin .tb.fab > span:last-child{
-  color:var(--accent)!important;
-  font-weight:800!important;
-}
-
-/* Surface C: Bottom Sheets & Modals */
+html.dark .tin .tb{color:rgba(235,244,255,0.74)!important}
+.tin .tb.on{color:#0057ff!important}
+html.dark .tin .tb.on{color:#6cc0ff!important}
 .mbox,.sheet,.modal-box,.nk-proc-card{
-  background:var(--sheet-bg)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(180%)!important;
-  backdrop-filter:blur(14px) saturate(180%)!important;
-  border:1px solid var(--glass-border)!important;
-  box-shadow:inset 0 1px 0 var(--glass-inset),var(--glass-shadow)!important;
-  color:var(--ink-hi)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,0.68) 0%,rgba(242,249,255,0.56) 100%)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(220%)!important;
+  backdrop-filter:blur(24px) saturate(220%)!important;
+  border:1.5px solid rgba(255,255,255,0.92)!important;
+}
+html.dark .mbox,html.dark .sheet,html.dark .modal-box,html.dark .nk-proc-card{
+  background:linear-gradient(180deg,rgba(18,34,68,0.68) 0%,rgba(10,20,44,0.58) 100%)!important;
+  border-color:rgba(195,230,255,0.32)!important;
+}
+</style>
+<style id="nokos-v18-liquid-buttons-100anim">
+
+/* === 100 GPU-ONLY 60FPS ANIMATIONS (nkA001 - nkA100) === */
+/* 001-010: Floating Nav & Elevated Beli Orb */
+@keyframes nkA001{0%{opacity:0;transform:translate3d(0,28px,0) scale3d(.92,.92,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA002{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-3.5px,0)}}
+@keyframes nkA003{0%{transform:scale3d(.86,.86,1)}55%{transform:scale3d(1.1,1.1,1)}100%{transform:scale3d(1.04,1.04,1)}}
+@keyframes nkA004{0%{transform:translate3d(-120%,0,0) skewX(-22deg);opacity:0}25%{opacity:.7}100%{transform:translate3d(220%,0,0) skewX(-22deg);opacity:0}}
+@keyframes nkA005{0%{transform:scale3d(1,1,1)}45%{transform:scale3d(1.08,.92,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA006{0%{transform:translate3d(0,0,0) scale3d(1,1,1)}40%{transform:translate3d(0,-4px,0) scale3d(1.16,1.16,1)}75%{transform:translate3d(0,1px,0) scale3d(.96,.96,1)}100%{transform:translate3d(0,-1px,0) scale3d(1.06,1.06,1)}}
+@keyframes nkA007{0%{transform:rotate3d(0,0,1,0deg)}25%{transform:rotate3d(0,0,1,-10deg)}60%{transform:rotate3d(0,0,1,8deg)}100%{transform:rotate3d(0,0,1,0deg)}}
+@keyframes nkA008{0%{opacity:.55;transform:translate3d(0,3px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA009{0%{transform:translate3d(0,0,0) scale3d(1,1,1)}100%{transform:translate3d(0,8px,0) scale3d(.94,.94,1)}}
+@keyframes nkA010{0%{opacity:0;transform:scale3d(.4,.4,1)}65%{opacity:1;transform:scale3d(1.18,1.18,1)}100%{opacity:1;transform:scale3d(1,1,1)}}
+
+/* 011-020: iOS 26 Liquid Glass Buttons */
+@keyframes nkA011{0%{transform:scale3d(1,1,1)}100%{transform:scale3d(.95,.93,1)}}
+@keyframes nkA012{0%{transform:scale3d(.94,.94,1)}55%{transform:scale3d(1.03,1.03,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA013{0%{transform:translate3d(-140%,0,0) skewX(-24deg);opacity:0}20%{opacity:.85}80%{opacity:.55}100%{transform:translate3d(240%,0,0) skewX(-24deg);opacity:0}}
+@keyframes nkA014{0%{transform:translate3d(-50%,-50%,0) scale3d(.15,.15,1);opacity:.65}100%{transform:translate3d(-50%,-50%,0) scale3d(2.6,2.6,1);opacity:0}}
+@keyframes nkA015{0%,100%{opacity:.55;transform:scale3d(1,1,1)}50%{opacity:.9;transform:scale3d(1.05,1.05,1)}}
+@keyframes nkA016{0%{transform:scale3d(.9,.9,1)}60%{transform:scale3d(1.07,1.07,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA017{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(3px,0,0)}}
+@keyframes nkA018{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(-3px,0,0)}75%{transform:translate3d(3px,0,0)}}
+@keyframes nkA019{0%{transform:scale3d(.85,.85,1) rotate3d(0,1,0,-90deg);opacity:.4}100%{transform:scale3d(1,1,1) rotate3d(0,1,0,0deg);opacity:1}}
+@keyframes nkA020{0%{transform:scale3d(1,1,1)}45%{transform:scale3d(1.22,.88,1)}100%{transform:scale3d(1,1,1)}}
+
+/* 021-030: Page, Hero & Sheet Transitions */
+@keyframes nkA021{0%{opacity:0;transform:translate3d(18px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA022{0%{opacity:0;transform:translate3d(-18px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA023{0%{opacity:0;transform:translate3d(0,10px,0) scale3d(.985,.985,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA024{0%{opacity:0;transform:translate3d(0,22px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA025{0%{opacity:0;transform:translate3d(0,14px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA026{0%{opacity:0;transform:translate3d(0,16px,0) scale3d(.94,.94,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA027{0%{opacity:0;transform:translate3d(0,-14px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA028{0%{opacity:0}100%{opacity:1}}
+@keyframes nkA029{0%{opacity:0;transform:translate3d(0,14px,0) scale3d(.93,.93,1)}65%{opacity:1;transform:translate3d(0,-2px,0) scale3d(1.01,1.01,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA030{0%{opacity:0;transform:translate3d(0,100%,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+
+/* 031-040: Scroll Reveals & Card Choreography */
+@keyframes nkA031{0%{opacity:0;transform:translate3d(0,24px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA032{0%{opacity:0;transform:translate3d(0,-20px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA033{0%{opacity:0;transform:translate3d(-22px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA034{0%{opacity:0;transform:translate3d(22px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA035{0%{opacity:0;transform:scale3d(.94,.94,1)}100%{opacity:1;transform:scale3d(1,1,1)}}
+@keyframes nkA036{0%{opacity:0;transform:translate3d(0,16px,0) scale3d(.97,.97,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA037{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(0,-3px,0)}}
+@keyframes nkA038{0%{transform:scale3d(1,1,1)}100%{transform:scale3d(.982,.982,1)}}
+@keyframes nkA039{0%{transform:translate3d(-120%,0,0) skewX(-20deg);opacity:0}35%{opacity:.45}100%{transform:translate3d(220%,0,0) skewX(-20deg);opacity:0}}
+@keyframes nkA040{0%{opacity:.4;transform:translate3d(0,8px,0) scale3d(.92,.92,1)}65%{opacity:1;transform:translate3d(0,-1px,0) scale3d(1.04,1.04,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+
+/* 041-050: Country Loader, Radar, Flags & GPU Skeleton */
+@keyframes nkA041{0%{transform:rotate3d(0,0,1,0deg)}100%{transform:rotate3d(0,0,1,360deg)}}
+@keyframes nkA042{0%{transform:scale3d(.35,.35,1);opacity:.78}100%{transform:scale3d(1.85,1.85,1);opacity:0}}
+@keyframes nkA043{0%{transform:scale3d(.25,.25,1);opacity:.65}100%{transform:scale3d(2.1,2.1,1);opacity:0}}
+@keyframes nkA044{0%{transform:scale3d(.2,.2,1);opacity:.5}100%{transform:scale3d(2.35,2.35,1);opacity:0}}
+@keyframes nkA045{0%{opacity:0;transform:scale3d(.72,.72,1)}70%{opacity:1;transform:scale3d(1.08,1.08,1)}100%{opacity:1;transform:scale3d(1,1,1)}}
+@keyframes nkA046{0%,100%{transform:rotate3d(0,0,1,0deg)}35%{transform:rotate3d(0,0,1,3deg)}70%{transform:rotate3d(0,0,1,-2.5deg)}}
+@keyframes nkA047{0%{opacity:0;transform:translate3d(0,12px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA048{0%,100%{opacity:.78;transform:scale3d(1,1,1)}50%{opacity:1;transform:scale3d(1.12,1.12,1)}}
+@keyframes nkA049{0%,100%{transform:scale3d(1,1,1);opacity:1}50%{transform:scale3d(1.38,1.38,1);opacity:.55}}
+@keyframes nkA050{0%{transform:translate3d(-100%,0,0)}100%{transform:translate3d(100%,0,0)}}
+
+/* 051-060: OTP, Countdown, QRIS & Order Feedback */
+@keyframes nkA051{0%,100%{transform:translate3d(0,0,0);opacity:.82}50%{transform:translate3d(0,-3px,0);opacity:1}}
+@keyframes nkA052{0%{opacity:0;transform:translate3d(0,10px,0) scale3d(.7,.7,1)}65%{opacity:1;transform:translate3d(0,-2px,0) scale3d(1.12,1.12,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA053{0%{transform:scale3d(.85,.85,1);opacity:.9}60%{transform:scale3d(1.25,1.25,1);opacity:.35}100%{transform:scale3d(1.55,1.55,1);opacity:0}}
+@keyframes nkA054{0%,100%{transform:rotate3d(0,0,1,0deg)}15%{transform:rotate3d(0,0,1,14deg)}30%{transform:rotate3d(0,0,1,-12deg)}45%{transform:rotate3d(0,0,1,8deg)}60%{transform:rotate3d(0,0,1,-6deg)}}
+@keyframes nkA055{0%{opacity:0;transform:translate3d(0,-18px,0) scale3d(.9,.9,1)}65%{opacity:1;transform:translate3d(0,2px,0) scale3d(1.02,1.02,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA056{0%,100%{transform:scale3d(1,1,1);opacity:1}50%{transform:scale3d(1.06,1.06,1);opacity:.78}}
+@keyframes nkA057{0%{transform:translate3d(0,-100%,0);opacity:0}20%{opacity:.9}80%{opacity:.9}100%{transform:translate3d(0,100%,0);opacity:0}}
+@keyframes nkA058{0%{opacity:0;transform:scale3d(1.6,1.6,1) rotate3d(0,0,1,-12deg)}70%{opacity:1;transform:scale3d(.94,.94,1) rotate3d(0,0,1,2deg)}100%{opacity:1;transform:scale3d(1,1,1) rotate3d(0,0,1,0deg)}}
+@keyframes nkA059{0%,100%{transform:translate3d(0,0,0) scale3d(1,1,1)}40%{transform:translate3d(0,-4px,0) scale3d(1.08,1.08,1)}}
+@keyframes nkA060{0%,100%{transform:scale3d(1,.35,1)}50%{transform:scale3d(1,1,1)}}
+
+/* 061-070: Promo Carousel, Ticker & Landing Showcase */
+@keyframes nkA061{0%{opacity:0;transform:translate3d(24px,0,0) scale3d(.98,.98,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA062{0%{opacity:0;transform:translate3d(-24px,0,0) scale3d(.98,.98,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA063{0%{transform:scale3d(0,1,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA064{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-8px,0)}}
+@keyframes nkA065{0%{transform:translate3d(-110%,0,0) skewX(-18deg);opacity:0}30%{opacity:.55}100%{transform:translate3d(210%,0,0) skewX(-18deg);opacity:0}}
+@keyframes nkA066{0%{transform:translate3d(0,0,0)}100%{transform:translate3d(-50%,0,0)}}
+@keyframes nkA067{0%{transform:scale3d(1,1,1)}50%{transform:scale3d(1.1,1.1,1) rotate3d(0,0,1,-4deg)}100%{transform:scale3d(1.04,1.04,1)}}
+@keyframes nkA068{0%,100%{opacity:.85;transform:scale3d(1,1,1)}50%{opacity:1;transform:scale3d(1.06,1.06,1)}}
+@keyframes nkA069{0%,100%{transform:scale3d(1,.6,1);opacity:.72}50%{transform:scale3d(1,1,1);opacity:1}}
+@keyframes nkA070{0%{transform:scale3d(.92,.92,1);opacity:.65}65%{transform:scale3d(1.05,1.05,1);opacity:1}100%{transform:scale3d(1,1,1);opacity:1}}
+
+/* 071-080: Processing HUD, Search & Filters */
+@keyframes nkA071{0%{transform:rotate3d(0,0,1,0deg) translate3d(16px,0,0) rotate3d(0,0,1,0deg)}100%{transform:rotate3d(0,0,1,360deg) translate3d(16px,0,0) rotate3d(0,0,1,-360deg)}}
+@keyframes nkA072{0%{opacity:0;transform:scale3d(.5,.5,1)}70%{opacity:1;transform:scale3d(1.15,1.15,1)}100%{opacity:1;transform:scale3d(1,1,1)}}
+@keyframes nkA073{0%,100%{transform:scale3d(1,1,1)}50%{transform:scale3d(1.14,1.14,1) rotate3d(0,0,1,-8deg)}}
+@keyframes nkA074{0%{opacity:0;transform:scale3d(.5,.5,1) rotate3d(0,0,1,-90deg)}100%{opacity:1;transform:scale3d(1,1,1) rotate3d(0,0,1,0deg)}}
+@keyframes nkA075{0%{opacity:0;transform:translate3d(10px,0,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA076{0%{transform:scale3d(.94,.94,1)}60%{transform:scale3d(1.05,1.05,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA077{0%{opacity:.5;transform:scale3d(.96,.96,1)}100%{opacity:1;transform:scale3d(1,1,1)}}
+@keyframes nkA078{0%{transform:rotate3d(0,0,1,0deg)}100%{transform:rotate3d(0,0,1,360deg)}}
+@keyframes nkA079{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-5px,0)}}
+@keyframes nkA080{0%{transform:rotate3d(0,0,1,0deg)}100%{transform:rotate3d(0,0,1,-360deg)}}
+
+/* 081-090: Dynamic Island Toasts, Theme & Micro-Delight */
+@keyframes nkA081{0%{opacity:0;transform:translate3d(0,-26px,0) scale3d(.86,.86,1)}65%{opacity:1;transform:translate3d(0,3px,0) scale3d(1.02,1.02,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA082{0%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}100%{opacity:0;transform:translate3d(0,-18px,0) scale3d(.92,.92,1)}}
+@keyframes nkA083{0%{opacity:0;transform:translate3d(0,6px,0) scale3d(.92,.92,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA084{0%{transform:rotate3d(0,0,1,-180deg) scale3d(.6,.6,1);opacity:0}100%{transform:rotate3d(0,0,1,0deg) scale3d(1,1,1);opacity:1}}
+@keyframes nkA085{0%,100%{opacity:.65;transform:scale3d(1,1,1)}50%{opacity:1;transform:scale3d(1.08,1.08,1)}}
+@keyframes nkA086{0%{transform:scale3d(.8,.8,1);opacity:.85}100%{transform:scale3d(2.2,2.2,1);opacity:0}}
+@keyframes nkA087{0%{opacity:0;transform:translate3d(0,18px,0) scale3d(.8,.8,1)}100%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}}
+@keyframes nkA088{0%{opacity:1;transform:translate3d(0,0,0) scale3d(1,1,1)}100%{opacity:0;transform:translate3d(-24px,-32px,0) rotate3d(0,0,1,-45deg) scale3d(.4,.4,1)}}
+@keyframes nkA089{0%,100%{transform:translate3d(0,0,0)}20%{transform:translate3d(-5px,0,0)}40%{transform:translate3d(5px,0,0)}60%{transform:translate3d(-3px,0,0)}80%{transform:translate3d(3px,0,0)}}
+@keyframes nkA090{0%{transform:scale3d(.5,.5,1);opacity:.9}100%{transform:scale3d(1.9,1.9,1);opacity:0}}
+
+/* 091-100: Ambient Glass Depth & Adaptive Polish */
+@keyframes nkA091{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(14px,-10px,0)}}
+@keyframes nkA092{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-12px,12px,0)}}
+@keyframes nkA093{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(10px,10px,0)}}
+@keyframes nkA094{0%{transform:translate3d(-100%,0,0);opacity:0}50%{opacity:.7}100%{transform:translate3d(100%,0,0);opacity:0}}
+@keyframes nkA095{0%{transform:scale3d(1,1,1)}40%{transform:scale3d(1.06,1.06,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA096{0%{transform:scale3d(1,1,1)}50%{transform:scale3d(.94,.94,1)}100%{transform:scale3d(1,1,1)}}
+@keyframes nkA097{0%{transform:rotate3d(0,0,1,0deg)}100%{transform:rotate3d(0,0,1,180deg)}}
+@keyframes nkA098{0%{opacity:.55;transform:translate3d(0,6px,0)}100%{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes nkA099{0%{transform:scale3d(0,1,1);opacity:.4}100%{transform:scale3d(1,1,1);opacity:1}}
+@keyframes nkA100{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-2.5px,0)}}
+
+
+/* ==========================================================================
+   v18.0: ELEVATED BELI ORB + AUTHENTIC iOS 26 LIQUID GLASS BUTTONS + 60FPS
+   ========================================================================== */
+:root {
+  --lg-spring-fast: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --lg-btn-clear-bg: linear-gradient(180deg, rgba(255,255,255,0.72) 0%, rgba(240,247,255,0.46) 100%);
+  --lg-btn-clear-rim: rgba(255,255,255,0.94);
+  --lg-btn-clear-edge: rgba(10,72,180,0.14);
+  --lg-btn-blue-bg: linear-gradient(180deg, rgba(46,138,255,0.92) 0%, rgba(0,92,255,0.95) 54%, rgba(0,70,224,0.98) 100%);
+  --lg-btn-blue-rim: rgba(255,255,255,0.74);
+  --lg-btn-blue-glow: rgba(0,98,255,0.34);
+}
+html.dark {
+  --lg-btn-clear-bg: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(22,38,72,0.42) 100%);
+  --lg-btn-clear-rim: rgba(190,224,255,0.32);
+  --lg-btn-clear-edge: rgba(0,0,0,0.35);
+  --lg-btn-blue-bg: linear-gradient(180deg, rgba(56,148,255,0.92) 0%, rgba(10,100,255,0.95) 56%, rgba(0,76,228,0.98) 100%);
+  --lg-btn-blue-rim: rgba(220,242,255,0.68);
+  --lg-btn-blue-glow: rgba(20,128,255,0.44);
 }
 
-/* Surface D: Primary Action Buttons (Glass + >=44px touch target) */
-.btn.p,.lp-nav-cta,.nk-promo-cta,.nk-autopick-btn{
-  min-height:44px!important;
-  padding:8px 16px!important;
-  background:var(--btn-p-bg)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(180%)!important;
-  backdrop-filter:blur(14px) saturate(180%)!important;
-  border:1px solid rgba(255,255,255,.38)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),0 8px 20px -6px rgba(37,99,235,.36)!important;
-  color:#ffffff!important;
-  transition:transform .2s var(--ease-ios),opacity .2s ease!important;
+/* --- 1. FLOATING NAV BAR + ELEVATED PROMINENT "BELI" ORB (iOS 26 GLASS) --- */
+.tabs {
+  animation: nkA001 0.52s var(--lg-spring-fast) both;
+  will-change: transform;
 }
-.btn.p:active,.lp-nav-cta:active,.nk-promo-cta:active,.nk-autopick-btn:active{
-  transform:scale3d(.96,.96,1)!important;
+.tabs.compact {
+  transform: translate3d(0, 10px, 0) scale3d(0.94, 0.94, 1) !important;
 }
-
-/* --- 2. SEMI-TRANSPARENT CARDS & SECONDARY CONTROLS (NO BACKDROP-FILTER!) --- */
-.card,.box,.off,.oc,.hbt,.dp,.rev-card,.nk-presets-wrap,.nk-lp-calc,.nk-srv-item,.nk-otp-bar,.emp,.no,#menu,.menu,.lp-feat-card,.lp-feat,.lp-card,.glass,.grp,.row,.ord{
-  background:var(--card-bg)!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-  border:1px solid var(--card-border)!important;
-  box-shadow:var(--card-shadow)!important;
-  color:var(--ink-hi)!important;
-  contain:layout style;
+.tin {
+  overflow: visible !important;
+  contain: layout style;
 }
-
-/* Secondary buttons, chips & inputs: >=44px touch target, NO blur */
-.btn:not(.p),.chip,.dial-pill,.nk-preset-chip,.lp-demo-chip,.glass.actb,.ai-chip{
-  min-height:44px!important;
-  padding:8px 16px!important;
-  background:var(--card-bg)!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-  border:1px solid var(--card-border)!important;
-  color:var(--ink-hi)!important;
-  transition:transform .2s var(--ease-ios),opacity .2s ease!important;
+/* GPU-ONLY Auto-Gliding Glass Pill Indicator (NO width transition = locked 60fps!) */
+.tin .ind {
+  top: 6px !important;
+  bottom: 6px !important;
+  left: 6px !important;
+  width: calc((100% - 12px) / 5) !important;
+  transform: translate3d(var(--ind-x, 0px), 0, 0) !important;
+  transition: transform 0.44s var(--lg-spring-bounce), opacity 0.24s ease !important;
+  will-change: transform, opacity !important;
 }
-.btn:not(.p):active,.chip:active,.dial-pill:active,.nk-preset-chip:active,.lp-demo-chip:active{
-  transform:scale3d(.96,.96,1)!important;
+.tin.fab-active .ind {
+  opacity: 0.36 !important;
 }
-.btn.d{
-  background:rgba(239,68,68,.14)!important;
-  border-color:rgba(239,68,68,.32)!important;
-  color:#dc2626!important;
+.tin .tb {
+  transition: color 0.2s ease, transform 0.28s var(--lg-spring-bounce) !important;
 }
-html.dark .btn.d{
-  background:rgba(239,68,68,.22)!important;
-  border-color:rgba(248,113,113,.36)!important;
-  color:#fca5a5!important;
+.tin .tb.on .i {
+  animation: nkA006 0.42s var(--lg-spring-bounce) both;
 }
-input:not([type="checkbox"]):not([type="radio"]),textarea,select,.inp,.srch{
-  min-height:44px!important;
-  background:var(--card-bg)!important;
-  border:1px solid var(--card-border)!important;
-  color:var(--ink-hi)!important;
+.tin .tb.on span:last-child {
+  animation: nkA008 0.26s var(--lg-spring-fast) both;
 }
 
-/* Crisp Blue-Indigo Icons for #lpFitur */
-.lp-feat-ic.lp-ic-blue{
-  width:48px!important;height:48px!important;border-radius:14px!important;
-  display:inline-grid!important;place-items:center!important;margin-bottom:12px!important;
-  background:linear-gradient(145deg,#3b82f6 0%,#4f46e5 100%)!important;
-  color:#ffffff!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px -6px rgba(37,99,235,.4)!important;
+/* Restore Prominent Elevated "Beli" Orb Button (.tb.fab) */
+.tin .tb.fab {
+  position: relative !important;
+  overflow: visible !important;
+  padding-top: 2px !important;
+  padding-bottom: 4px !important;
+  justify-content: flex-end !important;
+  gap: 2px !important;
+}
+.tin .tb.fab .orb { left:auto!important;right:auto!important;margin-left:auto!important;margin-right:auto!important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  width: 56px !important;
+  height: 56px !important;
+  margin-top: -28px !important;
+  margin-bottom: 1px !important;
+  border-radius: 50% !important;
+  background: var(--lg-btn-blue-bg) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(210%) !important;
+  backdrop-filter: blur(20px) saturate(210%) !important;
+  border: 2px solid rgba(255,255,255,0.92) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 2.5px 2px rgba(255,255,255,0.72),
+    inset 0 -3px 8px rgba(90,205,255,0.42),
+    0 12px 26px -4px var(--lg-btn-blue-glow),
+    0 2px 8px rgba(0,40,120,0.22) !important;
+  transition: transform 0.34s var(--lg-spring-bounce), box-shadow 0.26s ease !important;
+  animation: nkA002 4.2s ease-in-out infinite;
+  overflow: hidden !important;
+  isolation: isolate !important;
+}
+html.dark .tin .tb.fab .orb { left:auto!important;right:auto!important;margin-left:auto!important;margin-right:auto!important;
+  border-color: rgba(190,226,255,0.62) !important;
+  box-shadow:
+    inset 0 2px 2px rgba(255,255,255,0.58),
+    inset 0 -3px 8px rgba(56,189,248,0.45),
+    0 12px 28px -4px rgba(0,118,255,0.52),
+    0 2px 8px rgba(0,0,0,0.45) !important;
+}
+/* Curved Liquid Glass Specular Dome inside Beli Orb */
+.tin .tb.fab .orb::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 2px !important; left: 7px !important; right: 7px !important; height: 46% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.68) 0%, rgba(255,255,255,0.06) 100%) !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+/* Subtle Liquid Sheen Sweep across Beli Orb */
+.tin .tb.fab .orb::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: -4px !important;
+  width: 45% !important;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.58), transparent) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  animation: nkA004 5.5s ease-in-out infinite;
+}
+.tin .tb.fab .orb .i {
+  position: relative !important;
+  z-index: 3 !important;
+  width: 24px !important;
+  height: 24px !important;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  filter: drop-shadow(0 1px 2px rgba(0,40,120,0.35)) !important;
+}
+.tin .tb.fab:active .orb {
+  transform: scale3d(0.88, 0.88, 1) !important;
+  animation: none !important;
+}
+.tin .tb.fab.on .orb {
+  transform: translate3d(0, -3px, 0) scale3d(1.06, 1.06, 1) !important;
+  box-shadow:
+    inset 0 2.5px 3px rgba(255,255,255,0.82),
+    inset 0 -3px 10px rgba(125,222,255,0.55),
+    0 0 0 4px rgba(0,112,255,0.18),
+    0 14px 30px -4px rgba(0,98,255,0.48) !important;
+  animation: nkA003 0.42s var(--lg-spring-bounce) both !important;
+}
+.tin .tb.fab > span:last-child {
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+  color: #0057ff !important;
+}
+html.dark .tin .tb.fab > span:last-child {
+  color: #6cc0ff !important;
 }
 
-/* High-contrast readable muted text in light & dark mode */
-.mut,.sub,.hint,.meta,.lp-sub,.lp-muted{
-  color:var(--ink-lo)!important;
+/* --- 2. ALL BUTTONS: AUTHENTIC iOS 26 LIQUID GLASS --- */
+.btn,
+.chip,
+.dial-pill,
+.nk-preset-chip,
+.nk-autopick-btn,
+.nk-promo-cta,
+.nk-promo-pill,
+.lp-nav-cta,
+.lp-demo-chip,
+.lp-btn,
+.glass.actb,
+.ai-chip {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  -webkit-tap-highlight-color: transparent !important;
+  transition:
+    transform 0.28s var(--lg-spring-bounce),
+    opacity 0.2s ease,
+    color 0.2s ease,
+    border-color 0.22s ease !important;
 }
 
-/* iPhone 360-430px spacing multiples of 4px */
-@media (max-width:480px){
-  .wrap,.pg{padding-left:16px!important;padding-right:16px!important;}
-  .card,.box,.grp{padding:16px!important;border-radius:20px!important;}
-  .acts,.hm-act,.lp-hero-actions{display:flex;flex-wrap:wrap;gap:8px!important;}
+/* Clear Frosted Liquid Glass Buttons (Secondary / Chips / Action Pills) */
+.btn:not(.p):not(.d),
+.chip:not(.on),
+.dial-pill:not(.on),
+.nk-preset-chip,
+.lp-demo-chip:not(.on),
+.glass.actb,
+.ai-chip {
+  background: var(--lg-btn-clear-bg) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(190%) !important;
+  backdrop-filter: blur(18px) saturate(190%) !important;
+  border: 1.25px solid var(--lg-btn-clear-rim) !important;
+  box-shadow:
+    inset 0 1.5px 0 var(--lg-btn-clear-rim),
+    inset 0 -1px 0 var(--lg-btn-clear-edge),
+    0 6px 18px -6px rgba(0,48,136,0.16),
+    0 1px 2px rgba(0,24,72,0.06) !important;
+}
+html.dark .btn:not(.p):not(.d),
+html.dark .chip:not(.on),
+html.dark .dial-pill:not(.on),
+html.dark .nk-preset-chip,
+html.dark .lp-demo-chip:not(.on),
+html.dark .glass.actb,
+html.dark .ai-chip {
+  box-shadow:
+    inset 0 1px 0 rgba(210,235,255,0.28),
+    inset 0 -1px 0 rgba(0,0,0,0.4),
+    0 8px 20px -6px rgba(0,0,0,0.45) !important;
 }
 
-/* Smooth GPU-only view reveal */
-@keyframes nkFadeIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.pg.on{animation:nkFadeIn .22s var(--ease-ios) both;}
-
-
-/* Guarantee ZERO nested backdrop-filter & dock clearance on all app tabs */
-.top .btn.p,.hdr .btn.p,.lp-nav .lp-nav-cta,.mbox .btn.p,.sheet .btn.p,.modal-box .btn.p,.nk-proc-card .btn.p,.btn.p.sm,.btn.sm.p{
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+/* Primary Tinted Royal Blue Liquid Glass Buttons */
+.btn.p,
+.lp-nav-cta,
+.nk-autopick-btn,
+.nk-promo-cta,
+.chip.on,
+.dial-pill.on,
+.lp-demo-chip.on {
+  background: var(--lg-btn-blue-bg) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(210%) !important;
+  backdrop-filter: blur(20px) saturate(210%) !important;
+  border: 1.25px solid var(--lg-btn-blue-rim) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 1px rgba(0,32,96,0.22) !important;
+  box-shadow:
+    inset 0 1.75px 1px rgba(255,255,255,0.68),
+    inset 0 -2px 6px rgba(96,205,255,0.38),
+    0 10px 24px -6px var(--lg-btn-blue-glow),
+    0 2px 6px rgba(0,48,140,0.16) !important;
 }
-#vApp,#tHome,#tBeli,#tOtp,#tRiw,#tProf{
-  max-width:100%!important;
-  overflow-x:clip;
+
+/* Top Specular Glass Dome Reflection on All Primary & Clear Buttons */
+.btn::before,
+.lp-nav-cta::before,
+.nk-autopick-btn::before,
+.nk-promo-cta::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 1px !important; left: 6px !important; right: 6px !important; height: 46% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, rgba(255,255,255,0.52) 0%, rgba(255,255,255,0.02) 100%) !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
 }
-#vApp{
-  min-height:100dvh!important;
-  padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important;
+.btn > *, .lp-nav-cta > *, .nk-autopick-btn > *, .nk-promo-cta > * {
+  position: relative;
+  z-index: 1;
 }
 
-/* Respect prefers-reduced-motion */
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{
-    animation-duration:.01ms!important;
-    animation-iteration-count:1!important;
-    transition-duration:.01ms!important;
-    scroll-behavior:auto!important;
+/* Specular Glint Sweep on Hover for Primary Buttons */
+.btn.p::after,
+.lp-nav-cta::after,
+.nk-promo-cta::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 42% !important;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent) !important;
+  transform: translate3d(-160%, 0, 0) skewX(-24deg);
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+.btn.p:hover::after,
+.lp-nav-cta:hover::after,
+.nk-promo-cta:hover::after {
+  animation: nkA013 0.72s var(--lg-spring-fast) both;
+}
+
+/* Danger Tinted Liquid Glass Buttons */
+.btn.d {
+  background: linear-gradient(180deg, rgba(254,226,226,0.78) 0%, rgba(254,202,202,0.58) 100%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  border: 1.25px solid rgba(255,255,255,0.85) !important;
+  color: #dc2626 !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,0.88),
+    0 6px 16px -6px rgba(220,38,38,0.22) !important;
+}
+html.dark .btn.d {
+  background: linear-gradient(180deg, rgba(239,68,68,0.26) 0%, rgba(185,28,28,0.22) 100%) !important;
+  border-color: rgba(252,165,165,0.34) !important;
+  color: #fca5a5 !important;
+}
+
+/* Spring Press Physics on Every Button */
+.btn:active,
+.chip:active,
+.dial-pill:active,
+.nk-preset-chip:active,
+.nk-autopick-btn:active,
+.nk-promo-cta:active,
+.lp-nav-cta:active,
+.lp-demo-chip:active,
+.glass.actb:active,
+.ai-chip:active {
+  transform: scale3d(0.955, 0.94, 1) !important;
+}
+@media (hover: hover) {
+  .btn:hover,
+  .lp-nav-cta:hover,
+  .nk-autopick-btn:hover,
+  .nk-promo-cta:hover {
+    transform: translate3d(0, -1.5px, 0) scale3d(1.015, 1.015, 1);
+  }
+  .chip:hover,
+  .dial-pill:hover,
+  .nk-preset-chip:hover,
+  .glass.actb:hover {
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+/* Liquid Glass Elastic Toggle Switch (.ios-sw) */
+.ios-sw {
+  -webkit-backdrop-filter: blur(14px) saturate(180%) !important;
+  backdrop-filter: blur(14px) saturate(180%) !important;
+  box-shadow: inset 0 1.5px 3px rgba(0,24,72,0.14), 0 1px 0 rgba(255,255,255,0.75) !important;
+  transition: background-color 0.28s ease, transform 0.22s var(--lg-spring-bounce) !important;
+}
+.ios-sw:active {
+  transform: scale3d(0.95, 0.95, 1) !important;
+}
+.ios-sw:active::after {
+  animation: nkA020 0.3s var(--lg-spring-bounce);
+}
+
+/* GPU Liquid Touch Ripple Element */
+.nk-lg-rip {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(circle, rgba(255,255,255,0.68) 0%, rgba(125,211,252,0.28) 48%, transparent 72%);
+  animation: nkA014 0.52s var(--lg-spring-fast) forwards;
+  will-change: transform, opacity;
+}
+
+/* --- 3. WIRE 100 GPU ANIMATIONS ACROSS UI + 60FPS FIXES --- */
+/* Fix old non-GPU .sk background-position animation -> GPU translate3d shimmer! */
+.sk {
+  position: relative !important;
+  overflow: hidden !important;
+  background: rgba(148,184,230,0.18) !important;
+  animation: none !important;
+}
+.sk::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.58) 50%, transparent 100%) !important;
+  animation: nkA050 1.25s linear infinite !important;
+  will-change: transform !important;
+}
+html.dark .sk::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(120,190,255,0.22) 50%, transparent 100%) !important;
+}
+
+/* View & Panel Entrances (GPU-only) */
+.pg.on {
+  animation: nkA023 0.32s var(--lg-spring-fast) both;
+}
+.mod.on .mbox, .modal.on .mbox {
+  animation: nkA029 0.34s var(--lg-spring-bounce) both;
+}
+.toast.on {
+  animation: nkA081 0.38s var(--lg-spring-bounce) both;
+}
+.otp-b:empty, .otpb:empty {
+  animation: nkA051 2.4s ease-in-out infinite;
+}
+.lp-feat-ic.lp-ic-blue {
+  transition: transform 0.3s var(--lg-spring-bounce);
+}
+.lp-feat:hover .lp-feat-ic.lp-ic-blue {
+  animation: nkA067 0.45s var(--lg-spring-bounce) both;
+}
+.nk-promo-slide.is-active {
+  animation: nkA061 0.42s var(--lg-spring-fast) both;
+}
+.nk-live-dot, .dot.g {
+  animation: nkA049 2s ease-in-out infinite;
+}
+
+/* 60fps Scroll-Reveal Classes (IntersectionObserver driven) */
+.nk-rv {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale3d(0.985, 0.985, 1);
+  transition: opacity 0.46s var(--lg-spring-fast), transform 0.52s var(--lg-spring-fast);
+}
+.nk-rv.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+
+/* Strict 60fps Containment & Paint Isolation for Smooth Scroll on Budget Phones */
+.card, .glass, .lp-feat, .nk-promo-wrap, .row, .ord {
+  contain: layout style;
+}
+.lp-sec {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 380px;
+}
+
+/* Adaptive 60fps Lite Mode (HP Kentang Auto-Guard) */
+html.perf-lite .tin .tb.fab .orb,
+html.perf-lite .tin .tb.fab .orb::after,
+html.perf-lite .otp-b:empty,
+html.perf-lite .otpb:empty {
+  animation: none !important;
+}
+html.perf-lite .btn:not(.p):not(.d),
+html.perf-lite .chip:not(.on),
+html.perf-lite .dial-pill:not(.on),
+html.perf-lite .nk-preset-chip {
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+  backdrop-filter: blur(8px) saturate(140%) !important;
+}
+html.perf-lite .tin {
+  -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+  backdrop-filter: blur(14px) saturate(160%) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 </style>
@@ -6194,31 +6538,111 @@ input:not([type="checkbox"]):not([type="radio"]),textarea,select,.inp,.srch{
 <script id="nokos-home-promo-js">(()=>{const e=document.getElementById("nkPromoWrap"),t=document.getElementById("nkPromoTrack");if(!e||!t)return;const s=[...t.querySelectorAll(".nk-promo-slide")],a=[...e.querySelectorAll(".nk-promo-dot")],o=s.length;let r=0,n=null,c=!1;const d=e=>{r=(e+o)%o,t.style.transform="translate3d("+100*-r+"%, 0, 0)",s.forEach(((e,t)=>e.classList.toggle("is-active",t===r))),a.forEach(((e,t)=>{e.classList.remove("on"),t===r&&(e.offsetWidth,e.classList.add("on"))}))},i=()=>{clearInterval(n),n=setInterval((()=>{c||document.hidden||d(r+1)}),4500)};e.addEventListener("click",(e=>{const t=e.target.closest("[data-pi]");if(t)return d(+t.dataset.pi),void i();if(e.target.closest("#nkPromoPrev"))return d(r-1),void i();if(e.target.closest("#nkPromoNext"))return d(r+1),void i();if(e.target.closest('[data-promo-act="prio"]')){const e=document.querySelector('[data-go="beli"]');e&&e.click(),setTimeout((()=>{const e=document.querySelector('#sgSv [data-sv="s3"]');e&&e.click()}),120)}})),e.addEventListener("mouseenter",(()=>{c=!0,e.classList.add("paused")})),e.addEventListener("mouseleave",(()=>{c=!1,e.classList.remove("paused")}));let l=0,u=0,v=!1;t.addEventListener("touchstart",(s=>{l=s.touches[0].clientX,u=0,v=!0,c=!0,e.classList.add("paused"),t.classList.add("dragging")}),{passive:!0}),t.addEventListener("touchmove",(s=>{if(!v)return;u=s.touches[0].clientX-l;const a=100*-r+u/Math.max(1,e.offsetWidth)*100;t.style.transform="translate3d("+a+"%, 0, 0)"}),{passive:!0});const m=()=>{v&&(v=!1,c=!1,e.classList.remove("paused"),t.classList.remove("dragging"),d(u<-45?r+1:u>45?r-1:r),i())};t.addEventListener("touchend",m,{passive:!0}),t.addEventListener("touchcancel",m,{passive:!0}),i()})();</script>
 <script id="nokos-v14-super-buyer-engine">(()=>{const t=document,e=e=>t.querySelector(e),n=e("#nkCalcRange");if(n){const t=()=>{const t=+n.value||2e4;e("#nkCalcVal")&&(e("#nkCalcVal").textContent="Rp "+t.toLocaleString("id-ID")),e("#nkEstSh")&&(e("#nkEstSh").textContent="~"+Math.floor(t/140)+" nomor"),e("#nkEstGo")&&(e("#nkEstGo").textContent="~"+Math.floor(t/200)+" nomor"),e("#nkEstAi")&&(e("#nkEstAi").textContent="~"+Math.floor(t/551)+" nomor"),e("#nkEstWa")&&(e("#nkEstWa").textContent="~"+Math.floor(t/2030)+" nomor")};n.addEventListener("input",t,{passive:!0}),t()}const a=[{sc:"wa",sn:"WhatsApp",country:"Indonesia",dial:"+62",tag:"Populer"},{sc:"sh",sn:"Shopee",country:"Indonesia",dial:"+62",tag:"Rp 140"},{sc:"go",sn:"Google",country:"Indonesia",dial:"+62",tag:"Rp 200"},{sc:"tg",sn:"Telegram",country:"Indonesia",dial:"+62",tag:"Cepat"},{sc:"oi",sn:"OpenAI",country:"Philippines",dial:"+63",tag:"Rp 551"}];(()=>{const n=e("#nkPromoWrap");if(!n||e("#nkPresetsWrap"))return;const o=t.createElement("div");o.id="nkPresetsWrap",o.className="nk-presets-wrap",o.innerHTML='<div class="nk-presets-hd"><b>Pintas 1-Klik Favorit Buyer</b><small>Langsung pilih &amp; cari negara</small></div><div class="nk-presets-row">'+a.map(((t,e)=>'<button type="button" class="nk-preset-chip" data-preset="'+e+'"><span>'+t.sn+" · "+t.country+" "+t.dial+'</span><span class="tag">'+t.tag+"</span></button>")).join("")+"</div>",o.onclick=n=>{const o=n.target.closest("[data-preset]");if(!o)return;const r=a[+o.dataset.preset];if(!r)return;const s=t.querySelector('[data-bq="'+r.sc+'"]');if(s)s.click();else{const e=t.querySelector('[data-go="beli"]');e&&e.click()}setTimeout((()=>{const t=e("#cQ");t&&(t.value=r.country,t.dispatchEvent(new Event("input",{bubbles:!0})))}),280)},n.insertAdjacentElement("afterend",o)})();(()=>{const n=e("#lMeta");if(!n||e("#nkAutoPickBtn"))return;const a=t.createElement("div");a.className="nk-smart-bar",a.innerHTML='<button type="button" class="nk-autopick-btn" id="nkAutoPickBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Pilihkan Negara Termurah &amp; Stok Aman</span></button>',n.parentNode.insertBefore(a,n),e("#nkAutoPickBtn").onclick=()=>{const e=(n="#oList .off",[...t.querySelectorAll(n)]).filter((t=>"none"!==t.style.display));var n;if(!e.length)return;const a=e[0];e.forEach((t=>t.classList.remove("nk-picked"))),a.classList.add("nk-picked"),a.scrollIntoView({behavior:"smooth",block:"center"});const o=a.querySelector("[data-buy]");o&&setTimeout((()=>o.click()),420)}})();const o="nok_autocopy_otp_v1",r="nok_order_notes_v1",s=()=>{try{return JSON.parse(localStorage.getItem(r)||"{}")}catch{return{}}},c=()=>{try{return"0"!==localStorage.getItem(o)}catch{return!0}};(()=>{const n=e("#otpL");if(!n||e("#nkOtpBar"))return;const a=t.createElement("div");a.id="nkOtpBar",a.className="nk-otp-bar",a.innerHTML='<div><b>Auto-Salin Kode OTP &amp; Getar HP</b><small>Kode langsung disalin ke clipboard begitu SMS masuk</small></div><input type="checkbox" class="sw2" id="nkAutoCpSw"'+(c()?" checked":"")+' aria-label="Auto salin OTP">',n.parentNode.insertBefore(a,n),e("#nkAutoCpSw").onchange=t=>{try{localStorage.setItem(o,t.target.checked?"1":"0")}catch{}}})();const i=new Set,l=()=>{const n=e("#otpL");if(!n)return;const a=s();n.querySelectorAll(".oc").forEach((e=>{const n=e.querySelector(".code"),o=e.querySelector("[data-id]"),l=o?o.dataset.id:"";if(n&&n.textContent.trim()){const o=n.textContent.trim().replace(/\s+/g,"");if(!i.has(o)&&(i.add(o),c())){try{navigator.clipboard&&navigator.clipboard.writeText(o)}catch{}try{navigator.vibrate&&navigator.vibrate([45,35,65])}catch{}}if(!e.querySelector(".nk-antiban-card")){const n=e.querySelector(".ocT b")&&e.querySelector(".ocT b").textContent||"Aplikasi",c=t.createElement("div");c.className="nk-antiban-card",c.innerHTML="<b>✓ OTP Masuk · Tips Aman "+n+'</b><span>1) Aktifkan PIN 2FA setelah login · 2) Hindari spam 24 jam awal · 3) Catat label akunmu di bawah:</span><div class="nk-note-row"><input type="text" placeholder="Contoh: WA Jualan 1" value="'+(a[l]||"").replace(/"/g,"&quot;")+'"><button type="button">Simpan</button></div>',c.querySelector("button").onclick=()=>{const t=c.querySelector("input").value.trim();((t,e)=>{try{const n=s();n[t]=e,localStorage.setItem(r,JSON.stringify(n))}catch{}})(l||o,t),c.querySelector("button").textContent="Tersimpan ✓",setTimeout((()=>{c.querySelector("button").textContent="Simpan"}),1600)},e.appendChild(c)}}else{const n=e.querySelector('[data-a="cancel"]');if(n&&!e.querySelector(".nk-otp-switch-btn")){const a=t.createElement("button");a.type="button",a.className="nk-otp-switch-btn",a.textContent="OTP lama? Batalkan & Ganti Negara Lain →",a.onclick=()=>{n.click(),setTimeout((()=>{const e=t.querySelector('[data-go="beli"]');e&&e.click()}),650)},e.appendChild(a)}}}))};e("#otpL")&&(new MutationObserver(l).observe(e("#otpL"),{childList:!0,subtree:!0}),l());const u=e("#sBuy");u&&new MutationObserver((()=>{if(!u.classList.contains("open"))return;const n=u.querySelector(".nk-exact-topup");n&&n.remove();const a=[...u.querySelectorAll(".cr")].find((t=>/sisa setelah beli/i.test(t.textContent)));if(!a)return;const o=a.querySelector("b")?a.querySelector("b").textContent:"";if(o.includes("-")){const n=parseInt(o.replace(/[^\d]/g,""),10)||1e3,a=Math.max(1e3,500*Math.ceil(n/500)),r=t.createElement("button");r.type="button",r.className="nk-exact-topup",r.textContent="Saldo kurang — Top Up Pas Rp "+a.toLocaleString("id-ID")+" via QRIS →",r.onclick=()=>{u.classList.remove("open");const n=t.querySelector("[data-dep]");n&&n.click(),setTimeout((()=>{const t=e("#dAmt");t&&(t.value=a,t.dispatchEvent(new Event("input",{bubbles:!0})))}),160)};const s=e("#bGo");s&&s.insertAdjacentElement("beforebegin",r)}})).observe(u,{attributes:!0,attributeFilter:["class"],childList:!0,subtree:!0})})();</script>
 
-<script id="nokos-v19-nav-sync">
+<script id="nokos-v18-60fps-engine">
 (()=>{
-  const d=document;
-  const sync=()=>{
-    const tin=d.getElementById('tin');if(!tin)return;
-    const ind=tin.querySelector('.ind');
-    const btns=Array.from(tin.querySelectorAll('.tb'));
-    const on=tin.querySelector('.tb.on')||btns[0];
-    if(!ind||!on||!btns.length)return;
-    const idx=Math.max(0,btns.indexOf(on));
-    const slotW=(tin.clientWidth-16)/btns.length;
-    const x=Math.round(idx*slotW);
-    ind.style.setProperty('--ind-x',x+'px');
-    ind.style.transform='translate3d('+x+'px,0,0)';
-    tin.classList.toggle('fab-active',on.classList.contains('fab'));
+  const d = document, w = window;
+
+  /* 1. GPU-Only Auto-Gliding Floating Nav Pill + Elevated Beli Orb Sync */
+  const syncNav = () => {
+    const tin = d.getElementById('tin');
+    if (!tin) return;
+    const ind = tin.querySelector('.ind');
+    const btns = Array.from(tin.querySelectorAll('.tb'));
+    const on = tin.querySelector('.tb.on') || btns[0];
+    if (!ind || !on) return;
+    const x = Math.round(on.offsetLeft - 6);
+    ind.style.width = Math.round(on.offsetWidth) + 'px';
+    ind.style.setProperty('--ind-x', x + 'px');
+    ind.style.transform = 'translate3d(' + x + 'px,0,0)';
+    tin.classList.toggle('fab-active', on.classList.contains('fab'));
   };
-  const tin=d.getElementById('tin');
-  if(tin){
-    new MutationObserver(()=>requestAnimationFrame(sync)).observe(tin,{subtree:true,attributes:true,attributeFilter:['class']});
-    tin.addEventListener('click',()=>requestAnimationFrame(sync),{passive:true});
+
+  const tin = d.getElementById('tin');
+  if (tin) {
+    new MutationObserver(() => requestAnimationFrame(syncNav))
+      .observe(tin, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    tin.addEventListener('click', () => requestAnimationFrame(syncNav), { passive: true });
   }
-  d.addEventListener('click',e=>{if(e.target.closest('[data-go],[data-bq],[data-hm]'))requestAnimationFrame(()=>setTimeout(sync,16))},{passive:true});
-  window.addEventListener('resize',()=>requestAnimationFrame(sync),{passive:true});
-  window.addEventListener('nok-app',()=>requestAnimationFrame(()=>setTimeout(sync,40)),{passive:true});
-  requestAnimationFrame(sync);setTimeout(sync,160);
+  d.addEventListener('click', e => {
+    if (e.target.closest('[data-go],[data-bq],[data-hm]')) {
+      requestAnimationFrame(() => setTimeout(syncNav, 16));
+    }
+  }, { passive: true });
+  w.addEventListener('resize', () => requestAnimationFrame(syncNav), { passive: true });
+  w.addEventListener('nok-app', () => requestAnimationFrame(() => setTimeout(syncNav, 40)), { passive: true });
+  requestAnimationFrame(syncNav);
+  setTimeout(syncNav, 180);
+
+  /* 2. rAF-Coalesced 60fps Scroll Handler (Floating Dock Auto-Compact) */
+  let lastY = 0, ticking = false;
+  const tabs = d.querySelector('.tabs');
+  w.addEventListener('scroll', () => {
+    if (ticking || !tabs) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = w.scrollY || 0;
+      if (w.innerWidth < 1024) {
+        if (y > 96 && y > lastY + 12) tabs.classList.add('compact');
+        else if (y < lastY - 8 || y < 44) tabs.classList.remove('compact');
+      } else {
+        tabs.classList.remove('compact');
+      }
+      lastY = y;
+      ticking = false;
+    });
+  }, { passive: true });
+
+  /* 3. iOS 26 Liquid Glass Touch Refraction Ripple (GPU-only, auto-cleanup) */
+  const BTN_SEL = '.btn,.lp-nav-cta,.nk-autopick-btn,.nk-promo-cta,.chip,.dial-pill,.nk-preset-chip,.lp-demo-chip,.glass.actb,.tin .tb.fab .orb';
+  d.addEventListener('pointerdown', e => {
+    const el = e.target.closest(BTN_SEL);
+    if (!el || d.documentElement.classList.contains('perf-lite')) return;
+    const rect = el.getBoundingClientRect();
+    const rip = d.createElement('span');
+    rip.className = 'nk-lg-rip';
+    rip.style.left = (e.clientX - rect.left) + 'px';
+    rip.style.top = (e.clientY - rect.top) + 'px';
+    el.appendChild(rip);
+    rip.addEventListener('animationend', () => rip.remove(), { once: true });
+    setTimeout(() => { if (rip.parentNode) rip.remove(); }, 600);
+  }, { passive: true });
+
+  /* 4. Single-Pass 60fps IntersectionObserver Scroll Reveal */
+  if ('IntersectionObserver' in w) {
+    const targets = d.querySelectorAll('.lp-feat,.lp-card,.lp-faq-item,.nk-promo-wrap');
+    const io = new IntersectionObserver(entries => {
+      for (const en of entries) {
+        if (en.isIntersecting) {
+          en.target.classList.add('is-in');
+          io.unobserve(en.target);
+        }
+      }
+    }, { rootMargin: '0px 0px -30px 0px', threshold: 0.06 });
+    targets.forEach((el, i) => {
+      if (el.getBoundingClientRect().top > w.innerHeight) {
+        el.classList.add('nk-rv');
+        el.style.transitionDelay = Math.min((i % 4) * 45, 160) + 'ms';
+        io.observe(el);
+      }
+    });
+  }
+
+  /* 5. Adaptive 60fps Guard (auto-enables .perf-lite if a budget phone drops frames) */
+  if (!d.documentElement.classList.contains('perf-lite') && !localStorage.getItem('nk_perf_manual')) {
+    let frames = 0, slow = 0, prev = performance.now();
+    const probe = now => {
+      const dt = now - prev;
+      prev = now;
+      frames++;
+      if (dt > 24 && dt < 250) slow++;
+      if (frames < 45) {
+        requestAnimationFrame(probe);
+      } else if (slow >= 14) {
+        d.documentElement.classList.add('perf-lite');
+      }
+    };
+    setTimeout(() => requestAnimationFrame(probe), 1200);
+  }
 })();
 </script>
 </body></html>
