@@ -986,6 +986,124 @@ body.mnt-on #mnt, #mnt.on { display: flex; }
 /* Toast (.toast.show) */
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 #toast.bad { background: var(--bad); color: #fff; }
+
+/* === v10.3 LIVE DEBUG BUGFIXES === */
+/* 1. Modal closing click-through shield & stacked button spacing */
+.bd.closing { opacity: 0; pointer-events: auto; }
+.sheet .btn.blk + .btn.blk { margin-top: 10px; }
+
+/* 2. Native checkbox reset for .sw2 toggles (Suara OTP, Notifikasi, Mode gelap) */
+input.sw2, .sw2 {
+  appearance: none; -webkit-appearance: none; margin: 0; padding: 0; border: 0;
+  cursor: pointer; outline: none; display: inline-block; vertical-align: middle;
+  position: relative; width: 46px; height: 26px; border-radius: 99px;
+  background: var(--line-strong); flex: none; transition: background 0.2s;
+}
+input.sw2::after, .sw2::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+  transition: transform 0.2s;
+}
+input.sw2:checked, .sw2.on { background: var(--accent); }
+input.sw2:checked::after, .sw2.on::after { transform: translateX(20px); }
+
+/* 3. Warna aksen row (.mr.pr) & color swatches (.pal) */
+.mr.pr { cursor: default; }
+.pal { display: flex; align-items: center; gap: 8px; flex: none; }
+.pal button {
+  width: 22px; height: 22px; min-width: 22px; min-height: 22px; padding: 0;
+  border-radius: 50%; background: var(--c, var(--accent));
+  border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14);
+  cursor: pointer; flex: none; transition: transform 0.15s, box-shadow 0.15s;
+}
+.pal button:hover { transform: scale(1.1); }
+.pal button.on {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c, var(--accent));
+}
+
+/* 4. Empty states (.no & .emp) — proper block separation & full grid width */
+.no {
+  grid-column: 1 / -1; width: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 26px 18px; text-align: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl);
+  box-shadow: var(--card-shadow); color: var(--ink-3);
+}
+.no .i { width: 26px; height: 26px; color: var(--accent); margin-bottom: 4px; opacity: 0.85; }
+.no b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.no small { display: block; font-size: 13px; color: var(--ink-3); line-height: 1.45; }
+.emp { grid-column: 1 / -1; width: 100%; }
+.emp b { display: block; font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+
+/* 5. Country flags (img.fl & span.fl fallback) + consistent star alignment (.nm / .fv) */
+img.fl {
+  display: block; width: 34px; height: 24px; border-radius: 6px;
+  object-fit: cover; flex: none; background: var(--surface-sub);
+  border: 1px solid var(--line);
+}
+span.fl {
+  display: inline-grid; place-items: center; width: 34px; height: 24px;
+  border-radius: 6px; flex: none; background: var(--accent-soft);
+  color: var(--accent); font-size: 11px; font-weight: 800; letter-spacing: 0.03em;
+  border: 1px solid var(--line);
+}
+.off .nm {
+  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+  min-width: 0; white-space: nowrap; overflow: hidden;
+}
+.off .nm .fv { margin-left: auto; flex: none; }
+.off .nm .dl, .off .nm .bdg { flex: none; }
+
+/* 6. Beli cepat pills wrap cleanly on desktop, subtle scroll space on mobile */
+@media (min-width: 768px) {
+  .fast { flex-wrap: wrap; overflow-x: visible; }
+}
+
+/* 7. Ensure sidebar active state is crisp & unmistakable */
+@media (min-width: 1024px) {
+  .tb.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .tb.fab.on { background: var(--accent); color: #ffffff; }
+}
+
+
+/* === v10.4 COMPLETE DYNAMIC CLASS COVERAGE === */
+.amts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 14px; }
+#quick { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 12px; }
+.ch {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; padding: 7px 12px; border-radius: var(--r-md);
+  background: var(--surface-sub); border: 1px solid var(--line);
+  font-size: 13px; font-weight: 700; color: var(--ink-2);
+  cursor: pointer; transition: background 0.16s, border-color 0.16s, color 0.16s;
+}
+.ch:hover { border-color: var(--accent); color: var(--accent); }
+.ch.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.ch .lg { width: 20px; height: 20px; border-radius: 6px; padding: 3px; font-size: 10px; }
+
+.cr {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px;
+}
+.cr:last-child { border-bottom: 0; }
+.cr span { color: var(--ink-3); font-weight: 500; }
+.cr b { font-weight: 700; color: var(--ink); font-family: var(--mono); text-align: right; }
+
+.btn.d {
+  background: var(--bad-bg); color: var(--bad);
+  border-color: rgba(239, 68, 68, 0.28); font-weight: 700;
+}
+.btn.d:hover { background: rgba(239, 68, 68, 0.16); border-color: var(--bad); }
+
+.ok, em.ok { color: var(--ok); font-weight: 700; font-style: normal; }
+.rb { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.rb .btn { flex: 1; min-height: 38px; font-size: 13px; }
+.rcf { text-align: center; font-size: 12px; color: var(--ink-3); margin: 14px 0 16px; }
+.glass { background: var(--surface); border: 1px solid var(--line); }
+.g { background: var(--surface); }
+span.fl { font-size: 17px; line-height: 1; }
+
 </style>
 </head>
 <body>
@@ -1014,7 +1132,11 @@ body.mnt-on #mnt, #mnt.on { display: flex; }
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-<symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 </defs></svg>
 
 
@@ -1463,7 +1585,7 @@ body.mnt-on #mnt, #mnt.on { display: flex; }
         <div class="av" id="pAv">U</div>
         <div class="pm">
           <b id="pU">Pengguna</b>
-          <button type="button" id="bId">ID: <span id="pId">-</span> · Salin</button>
+          <button type="button" id="bId"><span id="pId">-</span> · Salin</button>
         </div>
       </div>
       <div class="menu" id="menu">
@@ -1688,7 +1810,7 @@ const QK=[
 ['nf','Netflix']
 ];
 let tt;const toast=(m,bad)=>{const e=$('#toast');e.textContent=m;e.className='toast show'+(bad?' bad':'');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)};
-const open=id=>{$$('.bd.open').forEach(x=>x.id!==id&&x.classList.remove('open'));$('#'+id).classList.add('open')},shut=id=>{$('#'+id).classList.remove('open');if(id==='sDep')stopDep()};
+const open=id=>{$$('.bd.open').forEach(x=>x.id!==id&&x.classList.remove('open'));const el=$('#'+id);if(el){el.classList.remove('closing');el.classList.add('open')}},shut=id=>{const el=$('#'+id);if(el){el.classList.remove('open');el.classList.add('closing');setTimeout(()=>el.classList.remove('closing'),220)}if(id==='sDep')stopDep()};
 const copy=async(t,m)=>{if(!t)return;try{await navigator.clipboard.writeText(t);toast(m||'Disalin')}catch{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(m||'Disalin')}catch{toast('Gagal menyalin',1)}ta.remove()}};
 async function post(url,body,isApi){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-auth-token':tok()},body:JSON.stringify({...body,token:tok()}),signal:c.signal});const j=await r.json().catch(()=>({success:false,error:'Server error ('+r.status+')'}));if(isApi&&(r.status===401||/login dulu/i.test(j.error||''))){setTok('');showAuth()}return j}catch(e){return{success:false,net:true,error:e.name==='AbortError'?'Timeout, coba lagi':'Tidak ada koneksi'}}finally{clearTimeout(t)}}
 const api=(a,p={})=>post('/api/nokos',{action:a,...p},1),auth=(a,p={})=>post('/api/auth',{action:a,...p});
@@ -1697,7 +1819,8 @@ const GL={wa:'<path d="M12 5a7 7 0 0 0-6 10.5L5 19l3.6-.9A7 7 0 1 0 12 5z" fill=
 const lg=(c,n)=>{let b=BC[c];if(!b){let h=0;for(const x of c+n)h+=x.charCodeAt(0);b='hsl('+h*37%360+' 65% 52%)'}return'<span class="lg" style="background:'+b+'">'+(GL[c]?'<svg viewBox="0 0 24 24" width="100%" height="100%">'+GL[c]+'</svg>':esc((n||c||'?')[0].toUpperCase()))+'</span>'};
 const nk=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,'and').replace(/saint/g,'st').replace(/[^a-z]/g,'');
 let ISO=null;const iso=n=>{{const k0=String(n||'').toLowerCase().replace(/[^a-z]/g,'');if(NI[k0])return NI[k0]}if(!ISO){ISO={usa:'us',england:'gb',uk:'gb',drcongo:'cd',congo:'cg',macao:'mo',ivorycoast:'ci',czechrepublic:'cz',turkey:'tr',myanmar:'mm',kosovo:'xk',laos:'la',vietnam:'vn',russia:'ru',southkorea:'kr',northkorea:'kp',syria:'sy',iran:'ir',moldova:'md',tanzania:'tz',bolivia:'bo',venezuela:'ve',brunei:'bn',taiwan:'tw',hongkong:'hk',palestine:'ps'};try{const d=new Intl.DisplayNames(['en'],{type:'region'});for(let a=65;a<91;a++)for(let b=65;b<91;b++){const c=String.fromCharCode(a,b);let v;try{v=d.of(c)}catch{continue}if(v&&v!==c&&!ISO[nk(v)])ISO[nk(v)]=c.toLowerCase()}}catch{}}return ISO[nk(n)]};
-const flag=n=>{const c=iso(n);return c?'<img class="fl" loading="lazy" decoding="async" alt="" src="https://flagcdn.com/w80/'+c+'.png" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'fl\',textContent:\''+c.toUpperCase()+'\'}))">':'<span class="fl"></span>'};
+const flEm=c=>c&&c.length===2?String.fromCodePoint(...c.toUpperCase().split('').map(x=>127397+x.charCodeAt(0))):'🌐';
+const flag=n=>{const c=iso(n);return c?'<img class="fl" decoding="async" referrerpolicy="no-referrer" alt="'+c.toUpperCase()+'" src="https://flagcdn.com/w80/'+c+'.png" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'fl\',textContent:\''+flEm(c)+'\',title:\''+c.toUpperCase()+'\'}))">':'<span class="fl">🌐</span>'};
 const FB={};'0:ru:7:Russia;1:ua:380:Ukraine;2:kz:7:Kazakhstan;3:cn:86:China;4:ph:63:Philippines;5:mm:95:Myanmar;6:id:62:Indonesia;7:my:60:Malaysia;8:ke:254:Kenya;9:tz:255:Tanzania;10:vn:84:Vietnam;11:kg:996:Kyrgyzstan;12:us:1:USA;13:il:972:Israel;14:hk:852:Hong Kong;15:pl:48:Poland;16:gb:44:England;17:mg:261:Madagascar;18:cd:243:DR Congo;19:ng:234:Nigeria;20:mo:853:Macao;21:eg:20:Egypt;22:in:91:India;23:ie:353:Ireland;24:kh:855:Cambodia;25:la:856:Laos;26:ht:509:Haiti;27:ci:225:Ivory Coast;28:gm:220:Gambia;29:rs:381:Serbia;30:ye:967:Yemen;31:za:27:South Africa;32:ro:40:Romania;33:co:57:Colombia;34:ee:372:Estonia;35:az:994:Azerbaijan;36:ca:1:Canada;37:ma:212:Morocco;38:gh:233:Ghana;39:ar:54:Argentina;40:uz:998:Uzbekistan;41:cm:237:Cameroon;42:td:235:Chad;43:de:49:Germany;44:lt:370:Lithuania;45:hr:385:Croatia;46:se:46:Sweden;47:iq:964:Iraq;48:nl:31:Netherlands;49:lv:371:Latvia;50:at:43:Austria;51:by:375:Belarus;52:th:66:Thailand;53:sa:966:Saudi Arabia;54:mx:52:Mexico;55:tw:886:Taiwan;56:es:34:Spain;57:ir:98:Iran;58:dz:213:Algeria;59:si:386:Slovenia;60:bd:880:Bangladesh;61:sn:221:Senegal;62:tr:90:Turkey;63:cz:420:Czech Republic;64:lk:94:Sri Lanka;65:pe:51:Peru;66:pk:92:Pakistan;67:nz:64:New Zealand;68:gn:224:Guinea;69:ml:223:Mali;70:ve:58:Venezuela;71:et:251:Ethiopia;72:mn:976:Mongolia;73:br:55:Brazil;74:af:93:Afghanistan;75:ug:256:Uganda;76:ao:244:Angola;77:cy:357:Cyprus;78:fr:33:France;79:pg:675:Papua New Guinea;80:mz:258:Mozambique;81:np:977:Nepal;82:be:32:Belgium;83:bg:359:Bulgaria;84:hu:36:Hungary;85:md:373:Moldova;86:it:39:Italy;87:py:595:Paraguay;88:hn:504:Honduras;89:tn:216:Tunisia;90:ni:505:Nicaragua;91:tl:670:Timor-Leste;92:bo:591:Bolivia;93:cr:506:Costa Rica;94:gt:502:Guatemala;95:ae:971:UAE;96:zw:263:Zimbabwe;97:pr:1:Puerto Rico;98:sd:249:Sudan;99:tg:228:Togo;100:kw:965:Kuwait;101:sv:503:El Salvador;102:ly:218:Libya;103:jm:1:Jamaica;104:tt:1:Trinidad and Tobago;105:ec:593:Ecuador;106:sz:268:Eswatini;107:om:968:Oman;108:ba:387:Bosnia and Herzegovina;109:do:1:Dominican Republic;110:sy:963:Syria;111:qa:974:Qatar;112:pa:507:Panama;113:cu:53:Cuba;114:mr:222:Mauritania;115:sl:232:Sierra Leone;116:jo:962:Jordan;117:pt:351:Portugal;118:bb:1:Barbados;119:bi:257:Burundi;120:bj:229:Benin;121:bn:673:Brunei;122:bs:1:Bahamas;123:bw:267:Botswana;124:bz:501:Belize;125:cf:236:Central African Republic;126:dm:1:Dominica;127:gd:1:Grenada;128:ge:995:Georgia;129:gr:30:Greece;130:gw:245:Guinea-Bissau;131:gy:592:Guyana;132:is:354:Iceland;133:km:269:Comoros;134:kn:1:Saint Kitts and Nevis;135:lr:231:Liberia;136:ls:266:Lesotho;137:mw:265:Malawi;138:na:264:Namibia;139:ne:227:Niger;140:rw:250:Rwanda;141:sk:421:Slovakia;142:sr:597:Suriname;143:tj:992:Tajikistan;144:mc:377:Monaco;145:bh:973:Bahrain;147:zm:260:Zambia;148:am:374:Armenia;149:so:252:Somalia;150:cg:242:Congo;151:cl:56:Chile;152:bf:226:Burkina Faso;153:lb:961:Lebanon;154:ga:241:Gabon;155:al:355:Albania;156:uy:598:Uruguay;157:mu:230:Mauritius;158:bt:975:Bhutan;159:mv:960:Maldives;161:tm:993:Turkmenistan;163:fi:358:Finland;165:lu:352:Luxembourg;171:me:382:Montenegro;172:dk:45:Denmark;173:ch:41:Switzerland;174:no:47:Norway;175:au:61:Australia;176:er:291:Eritrea;177:ss:211:South Sudan;182:jp:81:Japan;183:mk:389:North Macedonia;184:sc:248:Seychelles;186:cv:238:Cape Verde;187:us:1:USA;188:ps:970:Palestine;189:fj:679:Fiji;190:kr:82:South Korea;196:sg:65:Singapore'.split(';').forEach(x=>{const a=x.split(':');FB[a[0]]={i:a[1],d:'+'+a[2],n:a[3]}});const NI={};Object.values(FB).forEach(v=>NI[v.n.toLowerCase().replace(/[^a-z]/g,'')]=v.i);const cname=(id,n)=>(n&&!/^negara\s*#?\s*\d+$/i.test(String(n).trim())?n:'')||S.cn[id]||(FB[id]&&FB[id].n)||'Negara #'+id,dial=id=>DIAL[id]||S.pref[id]||(FB[id]&&FB[id].d)||byName(S.cn[id]);const DT={};'AD376 AE971 AF93 AL355 AM374 AO244 AR54 AT43 AU61 AZ994 BA387 BD880 BE32 BF226 BG359 BH973 BI257 BJ229 BN673 BO591 BR55 BT975 BW267 BY375 BZ501 CA1 CD243 CF236 CG242 CH41 CI225 CL56 CM237 CN86 CO57 CR506 CU53 CV238 CY357 CZ420 DE49 DJ253 DK45 DO1 DZ213 EC593 EE372 EG20 ER291 ES34 ET251 FI358 FJ679 FR33 GA241 GB44 GE995 GH233 GM220 GN224 GQ240 GR30 GT502 GW245 GY592 HK852 HN504 HR385 HT509 HU36 ID62 IE353 IL972 IN91 IQ964 IR98 IS354 IT39 JM1 JO962 JP81 KE254 KG996 KH855 KM269 KP850 KR82 KW965 KZ7 LA856 LB961 LK94 LR231 LS266 LT370 LU352 LV371 LY218 MA212 MD373 ME382 MG261 MK389 ML223 MM95 MN976 MO853 MR222 MT356 MU230 MV960 MW265 MX52 MY60 MZ258 NA264 NE227 NG234 NI505 NL31 NO47 NP977 NZ64 OM968 PA507 PE51 PG675 PH63 PK92 PL48 PS970 PT351 PY595 QA974 RO40 RS381 RU7 RW250 SA966 SD249 SE46 SG65 SI386 SK421 SL232 SN221 SO252 SR597 SS211 SV503 SY963 SZ268 TD235 TG228 TH66 TJ992 TL670 TM993 TN216 TR90 TW886 TZ255 UA380 UG256 US1 UY598 UZ998 VE58 VN84 XK383 YE967 ZA27 ZM260 ZW263'.split(' ').forEach(x=>DT[x.slice(0,2)]=x.slice(2));const byName=n=>{const c=n&&iso(n);return c&&DT[c.toUpperCase()]?'+'+DT[c.toUpperCase()]:''};
 const cu=(e,a,b)=>{cancelAnimationFrame(e._r);if(matchMedia('(prefers-reduced-motion:reduce)').matches||a===b||!e.dataset.s){e.textContent=rp(b);e.dataset.s=1;return}const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/700);e.textContent=rp(Math.round(a+(b-a)*(1-Math.pow(1-p,4))));if(p<1)e._r=requestAnimationFrame(f)})(t0)};
 const setBal=n=>{const o=S.bal||0;S.bal=Math.max(0,Math.round(+n||0));$$('[data-bal]').forEach(e=>cu(e,o,S.bal))};
@@ -1714,7 +1837,7 @@ if(r.isAdmin){location.href=r.redirect||'/admin.html';return}
 if(!r.token||!r.user){E.hidden=false;E.textContent='Respons server tidak valid';return}
 setTok(r.token);setUser(r.user);S.ref=r.user.referralCode||r.referralCode||'';try{localStorage.removeItem('nok_ref')}catch{}showApp();boot();ensureWa();toast(S.mode==='login'?'Berhasil masuk':'Akun dibuat')};
 $('#aEye').onclick=()=>{const i=$('#aP');i.type=i.type==='password'?'text':'password'};
-$('#bOut').onclick=async()=>{await auth('logout');setTok('');try{localStorage.removeItem(AK)}catch{};S.act=null;S.hist=[];shut('sOut');showAuth()};
+$('#bOut').onclick=async(e)=>{if(e){e.preventDefault();e.stopPropagation();}try{await auth('logout')}catch{}setTok('');try{localStorage.removeItem(AK)}catch{};S.act=null;S.hist=[];shut('sOut');showAuth()};
 const TABS=[
 'home',
 'riw',
@@ -1722,7 +1845,7 @@ const TABS=[
 'otp',
 'prof'
 ],ID={home:'tHome',beli:'tBeli',otp:'tOtp',riw:'tRiw',prof:'tProf'};
-function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));history.scrollRestoration='manual';const up=()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0};up();requestAnimationFrame(up);if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct();renderHome()}
+function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));history.scrollRestoration='manual';const up=()=>{document.documentElement.scrollTop=0;document.body.scrollTop=0};up();requestAnimationFrame(up);if(t==='beli'&&!S.rows.length&&!S.loading)loadPrices();if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct();renderHome()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-theme-btn]'))toggleTheme();const q=e.target.closest('[data-bq]');if(q){pick(q.dataset.bq,q.dataset.n);go('beli')}});
 function renderHome(){if(!$('#tHome'))return;const F=$('#fast');if(!F.innerHTML)F.innerHTML=QK.slice(0,8).map(q=>'<button data-bq="'+q[0]+'" data-n="'+q[1]+'">'+lg(q[0],q[1])+'<span>'+q[1]+'</span></button>').join('');const set=(s,v)=>{const e=$(s);if(e&&e.textContent!==String(v))e.textContent=v};
 const hr=new Date().getHours();set('#hGreet','Selamat '+(hr<11?'pagi':hr<15?'siang':hr<18?'sore':'malam'));set('#hAv',(S.user||'?')[0].toUpperCase());
@@ -1741,7 +1864,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-find]')){go('be
 setInterval(()=>{if(S.tab==='home'&&!document.hidden&&!$('#vApp').hidden)renderHome()},1000);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hm]');if(!b)return;const k=b.dataset.hm;if(k==='ref'){go('prof');const m=$('#menu [data-m="info"]');m&&m.click()}else if(k==='cs'){window.open('https://wa.me/'+((S.waCs||'').replace(/\D/g,'')||'6283829596033')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener')}else{go('prof');const m=$('#menu [data-m="syarat"]');m&&m.click()}});
 function showApp(){document.body.classList.add('in');dispatchEvent(new Event('nok-app'));$('#vAuth').hidden=true;$('#vApp').hidden=false;$('#wU').textContent=S.user||'—';go(S.tab);renderSvc();renderQuick();renderPrio();try{refreshShopSettings()}catch{}}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const b=e.target.closest('.bd');if(b&&!b.hasAttribute('data-lock')&&(e.target===b||e.target.closest('[data-x]')))shut(b.id);else if(b&&b.hasAttribute('data-lock')&&e.target.closest('[data-x]'))shut(b.id);const d=e.target.closest('[data-dep]');if(d)openDep()});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const b=e.target.closest('.bd');if(b&&!b.hasAttribute('data-lock')&&(e.target===b||e.target.closest('[data-x]'))){e.preventDefault();e.stopPropagation();shut(b.id);return}else if(b&&b.hasAttribute('data-lock')&&e.target.closest('[data-x]')){e.preventDefault();e.stopPropagation();shut(b.id);return}const d=e.target.closest('[data-dep]');if(d)openDep()});
 function renderSvc(){$('#sLg').innerHTML=lg(S.svc.code,S.svc.name);$('#sNm').textContent=S.svc.name;const on=!!SFAV[S.svc.code];$('#bSFav').classList.toggle('on',on);$('#bSFav span').textContent=on?'Favorit · ketuk untuk hapus':'Jadikan favorit'}
 function renderQuick(){const seen={},out=[];const add=(c,n)=>{if(!c||seen[c])return;seen[c]=1;out.push([c,n||c])};Object.keys(SFAV).forEach(c=>add(c,SFAV[c]));RECENT.forEach(x=>add(x.code,x.name));QK.forEach(q=>add(q[0],q[1]));
 $('#quick').innerHTML=out.slice(0,14).map(q=>'<button class="ch'+(S.svc.code===q[0]?' on':'')+'" data-sc="'+esc(q[0])+'" data-sn="'+esc(q[1])+'">'+lg(q[0],q[1])+esc(q[1])+'</button>').join('')}
@@ -1753,11 +1876,11 @@ function drawSvc(q){q=q.toLowerCase();let l=S.services.filter(s=>!q||s.name.toLo
 $('#svL').onclick=e=>{const b=e.target.closest('[data-sc]');if(b){pick(b.dataset.sc,b.dataset.sn);shut('sSvc')}};
 $('#bSFav').onclick=()=>{const c=S.svc.code;if(SFAV[c]){delete SFAV[c];toast('Dihapus dari favorit')}else{SFAV[c]=S.svc.name;toast('Ditambahkan ke favorit')}LS.set('nokstore_sfavs_v1',SFAV);renderSvc();renderQuick()};
 $('#sgSv').onclick=e=>{const b=e.target.closest('[data-sv]');if(!b)return;if(b.dataset.sv==='s3'&&!isPrioUnlocked()){const a=prioAccess();toast(a.reason==='force_close'?'Prioritas Noko ditutup sementara oleh admin.':'Deposit total '+rp(PRIO_TARGET)+' atau tunggu Jumat. Progres: '+rp(getPrioProg()),1);renderPrio();return}S.server=b.dataset.sv;$$('#sgSv button').forEach(x=>x.classList.toggle('on',x===b));loadPrices()};
-async function loadCatalog(){const sv=S.server;const[a,c,d]=await Promise.all([api('getServices',{server:sv}),api('getCountries',{server:sv}),api('getDepositConfig')]);
-if(a.success&&Array.isArray(a.data))S.services=a.data;
-if(c.success&&Array.isArray(c.data))c.data.forEach(x=>{S.cn[x.id]=x.name;if(x.prefix)S.pref[x.id]=String(x.prefix).startsWith('+')?x.prefix:'+'+x.prefix});
-if(d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.waCs=String(d.data.waCs);S.bonus=[];if(d.data.paidDepositTotal!=null)applyPrioServerTotal(d.data.paidDepositTotal)}
-renderSvc();await loadPrices()}
+async function loadCatalog(){const sv=S.server;renderSvc();const pLoad=loadPrices();const[a,c,d]=await Promise.all([api('getServices',{server:sv}).catch(()=>({})),api('getCountries',{server:sv}).catch(()=>({})),api('getDepositConfig').catch(()=>({}))]);
+if(a&&a.success&&Array.isArray(a.data))S.services=a.data;
+if(c&&c.success&&Array.isArray(c.data))c.data.forEach(x=>{S.cn[x.id]=x.name;if(x.prefix)S.pref[x.id]=String(x.prefix).startsWith('+')?x.prefix:'+'+x.prefix});
+if(d&&d.success&&d.data){if(Array.isArray(d.data.presets))S.presets=d.data.presets.map(Number);if(d.data.waCs)S.waCs=String(d.data.waCs);S.bonus=[];if(d.data.paidDepositTotal!=null)applyPrioServerTotal(d.data.paidDepositTotal)}
+renderSvc();await pLoad;if(S.rows.length)offers()}
 const norm=r=>{if(!r||r.success===false||r.data==null)return null;const d=r.data,l=Array.isArray(d)?d:Array.isArray(d.rows)?d.rows:Array.isArray(d.list)?d.list:null;return l&&l.map(x=>{const o={...x};if(o.countryId==null)o.countryId=o.country;if(o.count==null)o.count=o.stock;if(o.priceIdr==null)o.priceIdr=o.price??o.cost;if(!o.countryName&&S.cn[o.countryId])o.countryName=S.cn[o.countryId];return o})};
 let pSeq=0;async function loadPrices(){const n=++pSeq;S.loading=true;S.fail='';offers();let rows=null,err='';for(let i=0;i<2&&!rows;i++){const r=await api('getPrices',{service:S.svc.code,server:S.server});if(n!==pSeq)return;rows=norm(r);if(!rows){err=(r&&r.error)||'Harga belum bisa dimuat.';if(!i)await new Promise(z=>setTimeout(z,600))}}
 S.loading=false;if(rows)S.rows=rows;else{S.rows=[];S.fail=err}offers()}
@@ -1914,7 +2037,7 @@ const sw=(id,v)=>'<input type="checkbox" class="sw2" id="'+id+'"'+(v?' checked':
 $('#menu').innerHTML=R('#007aff','user','Informasi akun','Username, ID, dan kode referral','info')+R('#0ea5e9','clock','Riwayat transaksi','Pembelian nomor dan top up','hist')
 +R('#ff2d55','bell','Suara OTP','Bunyi saat kode masuk','snd',sw('pSnd',PR.sound))+R('#0d9488','bell','Notifikasi browser','Kabari saat OTP diterima','ntf',sw('pNtf',PR.notif))
 +'<div class="mr pr"><span class="mic" style="background:linear-gradient(135deg,#0ea5e9,#007aff)">'+I('star')+'</span><span><b>Warna aksen</b><small>Warna tampilan</small></span><div class="pal">'+ACC.map((c,i)=>'<button style="--c:'+c[0]+'" aria-label="Warna '+(i+1)+'"></button>').join('')+'</div></div>'
-+R('#0066e6','moon','Mode gelap','Tampilan terang atau gelap','thm',sw('pThm',document.documentElement.classList.contains('dark')))+R('#ff3b30','help','Buat laporan','Kirim keluhan ke admin','rep')+R('#007aff','help','Cara pakai','Langkah beli nomor dan OTP','cara')+R('#ff9500','help','FAQ','Pertanyaan umum','faq')+R('#34c759','doc','Syarat & Ketentuan','Aturan layanan','syarat')+R('#0284c7','shield','Privasi','Data dan keamanan','privasi')
++R('#0066e6','moon','Mode gelap','Tampilan terang atau gelap','thm',sw('pThm',document.documentElement.classList.contains('dark')))+R('#ff3b30','help','Buat laporan','Kirim keluhan ke admin','rep')+R('#007aff','book','Cara pakai','Langkah beli nomor dan OTP','cara')+R('#ff9500','help','FAQ','Pertanyaan umum','faq')+R('#34c759','doc','Syarat & Ketentuan','Aturan layanan','syarat')+R('#0284c7','shield','Privasi','Data dan keamanan','privasi')
 +(S.wa?R('#25d366','msg','CS WhatsApp','Hubungi bantuan','cs'):'')+(!standalone()&&(deferred||/iphone|ipad|ipod/i.test(navigator.userAgent))?R('#ff2d55','dl','Pasang aplikasi','Buka dari layar utama','pwa'):'');
 setAcc(LS.get('nok_acc',0))}
 $('#menu').onclick=e=>{const p=e.target.closest('.pal button');if(p)return setAcc([...p.parentNode.children].indexOf(p));
@@ -2012,7 +2135,7 @@ setAcc(LS.get('nok_acc',0));loadMe();
   window.addEventListener('nok-app', closeAuth);
   $('#aW')?.addEventListener('click', e => { const b = e.target.closest('[data-amode]'); if (b) openAuth(b.dataset.amode); });
   modal?.addEventListener('click', e => { if (e.target === modal) closeAuth(); });
-  d.addEventListener('keydown', e => { if (e.key === 'Escape') closeAuth(); });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAuth(); d.querySelectorAll('.bd.open:not([data-lock])').forEach(b => { b.classList.remove('open'); b.classList.add('closing'); setTimeout(() => b.classList.remove('closing'), 220); }); } });
   if (new URLSearchParams(location.search).get('ref')) setTimeout(() => openAuth('register'), 220);
 
   // Landing Page Interactive SIM Simulator (Real verified NokosReceh prices)
