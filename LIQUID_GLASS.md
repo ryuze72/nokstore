@@ -1,21 +1,37 @@
-# Liquid Glass Upgrade
+# Liquid Glass Full Rewrite (In Progress)
 
-Stack yang dipakai sesuai rekomendasi:
+Stack yang dipakai:
 
-- React + TypeScript
-- CSS Advanced (material system, specular, noise)
-- Three.js + GLSL (refraksi real-time)
-- Framer Motion (spring motion)
+- **React 19 + TypeScript** (Next.js App Router)
+- **CSS Advanced** (material system, directional specular, layered edges)
+- **Three.js + GLSL** (real-time refraction & distortion)
+- **Framer Motion** (spring / liquid motion)
 
-## File yang sudah ada
+## Yang sudah di-push
 
-- `public/liquid-glass-react.html` → demo self-contained (langsung buka di browser)
-- `src/liquid/` → komponen React + TS siap dipakai
+| Path | Deskripsi |
+|------|-----------|
+| `public/liquid-glass-react.html` | Demo self-contained (buka langsung di browser) |
+| `src/liquid/GlassCard.tsx` | Komponen glass card + specular + spring |
+| `src/liquid/WebGLRefraction.tsx` | Layer Three.js + GLSL refraksi |
+| `src/liquid/glass.css` | CSS material system |
+| `src/app/liquid/page.tsx` | Halaman Next.js `/liquid` |
+| `package.json` | Sudah include `three`, `framer-motion`, `@types/three` |
 
-## Cara lanjut full rewrite
+## Cara jalanin
 
-1. Install deps: `npm i react react-dom three framer-motion @types/three`
-2. Import `GlassCard` dan `WebGLRefraction` di halaman utama
-3. Ganti layer glass yang lama dengan komponen baru
+```bash
+npm install
+npm run dev
+```
 
-Enhanced vanilla version (fixed backdrop-filter + SVG noise + WebGL) ada di local, siap di-push sebagai `public/index-liquid.html` kalau lu mau replace index sekarang.
+Buka: `http://localhost:3000/liquid`
+
+## Next steps (full rewrite)
+
+1. Pindahkan logic OTP / beli / riwayat dari `public/index.html` ke komponen React
+2. Ganti semua glass surface lama dengan `<GlassCard>`
+3. Aktifkan WebGL refraction di background utama
+4. Replace `public/index.html` dengan versi enhanced atau route Next.js
+
+Enhanced vanilla Liquid Glass (fixed backdrop-filter + SVG noise + Three.js layer) siap di-push sebagai `public/index-liquid.html` kapan saja.
