@@ -1,4 +1,4 @@
-/* Redirect ke /admin jika login sebagai admin dari halaman utama */
+/* Redirect ke /admin jika login sebagai admin */
 (function () {
   var origFetch = window.fetch;
   window.fetch = function (input, init) {
@@ -7,8 +7,8 @@
     if (url.indexOf("/api/auth") === -1) return p;
     return p.then(function (res) {
       return res.clone().json().then(function (j) {
-        if (j && j.success && j.isAdmin && j.redirect) {
-          setTimeout(function () { location.href = j.redirect; }, 300);
+        if (j && j.success && (j.isAdmin || (j.user && j.user.role === "admin"))) {
+          setTimeout(function () { location.href = "/admin"; }, 200);
         }
         return res;
       }).catch(function () { return res; });
