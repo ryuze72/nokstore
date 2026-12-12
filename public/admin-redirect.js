@@ -1,6 +1,6 @@
 /* Face ID gate: faceid/faceid langsung scan; login admin wajib Face ID */
 (function () {
-  var SECRET = "/nkr-x7f3k9m2";
+  var SECRET = "/x7f3k9m2-console.html";
 
   function b64url(buf) {
     var bytes = new Uint8Array(buf);
