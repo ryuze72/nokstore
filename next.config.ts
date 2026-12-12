@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/admin", destination: "/", permanent: false },
       { source: "/admin/:path*", destination: "/", permanent: false },
-      { source: "/admin.html", destination: "/", permanent: false },
+      
     ];
   },
 };
