@@ -1,0 +1,53 @@
+/**
+ * Admin email OTP (2-step). Code stored in Redis, sent to fixed email.
+ */
+import { getRedis, hasRedis } from "./redis";
+
+const OTP_KEY = "admin:otp:code";
+const OTP_TTL = 300; // 5 menit
+export const ADMIN_EMAIL = "akunwarnet62@gmail.com";
+
+export function generateOtp(): string {
+  const n = Math.floor(100000 + Math.random() * 900000);
+  return String(n);
+}
+
+export async function saveOtp(code: string) {
+  if (!hasRedis()) throw new Error("Redis belum di-set");
+  await getRedis()!.set(OTP_KEY, code, { ex: OTP_TTL });
+}
+
+export async function verifyOtp(input: string): Promise<boolean> {
+  if (!hasRedis()) return false;
+  const stored = await getRedis()!.get<string>(OTP_KEY);
+  if (!stored || stored !== String(input || "").trim()) return false;
+  await getRedis()!.del(OTP_KEY);
+  return true;
+}
+
+export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?: string }> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    return { ok: false, error: "RESEND_API_KEY belum di-set di Vercel" };
+  }
+
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: "NokosReceh Admin <noreply@nokos.co.id>",
+      to: [ADMIN_EMAIL],
+      subject: "Kode verifikasi Admin NokosReceh",
+      text: `Kode verifikasi admin kamu: ${code}\n\nKode berlaku 5 menit. Jangan bagikan ke siapapun.`,
+    }),
+  });
+
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    return { ok: false, error: `Gagal kirim email: ${t || res.status}` };
+  }
+  return { ok: true };
+}
