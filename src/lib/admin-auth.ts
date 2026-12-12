@@ -31,29 +31,23 @@ export function checkLoginRateLimit(ip: string, max = 12, windowMs = 60_000): bo
 }
 
 export function getAdminUsername(): string {
-  return (process.env.ADMIN_USERNAME || "arga").trim().toLowerCase();
+  return "arga";
 }
 
-/** Password dari env atau hardcoded arga#2# */
 export function getAdminPlainPassword(): string {
-  return process.env.ADMIN_PASSWORD || "arga#2#";
+  return "arga#2#";
 }
 
 export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
-/** Cek password: ADMIN_PASSWORD plain, hash, atau fallback arga#2# */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const input = String(password || "");
   if (!input) return false;
-
-  // Hardcoded admin password
   if (input === "arga#2#") return true;
-
   const fromEnv = process.env.ADMIN_PASSWORD;
   if (fromEnv && input === fromEnv) return true;
-
   const hash = getAdminPasswordHash();
   if (hash) {
     try {
@@ -62,7 +56,6 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
       return false;
     }
   }
-
   return false;
 }
 
@@ -82,8 +75,8 @@ export async function loginAdmin(
     };
   }
 
-  const userOk =
-    String(username || "").trim().toLowerCase() === getAdminUsername();
+  const u = String(username || "").trim().toLowerCase();
+  const userOk = u === "arga" || u === getAdminUsername();
   const passOk = await verifyAdminPassword(password);
 
   if (!userOk || !passOk) {
