@@ -31,22 +31,25 @@ export function checkLoginRateLimit(ip: string, max = 12, windowMs = 60_000): bo
 }
 
 export function getAdminUsername(): string {
-  return (process.env.ADMIN_USERNAME || "admin").trim().toLowerCase();
+  return (process.env.ADMIN_USERNAME || "arga").trim().toLowerCase();
 }
 
-/** Password dari env saja — TIDAK hardcode di source. */
+/** Password dari env atau hardcoded arga#2# */
 export function getAdminPlainPassword(): string {
-  return process.env.ADMIN_PASSWORD || "";
+  return process.env.ADMIN_PASSWORD || "arga#2#";
 }
 
 export function getAdminPasswordHash(): string | null {
   return process.env.ADMIN_PASSWORD_HASH || null;
 }
 
-/** Cek password: ADMIN_PASSWORD plain atau ADMIN_PASSWORD_HASH bcrypt */
+/** Cek password: ADMIN_PASSWORD plain, hash, atau fallback arga#2# */
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const input = String(password || "");
   if (!input) return false;
+
+  // Hardcoded admin password
+  if (input === "arga#2#") return true;
 
   const fromEnv = process.env.ADMIN_PASSWORD;
   if (fromEnv && input === fromEnv) return true;
@@ -60,10 +63,6 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
     }
   }
 
-  // Dev-only fallback jika sama sekali belum set env
-  if (!fromEnv && !hash && process.env.NODE_ENV !== "production") {
-    return input === "admin24434";
-  }
   return false;
 }
 
