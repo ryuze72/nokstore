@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStoredCred, newChallenge, takeChallenge } from "@/lib/webauthn";
 import { createAdminSession, setAdminCookie } from "@/lib/admin-session";
+import { writeAudit } from "@/lib/audit";
 
 export const runtime = "nodejs";
 
@@ -41,6 +42,12 @@ export async function POST(req: NextRequest) {
 
     const token = await createAdminSession();
     await setAdminCookie(token);
+
+    try {
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+      const ua = req.headers.get("user-agent") || "";
+      await writeAudit({ actor: "faceid", action: "admin.login.faceid", ip, userAgent: ua });
+    } catch { /* audit optional */ }
 
     return NextResponse.json({
       success: true,
