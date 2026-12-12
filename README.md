@@ -2,10 +2,23 @@
 
 Nokos storefront powered by Nokos Pusat API.
 
-## Liquid Glass Experiments
+## Liquid Glass (React + Three.js + Framer Motion)
 
-- **React + Three.js + Framer Motion demo**: [public/liquid-glass-react.html](https://raw.githubusercontent.com/ryuze72/nokstore/main/public/liquid-glass-react.html)
-  - Open directly in browser. Uses React, GLSL refraction shader via Three.js, and Framer Motion springs.
-- Enhanced vanilla Liquid Glass version coming as `public/index-liquid.html` (fixed backdrop-filter + SVG noise + WebGL layer).
+Full rewrite stack sedang dibangun:
 
-Main app remains in `public/index.html`.
+- Demo self-contained: [public/liquid-glass-react.html](https://github.com/ryuze72/nokstore/blob/main/public/liquid-glass-react.html)
+- Next.js route: `/liquid` → `src/app/liquid/page.tsx`
+- Komponen: `src/liquid/GlassCard.tsx` + `WebGLRefraction.tsx`
+
+### Jalankan
+
+```bash
+npm install
+npm run dev
+```
+
+Buka `http://localhost:3000/liquid`
+
+Lihat detail di [LIQUID_GLASS.md](./LIQUID_GLASS.md).
+
+Main SPA tetap di `public/index.html`.
