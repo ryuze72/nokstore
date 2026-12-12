@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminRequest } from "@/lib/admin-auth";
-import { getStoredCred, saveCred, newChallenge, takeChallenge, fromB64url } from "@/lib/webauthn";
+import { getStoredCred, saveCred, newChallenge } from "@/lib/webauthn";
 
 export const runtime = "nodejs";
 
@@ -26,14 +26,20 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
 
   try {
+    const existing = await getStoredCred();
+    if (existing) {
+      return NextResponse.json(
+        { success: false, error: "Face ID sudah terdaftar. Hanya 1 yang diizinkan." },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
-    const { id, publicKey, attestation } = body || {};
+    const { id, publicKey } = body || {};
     if (!id || !publicKey) {
       return NextResponse.json({ success: false, error: "Data credential kurang" }, { status: 400 });
     }
 
-    // Verify challenge was consumed by client (client must have called GET first)
-    // For registration we accept the credential and store it.
     await saveCred({
       id: String(id),
       publicKey: String(publicKey),
@@ -41,7 +47,7 @@ export async function POST(req: NextRequest) {
       createdAt: Date.now(),
     });
 
-    return NextResponse.json({ success: true, message: "Face ID terdaftar" });
+    return NextResponse.json({ success: true, message: "Face ID terdaftar (hanya 1)" });
   } catch (e) {
     return NextResponse.json({ success: false, error: String(e) }, { status: 500 });
   }
