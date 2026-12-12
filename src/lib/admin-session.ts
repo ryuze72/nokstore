@@ -5,8 +5,11 @@ const COOKIE = "nok_admin_session";
 const IDLE_MS = 1000 * 60 * 60 * 8; // 8 jam
 
 function secretKey() {
-  const s = process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || "dev-only-change-me";
-  return new TextEncoder().encode(s.padEnd(32, "0").slice(0, 64));
+  const s = process.env.ADMIN_SESSION_SECRET;
+  if (!s || s.length < 32) {
+    throw new Error("ADMIN_SESSION_SECRET must be set and at least 32 characters");
+  }
+  return new TextEncoder().encode(s.slice(0, 64));
 }
 
 export type AdminSession = {
