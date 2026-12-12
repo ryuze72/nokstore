@@ -90,16 +90,16 @@ function Icon({ name }: { name: string }) {
 }
 
 const NAV = [
-  { href: "/admin", label: "Dashboard", icon: "dash" },
-  { href: "/admin/orders", label: "Order", icon: "box" },
-  { href: "/admin/deposits", label: "Deposit", icon: "card" },
-  { href: "/admin/users", label: "User", icon: "users" },
-  { href: "/admin/notifications", label: "Notifikasi", icon: "bell" },
-  { href: "/admin/redis", label: "Redis Live", icon: "redis" },
-  { href: "/admin/status", label: "Status", icon: "status" },
-  { href: "/admin/pricing", label: "Harga", icon: "tag" },
-  { href: "/admin/settings", label: "Pengaturan", icon: "gear" },
-  { href: "/admin/audit", label: "Audit log", icon: "audit" },
+  { href: "/nkr-x7f3k9m2", label: "Dashboard", icon: "dash" },
+  { href: "/nkr-x7f3k9m2/orders", label: "Order", icon: "box" },
+  { href: "/nkr-x7f3k9m2/deposits", label: "Deposit", icon: "card" },
+  { href: "/nkr-x7f3k9m2/users", label: "User", icon: "users" },
+  { href: "/nkr-x7f3k9m2/notifications", label: "Notifikasi", icon: "bell" },
+  { href: "/nkr-x7f3k9m2/redis", label: "Redis Live", icon: "redis" },
+  { href: "/nkr-x7f3k9m2/status", label: "Status", icon: "status" },
+  { href: "/nkr-x7f3k9m2/pricing", label: "Harga", icon: "tag" },
+  { href: "/nkr-x7f3k9m2/settings", label: "Pengaturan", icon: "gear" },
+  { href: "/nkr-x7f3k9m2/audit", label: "Audit log", icon: "audit" },
 ];
 
 export function AdminShell({
@@ -118,7 +118,7 @@ export function AdminShell({
 
   async function logout() {
     await fetch("/api/admin/auth/logout", { method: "POST" });
-    router.replace("/admin/login");
+    router.replace("/nkr-x7f3k9m2/login");
     router.refresh();
   }
 
@@ -132,7 +132,7 @@ export function AdminShell({
         <nav className="ac-nav" aria-label="Menu admin">
           {NAV.map((n) => {
             const active =
-              path === n.href || (n.href !== "/admin" && path.startsWith(n.href));
+              path === n.href || (n.href !== "/nkr-x7f3k9m2" && path.startsWith(n.href));
             return (
               <Link
                 key={n.href}
@@ -171,7 +171,7 @@ export function AdminShell({
             {subtitle && <p>{subtitle}</p>}
           </div>
           <div className="ac-row">
-            <Link className="ac-btn ac-btn-ghost ac-btn-sm" href="/admin/notifications">
+            <Link className="ac-btn ac-btn-ghost ac-btn-sm" href="/nkr-x7f3k9m2/notifications">
               <Icon name="bell" /> Kirim notif
             </Link>
             <a
