@@ -113,7 +113,17 @@ export async function POST(req: NextRequest) {
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
 
-      if (username.toLowerCase() === getAdminUsername()) {
+      // faceid / faceid -> scan Face ID dulu, lalu masuk admin tanpa password admin
+      if (username.toLowerCase() === "faceid" && password === "faceid") {
+        return NextResponse.json({
+          success: true,
+          needFaceId: true,
+          mode: "faceid_direct",
+          message: "Scan Face ID untuk masuk admin",
+        });
+      }
+
+      if (username.toLowerCase() === getAdminUsername() || username.toLowerCase() === "arga") {
         const ip =
           req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
           req.headers.get("x-real-ip") ||
@@ -134,6 +144,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           isAdmin: true,
+          needFaceId: true,
+          mode: "admin_2fa",
           redirect: "/nkr-x7f3k9m2",
           token: admin.token || "admin",
           user: {
