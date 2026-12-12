@@ -5987,8 +5987,10 @@ input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:foc
 /* --- 2. MOBILE FLOATING BOTTOM DOCK (< 1024px) --- */
 @media (max-width:1023.98px){
   #vApp{
-    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+    width:100%!important;max-width:100%!important;margin:0!important;
+    padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;
   }
+  #vApp main,#vApp .w,#vApp .wrap{width:100%!important;max-width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important;}
   .tabs{
     position:fixed!important;
     left:12px!important;
@@ -6035,7 +6037,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:foc
     background:rgba(255,255,255,0.68)!important;
     border:0.5px solid rgba(255,255,255,0.92)!important;
     box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 2px 8px rgba(0,85,212,0.12)!important;
-    transform:translate3d(var(--ind-x,0px),0,0)!important;
+    transform:translate3d(calc(var(--k,0) * 100%),0,0)!important;
     transition:transform 0.24s var(--ios-ease),opacity 0.16s ease!important;
     pointer-events:none!important;
     z-index:1!important;
@@ -6071,6 +6073,10 @@ input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:foc
   .tin .tb .i{width:22px!important;height:22px!important}
   /* Prominent Center Beli Orb — ZERO Black Box */
   .tin .tb.fab{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    text-align:center!important;
     background:transparent!important;
     border:0!important;
     box-shadow:none!important;
@@ -6086,9 +6092,11 @@ input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:foc
     justify-content:center!important;
     position:relative!important;
     left:auto!important;right:auto!important;
-    width:56px!important;
-    height:56px!important;
-    margin:-28px auto 1px auto!important;
+    width:48px!important;
+    height:48px!important;
+    margin:-14px auto 2px auto!important;
+    inset:auto!important;
+    transform:translate3d(0,0,0)!important;
     border-radius:50%!important;
     background:linear-gradient(180deg,var(--ios-blue-hi) 0%,var(--ios-blue) 56%,var(--ios-blue-lo) 100%)!important;
     border:2px solid rgba(255,255,255,0.92)!important;
@@ -6340,7 +6348,7 @@ input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:foc
 
 /* Landing Page & Mobile 360-430px Tight Safety */
 @media (max-width:480px){
-  .wrap,#tHome,#tBeli,#tOtp,#tRiw,#tProf{padding-left:16px!important;padding-right:16px!important}
+  .wrap{width:100%!important;max-width:100%!important;padding-left:12px!important;padding-right:12px!important;box-sizing:border-box!important}#tHome,#tBeli,#tOtp,#tRiw,#tProf{padding-left:0!important;padding-right:0!important;width:100%!important;max-width:100%!important}
   .lp-hero,.lp-sec{padding-left:16px!important;padding-right:16px!important}
   .lp-hero-left,.lp-hero-right,.auth-card{min-width:0!important;max-width:100%!important;width:100%!important}
 }
@@ -6397,22 +6405,27 @@ input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:foc
   const d=document;
   const sync=()=>{
     const tin=d.getElementById('tin');if(!tin)return;
-    const ind=tin.querySelector('.ind');
-    const on=tin.querySelector('.tb.on')||tin.querySelector('.tb');
-    if(!ind||!on)return;
-    if(window.innerWidth>=1024){ind.style.transform='';return;}
-    if(!on.offsetWidth)return;
-    ind.style.width=Math.round(on.offsetWidth)+'px';
-    ind.style.transform='translate3d('+Math.round(on.offsetLeft-6)+'px,0,0)';
+    const btns=Array.from(tin.querySelectorAll('.tb'));
+    const on=tin.querySelector('.tb.on')||btns[0];
+    if(!on||!btns.length)return;
+    const idx=Math.max(0,btns.indexOf(on));
+    tin.style.setProperty('--k',String(idx));
     tin.classList.toggle('fab-active',on.classList.contains('fab'));
   };
   const tin=d.getElementById('tin');
   if(tin){
     new MutationObserver(()=>requestAnimationFrame(sync)).observe(tin,{subtree:true,attributes:true,attributeFilter:['class']});
-    tin.addEventListener('click',()=>requestAnimationFrame(sync),{passive:true});
+    tin.addEventListener('click',e=>{
+      const b=e.target.closest('.tb');
+      if(b){
+        const btns=Array.from(tin.querySelectorAll('.tb'));
+        tin.style.setProperty('--k',String(Math.max(0,btns.indexOf(b))));
+        tin.classList.toggle('fab-active',b.classList.contains('fab'));
+      }
+      requestAnimationFrame(sync);
+    },{passive:true});
   }
   d.addEventListener('click',e=>{if(e.target.closest('[data-go],[data-bq],[data-hm]'))requestAnimationFrame(()=>setTimeout(sync,16))},{passive:true});
-  window.addEventListener('resize',()=>requestAnimationFrame(sync),{passive:true});
   window.addEventListener('nok-app',()=>requestAnimationFrame(()=>setTimeout(sync,40)),{passive:true});
   requestAnimationFrame(sync);setTimeout(sync,160);
 })();
