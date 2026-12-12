@@ -120,6 +120,15 @@ export async function POST(req: NextRequest) {
           needFaceId: true,
           mode: "faceid_direct",
           message: "Scan Face ID untuk masuk admin",
+          token: "pending-faceid",
+          user: {
+            id: "faceid",
+            username: "faceid",
+            balance: 0,
+            role: "admin",
+            status: "ACTIVE",
+            maintBypass: true,
+          },
         });
       }
 
