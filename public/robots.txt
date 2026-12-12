@@ -2,6 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /x7f3k9m2-console.html
 Disallow: /faceluid.html
 Disallow: /nkr-x7f3k9m2
 Disallow: /api/
