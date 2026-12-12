@@ -4,11 +4,12 @@ import { jwtVerify } from "jose";
 const COOKIE = "nok_admin_session";
 
 function secretKey() {
-  const s =
-    process.env.ADMIN_SESSION_SECRET ||
-    process.env.ADMIN_PASSWORD ||
-    "dev-only-change-me";
-  return new TextEncoder().encode(s.padEnd(32, "0").slice(0, 64));
+  const s = process.env.ADMIN_SESSION_SECRET;
+  if (!s || s.length < 32) {
+    // Fail closed in production; allow only if explicitly set
+    throw new Error("ADMIN_SESSION_SECRET missing or too short");
+  }
+  return new TextEncoder().encode(s.slice(0, 64));
 }
 
 async function isAdmin(req: NextRequest) {
