@@ -4,6 +4,9 @@ import { cookies } from "next/headers";
 const COOKIE = "nok_admin_session";
 const IDLE_MS = 1000 * 60 * 60 * 8; // 8 jam
 
+// Semua sesi yang login sebelum ini otomatis invalid (force logout semua perangkat)
+const MIN_VALID_LOGIN_AT = 1797074410000;
+
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;
   if (!s || s.length < 32) {
@@ -38,6 +41,7 @@ export async function verifyAdminToken(token?: string | null): Promise<AdminSess
     const { payload } = await jwtVerify(token, secretKey());
     const session = payload as unknown as AdminSession;
     if (session.role !== "admin") return null;
+    if ((session.loginAt || 0) < MIN_VALID_LOGIN_AT) return null;
     if (Date.now() - (session.lastSeen || session.loginAt) > IDLE_MS) return null;
     return session;
   } catch {
