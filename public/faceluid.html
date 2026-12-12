@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="robots" content="noindex,nofollow"/>
+<meta name="color-scheme" content="dark"/>
+<title>Daftar Face ID</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #0b0919; color: #f2f0ff;
+    font: 15px/1.5 system-ui, -apple-system, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 380px; text-align: center;
+    background: #15122b; border: 1px solid #2b2650; border-radius: 20px;
+    padding: 32px 24px; box-shadow: 0 20px 50px -20px rgba(0,0,0,.6);
+  }
+  .ico { font-size: 56px; margin-bottom: 8px; }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+  p { margin: 0 0 20px; color: #aaa5cc; font-size: 14px; }
+  button {
+    width: 100%; min-height: 48px; border: 0; border-radius: 14px;
+    background: linear-gradient(135deg, #8a5cf7, #5b2fe0); color: #fff;
+    font: 600 16px system-ui; cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:active { transform: scale(.98); }
+  .err { color: #ff7080; min-height: 22px; margin-top: 14px; font-size: 13px; font-weight: 600; }
+  .ok { color: #3ddc9a; }
+  .note { margin-top: 16px; font-size: 12px; color: #7d78a3; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="ico">👤</div>
+  <h1>Daftar Face ID</h1>
+  <p id="msg">Daftarkan wajah kamu. Hanya 1 Face ID yang diizinkan.</p>
+  <button id="btn" type="button">Daftarkan Face ID</button>
+  <div class="err" id="err"></div>
+  <div class="note">Disimpan di database. Tidak bisa ditambah lagi setelah terdaftar.</div>
+</div>
+<script>
+(function () {
+  function b64url(buf) {
+    var bytes = new Uint8Array(buf);
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64url(s) {
+    var pad = s.length % 4 === 0 ? "" : "====".slice(s.length % 4);
+    var b64 = s.replace(/-/g, "+").replace(/_/g, "/") + pad;
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  var btn = document.getElementById("btn");
+  var err = document.getElementById("err");
+  var msg = document.getElementById("msg");
+
+  async function check() {
+    try {
+      var r = await fetch("/api/faceid/register");
+      var j = await r.json();
+      if (j && j.registered) {
+        msg.textContent = "Face ID sudah terdaftar. Hanya 1 yang diizinkan.";
+        btn.disabled = true;
+        btn.textContent = "Sudah Terdaftar";
+        err.className = "err ok";
+        err.textContent = "Tidak bisa daftar lagi.";
+      }
+    } catch (e) {}
+  }
+
+  btn.onclick = async function () {
+    err.className = "err";
+    err.textContent = "";
+    if (!window.PublicKeyCredential) {
+      err.textContent = "Browser tidak mendukung Face ID. Pakai Safari atau Chrome terbaru.";
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Menyiapkan…";
+    try {
+      var r = await fetch("/api/faceid/register");
+      var j = await r.json();
+      if (!j.success) throw new Error(j.error || "Gagal mulai");
+      if (j.registered) {
+        msg.textContent = "Face ID sudah terdaftar.";
+        btn.textContent = "Sudah Terdaftar";
+        return;
+      }
+
+      var challenge = fromB64url(j.challenge);
+      var userId = new TextEncoder().encode(j.userId || "admin");
+
+      var cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: challenge,
+          rp: { name: "NokosReceh", id: j.rpId },
+          user: { id: userId, name: "admin", displayName: "Admin" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000,
+          attestation: "none",
+        },
+      });
+      if (!cred) throw new Error("Dibatalkan");
+
+      var resp = cred.response;
+      var id = b64url(cred.rawId);
+      var pub = b64url(resp.getPublicKey ? resp.getPublicKey() : new ArrayBuffer(0));
+
+      var save = await fetch("/api/faceid/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: id, publicKey: pub }),
+      });
+      var sj = await save.json();
+      if (!sj.success) throw new Error(sj.error || "Gagal simpan");
+
+      msg.textContent = "Face ID berhasil didaftarkan.";
+      btn.textContent = "Selesai";
+      err.className = "err ok";
+      err.textContent = "Tersimpan. Hanya 1 Face ID.";
+    } catch (e) {
+      err.textContent = e.message || "Gagal";
+      btn.disabled = false;
+      btn.textContent = "Daftarkan Face ID";
+    }
+  };
+
+  check();
+})();
+</script>
+</body>
+</html>
