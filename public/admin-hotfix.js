@@ -1,7 +1,14 @@
-/* Admin hotfix: recover stuck pages; settings falls back to /api/settings form */
+/* Admin hotfix + Face ID loader */
 (function () {
+  // Load Face ID gate
+  if (!document.querySelector('script[src="/admin-faceid.js"]')) {
+    var s = document.createElement("script");
+    s.src = "/admin-faceid.js";
+    s.defer = true;
+    document.head.appendChild(s);
+  }
+
   function esc(s) {
-    // Jangan pakai literal &/< di source (bisa rusak saat deploy)
     var amp = String.fromCharCode(38);
     return String(s == null ? "" : s)
       .split("&").join(amp + "amp;")
