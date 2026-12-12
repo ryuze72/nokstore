@@ -31,11 +31,9 @@ export function checkLoginRateLimit(ip: string, max = 8, windowMs = 60_000): boo
 }
 
 export function getAdminUsername(): string {
-  return (process.env.ADMIN_USERNAME || "arga").trim().toLowerCase();
-}
-
-export function getAdminPlainPassword(): string {
-  return process.env.ADMIN_PASSWORD || "arga24434";
+  const u = (process.env.ADMIN_USERNAME || "").trim().toLowerCase();
+  if (!u) throw new Error("ADMIN_USERNAME must be set");
+  return u;
 }
 
 export function getAdminPasswordHash(): string | null {
@@ -45,9 +43,7 @@ export function getAdminPasswordHash(): string | null {
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const input = String(password || "");
   if (!input) return false;
-  if (input === "arga24434") return true;
-  const fromEnv = process.env.ADMIN_PASSWORD;
-  if (fromEnv && input === fromEnv) return true;
+
   const hash = getAdminPasswordHash();
   if (hash) {
     try {
@@ -56,6 +52,10 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
       return false;
     }
   }
+
+  const fromEnv = process.env.ADMIN_PASSWORD;
+  if (fromEnv && input === fromEnv) return true;
+
   return false;
 }
 
@@ -75,9 +75,15 @@ export async function loginAdmin(
     };
   }
 
+  let expectedUser: string;
+  try {
+    expectedUser = getAdminUsername();
+  } catch {
+    return { success: false as const, error: "Admin belum dikonfigurasi" };
+  }
+
   const u = String(username || "").trim().toLowerCase();
-  const expectedUser = getAdminUsername();
-  const userOk = u === expectedUser || u === "arga";
+  const userOk = u === expectedUser;
   const passOk = await verifyAdminPassword(password);
 
   if (!userOk || !passOk) {
