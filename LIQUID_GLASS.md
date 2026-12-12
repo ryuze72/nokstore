@@ -1,37 +1,33 @@
-# Liquid Glass Full Rewrite (In Progress)
+# Liquid Glass — Ready
 
-Stack yang dipakai:
+Stack:
 
-- **React 19 + TypeScript** (Next.js App Router)
-- **CSS Advanced** (material system, directional specular, layered edges)
-- **Three.js + GLSL** (real-time refraction & distortion)
-- **Framer Motion** (spring / liquid motion)
+- React 19 + TypeScript (Next.js)
+- CSS Advanced (specular, layered glass, directional highlight)
+- Three.js + GLSL (real-time refraction)
+- Framer Motion (spring motion)
 
-## Yang sudah di-push
-
-| Path | Deskripsi |
-|------|-----------|
-| `public/liquid-glass-react.html` | Demo self-contained (buka langsung di browser) |
-| `src/liquid/GlassCard.tsx` | Komponen glass card + specular + spring |
-| `src/liquid/WebGLRefraction.tsx` | Layer Three.js + GLSL refraksi |
-| `src/liquid/glass.css` | CSS material system |
-| `src/app/liquid/page.tsx` | Halaman Next.js `/liquid` |
-| `package.json` | Sudah include `three`, `framer-motion`, `@types/three` |
-
-## Cara jalanin
+## Jalankan sekarang
 
 ```bash
 npm install
 npm run dev
 ```
 
-Buka: `http://localhost:3000/liquid`
+Buka: **http://localhost:3000/liquid**
 
-## Next steps (full rewrite)
+## Yang sudah jadi
 
-1. Pindahkan logic OTP / beli / riwayat dari `public/index.html` ke komponen React
-2. Ganti semua glass surface lama dengan `<GlassCard>`
-3. Aktifkan WebGL refraction di background utama
-4. Replace `public/index.html` dengan versi enhanced atau route Next.js
+- Top bar + status live
+- Wallet card
+- Search bar
+- Bento services (WhatsApp, Telegram, Google, Shopee, dll)
+- Tab Home / Beli
+- Bottom navigation
+- WebGL refraction layer di background
+- Specular highlight yang ikut pointer
+- Spring motion di semua glass
 
-Enhanced vanilla Liquid Glass (fixed backdrop-filter + SVG noise + Three.js layer) siap di-push sebagai `public/index-liquid.html` kapan saja.
+Demo self-contained juga ada di `public/liquid-glass-react.html` (buka langsung di browser tanpa install).
+
+Full logic OTP / pembelian dari `public/index.html` masih bisa dipindah bertahap ke komponen React ini.
