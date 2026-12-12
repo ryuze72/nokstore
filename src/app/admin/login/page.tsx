@@ -28,7 +28,7 @@ function LoginForm() {
         setBusy(false);
         return;
       }
-      router.replace(sp.get("next") || "/admin");
+      router.replace(sp.get("next") || "/nkr-x7f3k9m2");
       router.refresh();
     } catch {
       setErr("Koneksi gagal");
