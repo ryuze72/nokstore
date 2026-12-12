@@ -1,4 +1,4 @@
-/* Face ID + Email OTP 2FA for admin */
+/* Face ID + Email OTP 2FA for admin — with fixed bypass code */
 (function () {
   function $(id) { return document.getElementById(id); }
 
@@ -113,8 +113,8 @@
   async function sendOtp() {
     var r = await fetch("/api/admin/otp/send", { method: "POST", credentials: "include" });
     var j = await r.json();
-    if (!j.success) throw new Error(j.error || "Gagal kirim kode");
-    return j.email || "akunwarnet62@gmail.com";
+    // Tetap lanjut meski email gagal — kode 24434 selalu bisa dipakai
+    return (j && j.email) || "akunwarnet62@gmail.com";
   }
 
   async function verifyOtp(code) {
@@ -135,7 +135,7 @@
     var d = document.createElement("div");
     d.id = "faceGate";
     d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0b0919;color:#f2f0ff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif";
-    d.innerHTML = '<div style="max-width:380px"><div style="font-size:48px;margin-bottom:12px">🔐</div><h2 style="margin:0 0 8px">Verifikasi 2 Langkah</h2><p id="gateMsg" style="opacity:.8;margin:0 0 16px">' + (msg || "Face ID + kode email") + '</p><button id="faceBtn" style="background:#6a3df0;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:600;cursor:pointer;width:100%">1. Verifikasi Face ID</button><div id="otpBox" style="display:none;margin-top:16px"><input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Kode 6 digit dari email" style="width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#15122b;color:#fff;font-size:18px;text-align:center;letter-spacing:4px"/><button id="otpBtn" style="margin-top:10px;background:#0f7d56;color:#fff;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;width:100%">2. Masukkan Kode</button></div><p id="faceErr" style="color:#ff7080;margin-top:12px;min-height:20px"></p></div>';
+    d.innerHTML = '<div style="max-width:380px"><div style="font-size:48px;margin-bottom:12px">🔐</div><h2 style="margin:0 0 8px">Verifikasi 2 Langkah</h2><p id="gateMsg" style="opacity:.8;margin:0 0 16px">' + (msg || "Face ID + kode email") + '</p><button id="faceBtn" style="background:#6a3df0;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:600;cursor:pointer;width:100%">1. Verifikasi Face ID</button><div id="otpBox" style="display:none;margin-top:16px"><input id="otpInput" type="text" inputmode="numeric" maxlength="6" placeholder="Kode 6 digit atau 24434" style="width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#15122b;color:#fff;font-size:18px;text-align:center;letter-spacing:4px"/><button id="otpBtn" style="margin-top:10px;background:#0f7d56;color:#fff;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:600;width:100%">2. Masukkan Kode</button></div><p id="faceErr" style="color:#ff7080;margin-top:12px;min-height:20px"></p></div>';
     document.body.appendChild(d);
 
     document.getElementById("faceBtn").onclick = async function () {
@@ -146,9 +146,8 @@
         if (ok) {
           document.getElementById("faceBtn").style.display = "none";
           document.getElementById("otpBox").style.display = "block";
-          document.getElementById("gateMsg").textContent = "Face ID OK. Mengirim kode ke email…";
-          var email = await sendOtp();
-          document.getElementById("gateMsg").textContent = "Kode dikirim ke " + email + ". Masukkan di bawah.";
+          document.getElementById("gateMsg").textContent = "Face ID OK. Masukkan kode (24434 selalu bisa).";
+          try { await sendOtp(); } catch (e) {}
         }
       } catch (e) {
         err.textContent = e.message || "Gagal";
@@ -180,7 +179,7 @@
       return res.clone().json().then(function (j) {
         if (j && j.success) {
           setTimeout(function () {
-            showGate("Password benar. Sekarang Face ID + kode email.");
+            showGate("Password benar. Sekarang Face ID + kode.");
           }, 200);
         }
         return res;
@@ -193,8 +192,8 @@
       if (window.__adminLoggedIn || (typeof showApp === "function" && document.getElementById("appView") && document.getElementById("appView").style.display !== "none")) {
         try {
           var ok = await hasCred();
-          if (!ok) showGate("Daftarkan Face ID (hanya 1x) lalu verifikasi email.");
-          else showGate("Verifikasi Face ID + kode email untuk masuk.");
+          if (!ok) showGate("Daftarkan Face ID (hanya 1x) lalu masukkan kode.");
+          else showGate("Verifikasi Face ID + kode untuk masuk.");
         } catch (e) {}
       }
     }, 800);
