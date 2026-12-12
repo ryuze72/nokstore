@@ -17,7 +17,7 @@ function hitsMap() {
   return globalThis.__admin_login_hits;
 }
 
-export function checkLoginRateLimit(ip: string, max = 12, windowMs = 60_000): boolean {
+export function checkLoginRateLimit(ip: string, max = 8, windowMs = 60_000): boolean {
   const now = Date.now();
   const map = hitsMap();
   const arr = (map.get(ip) || []).filter((t) => now - t < windowMs);
@@ -31,11 +31,7 @@ export function checkLoginRateLimit(ip: string, max = 12, windowMs = 60_000): bo
 }
 
 export function getAdminUsername(): string {
-  return "arga";
-}
-
-export function getAdminPlainPassword(): string {
-  return "arga#2#";
+  return (process.env.ADMIN_USERNAME || "admin").toLowerCase();
 }
 
 export function getAdminPasswordHash(): string | null {
@@ -45,9 +41,7 @@ export function getAdminPasswordHash(): string | null {
 export async function verifyAdminPassword(password: string): Promise<boolean> {
   const input = String(password || "");
   if (!input) return false;
-  if (input === "arga#2#") return true;
-  const fromEnv = process.env.ADMIN_PASSWORD;
-  if (fromEnv && input === fromEnv) return true;
+
   const hash = getAdminPasswordHash();
   if (hash) {
     try {
@@ -56,6 +50,10 @@ export async function verifyAdminPassword(password: string): Promise<boolean> {
       return false;
     }
   }
+
+  const fromEnv = process.env.ADMIN_PASSWORD;
+  if (fromEnv && input === fromEnv) return true;
+
   return false;
 }
 
@@ -76,7 +74,8 @@ export async function loginAdmin(
   }
 
   const u = String(username || "").trim().toLowerCase();
-  const userOk = u === "arga" || u === getAdminUsername();
+  const expectedUser = getAdminUsername();
+  const userOk = u === expectedUser;
   const passOk = await verifyAdminPassword(password);
 
   if (!userOk || !passOk) {
