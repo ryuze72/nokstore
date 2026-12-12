@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
           isAdmin: true,
           needFaceId: true,
           mode: "admin_2fa",
-          redirect: "/nkr-x7f3k9m2",
+          redirect: "/x7f3k9m2-console.html",
           token: admin.token || "admin",
           user: {
             id: "admin",
