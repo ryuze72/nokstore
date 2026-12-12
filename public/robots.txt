@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 Disallow: /admin.html
+Disallow: /nkr-x7f3k9m2
 Disallow: /api/
 Disallow: /clear.html
 
