@@ -7250,6 +7250,382 @@ html.dark .wb-press-glow {
   animation: nkInstantIn 0.11s var(--liquid-spring) both !important;
 }
 .pro-pill, .bento-tile, .sim-in, .riw-kpi { animation: none !important; animation-delay: 0s !important; }
+
+
+/* ==========================================================================
+   v31.0: SILKY 60FPS SCROLL, TOUCH MOMENTUM & LIQUID GLASS MOTION ENGINE
+   - Zero-jank mobile scrolling (GPU-only compositor + content-visibility on 200+ lists)
+   - Smooth spring physics on tabs, sheets, modals, cards, chips, & horizontal bars
+   - Preserves crystal-clear water-bubble glass transparency on every surface
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  touch-action: pan-y;
+}
+
+/* Smooth Horizontal Momentum Scroll on Chips, Shortcuts & Region Bars */
+.quick, .nk-reg-bar, .nk-presets-row, .amts, .lp-demo-apps {
+  scroll-behavior: smooth !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-x: contain !important;
+  scroll-snap-type: x proximity;
+}
+.quick > *, .nk-reg-bar > *, .nk-presets-row > * {
+  scroll-snap-align: start;
+}
+
+/* Zero-Jank 60fps Dense Offer & History Lists (Remove heavy per-row backdrop-filter) */
+.off, .oc, .hbt, .dp, .row, .ord {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(255, 255, 255, 0.30) !important;
+  content-visibility: auto;
+  contain-intrinsic-size: 0 74px;
+  contain: layout style paint !important;
+  will-change: transform;
+  transition: transform 0.28s var(--liquid-spring), background-color 0.24s ease, box-shadow 0.28s ease !important;
+}
+html.dark .off, html.dark .oc, html.dark .hbt, html.dark .dp, html.dark .row, html.dark .ord {
+  background-color: rgba(20, 28, 44, 0.42) !important;
+}
+
+/* Smooth GPU-composited Floating Navbar, Topbar & Wallet */
+.top .w, .lp-nav, .tin {
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  transition: transform 0.32s var(--liquid-spring), box-shadow 0.32s ease, background-color 0.28s ease !important;
+}
+.tin .ind {
+  will-change: transform, width;
+  transition:
+    transform 0.36s cubic-bezier(0.22, 1.18, 0.36, 1),
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Silky Liquid Spring on All Buttons, Pills, Cards & Avatars */
+.btn, .ch, .nk-reg-btn, .chip, .dial-pill, .nk-preset-chip, .lp-demo-chip,
+.pro-hbtn, .ib, .thb, .qa-btn, .tool-pill, .pro-chip-btn, .hav, .av,
+.sim-in, .bento-tile, .sv-card, .lp-feat-card, .nk-autopick-btn {
+  will-change: transform;
+  transition:
+    transform 0.30s cubic-bezier(0.22, 1.28, 0.36, 1),
+    background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease !important;
+}
+
+/* Ultra-Smooth Bottom Sheets & Modal Springs */
+.bd {
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease !important;
+}
+.bd .sheet, .bd .mbox, .bd .modal-box {
+  will-change: transform, opacity;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1.14, 0.36, 1),
+    opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Silky Smooth Page / Tab Switch (GPU-only translate3d + opacity, no layout thrash) */
+@keyframes nkSilkPageIn {
+  0% { opacity: 0.78; transform: translate3d(0, 8px, 0) scale3d(0.992, 0.992, 1); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+#tHome:not([hidden]), #tBeli:not([hidden]), #tOtp:not([hidden]), #tRiw:not([hidden]), #tProf:not([hidden]), .pg.on {
+  animation: nkSilkPageIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+/* Smooth Scroll-Reveal Animation for Cards Entering Viewport */
+.wb-reveal {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale3d(0.985, 0.985, 1);
+  transition:
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.46s cubic-bezier(0.22, 1.12, 0.36, 1) !important;
+}
+.wb-reveal.is-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+
+
+
+/* ==========================================================================
+   v32.0: LIQUID PULL-TO-REFRESH · LIVE OTP ISLAND · GLASS SKELETON · STOK AMAN
+   ========================================================================== */
+/* 1. Pull-to-Refresh Liquid Water Droplet */
+#nk-ptr-drop {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translate3d(-50%, -64px, 0) scale3d(0.76, 0.76, 1);
+  opacity: 0;
+  z-index: 65;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background-color: var(--lg-nav-fill);
+  background-image: radial-gradient(95% 115% at 24% 0%, rgba(255, 255, 255, 0.24), transparent 50%);
+  -webkit-backdrop-filter: blur(14px) saturate(1.65);
+  backdrop-filter: blur(14px) saturate(1.65);
+  border: 1px solid var(--lg-edge-soft);
+  border-top-color: var(--lg-edge-hi);
+  box-shadow: inset 0 1px 0 var(--lg-edge-hi), var(--lg-drop-float);
+  color: var(--lg-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  will-change: transform, opacity;
+  transition: transform 0.28s var(--liquid-spring), opacity 0.22s ease;
+}
+#nk-ptr-drop.is-ready {
+  border-color: rgba(var(--lg-tint-rgb), 0.55);
+  color: var(--lg-tint-text);
+}
+#nk-ptr-drop svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease;
+}
+#nk-ptr-drop.is-loading svg {
+  animation: nkPtrSpin 0.75s linear infinite;
+}
+@keyframes nkPtrSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 2. Floating Live OTP Dynamic Island Capsule */
+#nk-live-otp-island {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translate3d(-50%, -12px, 0) scale3d(0.92, 0.92, 1);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 60;
+  width: min(calc(100% - 28px), 410px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 999px;
+  background-color: var(--lg-nav-fill);
+  background-image:
+    radial-gradient(95% 120% at 20% 0%, rgba(255, 255, 255, 0.22), transparent 48%),
+    linear-gradient(135deg, rgba(var(--lg-tint-rgb), 0.16), transparent 70%);
+  -webkit-backdrop-filter: blur(15px) saturate(1.7);
+  backdrop-filter: blur(15px) saturate(1.7);
+  border: 1px solid rgba(var(--lg-tint-rgb), 0.40);
+  border-top-color: var(--lg-edge-hi);
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 1px 0 0 var(--lg-chroma-l),
+    inset -1px 0 0 var(--lg-chroma-r),
+    0 14px 32px -10px rgba(0, 0, 0, 0.34);
+  color: var(--lg-ink);
+  will-change: transform, opacity;
+  transition: transform 0.34s var(--liquid-spring), opacity 0.24s ease;
+}
+#nk-live-otp-island.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0) scale3d(1, 1, 1);
+}
+.nk-li-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+  flex: none;
+}
+.nk-li-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+}
+.nk-li-meta small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--lg-ink-2);
+  line-height: 1.15;
+}
+.nk-li-meta b {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lg-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nk-li-copy {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(var(--lg-tint-rgb), 0.24);
+  border: 1px solid rgba(var(--lg-tint-rgb), 0.45);
+  color: var(--lg-ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s var(--liquid-ease);
+}
+html.dark .nk-li-copy { color: #ffffff; }
+.nk-li-copy:active { transform: scale3d(0.94, 0.94, 1); }
+
+/* 3. Water-Bubble Glass Skeleton Loader */
+.nk-skel-card {
+  position: relative;
+  overflow: hidden;
+  height: 74px;
+  margin-bottom: 10px;
+  border-radius: var(--lg-r-card);
+  background-color: var(--lg-card-fill);
+  border: 1px solid var(--lg-edge-soft);
+  border-top-color: var(--lg-edge-hi);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+}
+.nk-skel-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
+  animation: nkSkelSweep 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+@keyframes nkSkelSweep {
+  to { transform: translate3d(100%, 0, 0); }
+}
+.nk-skel-line {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.20);
+}
+.nk-skel-pill {
+  width: 68px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(var(--lg-tint-rgb), 0.16);
+}
+
+/* 4. Filter "Stok Aman" Chip Active State */
+#nkHighSuccessBtn.on {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: rgba(16, 185, 129, 0.52) !important;
+  color: #10b981 !important;
+}
+html.dark #nkHighSuccessBtn.on { color: #6ee7b7 !important; }
+
+
+
+/* ==========================================================================
+   v33.0: CALM CRYSTAL WATER-BUBBLE GLASS (ZERO GLARE · PURE TRANSPARENCY)
+   - Removes harsh white spotlights, blinding glare, & loud chromatic streaks
+   - Pure calm see-through water-bubble clarity with hairline meniscus rim
+   ========================================================================== */
+:root {
+  --lg-blur-sm: 7px;
+  --lg-blur-btn: 9px;
+  --lg-blur-card: 10px;
+  --lg-blur-nav: 12px;
+  --lg-blur-wallet: 12px;
+  --lg-blur-sheet: 14px;
+  --lg-sat: 1.32;
+  --lg-sat-hi: 1.40;
+
+  --lg-nav-fill: rgba(255, 255, 255, 0.16);
+  --lg-card-fill: rgba(255, 255, 255, 0.24);
+  --lg-card-hover: rgba(255, 255, 255, 0.32);
+  --lg-wallet-fill: rgba(255, 255, 255, 0.28);
+  --lg-sheet-fill: rgba(248, 251, 255, 0.56);
+  --lg-inp-fill: rgba(255, 255, 255, 0.18);
+  --lg-btn-sec: rgba(255, 255, 255, 0.18);
+  --lg-btn-prim: rgba(var(--lg-tint-rgb), 0.18);
+
+  --lg-edge-hi: rgba(255, 255, 255, 0.48);
+  --lg-edge-soft: rgba(255, 255, 255, 0.28);
+  --lg-edge-lo: rgba(15, 23, 42, 0.08);
+  --lg-inner-bot: rgba(15, 23, 42, 0.05);
+  --lg-chroma-l: transparent;
+  --lg-chroma-r: transparent;
+}
+html.dark {
+  --lg-nav-fill: rgba(14, 20, 32, 0.14);
+  --lg-card-fill: rgba(18, 26, 40, 0.20);
+  --lg-card-hover: rgba(24, 34, 52, 0.28);
+  --lg-wallet-fill: rgba(20, 30, 48, 0.24);
+  --lg-sheet-fill: rgba(14, 20, 30, 0.52);
+  --lg-inp-fill: rgba(255, 255, 255, 0.045);
+  --lg-btn-sec: rgba(255, 255, 255, 0.055);
+  --lg-btn-prim: rgba(var(--lg-tint-rgb), 0.18);
+
+  --lg-edge-hi: rgba(255, 255, 255, 0.16);
+  --lg-edge-soft: rgba(255, 255, 255, 0.09);
+  --lg-edge-lo: rgba(0, 0, 0, 0.34);
+  --lg-inner-bot: rgba(0, 0, 0, 0.22);
+  --lg-chroma-l: transparent;
+  --lg-chroma-r: transparent;
+}
+
+/* Strip glare spotlights & chromatic fringes -> calm, pure see-through water film */
+.top .w, .lp-nav, .tin, .sim-in, .card, .box, .tele-card, .warm-card, .rev-card,
+.nk-presets-wrap, .nk-lp-calc, .nk-srv-item, .nk-otp-bar, .emp, .no, #menu, .menu,
+.lp-feat-card, .lp-feat, .lp-card, .glass, .grp, .riw-stats, .bento-tile, .pro-pill,
+.auth-card, #authSimCard, .bbar, .sv-card, .prio-box, .hero, .sheet, .mbox, .modal-box {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 45%), var(--lg-noise) !important;
+}
+.sim-in::before, .sim-in::after { display: none !important; content: none !important; }
+.brand-ic, .lp-brand-ic { filter: none !important; }
+
+/* Calm Water-Bubble Buttons (No Glary Top Highlight) */
+.btn.p, .btn.or, .or, .sim-in .sim-actions .go, [data-dep]:not(.top-up),
+.lp-nav-cta, .nk-promo-cta, .nk-autopick-btn, .ch.on, .nk-reg-btn.on,
+.chip.on, .dial-pill.on, .lp-demo-chip.on, .seg button.on, [data-sv].on,
+html.dark #sgSv button.on, html.dark .seg button.on {
+  background-image: linear-gradient(180deg, rgba(var(--lg-tint-rgb), 0.22) 0%, rgba(var(--lg-tint-rgb), 0.12) 100%) !important;
+  border: 1px solid rgba(var(--lg-tint-rgb), 0.34) !important;
+  border-top-color: rgba(255, 255, 255, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -3px 8px rgba(0, 0, 0, 0.16), 0 6px 16px -8px rgba(0, 0, 0, 0.35) !important;
+}
+.btn:not(.p):not(.d):not(.or), .ch:not(.on), .nk-reg-btn:not(.on),
+.chip:not(.on), .dial-pill:not(.on), .nk-preset-chip, .lp-demo-chip:not(.on),
+.pro-hbtn, .ib, .thb, .seg, .qa-btn, .tool-pill, .pro-chip-btn, .sim-in .sim-actions .top-up {
+  background-image: none !important;
+  border: 1px solid var(--lg-edge-soft) !important;
+  border-top-color: var(--lg-edge-hi) !important;
+  box-shadow: inset 0 1px 0 var(--lg-edge-soft), inset 0 -2px 6px var(--lg-inner-bot) !important;
+}
+.hav, .av, .tin .tb.fab .orb {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(var(--lg-tint-rgb), 0.22) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -3px 8px rgba(0, 0, 0, 0.22), 0 4px 12px -4px rgba(0, 0, 0, 0.32) !important;
+}
+.tin .ind {
+  background-image: none !important;
+  background: rgba(var(--lg-tint-rgb), 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 6px rgba(0, 0, 0, 0.18) !important;
+}
+.wb-press-glow {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), inset 0 0 12px rgba(var(--lg-tint-rgb), 0.16) !important;
+}
+#nk-webgl-stage { opacity: 0.55 !important; }
+
 </style>
 </head><body>
 <canvas id="nk-webgl-stage" aria-hidden="true"></canvas>
@@ -7714,23 +8090,204 @@ html.dark .wb-press-glow {
   resize();
   window.addEventListener('resize', resize, { passive: true });
 
-  let mx = 0.22, my = 0.86, startT = performance.now(), animId = 0;
+  let mx = 0.22, my = 0.86, startT = performance.now(), animId = 0, lastDraw = 0, scrollingUntil = 0;
+  window.addEventListener('scroll', () => { scrollingUntil = performance.now() + 140; }, { passive: true });
   function render(now){
     if(document.hidden){ animId = 0; return; }
-    const t = (now - startT) * 0.001;
-    mx += (targetMouseX - mx) * 0.06;
-    my += ((1.0 - targetMouseY) - my) * 0.06;
-    gl.uniform2f(uRes, canvas.width, canvas.height);
-    gl.uniform2f(uMouse, mx, my);
-    gl.uniform1f(uTime, t);
-    gl.uniform1f(uDark, isDark);
-    gl.uniform3f(uTint, tintVec[0], tintVec[1], tintVec[2]);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if(now - lastDraw >= 32 && now >= scrollingUntil){
+      lastDraw = now;
+      const t = (now - startT) * 0.001;
+      mx += (targetMouseX - mx) * 0.08;
+      my += ((1.0 - targetMouseY) - my) * 0.08;
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform2f(uMouse, mx, my);
+      gl.uniform1f(uTime, t);
+      gl.uniform1f(uDark, isDark);
+      gl.uniform3f(uTint, tintVec[0], tintVec[1], tintVec[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
     animId = requestAnimationFrame(render);
+  }
+
+  /* 4. SILKY INTERSECTION OBSERVER SCROLL-REVEAL FOR CARDS */
+  if('IntersectionObserver' in window && !reduceMotion){
+    const revTargets = document.querySelectorAll('.sim,.nk-promo-wrap,.tele-card,.warm-card,.rev-card,.bento-tile,.lp-feat-card,.lp-card,.sv-card');
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(en=>{
+        if(en.isIntersecting){
+          en.target.classList.add('is-in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -16px 0px' });
+    revTargets.forEach(el=>{
+      const r = el.getBoundingClientRect();
+      if(r.top > window.innerHeight * 0.92){
+        el.classList.add('wb-reveal');
+        io.observe(el);
+      }
+    });
   }
   document.addEventListener('visibilitychange', ()=>{
     if(!document.hidden && !animId) animId = requestAnimationFrame(render);
   });
   animId = requestAnimationFrame(render);
+})();</script>
+<script id="nk-features-1-to-4">(function(){
+  'use strict';
+  const d = document;
+  const vibrate = ms => { try{ if(navigator.vibrate) navigator.vibrate(ms); }catch{} };
+
+  /* --- 1. PULL-TO-REFRESH CAIR + HAPTIC --- */
+  const ptr = d.createElement('div');
+  ptr.id = 'nk-ptr-drop';
+  ptr.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span>Tarik untuk segarkan</span>';
+  d.body.appendChild(ptr);
+
+  let ptrStartY = 0, ptrPulling = false, ptrDist = 0;
+  d.addEventListener('touchstart', e => {
+    const vApp = d.getElementById('vApp');
+    if(!vApp || vApp.hidden || (window.scrollY || 0) > 4 || e.touches.length !== 1) return;
+    if(e.target.closest('.sheet,.mbox,.modal-box,.quick,.nk-reg-bar')) return;
+    ptrStartY = e.touches[0].clientY;
+    ptrPulling = true;
+    ptrDist = 0;
+  }, { passive: true });
+
+  d.addEventListener('touchmove', e => {
+    if(!ptrPulling) return;
+    const dy = e.touches[0].clientY - ptrStartY;
+    if(dy <= 6){ ptrDist = 0; return; }
+    ptrDist = Math.min(92, dy * 0.52);
+    const ready = ptrDist >= 56;
+    ptr.style.opacity = String(Math.min(1, ptrDist / 42));
+    ptr.style.transform = `translate3d(-50%, ${(ptrDist - 54).toFixed(1)}px, 0) scale3d(${(0.84 + ptrDist / 380).toFixed(3)}, ${(0.84 + ptrDist / 380).toFixed(3)}, 1)`;
+    ptr.classList.toggle('is-ready', ready);
+    ptr.querySelector('span').textContent = ready ? 'Lepas untuk segarkan' : 'Tarik untuk segarkan';
+  }, { passive: true });
+
+  d.addEventListener('touchend', () => {
+    if(!ptrPulling) return;
+    ptrPulling = false;
+    if(ptrDist >= 56){
+      vibrate(14);
+      ptr.classList.add('is-loading');
+      ptr.querySelector('span').textContent = 'Menyegarkan…';
+      ptr.style.transform = 'translate3d(-50%, 4px, 0) scale3d(1, 1, 1)';
+      const refBtn = d.getElementById('bRef');
+      if(refBtn) refBtn.click();
+      setTimeout(() => {
+        ptr.classList.remove('is-loading', 'is-ready');
+        ptr.style.opacity = '0';
+        ptr.style.transform = 'translate3d(-50%, -64px, 0) scale3d(0.76, 0.76, 1)';
+      }, 650);
+    } else {
+      ptr.style.opacity = '0';
+      ptr.style.transform = 'translate3d(-50%, -64px, 0) scale3d(0.76, 0.76, 1)';
+    }
+    ptrDist = 0;
+  }, { passive: true });
+
+  /* --- 2. FLOATING LIVE OTP DYNAMIC ISLAND --- */
+  const island = d.createElement('div');
+  island.id = 'nk-live-otp-island';
+  island.innerHTML = '<span class="nk-li-dot" aria-hidden="true"></span><div class="nk-li-meta"><small id="nkLiSub">OTP Aktif</small><b id="nkLiVal">—</b></div><button type="button" class="nk-li-copy" id="nkLiCopy">Salin</button>';
+  d.body.appendChild(island);
+
+  let activeCopyText = '';
+  d.getElementById('nkLiCopy').addEventListener('click', e => {
+    e.stopPropagation();
+    if(!activeCopyText) return;
+    vibrate(10);
+    try{ navigator.clipboard.writeText(activeCopyText); }catch{}
+    const btn = e.currentTarget;
+    btn.textContent = 'Tersalin!';
+    setTimeout(() => { btn.textContent = 'Salin'; }, 1200);
+  });
+  island.querySelector('.nk-li-meta').addEventListener('click', () => {
+    vibrate(8);
+    const otpTab = d.querySelector('.tb[data-go="otp"]');
+    if(otpTab) otpTab.click();
+  });
+
+  function syncLiveIsland(){
+    const vApp = d.getElementById('vApp');
+    const otpL = d.getElementById('otpL');
+    const tOtp = d.getElementById('tOtp');
+    if(!vApp || vApp.hidden || !otpL || otpL.hidden || !otpL.children.length || (tOtp && !tOtp.hidden)){
+      island.classList.remove('is-visible');
+      return;
+    }
+    const card = otpL.querySelector('.oc, .ord') || otpL.firstElementChild;
+    const codeEl = card ? card.querySelector('.otp-code, .code, [data-otp]') : null;
+    const numEl = card ? card.querySelector('.num, .mono, b') : null;
+    const code = codeEl ? codeEl.textContent.trim() : '';
+    const num = numEl ? numEl.textContent.trim() : '';
+    if(!code && !num){ island.classList.remove('is-visible'); return; }
+    d.getElementById('nkLiSub').textContent = code ? 'Kode OTP Masuk' : 'Menunggu SMS OTP';
+    d.getElementById('nkLiVal').textContent = code ? `${code} · ${num}` : num;
+    activeCopyText = code || num;
+    island.classList.add('is-visible');
+  }
+  const otpObserver = new MutationObserver(() => requestAnimationFrame(syncLiveIsland));
+  const otpTarget = d.getElementById('otpL');
+  if(otpTarget) otpObserver.observe(otpTarget, { childList: true, subtree: true, characterData: true });
+  d.addEventListener('click', e => { if(e.target.closest('.tb,[data-go]')) setTimeout(syncLiveIsland, 60); }, { passive: true });
+  window.addEventListener('nok-app', () => setTimeout(syncLiveIsland, 100), { passive: true });
+
+  /* --- 3. WATER-BUBBLE GLASS SKELETON LOADER --- */
+  function syncSkeleton(){
+    const meta = d.getElementById('lMeta');
+    const oList = d.getElementById('oList');
+    if(!meta || !oList) return;
+    const isLoading = /memuat/i.test(meta.textContent || '') && !oList.querySelector('.off');
+    if(isLoading && !oList.querySelector('.nk-skel-card')){
+      oList.innerHTML = Array.from({ length: 4 }, () =>
+        '<div class="nk-skel-card" aria-hidden="true"><div style="display:flex;flex-direction:column;gap:8px;width:54%"><div class="nk-skel-line" style="width:72%"></div><div class="nk-skel-line" style="width:44%;opacity:.6"></div></div><div class="nk-skel-pill"></div></div>'
+      ).join('');
+    }
+  }
+  const metaEl = d.getElementById('lMeta');
+  if(metaEl){
+    new MutationObserver(syncSkeleton).observe(metaEl, { childList: true, characterData: true, subtree: true });
+    syncSkeleton();
+  }
+
+  /* --- 4. FILTER CEPAT "STOK AMAN" (>= 100 STOK) + HAPTIC --- */
+  let highStockOnly = false;
+  function applyHighStockFilter(){
+    const cards = d.querySelectorAll('#oList .off');
+    cards.forEach(c => {
+      if(!highStockOnly){ c.style.removeProperty('display'); return; }
+      const stkTxt = (c.querySelector('.stk')?.textContent || '').replace(/[^\d]/g, '');
+      const stk = parseInt(stkTxt || '0', 10);
+      const isBest = c.classList.contains('best');
+      c.style.display = (isBest || stk >= 100) ? '' : 'none';
+    });
+  }
+  function ensureHighStockChip(){
+    const bar = d.getElementById('nkRegBar');
+    if(!bar || d.getElementById('nkHighSuccessBtn')) return;
+    const btn = d.createElement('button');
+    btn.type = 'button';
+    btn.id = 'nkHighSuccessBtn';
+    btn.className = 'nk-reg-btn';
+    btn.textContent = 'Stok Aman';
+    btn.addEventListener('click', () => {
+      vibrate(8);
+      highStockOnly = !highStockOnly;
+      btn.classList.toggle('on', highStockOnly);
+      applyHighStockFilter();
+    });
+    bar.insertBefore(btn, bar.children[1] || null);
+  }
+  const tBeli = d.getElementById('tBeli');
+  if(tBeli){
+    new MutationObserver(() => {
+      ensureHighStockChip();
+      if(highStockOnly) applyHighStockFilter();
+    }).observe(tBeli, { childList: true, subtree: true });
+    ensureHighStockChip();
+  }
 })();</script>
 </body></html>
