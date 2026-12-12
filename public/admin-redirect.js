@@ -1,6 +1,78 @@
-/* Redirect ke path admin tersembunyi */
+/* Face ID gate: faceid/faceid langsung scan; login admin wajib Face ID */
 (function () {
   var SECRET = "/nkr-x7f3k9m2";
+
+  function b64url(buf) {
+    var bytes = new Uint8Array(buf);
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64url(s) {
+    var pad = s.length % 4 === 0 ? "" : "====".slice(s.length % 4);
+    var b64 = s.replace(/-/g, "+").replace(/_/g, "/") + pad;
+    var bin = atob(b64);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function scanFace() {
+    if (!window.PublicKeyCredential) throw new Error("Browser tidak mendukung Face ID");
+    var r = await fetch("/api/faceid/verify", { credentials: "include" });
+    var j = await r.json();
+    if (!j.success) {
+      if (j.needRegister) throw new Error("Belum ada Face ID. Daftar di /faceluid.html");
+      throw new Error(j.error || "Gagal mulai Face ID");
+    }
+    var assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge: fromB64url(j.challenge),
+        allowCredentials: [{ type: "public-key", id: fromB64url(j.credentialId) }],
+        userVerification: "required",
+        timeout: 60000,
+      },
+    });
+    if (!assertion) throw new Error("Dibatalkan");
+    var v = await fetch("/api/faceid/verify", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: b64url(assertion.rawId),
+        authenticatorData: b64url(assertion.response.authenticatorData),
+        clientDataJSON: b64url(assertion.response.clientDataJSON),
+        signature: b64url(assertion.response.signature),
+      }),
+    });
+    var vj = await v.json();
+    if (!vj.success) throw new Error(vj.error || "Face ID tidak cocok");
+    return vj;
+  }
+
+  function showScan(msg) {
+    return new Promise(function (resolve, reject) {
+      var old = document.getElementById("faceGate");
+      if (old) old.remove();
+      var d = document.createElement("div");
+      d.id = "faceGate";
+      d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0b0919;color:#f2f0ff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif";
+      d.innerHTML = '<div style="max-width:360px"><div style="font-size:48px;margin-bottom:12px">👤</div><h2 style="margin:0 0 8px">Face ID</h2><p style="opacity:.8;margin:0 0 20px">' + (msg || "Scan wajah untuk masuk admin") + '</p><button id="faceBtn" style="background:#6a3df0;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:600;cursor:pointer;width:100%">Scan Face ID</button><p id="faceErr" style="color:#ff7080;margin-top:12px;min-height:20px"></p></div>';
+      document.body.appendChild(d);
+      document.getElementById("faceBtn").onclick = async function () {
+        var err = document.getElementById("faceErr");
+        err.textContent = "";
+        try {
+          await scanFace();
+          d.remove();
+          resolve(true);
+        } catch (e) {
+          err.textContent = e.message || "Gagal";
+        }
+      };
+    });
+  }
+
   var origFetch = window.fetch;
   window.fetch = function (input, init) {
     var url = typeof input === "string" ? input : (input && input.url) || "";
@@ -8,7 +80,16 @@
     if (url.indexOf("/api/auth") === -1) return p;
     return p.then(function (res) {
       return res.clone().json().then(function (j) {
-        if (j && j.success && (j.isAdmin || (j.user && j.user.role === "admin"))) {
+        if (j && j.success && j.needFaceId) {
+          setTimeout(function () {
+            var msg = j.mode === "faceid_direct"
+              ? "Scan Face ID untuk masuk admin."
+              : "Password benar. Scan Face ID untuk lanjut.";
+            showScan(msg).then(function () {
+              location.href = SECRET;
+            });
+          }, 150);
+        } else if (j && j.success && (j.isAdmin || (j.user && j.user.role === "admin"))) {
           setTimeout(function () { location.href = SECRET; }, 200);
         }
         return res;
