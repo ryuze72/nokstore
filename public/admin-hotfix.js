@@ -1,12 +1,14 @@
-/* Admin hotfix + Face ID loader */
+/* Admin hotfix + Face ID loader + prio price */
 (function () {
-  // Load Face ID gate
-  if (!document.querySelector('script[src="/admin-faceid.js"]')) {
+  function load(src) {
+    if (document.querySelector('script[src="' + src + '"]')) return;
     var s = document.createElement("script");
-    s.src = "/admin-faceid.js";
+    s.src = src;
     s.defer = true;
     document.head.appendChild(s);
   }
+  load("/admin-faceid.js");
+  load("/admin-prio-price.js");
 
   function esc(s) {
     var amp = String.fromCharCode(38);
