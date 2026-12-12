@@ -21,10 +21,18 @@
   function friendlyErr(e) {
     var m = (e && e.message) || String(e || "");
     if (/not allowed|denied|NotAllowed/i.test(m)) {
-      return "iOS menolak. Face ID mungkin didaftar di perangkat lain, atau izin ditolak. Hapus lalu daftar ulang di perangkat ini.";
+      return "iOS menolak. Pastikan Face ID didaftar di perangkat ini (Safari).";
     }
     if (/not supported|NotSupported/i.test(m)) return "Browser ini tidak mendukung Face ID. Pakai Safari.";
     return m || "Gagal";
+  }
+
+  function saveToken(tok) {
+    if (!tok) return;
+    try {
+      localStorage.setItem("nx_admin_token", tok);
+      sessionStorage.setItem("nx_admin_token", tok);
+    } catch (e) {}
   }
 
   async function scanFace() {
@@ -49,7 +57,6 @@
         },
       });
     } catch (e1) {
-      // Coba tanpa allowCredentials (discoverable)
       try {
         assertion = await navigator.credentials.get({
           publicKey: {
@@ -78,6 +85,7 @@
     });
     var vj = await v.json();
     if (!vj.success) throw new Error(vj.error || "Face ID tidak cocok");
+    saveToken(vj.token);
     return vj;
   }
 
@@ -88,7 +96,7 @@
       var d = document.createElement("div");
       d.id = "faceGate";
       d.style.cssText = "position:fixed;inset:0;z-index:99999;background:#0b0919;color:#f2f0ff;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif";
-      d.innerHTML = '<div style="max-width:360px"><div style="font-size:48px;margin-bottom:12px">👤</div><h2 style="margin:0 0 8px">Face ID</h2><p style="opacity:.8;margin:0 0 20px">' + (msg || "Scan wajah untuk masuk admin") + '</p><button id="faceBtn" style="background:#6a3df0;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:600;cursor:pointer;width:100%">Scan Face ID</button><button id="faceReset" style="margin-top:10px;background:transparent;color:#aaa5cc;border:1px solid #2b2650;border-radius:12px;padding:10px;font-size:13px;width:100%">Hapus & daftar ulang</button><p id="faceErr" style="color:#ff7080;margin-top:12px;min-height:20px;font-size:13px"></p></div>';
+      d.innerHTML = '<div style="max-width:360px"><div style="font-size:48px;margin-bottom:12px">👤</div><h2 style="margin:0 0 8px">Face ID</h2><p style="opacity:.8;margin:0 0 20px">' + (msg || "Scan wajah untuk masuk admin") + '</p><button id="faceBtn" style="background:#6a3df0;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:600;cursor:pointer;width:100%">Scan Face ID</button><p id="faceErr" style="color:#ff7080;margin-top:12px;min-height:20px;font-size:13px"></p></div>';
       document.body.appendChild(d);
 
       document.getElementById("faceBtn").onclick = async function () {
@@ -102,17 +110,6 @@
           err.textContent = friendlyErr(e);
         }
       };
-
-      document.getElementById("faceReset").onclick = async function () {
-        var err = document.getElementById("faceErr");
-        err.textContent = "Menghapus…";
-        try {
-          await fetch("/api/faceid/reset", { method: "POST" });
-          location.href = "/faceluid.html";
-        } catch (e) {
-          err.textContent = "Gagal hapus";
-        }
-      };
     });
   }
 
@@ -123,6 +120,7 @@
     if (url.indexOf("/api/auth") === -1) return p;
     return p.then(function (res) {
       return res.clone().json().then(function (j) {
+        if (j && j.token) saveToken(j.token);
         if (j && j.success && j.needFaceId) {
           setTimeout(function () {
             var msg = j.mode === "faceid_direct"
