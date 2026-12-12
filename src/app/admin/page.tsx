@@ -92,16 +92,16 @@ export default function AdminDashboard() {
       {err && <div className="ac-error">{err}</div>}
 
       <div className="ac-row" style={{ marginBottom: 16 }}>
-        <Link className="ac-btn ac-btn-primary ac-btn-sm" href="/admin/notifications">
+        <Link className="ac-btn ac-btn-primary ac-btn-sm" href="/nkr-x7f3k9m2/notifications">
           Kirim notifikasi
         </Link>
-        <Link className="ac-btn ac-btn-sm" href="/admin/users">
+        <Link className="ac-btn ac-btn-sm" href="/nkr-x7f3k9m2/users">
           Kelola user
         </Link>
-        <Link className="ac-btn ac-btn-sm" href="/admin/deposits">
+        <Link className="ac-btn ac-btn-sm" href="/nkr-x7f3k9m2/deposits">
           Deposit
         </Link>
-        <Link className="ac-btn ac-btn-sm" href="/admin/settings">
+        <Link className="ac-btn ac-btn-sm" href="/nkr-x7f3k9m2/settings">
           Pengaturan
         </Link>
       </div>
