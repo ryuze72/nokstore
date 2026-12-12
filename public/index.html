@@ -6701,102 +6701,97 @@ html{scroll-behavior:smooth}
   }
 }
 </style>
-<style id="nokos-v29-ultimate-ios26-glass">
+<style id="nokos-v30-water-bubble-perfect">
 /* ==========================================================================
-   v29.0: ULTIMATE APPLE iOS 26 LIQUID GLASS VISUAL ENGINE (SINGLE-FILE HTML)
-   - Multi-layer optical transparency + WebGL/GLSL caustic stage (#nk-webgl-stage)
-   - Inline SVG refraction (#nk-liquid-refract) & chromatic aberration (#nk-liquid-chromatic)
-   - Dynamic pointer/touch/scroll specular reflections (--spec-x/--spec-y & --lx/--ly)
-   - Realistic edge lighting + micro chromatic rim + thickness shadow hierarchy
-   - 60fps GPU-accelerated, mobile blur capped <= 16px, 0ms instant tab switching
+   v30.0: TRUE TRANSPARENT WATER-BUBBLE LIQUID GLASS (iOS 26 · ZERO OVERFLOW)
+   - Fixes bottom-nav .ind overflow (locked inside .tin with overflow:hidden + JS pixel sync)
+   - Fixes .btn.or ("Beli"), .ch/.ch.on, .nk-reg-btn, .nk-autopick-btn, .hav, .bdg
+   - Fixes .tbar ("Semua harga" select truncation)
+   - True water-bubble translucency (no milky blobs, no solid #007aff/#2563eb fills)
    ========================================================================== */
 :root {
-  /* Optical Glass Variables */
-  --lg-blur-sm: 8px;
+  --lg-blur-sm: 9px;
   --lg-blur-btn: 11px;
   --lg-blur-card: 13px;
   --lg-blur-nav: 15px;
   --lg-blur-wallet: 16px;
   --lg-blur-sheet: 16px;
-  --lg-sat: 1.52;
-  --lg-sat-hi: 1.65;
+  --lg-sat: 1.55;
+  --lg-sat-hi: 1.72;
 
-  /* Dynamic Specular & Local Light Coordinates */
   --spec-x: 18%;
   --spec-y: 8%;
-  --lx: 20%;
-  --ly: 12%;
+  --lx: 22%;
+  --ly: 14%;
 
-  /* Apple iOS 26 Fluid Spring Physics */
   --liquid-ease: cubic-bezier(0.34, 1.45, 0.64, 1);
   --liquid-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
 
-  /* Organic Asymmetric Radii */
   --lg-r-wallet: 24px 30px 20px 26px;
   --lg-r-panel: 22px 28px 18px 24px;
   --lg-r-card: 18px 23px 16px 21px;
   --lg-r-btn: 15px 19px 14px 18px;
-  --lg-r-chip: 12px 16px 11px 15px;
+  --lg-r-chip: 999px;
   --lg-r-inp: 14px 18px 13px 17px;
 
-  /* Light Mode — Crystalline Alabaster Water Stage */
-  --lg-stage-bg: #edf1f7;
-  --lg-grid-line: rgba(18, 30, 52, 0.045);
+  /* Light Mode — Crystal Clear Water Bubble */
+  --lg-stage-bg: #ecf1f8;
+  --lg-grid-line: rgba(18, 32, 56, 0.045);
   --lg-tint-rgb: 37, 99, 235;
   --lg-tint-text: #1d4ed8;
-  --lg-ink: #111622;
-  --lg-ink-2: #485366;
+  --lg-ink: #0f172a;
+  --lg-ink-2: #475569;
 
-  /* Multi-layer Water-Glass Fills (Light) */
-  --lg-nav-fill: rgba(255, 255, 255, 0.22);
-  --lg-card-fill: rgba(255, 255, 255, 0.34);
-  --lg-card-hover: rgba(255, 255, 255, 0.46);
-  --lg-wallet-fill: rgba(255, 255, 255, 0.40);
-  --lg-sheet-fill: rgba(248, 251, 255, 0.66);
-  --lg-inp-fill: rgba(255, 255, 255, 0.24);
-  --lg-btn-sec: rgba(255, 255, 255, 0.30);
-  --lg-btn-prim: rgba(var(--lg-tint-rgb), 0.34);
+  --lg-nav-fill: rgba(255, 255, 255, 0.18);
+  --lg-card-fill: rgba(255, 255, 255, 0.28);
+  --lg-card-hover: rgba(255, 255, 255, 0.38);
+  --lg-wallet-fill: rgba(255, 255, 255, 0.34);
+  --lg-sheet-fill: rgba(248, 251, 255, 0.58);
+  --lg-inp-fill: rgba(255, 255, 255, 0.22);
+  --lg-btn-sec: rgba(255, 255, 255, 0.22);
+  --lg-btn-prim: rgba(var(--lg-tint-rgb), 0.22);
 
-  /* Directional Edge Lighting + Chromatic Micro-Dispersion */
-  --lg-edge-hi: rgba(255, 255, 255, 0.92);
-  --lg-edge-lo: rgba(15, 23, 42, 0.08);
+  --lg-edge-hi: rgba(255, 255, 255, 0.88);
+  --lg-edge-soft: rgba(255, 255, 255, 0.42);
+  --lg-edge-lo: rgba(15, 23, 42, 0.09);
   --lg-inner-bot: rgba(15, 23, 42, 0.07);
-  --lg-chroma-l: rgba(56, 189, 248, 0.24);
-  --lg-chroma-r: rgba(244, 114, 182, 0.16);
-  --lg-drop-soft: 0 12px 30px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --lg-drop-float: 0 18px 40px -14px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.05);
-  --lg-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");
-}
-
-/* Dark Mode — Deep Obsidian-Slate Optical Glass Stage */
-html.dark {
-  --lg-stage-bg: #080c14;
-  --lg-grid-line: rgba(255, 255, 255, 0.034);
-  --lg-tint-rgb: 96, 165, 250;
-  --lg-tint-text: #93c5fd;
-  --lg-ink: #f1f5fb;
-  --lg-ink-2: #9ba7ba;
-
-  --lg-nav-fill: rgba(16, 22, 34, 0.24);
-  --lg-card-fill: rgba(22, 30, 44, 0.34);
-  --lg-card-hover: rgba(30, 40, 58, 0.46);
-  --lg-wallet-fill: rgba(24, 34, 52, 0.42);
-  --lg-sheet-fill: rgba(15, 20, 31, 0.68);
-  --lg-inp-fill: rgba(255, 255, 255, 0.08);
-  --lg-btn-sec: rgba(255, 255, 255, 0.10);
-  --lg-btn-prim: rgba(var(--lg-tint-rgb), 0.32);
-
-  --lg-edge-hi: rgba(255, 255, 255, 0.30);
-  --lg-edge-lo: rgba(0, 0, 0, 0.42);
-  --lg-inner-bot: rgba(0, 0, 0, 0.36);
   --lg-chroma-l: rgba(56, 189, 248, 0.22);
-  --lg-chroma-r: rgba(244, 114, 182, 0.16);
-  --lg-drop-soft: 0 14px 34px -12px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.28);
-  --lg-drop-float: 0 20px 46px -12px rgba(0, 0, 0, 0.66), 0 2px 8px rgba(0, 0, 0, 0.32);
-  --lg-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.036'/%3E%3C/svg%3E");
+  --lg-chroma-r: rgba(244, 114, 182, 0.14);
+  --lg-drop-soft: 0 10px 26px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --lg-drop-float: 0 16px 38px -14px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.05);
+  --lg-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
 }
 
-/* All 8 Optical Tint Color-Bleed Palettes */
+/* Dark Mode — Deep Translucent Water Bubble (Clear Interior, Crisp Rim) */
+html.dark {
+  --lg-stage-bg: #070b12;
+  --lg-grid-line: rgba(255, 255, 255, 0.032);
+  --lg-tint-rgb: 56, 189, 248;
+  --lg-tint-text: #7dd3fc;
+  --lg-ink: #f1f5fb;
+  --lg-ink-2: #9ba8bd;
+
+  --lg-nav-fill: rgba(14, 20, 32, 0.16);
+  --lg-card-fill: rgba(18, 26, 40, 0.24);
+  --lg-card-hover: rgba(24, 34, 52, 0.34);
+  --lg-wallet-fill: rgba(20, 30, 48, 0.30);
+  --lg-sheet-fill: rgba(14, 20, 30, 0.56);
+  --lg-inp-fill: rgba(255, 255, 255, 0.055);
+  --lg-btn-sec: rgba(255, 255, 255, 0.065);
+  --lg-btn-prim: rgba(var(--lg-tint-rgb), 0.22);
+
+  --lg-edge-hi: rgba(255, 255, 255, 0.34);
+  --lg-edge-soft: rgba(255, 255, 255, 0.16);
+  --lg-edge-lo: rgba(0, 0, 0, 0.42);
+  --lg-inner-bot: rgba(0, 0, 0, 0.30);
+  --lg-chroma-l: rgba(56, 189, 248, 0.24);
+  --lg-chroma-r: rgba(167, 139, 250, 0.16);
+  --lg-drop-soft: 0 12px 30px -12px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.24);
+  --lg-drop-float: 0 18px 42px -12px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --lg-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.032'/%3E%3C/svg%3E");
+}
+
+/* Harmonized Optical Color-Bleed Palettes */
 html[data-tint="glacier"]       { --lg-tint-rgb: 14, 165, 233; --lg-tint-text: #0284c7; }
 html.dark[data-tint="glacier"]  { --lg-tint-rgb: 56, 189, 248; --lg-tint-text: #7dd3fc; }
 html[data-tint="emerald"]       { --lg-tint-rgb: 16, 185, 129; --lg-tint-text: #047857; }
@@ -6812,7 +6807,7 @@ html.dark[data-tint="aurora"]   { --lg-tint-rgb: 56, 189, 248; --lg-tint-text: #
 html[data-tint="midnight"]      { --lg-tint-rgb: 37, 99, 235;  --lg-tint-text: #1d4ed8; }
 html.dark[data-tint="midnight"] { --lg-tint-rgb: 96, 165, 250; --lg-tint-text: #93c5fd; }
 
-/* WebGL Caustic Ambient Stage Canvas */
+/* WebGL Stage */
 #nk-webgl-stage {
   position: fixed !important;
   inset: 0 !important;
@@ -6820,23 +6815,19 @@ html.dark[data-tint="midnight"] { --lg-tint-rgb: 96, 165, 250; --lg-tint-text: #
   height: 100vh !important;
   z-index: 0 !important;
   pointer-events: none !important;
-  opacity: 0.92;
-  transition: opacity 0.4s ease;
+  opacity: 0.96;
 }
 #vAuth, #vApp, .top, nav.tabs, #mnt { position: relative; z-index: 2; }
 
-/* Architectural Stage Fallback + Precision Grid Behind WebGL */
 body {
   background-color: var(--lg-stage-bg) !important;
   background-image:
     linear-gradient(to right, var(--lg-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--lg-grid-line) 1px, transparent 1px) !important;
   background-size: 38px 38px !important;
-  background-attachment: scroll !important;
   color: var(--lg-ink) !important;
 }
 
-/* Expressive Display & Monospace Typography */
 h1, h2, .lp-h1, .hero h1, .sim-bal, .pg-t, .sh-t, .brand, .lp-brand {
   font-family: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif !important;
   letter-spacing: -0.025em;
@@ -6845,55 +6836,70 @@ h1, h2, .lp-h1, .hero h1, .sim-bal, .pg-t, .sh-t, .brand, .lp-brand {
   font-family: "JetBrains Mono", ui-monospace, monospace !important;
 }
 
-/* 1. FLOATING HEADER & LANDING NAVBAR (Thinnest Translucent Glass + Chromatic Rim) */
+/* 1. FLOATING HEADER & LANDING NAVBAR (Crystal-Clear Floating Film) */
 .top { background: transparent !important; border: none !important; box-shadow: none !important; }
 .top .w, .lp-nav {
   background-color: var(--lg-nav-fill) !important;
   background-image:
-    radial-gradient(115% 150% at var(--spec-x) var(--spec-y), rgba(255, 255, 255, 0.30) 0%, transparent 50%),
-    linear-gradient(135deg, rgba(var(--lg-tint-rgb), 0.08), transparent 60%),
+    radial-gradient(95% 120% at var(--spec-x) 0%, rgba(255, 255, 255, 0.14) 0%, transparent 46%),
     var(--lg-noise) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat-hi)) !important;
   backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat-hi)) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
   border-bottom-color: var(--lg-edge-lo) !important;
   border-radius: var(--lg-r-panel) !important;
   box-shadow:
     inset 0 1px 0 var(--lg-edge-hi),
-    inset 1.5px 0 0 var(--lg-chroma-l),
-    inset -1.5px 0 0 var(--lg-chroma-r),
-    inset 0 -3px 10px var(--lg-inner-bot),
+    inset 1px 0 0 var(--lg-chroma-l),
+    inset -1px 0 0 var(--lg-chroma-r),
+    inset 0 -3px 8px var(--lg-inner-bot),
     var(--lg-drop-float) !important;
 }
-
-/* Subtle SVG Chromatic Aberration Halo on Brand Mark */
-.brand-ic, .lp-brand-ic {
-  filter: url(#nk-liquid-chromatic);
+/* Clean inner brand block in topbar (no double harsh box) */
+.top .brand {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid var(--lg-edge-soft) !important;
+  box-shadow: inset 0 1px 0 var(--lg-edge-soft) !important;
 }
+.brand-ic, .lp-brand-ic { filter: url(#nk-liquid-chromatic); }
 
-/* 2. VIRTUAL SIM WALLET CARD (.sim-in) — MULTI-LAYER OPTICAL REFRACTION LENS */
+/* Header Avatar (.hav) -> Spherical Transparent Water Bubble */
+.hav, .av {
+  background-color: rgba(var(--lg-tint-rgb), 0.22) !important;
+  background-image:
+    radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.08) 38%, transparent 62%),
+    linear-gradient(145deg, rgba(var(--lg-tint-rgb), 0.30), rgba(var(--lg-tint-rgb), 0.14)) !important;
+  -webkit-backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
+  backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.44) !important;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.55),
+    inset 0 -4px 8px rgba(var(--lg-tint-rgb), 0.25),
+    0 6px 16px -6px rgba(var(--lg-tint-rgb), 0.38) !important;
+  color: #ffffff !important;
+}
+html:not(.dark) .hav, html:not(.dark) .av { color: var(--lg-ink) !important; }
+
+/* 2. VIRTUAL SIM WALLET CARD (.sim-in) — THICKEST WATER-BUBBLE LENS */
 .sim-in {
   background-color: var(--lg-wallet-fill) !important;
   background-image:
-    radial-gradient(110% 135% at var(--lx) var(--ly), rgba(255, 255, 255, 0.38) 0%, transparent 46%),
-    radial-gradient(72% 68% at 50% 52%, rgba(var(--lg-tint-rgb), 0.18) 0%, transparent 72%),
-    linear-gradient(145deg, rgba(var(--lg-tint-rgb), 0.16) 0%, rgba(255, 255, 255, 0.05) 54%, rgba(var(--lg-tint-rgb), 0.14) 100%),
+    radial-gradient(95% 110% at var(--lx) 0%, rgba(255, 255, 255, 0.16) 0%, transparent 45%),
+    radial-gradient(68% 64% at 50% 54%, rgba(var(--lg-tint-rgb), 0.14) 0%, transparent 72%),
     var(--lg-noise) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-wallet)) saturate(var(--lg-sat-hi)) !important;
   backdrop-filter: blur(var(--lg-blur-wallet)) saturate(var(--lg-sat-hi)) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
   border-bottom-color: var(--lg-edge-lo) !important;
   border-radius: var(--lg-r-wallet) !important;
   box-shadow:
-    inset 1px 1.5px 0 var(--lg-edge-hi),
-    inset 2px 0 0 var(--lg-chroma-l),
-    inset -2px 0 0 var(--lg-chroma-r),
-    inset 0 -12px 24px var(--lg-inner-bot),
-    0 20px 46px -14px rgba(var(--lg-tint-rgb), 0.24),
+    inset 0 1px 0 var(--lg-edge-hi),
+    inset 1.5px 0 0 var(--lg-chroma-l),
+    inset -1.5px 0 0 var(--lg-chroma-r),
+    inset 0 -10px 22px var(--lg-inner-bot),
+    0 18px 42px -14px rgba(var(--lg-tint-rgb), 0.22),
     var(--lg-drop-soft) !important;
   color: var(--lg-ink) !important;
   transition: transform 0.28s var(--liquid-ease), box-shadow 0.28s ease !important;
@@ -6904,8 +6910,8 @@ h1, h2, .lp-h1, .hero h1, .sim-bal, .pg-t, .sh-t, .brand, .lp-brand {
   inset: 0 !important;
   border-radius: inherit !important;
   pointer-events: none !important;
-  background: radial-gradient(85% 60% at var(--lx) var(--ly), rgba(255, 255, 255, 0.30), transparent 60%) !important;
-  opacity: 0.92 !important;
+  background: radial-gradient(80% 45% at var(--lx) var(--ly), rgba(255, 255, 255, 0.16), transparent 58%) !important;
+  opacity: 0.85 !important;
 }
 .sim-in::after {
   content: "" !important;
@@ -6913,72 +6919,36 @@ h1, h2, .lp-h1, .hero h1, .sim-bal, .pg-t, .sh-t, .brand, .lp-brand {
   inset: 0 !important;
   border-radius: inherit !important;
   pointer-events: none !important;
-  background: linear-gradient(125deg, rgba(56, 189, 248, 0.10) 0%, transparent 32%, transparent 68%, rgba(244, 114, 182, 0.08) 100%) !important;
+  background: linear-gradient(125deg, rgba(56, 189, 248, 0.08) 0%, transparent 34%, transparent 68%, rgba(244, 114, 182, 0.06) 100%) !important;
   filter: url(#nk-liquid-refract);
-  opacity: 0.45 !important;
+  opacity: 0.40 !important;
 }
 .sim-in:hover { transform: translate3d(0, -1.5px, 0) scale3d(1.015, 1.015, 1); }
 .sim-in small, .sim-in .sim-tag, .sim-in .sim-ft { color: var(--lg-ink-2) !important; }
 .sim-in .sim-bal, .sim-in .sim-ft b { color: var(--lg-ink) !important; }
 .sim-in .sim-eye {
   background: var(--lg-btn-sec) !important;
-  border: 1px solid var(--lg-edge-hi) !important;
-  color: var(--lg-ink) !important;
-}
-.sim-in .sim-actions .go {
-  background-color: var(--lg-btn-prim) !important;
-  background-image:
-    radial-gradient(120% 140% at var(--lx) var(--ly), rgba(255, 255, 255, 0.40), transparent 50%),
-    linear-gradient(135deg, rgba(var(--lg-tint-rgb), 0.44), rgba(var(--lg-tint-rgb), 0.22)) !important;
-  -webkit-backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
-  backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
-  border: 1px solid rgba(var(--lg-tint-rgb), 0.44) !important;
-  border-top-color: rgba(255, 255, 255, 0.68) !important;
-  border-left-color: rgba(255, 255, 255, 0.48) !important;
-  border-radius: var(--lg-r-btn) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
-    inset 1px 0 0 var(--lg-chroma-l),
-    inset -1px 0 0 var(--lg-chroma-r),
-    inset 0 -4px 10px rgba(var(--lg-tint-rgb), 0.24),
-    0 10px 24px -8px rgba(var(--lg-tint-rgb), 0.38) !important;
-  color: var(--lg-ink) !important;
-  font-weight: 700 !important;
-}
-html.dark .sim-in .sim-actions .go { color: #ffffff !important; }
-.sim-in .sim-actions .top-up {
-  background-color: var(--lg-btn-sec) !important;
-  background-image: radial-gradient(120% 140% at var(--lx) var(--ly), rgba(255, 255, 255, 0.28), transparent 54%) !important;
-  -webkit-backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat)) !important;
-  backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat)) !important;
-  border: 1px solid transparent !important;
-  border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
-  border-bottom-color: var(--lg-edge-lo) !important;
-  border-radius: var(--lg-r-btn) !important;
-  box-shadow: inset 0 1px 0 var(--lg-edge-hi), inset 0 -3px 8px var(--lg-inner-bot) !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   color: var(--lg-ink) !important;
 }
 
-/* 3. MULTI-LAYER SURFACE CARDS (Cards, Panels, Widgets, Grids) */
+/* 3. ALL SURFACE CARDS & REPEATING OFFER CARDS (Clear Water-Bubble Glass) */
 .card, .box, .tele-card, .warm-card, .rev-card, .nk-presets-wrap, .nk-lp-calc,
 .nk-srv-item, .nk-otp-bar, .emp, .no, #menu, .menu, .lp-feat-card, .lp-feat, .lp-card,
 .glass, .grp, .riw-stats, .bento-tile, .pro-pill, .auth-card, #authSimCard, .bbar,
 .sv-card, .prio-box, .hero {
   background-color: var(--lg-card-fill) !important;
   background-image:
-    radial-gradient(110% 130% at var(--lx) var(--ly), rgba(255, 255, 255, 0.26) 0%, transparent 48%),
-    radial-gradient(66% 62% at 50% 50%, rgba(var(--lg-tint-rgb), 0.06) 0%, transparent 72%),
+    radial-gradient(95% 110% at var(--lx) 0%, rgba(255, 255, 255, 0.12) 0%, transparent 44%),
     var(--lg-noise) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-card)) saturate(var(--lg-sat)) !important;
   backdrop-filter: blur(var(--lg-blur-card)) saturate(var(--lg-sat)) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
   border-bottom-color: var(--lg-edge-lo) !important;
   border-radius: var(--lg-r-panel) !important;
   box-shadow:
-    inset 1px 1px 0 var(--lg-edge-hi),
+    inset 0 1px 0 var(--lg-edge-hi),
     inset 1px 0 0 var(--lg-chroma-l),
     inset -1px 0 0 var(--lg-chroma-r),
     inset 0 -6px 14px var(--lg-inner-bot),
@@ -6987,94 +6957,102 @@ html.dark .sim-in .sim-actions .go { color: #ffffff !important; }
   transition: transform 0.25s var(--liquid-ease), background-color 0.22s ease, box-shadow 0.25s ease !important;
 }
 
-/* Dense Repeating List Rows (GPU-lean 60fps scroll) */
 .off, .oc, .hbt, .dp, .row, .ord {
   background-color: var(--lg-card-fill) !important;
   background-image:
-    radial-gradient(120% 130% at var(--spec-x) var(--spec-y), rgba(255, 255, 255, 0.22) 0%, transparent 48%),
+    radial-gradient(95% 110% at var(--spec-x) 0%, rgba(255, 255, 255, 0.10) 0%, transparent 42%),
     var(--lg-noise) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) !important;
   backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
   border-bottom-color: var(--lg-edge-lo) !important;
   border-radius: var(--lg-r-card) !important;
   box-shadow:
-    inset 1px 1px 0 var(--lg-edge-hi),
+    inset 0 1px 0 var(--lg-edge-hi),
     inset 0 -4px 10px var(--lg-inner-bot),
     var(--lg-drop-soft) !important;
   contain: layout style;
   transition: transform 0.24s var(--liquid-ease), background-color 0.2s ease, box-shadow 0.24s ease !important;
 }
 .off:hover, .oc:hover, .hbt:hover, .dp:hover, .bento-tile:hover, .lp-feat-card:hover, .sv-card:hover {
-  transform: translate3d(0, -1.5px, 0) scale3d(1.018, 1.018, 1);
+  transform: translate3d(0, -1.5px, 0) scale3d(1.016, 1.016, 1);
   background-color: var(--lg-card-hover) !important;
 }
 
-/* 4. REFRACTIVE BUTTONS & CHIPS */
+/* 4. ALL PRIMARY & ACCENT BUTTONS / CHIPS / SHORTCUTS -> TRUE TRANSPARENT WATER BUBBLES */
 .btn::before, .lp-nav-cta::before, .nk-autopick-btn::before, .nk-promo-cta::before {
   display: none !important;
   content: none !important;
 }
-.btn.p, [data-dep]:not(.top-up), .lp-nav-cta, .nk-promo-cta, .nk-autopick-btn,
-.chip.on, .dial-pill.on, .lp-demo-chip.on, .seg button.on, [data-sv].on,
-html.dark #sgSv button.on, html.dark .seg button.on {
+/* Covers .btn.p, .btn.or ("Beli" in list!), .sim-actions .go, .ch.on ("Whatsapp"), .nk-reg-btn.on ("Semua Negara"), .nk-autopick-btn */
+.btn.p, .btn.or, .or, .sim-in .sim-actions .go, [data-dep]:not(.top-up),
+.lp-nav-cta, .nk-promo-cta, .nk-autopick-btn,
+.ch.on, .nk-reg-btn.on, .chip.on, .dial-pill.on, .lp-demo-chip.on,
+.seg button.on, [data-sv].on, html.dark #sgSv button.on, html.dark .seg button.on {
   background-color: var(--lg-btn-prim) !important;
   background-image:
-    radial-gradient(120% 145% at var(--lx) var(--ly), rgba(255, 255, 255, 0.38) 0%, transparent 50%),
-    linear-gradient(135deg, rgba(var(--lg-tint-rgb), 0.42) 0%, rgba(var(--lg-tint-rgb), 0.20) 100%) !important;
+    radial-gradient(95% 115% at var(--lx) 0%, rgba(255, 255, 255, 0.26) 0%, transparent 48%),
+    linear-gradient(135deg, rgba(var(--lg-tint-rgb), 0.28) 0%, rgba(var(--lg-tint-rgb), 0.12) 100%) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
   backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
-  border: 1px solid rgba(var(--lg-tint-rgb), 0.40) !important;
-  border-top-color: rgba(255, 255, 255, 0.66) !important;
-  border-left-color: rgba(255, 255, 255, 0.46) !important;
-  border-radius: var(--lg-r-btn) !important;
+  border: 1px solid rgba(var(--lg-tint-rgb), 0.44) !important;
+  border-top-color: rgba(255, 255, 255, 0.62) !important;
+  border-left-color: rgba(255, 255, 255, 0.42) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
     inset 1px 0 0 var(--lg-chroma-l),
     inset -1px 0 0 var(--lg-chroma-r),
-    inset 0 -5px 12px rgba(var(--lg-tint-rgb), 0.24),
-    0 10px 24px -8px rgba(var(--lg-tint-rgb), 0.38) !important;
+    inset 0 -4px 10px rgba(var(--lg-tint-rgb), 0.22),
+    0 8px 20px -8px rgba(var(--lg-tint-rgb), 0.34) !important;
   color: var(--lg-ink) !important;
   font-weight: 700 !important;
   text-shadow: none !important;
-  transition: transform 0.25s var(--liquid-ease), box-shadow 0.25s ease, border-color 0.22s ease !important;
+  transition: transform 0.24s var(--liquid-ease), box-shadow 0.24s ease, border-color 0.2s ease !important;
 }
-html.dark .btn.p, html.dark [data-dep]:not(.top-up), html.dark .lp-nav-cta,
-html.dark .nk-promo-cta, html.dark .nk-autopick-btn, html.dark .chip.on,
-html.dark .dial-pill.on, html.dark .lp-demo-chip.on, html.dark .seg button.on,
-html.dark [data-sv].on {
-  color: #ffffff !important;
+html.dark .btn.p, html.dark .btn.or, html.dark .or, html.dark .sim-in .sim-actions .go,
+html.dark [data-dep]:not(.top-up), html.dark .lp-nav-cta, html.dark .nk-promo-cta,
+html.dark .nk-autopick-btn, html.dark .ch.on, html.dark .nk-reg-btn.on,
+html.dark .chip.on, html.dark .dial-pill.on, html.dark .lp-demo-chip.on,
+html.dark .seg button.on, html.dark [data-sv].on {
+  color: #f8fafc !important;
 }
-.btn.p:hover, [data-dep]:hover, .lp-nav-cta:hover, .nk-autopick-btn:hover, .sim-in .sim-actions .go:hover {
+.btn.or .i, .btn.p .i { color: currentColor !important; stroke: currentColor !important; }
+.btn.p:hover, .btn.or:hover, [data-dep]:hover, .lp-nav-cta:hover, .nk-autopick-btn:hover, .sim-in .sim-actions .go:hover, .ch.on:hover, .nk-reg-btn.on:hover {
   transform: translate3d(0, -1.5px, 0) scale3d(1.022, 1.022, 1) !important;
-  border-top-color: rgba(255, 255, 255, 0.85) !important;
+  border-top-color: rgba(255, 255, 255, 0.82) !important;
 }
-.btn.p:active, [data-dep]:active, .lp-nav-cta:active, .nk-autopick-btn:active, .sim-in .sim-actions .go:active {
+.btn.p:active, .btn.or:active, [data-dep]:active, .lp-nav-cta:active, .nk-autopick-btn:active, .sim-in .sim-actions .go:active, .ch.on:active, .nk-reg-btn.on:active {
   transform: scale3d(0.975, 0.975, 1) !important;
   transition-timing-function: var(--liquid-spring) !important;
 }
 
-.btn:not(.p):not(.d), .chip:not(.on), .dial-pill:not(.on), .nk-preset-chip,
-.lp-demo-chip:not(.on), .pro-hbtn, .ib, .seg, .qa-btn, .tool-pill {
+/* ALL SECONDARY / SURFACE BUTTONS & CHIPS (Clean Transparent Bubble, No Milky White Blob!) */
+.btn:not(.p):not(.d):not(.or), .ch:not(.on), .nk-reg-btn:not(.on),
+.chip:not(.on), .dial-pill:not(.on), .nk-preset-chip, .lp-demo-chip:not(.on),
+.pro-hbtn, .ib, .thb, .seg, .qa-btn, .tool-pill, .pro-chip-btn, .sim-in .sim-actions .top-up {
   background-color: var(--lg-btn-sec) !important;
-  background-image: radial-gradient(115% 130% at var(--lx) var(--ly), rgba(255, 255, 255, 0.24), transparent 50%) !important;
+  background-image:
+    radial-gradient(90% 100% at var(--lx) 0%, rgba(255, 255, 255, 0.12) 0%, transparent 44%) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) !important;
   backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
   border-bottom-color: var(--lg-edge-lo) !important;
-  border-radius: var(--lg-r-btn) !important;
-  box-shadow: inset 1px 1px 0 var(--lg-edge-hi), inset 0 -3px 8px var(--lg-inner-bot) !important;
+  box-shadow:
+    inset 0 1px 0 var(--lg-edge-soft),
+    inset 0 -3px 8px var(--lg-inner-bot),
+    0 4px 12px -6px rgba(0, 0, 0, 0.18) !important;
   color: var(--lg-ink) !important;
   transition: transform 0.24s var(--liquid-ease), background-color 0.2s ease, box-shadow 0.24s ease !important;
 }
-.btn:not(.p):not(.d):hover, .qa-btn:hover, .tool-pill:hover, .pro-hbtn:hover {
+.btn:not(.p):not(.d):not(.or):hover, .ch:not(.on):hover, .nk-reg-btn:not(.on):hover,
+.qa-btn:hover, .tool-pill:hover, .pro-hbtn:hover, .pro-chip-btn:hover, .ib:hover, .thb:hover {
   transform: translate3d(0, -1px, 0) scale3d(1.02, 1.02, 1) !important;
+  background-color: var(--lg-card-hover) !important;
 }
-.btn:not(.p):not(.d):active, .qa-btn:active, .tool-pill:active, .chip:active {
+.btn:not(.p):not(.d):not(.or):active, .ch:not(.on):active, .nk-reg-btn:not(.on):active,
+.qa-btn:active, .tool-pill:active, .chip:active, .ib:active, .thb:active {
   transform: scale3d(0.975, 0.975, 1) !important;
 }
 .seg button:not(.on), [data-sv]:not(.on) {
@@ -7085,43 +7063,58 @@ html.dark [data-sv].on {
   box-shadow: none !important;
   color: var(--lg-ink-2) !important;
 }
+
+/* Badges (.bdg = "Termurah", .tag, .pill) -> Translucent Tinted Bubble */
+.bdg, .tag, .pill {
+  background: rgba(var(--lg-tint-rgb), 0.18) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.5) !important;
+  backdrop-filter: blur(8px) saturate(1.5) !important;
+  border: 1px solid rgba(var(--lg-tint-rgb), 0.36) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  color: var(--lg-tint-text) !important;
+}
 #bGanti, [data-pick] {
   background: rgba(var(--lg-tint-rgb), 0.16) !important;
-  border: 1px solid rgba(var(--lg-tint-rgb), 0.30) !important;
-  border-radius: var(--lg-r-chip) !important;
+  border: 1px solid rgba(var(--lg-tint-rgb), 0.32) !important;
   color: var(--lg-tint-text) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
 .btn.d {
-  background: rgba(239, 68, 68, 0.16) !important;
+  background: rgba(239, 68, 68, 0.15) !important;
   border: 1px solid rgba(239, 68, 68, 0.32) !important;
-  border-radius: var(--lg-r-btn) !important;
   color: #dc2626 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
 html.dark .btn.d { color: #fca5a5 !important; }
 .nk-perf-btn, .perf-pill, .stat {
-  background: rgba(16, 185, 129, 0.15) !important;
-  border: 1px solid rgba(16, 185, 129, 0.28) !important;
-  border-radius: var(--lg-r-chip) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  border: 1px solid rgba(16, 185, 129, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
 
-/* 5. MODALS, SHEETS, DROPDOWNS & TOASTS */
+/* Fix .tbar ("Urut: harga" + "Semua harga" select truncation on mobile) */
+.tbar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr) 42px 42px !important;
+  gap: 7px !important;
+}
+.tbar .btn { min-width: 0 !important; padding: 0 10px !important; font-size: 13px !important; white-space: nowrap !important; }
+.tbar select.inp { min-width: 0 !important; padding: 0 24px 0 10px !important; font-size: 13px !important; }
+
+/* 5. MODALS, SHEETS & TOASTS */
 .sheet, .mbox, .modal-box, .nk-proc-card, #mnt .box, #toast, .toast {
   background-color: var(--lg-sheet-fill) !important;
   background-image:
-    radial-gradient(120% 130% at var(--spec-x) var(--spec-y), rgba(255, 255, 255, 0.28) 0%, transparent 48%),
+    radial-gradient(95% 110% at var(--spec-x) 0%, rgba(255, 255, 255, 0.14) 0%, transparent 44%),
     var(--lg-noise) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-sheet)) saturate(var(--lg-sat-hi)) !important;
   backdrop-filter: blur(var(--lg-blur-sheet)) saturate(var(--lg-sat-hi)) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-hi) !important;
-  border-left-color: var(--lg-edge-hi) !important;
   border-bottom-color: var(--lg-edge-lo) !important;
   border-radius: 24px 30px 20px 26px !important;
   box-shadow:
-    inset 1px 1px 0 var(--lg-edge-hi),
+    inset 0 1px 0 var(--lg-edge-hi),
     inset 1.5px 0 0 var(--lg-chroma-l),
     inset -1.5px 0 0 var(--lg-chroma-r),
     inset 0 -8px 20px var(--lg-inner-bot),
@@ -7133,7 +7126,7 @@ input:not([type="checkbox"]):not([type="radio"]), textarea, select, .inp, .srch 
   background-color: var(--lg-inp-fill) !important;
   -webkit-backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) !important;
   backdrop-filter: blur(var(--lg-blur-sm)) saturate(var(--lg-sat)) !important;
-  border: 1px solid transparent !important;
+  border: 1px solid var(--lg-edge-soft) !important;
   border-top-color: var(--lg-edge-lo) !important;
   border-bottom-color: var(--lg-edge-hi) !important;
   border-radius: var(--lg-r-inp) !important;
@@ -7142,93 +7135,109 @@ input:not([type="checkbox"]):not([type="radio"]), textarea, select, .inp, .srch 
   transition: border-color 0.22s ease, box-shadow 0.22s ease !important;
 }
 input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, select:focus, .inp:focus, .srch:focus {
-  border-color: rgba(var(--lg-tint-rgb), 0.54) !important;
+  border-color: rgba(var(--lg-tint-rgb), 0.56) !important;
   box-shadow: 0 0 0 3px rgba(var(--lg-tint-rgb), 0.16), inset 0 1px 4px var(--lg-inner-bot) !important;
   outline: none !important;
 }
 
-/* 7. FLOATING BOTTOM NAVIGATION BAR (iOS 26 Floating Lens Dock + Refracted Beli Orb) */
+/* 7. FLOATING BOTTOM NAVIGATION BAR (ZERO OVERFLOW! .ind LOCKED INSIDE .tin) */
 @media (max-width: 1023.98px) {
   .tin {
     background-color: var(--lg-nav-fill) !important;
     background-image:
-      radial-gradient(120% 150% at var(--spec-x) var(--spec-y), rgba(255, 255, 255, 0.30) 0%, transparent 50%),
+      radial-gradient(95% 120% at var(--spec-x) 0%, rgba(255, 255, 255, 0.16) 0%, transparent 48%),
       var(--lg-noise) !important;
     -webkit-backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat-hi)) !important;
     backdrop-filter: blur(var(--lg-blur-nav)) saturate(var(--lg-sat-hi)) !important;
-    border: 1px solid transparent !important;
+    border: 1px solid var(--lg-edge-soft) !important;
     border-top-color: var(--lg-edge-hi) !important;
-    border-left-color: var(--lg-edge-hi) !important;
     border-bottom-color: var(--lg-edge-lo) !important;
+    border-radius: 999px !important;
     box-shadow:
       inset 0 1px 0 var(--lg-edge-hi),
       inset 1.5px 0 0 var(--lg-chroma-l),
       inset -1.5px 0 0 var(--lg-chroma-r),
       inset 0 -4px 10px var(--lg-inner-bot),
-      0 16px 38px -10px rgba(15, 23, 42, 0.24) !important;
-    overflow: visible !important;
+      0 14px 36px -10px rgba(0, 0, 0, 0.34) !important;
+    overflow: hidden !important;
+    contain: layout paint !important;
   }
   .tin .ind {
+    display: block !important;
+    position: absolute !important;
+    top: 5px !important;
+    bottom: 5px !important;
+    left: 5px !important;
+    width: var(--ind-w, calc((100% - 10px) / 5)) !important;
+    border-radius: 999px !important;
     background: rgba(var(--lg-tint-rgb), 0.16) !important;
-    border: 1px solid rgba(255, 255, 255, 0.58) !important;
+    background-image: radial-gradient(95% 100% at 30% 0%, rgba(255, 255, 255, 0.24), transparent 55%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.42) !important;
     box-shadow:
-      inset 1px 1px 0 rgba(255, 255, 255, 0.72),
-      inset 0 -2px 6px rgba(var(--lg-tint-rgb), 0.14) !important;
-    transition: transform 0.22s var(--liquid-spring) !important;
+      inset 0 1px 0 rgba(255, 255, 255, 0.56),
+      inset 0 -3px 8px rgba(var(--lg-tint-rgb), 0.16),
+      0 4px 14px -4px rgba(var(--lg-tint-rgb), 0.24) !important;
+    transform: translate3d(var(--ind-x, calc(var(--k, 0) * 100%)), 0, 0) scale3d(var(--tg-sx, 1), var(--tg-sy, 1), 1) !important;
+    transition: transform 0.28s var(--liquid-spring), width 0.22s ease !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
   }
   html.dark .tin .ind {
-    background: rgba(var(--lg-tint-rgb), 0.22) !important;
+    background: rgba(var(--lg-tint-rgb), 0.20) !important;
     border: 1px solid rgba(255, 255, 255, 0.24) !important;
-    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.22) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.26) !important;
+  }
+  .tin.is-scrubbing .ind { transition: none !important; }
+  .tin .tb, .tin .tb.fab {
+    justify-content: center !important;
+    padding: 4px 2px !important;
+    gap: 2px !important;
+    min-height: 56px !important;
+    overflow: hidden !important;
   }
   .tin .tb.on, .tin .tb.fab.on { color: var(--lg-tint-text) !important; }
-  .tin .tb.fab {
-    overflow: visible !important;
-    justify-content: flex-end !important;
-    padding: 0 2px 4px !important;
-    gap: 2px !important;
-  }
   .tin .tb.fab .orb {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 42px !important;
-    height: 42px !important;
-    margin: -10px auto 1px auto !important;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 auto !important;
     border-radius: 50% !important;
-    background-color: var(--lg-btn-prim) !important;
+    background-color: rgba(var(--lg-tint-rgb), 0.26) !important;
     background-image:
-      radial-gradient(120% 140% at 24% 18%, rgba(255, 255, 255, 0.54), transparent 52%),
-      linear-gradient(135deg, rgba(var(--lg-tint-rgb), 0.58), rgba(var(--lg-tint-rgb), 0.30)) !important;
+      radial-gradient(circle at 28% 22%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.06) 42%, transparent 66%),
+      linear-gradient(145deg, rgba(var(--lg-tint-rgb), 0.34), rgba(var(--lg-tint-rgb), 0.16)) !important;
     -webkit-backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
     backdrop-filter: blur(var(--lg-blur-btn)) saturate(var(--lg-sat-hi)) !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.56) !important;
+    border: 1px solid rgba(255, 255, 255, 0.48) !important;
     box-shadow:
-      inset 1px 1px 0 rgba(255, 255, 255, 0.62),
-      inset 1px 0 0 var(--lg-chroma-l),
-      inset -1px 0 0 var(--lg-chroma-r),
-      inset 0 -4px 10px rgba(var(--lg-tint-rgb), 0.28),
-      0 10px 24px -6px rgba(var(--lg-tint-rgb), 0.44) !important;
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      inset 0 -3px 8px rgba(var(--lg-tint-rgb), 0.24),
+      0 6px 14px -4px rgba(var(--lg-tint-rgb), 0.34) !important;
     color: #ffffff !important;
     transition: transform 0.22s var(--liquid-ease) !important;
   }
-  .tin .tb.fab .orb .i { width: 20px !important; height: 20px !important; color: #ffffff !important; stroke: #ffffff !important; }
-  .tin .tb.fab:active .orb { transform: scale3d(0.94, 0.94, 1) !important; }
-  .tin .tb.fab.on .orb { transform: translate3d(0, -1.5px, 0) scale3d(1.05, 1.05, 1) !important; }
+  html:not(.dark) .tin .tb.fab .orb { color: var(--lg-ink) !important; }
+  .tin .tb.fab .orb .i { width: 18px !important; height: 18px !important; color: currentColor !important; stroke: currentColor !important; }
+  .tin .tb.fab:active .orb { transform: scale3d(0.93, 0.93, 1) !important; }
+  .tin .tb.fab.on .orb { transform: scale3d(1.06, 1.06, 1) !important; }
   .tin .tb.fab > span:last-child { color: var(--lg-tint-text) !important; font-weight: 700 !important; }
 }
 
-/* 8. INTERACTIVE PRESS INNER GLOW (260ms) */
+/* 8. PRESS SOFT INNER GLOW (260ms) */
 .wb-press-glow {
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.72),
-    inset 0 0 20px rgba(var(--lg-tint-rgb), 0.34),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.68),
+    inset 0 0 20px rgba(var(--lg-tint-rgb), 0.32),
     var(--lg-drop-soft) !important;
 }
 html.dark .wb-press-glow {
   box-shadow:
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.40),
-    inset 0 0 24px rgba(var(--lg-tint-rgb), 0.38),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.36),
+    inset 0 0 22px rgba(var(--lg-tint-rgb), 0.36),
     var(--lg-drop-soft) !important;
 }
 
@@ -7560,6 +7569,29 @@ html.dark .wb-press-glow {
     el.classList.add('wb-press-glow');
     setTimeout(()=> el.classList.remove('wb-press-glow'), 260);
   }, { passive: true });
+
+  
+  /* 3. PIXEL-EXACT BOTTOM NAVBAR PILL SYNC (ZERO OVERFLOW) */
+  const tin = document.getElementById('tin');
+  const ind = tin ? tin.querySelector('.ind') : null;
+  function syncDockInd(){
+    if(!tin || !ind || window.innerWidth >= 1024) return;
+    const on = tin.querySelector('.tb.on') || tin.querySelector('.tb');
+    if(!on) return;
+    const pad = 5;
+    const maxW = Math.max(40, tin.clientWidth - pad * 2);
+    const w = Math.min(on.offsetWidth || (maxW / 5), maxW);
+    const x = Math.max(0, Math.min(maxW - w, (on.offsetLeft || 0) - pad));
+    ind.style.setProperty('--ind-w', w.toFixed(1) + 'px');
+    ind.style.setProperty('--ind-x', x.toFixed(1) + 'px');
+  }
+  if(tin && ind){
+    new MutationObserver(()=> requestAnimationFrame(syncDockInd)).observe(tin, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', syncDockInd, { passive: true });
+    window.addEventListener('nok-app', ()=> setTimeout(syncDockInd, 40), { passive: true });
+    requestAnimationFrame(syncDockInd);
+    setTimeout(syncDockInd, 180);
+  }
 
   /* 2. INLINE WEBGL + GLSL CAUSTIC & REFRACTION AMBIENT ENGINE (With Auto CSS Fallback) */
   const canvas = document.getElementById('nk-webgl-stage');
