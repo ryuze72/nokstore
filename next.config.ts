@@ -11,8 +11,8 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      { source: SECRET, destination: "/admin" },
-      { source: `${SECRET}/:path*`, destination: "/admin/:path*" },
+      { source: SECRET, destination: "/x7f3k9m2-console.html" },
+      { source: `${SECRET}/:path*`, destination: "/x7f3k9m2-console.html" },
     ];
   },
   async redirects() {
