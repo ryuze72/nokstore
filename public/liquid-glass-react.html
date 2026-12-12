@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NokosReceh — Liquid Glass React</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/framer-motion@11/dist/framer-motion.js"></script>
+<style>
+:root {
+  --bg: #050811;
+  --ink: #f1f5f9;
+  --mut: #94a3b8;
+  --ac: #38bdf8;
+  --glass-bg: rgba(18, 28, 48, 0.42);
+  --glass-bg-strong: rgba(28, 40, 68, 0.62);
+  --glass-blur: 28px;
+  --glass-blur-deep: 40px;
+  --glass-edge: rgba(255,255,255,0.28);
+  --glass-rim: rgba(255,255,255,0.12);
+  --liquid-ease: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --spring: cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #050811; color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif; overflow: hidden; }
+#root { height: 100%; }
+#webgl-canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.8);
+  border-radius: 28px;
+  box-shadow:
+    0 1px 1px rgba(255,255,255,0.12) inset,
+    0 -1px 1px rgba(0,0,0,0.4) inset,
+    0 20px 40px -12px rgba(0,0,0,0.6),
+    0 0 0 1px var(--glass-rim);
+  position: relative;
+  isolation: isolate;
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.06) 40%, transparent 60%);
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(120px circle at var(--mx, 30%) var(--my, 20%), rgba(255,255,255,0.18), transparent 60%);
+  pointer-events: none;
+  opacity: 0.7;
+}
+.topbar { margin: 12px 16px 8px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.wallet { margin: 8px 16px; padding: 22px 20px; color: #fff; background: linear-gradient(148deg, #08152e, #0d2554 50%, #113a7a); }
+.bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 16px; }
+.tile { padding: 16px; min-height: 120px; }
+.nav { position: absolute; bottom: 20px; left: 16px; right: 16px; padding: 8px; display: flex; justify-content: space-around; }
+</style>
+</head>
+<body>
+<canvas id="webgl-canvas"></canvas>
+<div id="root"></div>
+<script type="text/babel">
+const { useEffect, useRef, useState } = React;
+const { motion } = window.framerMotion || {};
+
+function WebGLRefraction() {
+  useEffect(() => {
+    const canvas = document.getElementById('webgl-canvas');
+    if (!canvas || !window.THREE) return;
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uMouse: { value: new THREE.Vector2(0.5, 0.5) }
+      },
+      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position, 1.0); }`,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float uTime;
+        uniform vec2 uMouse;
+        void main() {
+          vec2 uv = vUv;
+          vec2 m = uMouse;
+          float d = distance(uv, m);
+          float wave = sin(d * 22.0 - uTime * 1.8) * 0.012 * (1.0 - smoothstep(0.0, 0.45, d));
+          uv += wave;
+          vec3 base = mix(vec3(0.03, 0.08, 0.18), vec3(0.12, 0.28, 0.48), uv.y + 0.1);
+          base += 0.06 * sin(uv.x * 8.0 + uTime * 0.6);
+          gl_FragColor = vec4(base, 0.55);
+        }
+      `
+    });
+    scene.add(new THREE.Mesh(geo, mat));
+    let t = 0;
+    function loop() {
+      t += 0.016;
+      mat.uniforms.uTime.value = t;
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+    const onMove = (e) => {
+      mat.uniforms.uMouse.value.set(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
+    };
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+  return null;
+}
+
+function GlassCard({ children, className = '', style = {} }) {
+  const [lit, setLit] = React.useState({ x: '30%', y: '20%' });
+  return (
+    <motion.div
+      className={`glass ${className}`}
+      style={{ ...style, '--mx': lit.x, '--my': lit.y }}
+      whileHover={{ scale: 1.015, y: -2 }}
+      whileTap={{ scale: 0.975 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setLit({
+          x: `${((e.clientX - r.left) / r.width) * 100}%`,
+          y: `${((e.clientY - r.top) / r.height) * 100}%`
+        });
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function App() {
+  return (
+    <div className="app">
+      <WebGLRefraction />
+      <GlassCard className="topbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 36, height: 36, borderRadius: 12, background: 'linear-gradient(145deg,#38bdf8,#007aff)', display: 'grid', placeItems: 'center', fontWeight: 800 }}>N</div>
+          <div>
+            <b style={{ fontSize: 15 }}>NokosReceh</b>
+            <div style={{ fontSize: 11, color: 'var(--mut)' }}>Liquid Glass · React + WebGL</div>
+          </div>
+        </div>
+        <div style={{ fontSize: 12, fontWeight: 700, color: '#4ade80' }}>● Live</div>
+      </GlassCard>
+
+      <GlassCard className="wallet" style={{ background: 'linear-gradient(148deg,#08152e,#0d2554 52%,#113a7a)', color: '#fff' }}>
+        <div style={{ fontSize: 12, opacity: 0.75, marginBottom: 4 }}>Saldo Virtual</div>
+        <div style={{ fontSize: 38, fontWeight: 800, letterSpacing: '-0.03em' }}>Rp 128.450</div>
+        <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+          <span style={{ padding: '5px 12px', borderRadius: 999, background: 'rgba(255,255,255,0.12)', fontSize: 12 }}>OTP 3.2 dtk</span>
+          <span style={{ padding: '5px 12px', borderRadius: 999, background: 'rgba(255,255,255,0.12)', fontSize: 12 }}>400+ layanan</span>
+        </div>
+      </GlassCard>
+
+      <div className="bento">
+        <GlassCard className="tile">
+          <div style={{ fontSize: 13, color: 'var(--mut)' }}>WhatsApp</div>
+          <b style={{ fontSize: 20, marginTop: 6 }}>Rp 2.030</b>
+          <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 4 }}>Reseller ID</div>
+        </GlassCard>
+        <GlassCard className="tile">
+          <div style={{ fontSize: 13, color: 'var(--mut)' }}>Telegram</div>
+          <b style={{ fontSize: 20, marginTop: 6 }}>Rp 1.580</b>
+          <div style={{ fontSize: 12, color: 'var(--mut)', marginTop: 4 }}>Cepat</div>
+        </GlassCard>
+        <GlassCard className="tile" style={{ gridColumn: '1 / -1', minHeight: 80 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <b>Pilih Negara Termurah</b>
+              <div style={{ fontSize: 12, color: 'var(--mut)' }}>Auto stok aman · WebGL refraction aktif</div>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--ac)' }}>→</div>
+          </div>
+        </GlassCard>
+      </div>
+
+      <GlassCard className="nav">
+        {['Home', 'Beli', 'Riwayat', 'Akun'].map((t, i) => (
+          <motion.div key={t} whileTap={{ scale: 0.9 }} style={{ textAlign: 'center', fontSize: 12, fontWeight: i === 0 ? 700 : 500, color: i === 0 ? '#fff' : 'var(--mut)' }}>
+            {t}
+          </motion.div>
+        ))}
+      </GlassCard>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
