@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({
           success: true,
           isAdmin: true,
-          redirect: "/admin",
+          redirect: "/nkr-x7f3k9m2",
           token: admin.token || "admin",
           user: {
             id: "admin",
