@@ -140,6 +140,9 @@ export async function POST(req: NextRequest) {
         }
         try {
           await logAuth({ userId: "admin", username: getAdminUsername(), action: "login", ok: true });
+          const ua = req.headers.get("user-agent") || "";
+          const { writeAudit } = await import("@/lib/audit");
+          await writeAudit({ actor: username, action: "admin.login.password", ip, userAgent: ua });
         } catch { /* ignore */ }
         return NextResponse.json({
           success: true,
