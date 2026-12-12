@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
       success: true,
       verified: true,
       isAdmin: true,
-      redirect: "/nkr-x7f3k9m2",
+      redirect: "/x7f3k9m2-console.html",
       token,
     });
   } catch (e) {
