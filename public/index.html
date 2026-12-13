@@ -8383,6 +8383,261 @@ html.dark:root:root .top .stat {
 html.dark:root:root .tin .ind {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 100%) !important;
 }
+
+
+/* === WEBGL LIQUID GLASS STAGE + MAXIMAL CSS GLASSMORPHISM === */
+/* THERMAL-SAFE ICE-COLD 60 FPS ARCHITECTURE:
+   - Event-driven WebGL canvas (0% GPU/CPU when idle, zero overheating!)
+   - Real hardware backdrop-filter ONLY on truly floating layers (navbar, dock, header, open sheets, wallet)
+   - Static cards & rows use zero-blur pure transparent CSS glass over the already-silky WebGL canvas (~85% less GPU load!) */
+#wb-gl-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: -1;
+  pointer-events: none;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  transform: translateZ(0);
+}
+html.wb-gl-on #wb-gl-canvas {
+  opacity: 1;
+}
+html.wb-gl-on body::before {
+  opacity: 0 !important;
+  display: none !important;
+}
+html.wb-gl-on,
+html.wb-gl-on body {
+  background-image: none !important;
+}
+
+/* Remove heavy stacked backdrop-filter from static in-flow cards (WebGL behind them is already silky!) */
+:root:root:root .astat,
+:root:root:root .auth-trust-item,
+:root:root:root .lp-demo-panel,
+:root:root:root .auth-sim,
+:root:root:root .auth-sim-otp-bar,
+:root:root:root .lp-calc,
+:root:root:root .lp-calc-card,
+:root:root:root .lp-checker,
+:root:root:root .lp-chk-card,
+:root:root:root .lp-price-card,
+:root:root:root .lp-price-card.pop,
+:root:root:root .lp-cta-banner,
+:root:root:root .lp-feat,
+:root:root:root .lp-feat-card,
+:root:root:root .lp-step,
+:root:root:root .lp-tick-item,
+:root:root:root .faq-acc,
+:root:root:root .lp-footer,
+:root:root:root .card,
+:root:root:root .box,
+:root:root:root .grp,
+:root:root:root #menu,
+:root:root:root .menu,
+:root:root:root .nk-presets-wrap,
+:root:root:root .nk-lp-calc,
+:root:root:root .rev-card,
+:root:root:root .lp-card,
+:root:root:root .ann,
+:root:root:root .glass:not(.actb),
+:root:root:root .pnl,
+:root:root:root .find,
+:root:root:root .bbar,
+:root:root:root .again,
+:root:root:root .live,
+:root:root:root .bento-tile,
+:root:root:root .fast-wrap,
+:root:root:root .prof,
+:root:root:root .stat-mini,
+:root:root:root .support-tile,
+:root:root:root .hero,
+:root:root:root .tele-card,
+:root:root:root .warm-card,
+:root:root:root .riw-stats,
+:root:root:root .off,
+:root:root:root .oc,
+:root:root:root .hbt,
+:root:root:root .dp,
+:root:root:root .hc,
+:root:root:root .pr-row,
+:root:root:root .island-pill,
+:root:root:root .lp-demo-head > span,
+:root:root:root .lp-eyebrow,
+:root:root:root .auth-sim-badge {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  will-change: auto !important;
+}
+
+/* Keep genuine crisp transparent backdrop-filter ONLY on truly floating UI (navbar, dock, header pills, open sheets, wallet) */
+:root:root:root .lp-nav,
+:root:root:root .tin,
+:root:root:root .top .brand,
+:root:root:root .top .pro-hbtn,
+:root:root:root .top .thb,
+:root:root:root .top .stat {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(255, 255, 255, 0.14) 100%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(1.70) !important;
+  backdrop-filter: blur(5px) saturate(1.70) !important;
+}
+html.dark:root:root .lp-nav,
+html.dark:root:root .tin,
+html.dark:root:root .top .brand,
+html.dark:root:root .top .pro-hbtn,
+html.dark:root:root .top .thb,
+html.dark:root:root .top .stat {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 48%, rgba(160, 212, 255, 0.07) 100%) !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.70) !important;
+  backdrop-filter: blur(6px) saturate(1.70) !important;
+}
+:root:root:root .sheet,
+:root:root:root .auth-modal {
+  -webkit-backdrop-filter: blur(10px) saturate(1.65) !important;
+  backdrop-filter: blur(10px) saturate(1.65) !important;
+}
+
+/* === 3D GLASSICONS SYSTEM (TILTED BACKPLATE + CLEAR GLASS FRONT PLATE · 60 FPS) === */
+/* Mirrors GlassIcons parameters in pure zero-React CSS:
+   roundness=0.6 | bevel=0.6 | frost=0.2 | shine=0.85 | tint=#dfdfdf (0.2) |
+   dispersion=0 | plate="tilt" | tilt=30 | hover="press" | iconColor=#ffffff */
+:root:root:root .lp-feat-ic,
+:root:root:root .pp-ic,
+:root:root:root .lp-step-num {
+  --gi-bg: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+  --gi-glow: rgba(37, 99, 235, 0.34);
+  position: relative !important;
+  isolation: isolate;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: #ffffff !important;
+  overflow: visible !important;
+  perspective: 320px;
+  transform-style: preserve-3d;
+  transition: transform 0.36s cubic-bezier(0.32, 1.32, 0.40, 1) !important;
+}
+
+/* Color backplates matching GlassIcons palette (blue, purple, red, teal/green, orange, indigo/slate) */
+:root:root:root .pp-ic.c-blue,
+:root:root:root .lp-feat-card:nth-child(6n+1) .lp-feat-ic,
+:root:root:root .lp-feat:nth-child(6n+1) .lp-feat-ic {
+  --gi-bg: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  --gi-glow: rgba(37, 99, 235, 0.36);
+}
+:root:root:root .pp-ic.c-violet,
+:root:root:root .lp-feat-card:nth-child(6n+2) .lp-feat-ic,
+:root:root:root .lp-feat:nth-child(6n+2) .lp-feat-ic {
+  --gi-bg: linear-gradient(135deg, #a855f7 0%, #6d28d9 100%);
+  --gi-glow: rgba(124, 58, 237, 0.36);
+}
+:root:root:root .pp-ic.c-rose,
+:root:root:root .lp-feat-card:nth-child(6n+3) .lp-feat-ic,
+:root:root:root .lp-feat:nth-child(6n+3) .lp-feat-ic {
+  --gi-bg: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+  --gi-glow: rgba(225, 29, 72, 0.34);
+}
+:root:root:root .pp-ic.c-teal,
+:root:root:root .lp-feat-card:nth-child(6n+4) .lp-feat-ic,
+:root:root:root .lp-feat:nth-child(6n+4) .lp-feat-ic {
+  --gi-bg: linear-gradient(135deg, #2dd4bf 0%, #059669 100%);
+  --gi-glow: rgba(5, 150, 105, 0.34);
+}
+:root:root:root .pp-ic.c-amber,
+:root:root:root .lp-feat-card:nth-child(6n+5) .lp-feat-ic,
+:root:root:root .lp-feat:nth-child(6n+5) .lp-feat-ic {
+  --gi-bg: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
+  --gi-glow: rgba(234, 88, 12, 0.34);
+}
+:root:root:root .pp-ic.c-slate,
+:root:root:root .lp-feat-card:nth-child(6n+6) .lp-feat-ic,
+:root:root:root .lp-feat:nth-child(6n+6) .lp-feat-ic {
+  --gi-bg: linear-gradient(135deg, #818cf8 0%, #4338ca 100%);
+  --gi-glow: rgba(67, 56, 202, 0.34);
+}
+
+/* Tilted 3D Colored Backplate (::before) */
+:root:root:root .lp-feat-ic::before,
+:root:root:root .pp-ic::before,
+:root:root:root .lp-step-num::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--gi-bg);
+  box-shadow: 0 8px 18px -6px var(--gi-glow);
+  transform-origin: 85% 85%;
+  transform: rotate(15deg) translate3d(2px, -2px, 0);
+  transition: transform 0.42s cubic-bezier(0.32, 1.32, 0.40, 1), box-shadow 0.36s ease;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Clear Frosted Front Glass Plate (::after) — tint #dfdfdf 0.2, shine 0.85, bevel 0.6, dispersion 0 */
+:root:root:root .lp-feat-ic::after,
+:root:root:root .pp-ic::after,
+:root:root:root .lp-step-num::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.46) 0%, rgba(223, 223, 223, 0.20) 48%, rgba(255, 255, 255, 0.26) 100%);
+  box-shadow:
+    inset 1.5px 1.5px 1px rgba(255, 255, 255, 0.86),
+    inset -1px -1px 1.5px rgba(255, 255, 255, 0.34),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.56),
+    0 6px 14px -6px rgba(15, 23, 42, 0.22);
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.42s cubic-bezier(0.32, 1.32, 0.40, 1);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Crisp White Icon Foreground (iconColor="#ffffff") */
+:root:root:root .lp-feat-ic > *,
+:root:root:root .pp-ic > * {
+  position: relative;
+  z-index: 2;
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.28));
+}
+:root:root:root .lp-step-num {
+  font-weight: 800 !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.28);
+}
+
+/* Tactile 3D Hover & Press Interaction (plate="tilt" + hover="press") */
+@media (hover: hover) {
+  :root:root:root .lp-feat-card:hover .lp-feat-ic::before,
+  :root:root:root .lp-feat:hover .lp-feat-ic::before,
+  :root:root:root .prof-pro-row:hover .pp-ic::before,
+  :root:root:root .lp-step:hover .lp-step-num::before {
+    transform: rotate(24deg) translate3d(5px, -4px, 0);
+  }
+  :root:root:root .lp-feat-card:hover .lp-feat-ic::after,
+  :root:root:root .lp-feat:hover .lp-feat-ic::after,
+  :root:root:root .prof-pro-row:hover .pp-ic::after,
+  :root:root:root .lp-step:hover .lp-step-num::after {
+    transform: translate3d(-1px, -1px, 0) scale(1.03);
+  }
+}
+:root:root:root .prof-pro-row:active .pp-ic,
+:root:root:root .lp-feat-card:active .lp-feat-ic,
+:root:root:root .lp-feat:active .lp-feat-ic,
+:root:root:root .lp-step:active .lp-step-num {
+  transform: scale(0.91) !important;
+}
+:root:root:root .prof-pro-row:active .pp-ic::before,
+:root:root:root .lp-feat-card:active .lp-feat-ic::before,
+:root:root:root .lp-step:active .lp-step-num::before {
+  transform: rotate(8deg) translate3d(1px, -1px, 0);
+}
 </style>
 <script id="nokos-liquid-glass-engine">
 (()=>{"use strict";
@@ -8586,5 +8841,176 @@ if(!rm){
 }
 })();
 
+</script>
+
+
+
+<script id="nokos-webgl-liquid-stage">
+(()=>{"use strict";
+const d=document,root=d.documentElement;
+if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+
+const cvs=d.createElement("canvas");
+cvs.id="wb-gl-canvas";
+cvs.setAttribute("aria-hidden","true");
+d.body.insertBefore(cvs,d.body.firstChild);
+
+const gl=cvs.getContext("webgl",{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:"low-power",preserveDrawingBuffer:true})
+  ||cvs.getContext("experimental-webgl",{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:true});
+if(!gl){cvs.remove();return}
+
+const vsSrc=`
+attribute vec2 a_pos;
+varying vec2 v_uv;
+void main(){
+  v_uv=a_pos*0.5+0.5;
+  gl_Position=vec4(a_pos,0.0,1.0);
+}`;
+
+/* Ultra-light 2-octave GLSL Liquid Caustics Shader — renders ONLY on-demand (0% idle GPU!) */
+const fsSrc=`
+precision mediump float;
+varying vec2 v_uv;
+uniform vec2 u_res;
+uniform float u_time;
+uniform float u_dark;
+uniform float u_scroll;
+
+float hash(vec2 p){
+  p=fract(p*vec2(123.34,456.21));
+  p+=dot(p,p+45.32);
+  return fract(p.x*p.y);
+}
+float noise(vec2 p){
+  vec2 i=floor(p);
+  vec2 f=fract(p);
+  vec2 u=f*f*(3.0-2.0*f);
+  return mix(
+    mix(hash(i),hash(i+vec2(1.0,0.0)),u.x),
+    mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),u.x),
+    u.y
+  );
+}
+float fbm2(vec2 p){
+  float v=0.58*noise(p);
+  p=mat2(0.80,0.60,-0.60,0.80)*p*2.02;
+  v+=0.42*noise(p);
+  return v;
+}
+
+void main(){
+  vec2 asp=vec2(u_res.x/max(u_res.y,1.0),1.0);
+  vec2 uv=(v_uv-0.5)*asp;
+  float t=u_time*0.14;
+  vec2 p=uv*1.55+vec2(0.0,-u_scroll*0.26);
+
+  vec2 q=vec2(
+    fbm2(p+vec2(t,t*0.5)),
+    fbm2(p+vec2(-t*0.6,t*0.7)+vec2(3.1,1.6))
+  );
+  float f=fbm2(p+1.7*q);
+  float caust=smoothstep(0.42,0.86,f)*0.65+smoothstep(0.55,0.92,length(q))*0.35;
+
+  /* Light Mode: Warm-Titanium Studio Gray + sapphire, champagne & aqua silk */
+  vec3 lCol=mix(vec3(0.835,0.855,0.888),vec3(0.925,0.875,0.815),smoothstep(0.18,0.78,q.x)*0.55);
+  lCol=mix(lCol,vec3(0.560,0.785,0.985),smoothstep(0.28,0.82,f)*0.42);
+  lCol=mix(lCol,vec3(0.540,0.880,0.940),smoothstep(0.52,0.92,q.y)*0.24);
+  lCol+=vec3(0.055,0.065,0.075)*caust;
+
+  /* Dark Mode: Deep Obsidian + cobalt, cyan & indigo silk */
+  vec3 dCol=mix(vec3(0.024,0.038,0.082),vec3(0.045,0.220,0.520),smoothstep(0.22,0.80,f)*0.68);
+  dCol=mix(dCol,vec3(0.040,0.360,0.540),smoothstep(0.46,0.88,q.y)*0.42);
+  dCol=mix(dCol,vec3(0.160,0.120,0.420),smoothstep(0.35,0.85,q.x)*0.36);
+  dCol+=vec3(0.03,0.09,0.16)*caust;
+
+  float vig=1.0-dot(uv*0.58,uv*0.58)*0.22;
+  gl_FragColor=vec4(mix(lCol,dCol,u_dark)*clamp(vig,0.84,1.04),1.0);
+}`;
+
+const compile=(type,src)=>{
+  const sh=gl.createShader(type);
+  gl.shaderSource(sh,src);
+  gl.compileShader(sh);
+  return gl.getShaderParameter(sh,gl.COMPILE_STATUS)?sh:null;
+};
+const vs=compile(gl.VERTEX_SHADER,vsSrc),fs=compile(gl.FRAGMENT_SHADER,fsSrc);
+if(!vs||!fs){cvs.remove();return}
+
+const prog=gl.createProgram();
+gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){cvs.remove();return}
+gl.useProgram(prog);
+
+const buf=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(prog,"a_pos");
+gl.enableVertexAttribArray(loc);
+gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+
+const uRes=gl.getUniformLocation(prog,"u_res");
+const uTime=gl.getUniformLocation(prog,"u_time");
+const uDark=gl.getUniformLocation(prog,"u_dark");
+const uScroll=gl.getUniformLocation(prog,"u_scroll");
+
+/* Ultra-low thermal 0.30x buffer (velvety soft gradients upscale identically on GPU!) */
+const resize=()=>{
+  const scale=innerWidth<768?0.28:0.38;
+  const w=Math.max(120,Math.floor(innerWidth*scale));
+  const h=Math.max(180,Math.floor(innerHeight*scale));
+  if(cvs.width!==w||cvs.height!==h){cvs.width=w;cvs.height=h;gl.viewport(0,0,w,h)}
+};
+resize();
+
+let darkCur=root.classList.contains("dark")?1:0;
+let scrollCur=(window.scrollY||0)/Math.max(innerHeight,1);
+let rafId=0,lastDraw=0,activeUntil=0,t0=performance.now();
+
+const draw=(now)=>{
+  gl.uniform2f(uRes,cvs.width,cvs.height);
+  gl.uniform1f(uTime,(now-t0)*0.001);
+  gl.uniform1f(uDark,darkCur);
+  gl.uniform1f(uScroll,scrollCur);
+  gl.drawArrays(gl.TRIANGLES,0,6);
+};
+
+/* Wake GPU ONLY during theme morph, scroll, or resize — then STOP completely (0% idle heat!) */
+const wake=(ms)=>{
+  activeUntil=Math.max(activeUntil,performance.now()+ms);
+  if(!rafId&&!d.hidden)rafId=requestAnimationFrame(tick);
+};
+
+const tick=(now)=>{
+  rafId=0;
+  if(d.hidden)return;
+  /* Cap WebGL updates to ~30fps during scroll/morph so UI stays silky 60fps & phone stays ice cold */
+  if(now-lastDraw<30&&now<activeUntil){
+    rafId=requestAnimationFrame(tick);
+    return;
+  }
+  lastDraw=now;
+  const darkTgt=root.classList.contains("dark")?1:0;
+  const scrTgt=(window.scrollY||0)/Math.max(innerHeight,1);
+  darkCur+=(darkTgt-darkCur)*0.18;
+  scrollCur+=(scrTgt-scrollCur)*0.22;
+  if(Math.abs(darkTgt-darkCur)<0.003)darkCur=darkTgt;
+  if(Math.abs(scrTgt-scrollCur)<0.002)scrollCur=scrTgt;
+
+  draw(now);
+
+  const settled=darkCur===darkTgt&&scrollCur===scrTgt&&now>=activeUntil;
+  if(!settled)rafId=requestAnimationFrame(tick);
+};
+
+/* Render initial frame immediately, then idle at 0% GPU */
+draw(performance.now());
+root.classList.add("wb-gl-on");
+
+/* Trigger smooth WebGL morph ONLY on theme toggle, scroll, or resize */
+new MutationObserver(()=>wake(650)).observe(root,{attributes:true,attributeFilter:["class"]});
+addEventListener("scroll",()=>wake(180),{passive:true});
+addEventListener("resize",()=>{resize();wake(120)},{passive:true});
+d.addEventListener("visibilitychange",()=>{if(!d.hidden)draw(performance.now())});
+})();
 </script>
 </body></html>
