@@ -6897,6 +6897,1084 @@ html.dark:root:root .sheet,html.dark:root:root .mbox,html.dark:root:root .modal-
 :root:root:root button[data-dep]:not(.nk-promo-cta):not(.top-up){color:var(--ac)!important;font-weight:800!important}
 html.dark:root:root button[data-dep]:not(.nk-promo-cta):not(.top-up){color:#8ccaff!important}
 
+
+
+/* ==========================================================================
+   WATER-BUBBLE LIQUID GLASS V2 — ULTRA CLEAR iOS 26 FLUID EDITION
+   - Zero crystal sparkle, zero harsh white glare, zero chalky inner fog
+   - True optical water-droplet translucency with 1px meniscus & aqua bounce
+   - Clean iOS 26 continuous squircle & capsule geometry + elastic tap squish
+   - High-contrast text/buttons in both Light & Dark Mode + locked 60fps scroll
+   ========================================================================== */
+:root {
+  --wb-blur-nav: 18px;
+  --wb-blur-card: 12px;
+  --wb-blur-btn: 9px;
+  --wb-blur-sheet: 22px;
+  --wb-sat: 1.80;
+  --wb-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --wb-squish: cubic-bezier(0.22, 1.38, 0.36, 1);
+  --wb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Light Mode — Pure Clear Water Droplet Palette */
+  --wb-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(240, 249, 255, 0.24) 55%, rgba(226, 242, 255, 0.28) 100%);
+  --wb-card: linear-gradient(180deg, rgba(255, 255, 255, 0.48) 0%, rgba(244, 250, 255, 0.28) 60%, rgba(232, 245, 255, 0.32) 100%);
+  --wb-row: linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(245, 250, 255, 0.38) 100%);
+  --wb-wallet: linear-gradient(145deg, rgba(232, 246, 255, 0.56) 0%, rgba(206, 234, 255, 0.36) 52%, rgba(224, 242, 255, 0.48) 100%);
+  --wb-btn: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(238, 248, 255, 0.28) 100%);
+  --wb-btn-on: linear-gradient(180deg, rgba(44, 152, 255, 0.78) 0%, rgba(8, 108, 245, 0.86) 100%);
+  --wb-sheet: linear-gradient(180deg, rgba(248, 252, 255, 0.82) 0%, rgba(238, 247, 255, 0.76) 100%);
+  --wb-inp: linear-gradient(180deg, rgba(238, 246, 255, 0.52) 0%, rgba(255, 255, 255, 0.64) 100%);
+  --wb-ind: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(228, 244, 255, 0.38) 100%);
+
+  /* Hairline Water Meniscus Rim + Soft Aqua Bottom Refraction (Zero Glare) */
+  --wb-rim:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 4px rgba(56, 168, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.58);
+  --wb-rim-btn:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 3.5px rgba(42, 150, 255, 0.14),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.62);
+  --wb-rim-blue:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.62),
+    inset 0 -2px 6px rgba(0, 42, 128, 0.24),
+    inset 0 0 0 1px rgba(165, 222, 255, 0.52);
+
+  --wb-sh: 0 12px 32px -12px rgba(10, 62, 148, 0.18), 0 2px 6px rgba(10, 45, 110, 0.06);
+  --wb-sh-btn: 0 6px 16px -6px rgba(10, 62, 148, 0.16), 0 1px 3px rgba(10, 45, 110, 0.06);
+  --wb-sh-blue: 0 10px 24px -8px rgba(0, 108, 255, 0.42), 0 2px 6px rgba(0, 82, 214, 0.18);
+  --wb-ink-hi: #0a182e;
+}
+
+html.dark {
+  /* Dark Mode — Deep Oceanic Translucent Water Bubble Palette */
+  --wb-nav: linear-gradient(180deg, rgba(30, 56, 104, 0.42) 0%, rgba(14, 28, 58, 0.34) 55%, rgba(10, 22, 48, 0.42) 100%);
+  --wb-card: linear-gradient(180deg, rgba(32, 58, 108, 0.32) 0%, rgba(16, 30, 62, 0.26) 60%, rgba(12, 24, 52, 0.34) 100%);
+  --wb-row: linear-gradient(180deg, rgba(30, 54, 100, 0.34) 0%, rgba(16, 30, 60, 0.28) 100%);
+  --wb-wallet: linear-gradient(145deg, rgba(24, 62, 128, 0.46) 0%, rgba(14, 38, 86, 0.38) 54%, rgba(20, 56, 118, 0.44) 100%);
+  --wb-btn: linear-gradient(180deg, rgba(135, 188, 255, 0.18) 0%, rgba(72, 126, 220, 0.10) 100%);
+  --wb-btn-on: linear-gradient(180deg, rgba(52, 158, 255, 0.72) 0%, rgba(10, 104, 242, 0.82) 100%);
+  --wb-sheet: linear-gradient(180deg, rgba(18, 32, 64, 0.80) 0%, rgba(10, 20, 44, 0.84) 100%);
+  --wb-inp: linear-gradient(180deg, rgba(8, 16, 36, 0.48) 0%, rgba(16, 30, 62, 0.38) 100%);
+  --wb-ind: linear-gradient(180deg, rgba(132, 194, 255, 0.28) 0%, rgba(56, 134, 255, 0.16) 100%);
+
+  --wb-rim:
+    inset 0 1px 0.5px rgba(215, 238, 255, 0.28),
+    inset 0 -1.5px 5px rgba(56, 182, 255, 0.14),
+    inset 0 0 0 1px rgba(180, 220, 255, 0.16);
+  --wb-rim-btn:
+    inset 0 1px 0.5px rgba(220, 240, 255, 0.30),
+    inset 0 -1.5px 4px rgba(56, 182, 255, 0.14),
+    inset 0 0 0 1px rgba(180, 220, 255, 0.18);
+  --wb-rim-blue:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.44),
+    inset 0 -2px 6px rgba(0, 22, 74, 0.38),
+    inset 0 0 0 1px rgba(135, 208, 255, 0.40);
+
+  --wb-sh: 0 16px 38px -12px rgba(0, 4, 18, 0.62), 0 2px 8px rgba(0, 8, 28, 0.32);
+  --wb-sh-btn: 0 8px 18px -6px rgba(0, 4, 18, 0.48), 0 1px 3px rgba(0, 8, 28, 0.24);
+  --wb-sh-blue: 0 10px 26px -8px rgba(0, 114, 255, 0.48), 0 2px 8px rgba(0, 74, 204, 0.24);
+  --wb-ink-hi: #f2f7ff;
+}
+
+/* 0. VELVETY AMBIENT DEPTH BACKDROP (Gives transparent bubbles real depth) */
+@keyframes wb-ambient-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(1.5%, -1.5%, 0) scale(1.04); }
+}
+body::before {
+  background:
+    radial-gradient(42vmax 42vmax at 12% 14%, rgba(14, 148, 255, 0.24), transparent 64%),
+    radial-gradient(36vmax 36vmax at 88% 24%, rgba(34, 211, 238, 0.22), transparent 62%),
+    radial-gradient(44vmax 44vmax at 26% 84%, rgba(59, 130, 246, 0.20), transparent 66%),
+    radial-gradient(34vmax 34vmax at 82% 86%, rgba(99, 102, 241, 0.16), transparent 64%) !important;
+  animation: wb-ambient-drift 22s ease-in-out infinite;
+  will-change: transform;
+}
+html.dark body::before {
+  background:
+    radial-gradient(44vmax 44vmax at 12% 14%, rgba(0, 118, 255, 0.34), transparent 64%),
+    radial-gradient(38vmax 38vmax at 88% 26%, rgba(14, 165, 233, 0.26), transparent 62%),
+    radial-gradient(46vmax 46vmax at 24% 84%, rgba(37, 99, 235, 0.24), transparent 66%),
+    radial-gradient(34vmax 34vmax at 84% 82%, rgba(79, 70, 229, 0.20), transparent 64%) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none !important; }
+}
+
+/* Remove harsh crystal conic borders, glaring white spotlights & wavy SVG text distortion */
+.tin::before, .tin::after,
+.btn::after, .nk-autopick-btn::after,
+.sim-in::before, .sim-in::after {
+  display: none !important;
+  content: none !important;
+}
+html.lg-svg:not(.perf-lite) .top .brand,
+html.lg-svg:not(.perf-lite) .top .pro-hbtn,
+html.lg-svg:not(.perf-lite) .top .thb,
+html.lg-svg:not(.perf-lite) .top .hav,
+html.lg-svg:not(.perf-lite) .top .stat,
+html.lg-svg:not(.perf-lite) .tin,
+html.lg-svg:not(.perf-lite) .sheet {
+  -webkit-backdrop-filter: blur(var(--wb-blur-nav)) saturate(var(--wb-sat)) !important;
+  backdrop-filter: blur(var(--wb-blur-nav)) saturate(var(--wb-sat)) !important;
+}
+
+/* 1. FLOATING NAVBAR, TOPBAR & HEADER CAPSULES */
+:root:root:root .tin,
+:root:root:root .lp-nav,
+:root:root:root .top .brand,
+:root:root:root .top .pro-hbtn,
+:root:root:root .top .thb,
+:root:root:root .top .stat {
+  background: var(--wb-nav) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-nav)) saturate(var(--wb-sat)) !important;
+  backdrop-filter: blur(var(--wb-blur-nav)) saturate(var(--wb-sat)) !important;
+  box-shadow: var(--wb-rim), var(--wb-sh) !important;
+  border: 0 !important;
+  transition: transform 0.28s var(--wb-squish), box-shadow 0.25s var(--wb-ease), background 0.25s var(--wb-ease) !important;
+}
+:root:root:root .tin {
+  overflow: hidden !important;
+  contain: layout paint !important;
+  border-radius: 999px !important;
+  padding: 5px !important;
+}
+:root:root:root .tin .ind {
+  background: var(--wb-ind) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+  transition: transform 0.42s var(--wb-spring), width 0.34s var(--wb-ease), opacity 0.2s !important;
+}
+:root:root:root .tin.lg-drag .ind {
+  transform: translate3d(var(--lg-x, 0px), 0, 0) scale(1.03, 0.96) !important;
+}
+:root:root:root .tin .tb {
+  transition: transform 0.24s var(--wb-squish), color 0.2s var(--wb-ease) !important;
+}
+:root:root:root .tin .tb:active {
+  transform: scale(0.92) !important;
+}
+
+/* 2. VIRTUAL SIM WALLET (.sim-in) -> LUMINOUS WATER-BUBBLE LENS */
+:root:root:root .sim-in {
+  background: var(--wb-wallet) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.85) !important;
+  backdrop-filter: blur(16px) saturate(1.85) !important;
+  border-radius: 26px !important;
+  border: 0 !important;
+  box-shadow: var(--wb-rim), var(--wb-sh) !important;
+  color: var(--wb-ink-hi) !important;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.32s var(--wb-spring), box-shadow 0.28s var(--wb-ease) !important;
+}
+:root:root:root .sim-in .sim-bal,
+:root:root:root .sim-in .sim-val,
+:root:root:root .sim-in .sim-lbl,
+:root:root:root .sim-in .sim-title,
+:root:root:root .sim-in h2,
+:root:root:root .sim-in h3,
+:root:root:root .sim-in strong,
+:root:root:root .sim-in b {
+  color: var(--wb-ink-hi) !important;
+  text-shadow: none !important;
+}
+:root:root:root .sim-in .muted,
+:root:root:root .sim-in .sim-sub,
+:root:root:root .sim-in small {
+  color: var(--mut) !important;
+}
+:root:root:root .sim-in .sim-btn,
+:root:root:root .sim-in button {
+  background: var(--wb-btn) !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+  color: var(--wb-ink-hi) !important;
+  border-radius: 999px !important;
+}
+:root:root:root .sim-in button.p,
+:root:root:root .sim-in .btn.p,
+:root:root:root .sim-in button[data-dep] {
+  background: var(--wb-btn-on) !important;
+  box-shadow: var(--wb-rim-blue), var(--wb-sh-blue) !important;
+  color: #ffffff !important;
+}
+
+/* 3. CARDS, PANELS & TILES (Clean iOS 26 Continuous Squircle + Real Blur) */
+:root:root:root .card,
+:root:root:root .box,
+:root:root:root .grp,
+:root:root:root #menu,
+:root:root:root .menu,
+:root:root:root .nk-presets-wrap,
+:root:root:root .nk-lp-calc,
+:root:root:root .rev-card,
+:root:root:root .lp-feat-card,
+:root:root:root .lp-card,
+:root:root:root .ann,
+:root:root:root .glass:not(.actb),
+:root:root:root .pnl,
+:root:root:root .find,
+:root:root:root .bbar,
+:root:root:root .again,
+:root:root:root .live,
+:root:root:root .bento-tile,
+:root:root:root .fast-wrap,
+:root:root:root .prof,
+:root:root:root .stat-mini,
+:root:root:root .support-tile,
+:root:root:root .hero,
+:root:root:root .tele-card,
+:root:root:root .warm-card,
+:root:root:root .riw-stats {
+  background: var(--wb-card) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-card)) saturate(1.70) !important;
+  backdrop-filter: blur(var(--wb-blur-card)) saturate(1.70) !important;
+  border-radius: 22px !important;
+  border: 0 !important;
+  box-shadow: var(--wb-rim), var(--wb-sh) !important;
+  transition: transform 0.30s var(--wb-spring), box-shadow 0.26s var(--wb-ease) !important;
+}
+
+/* Scrolling List Rows — Crisp Water Bubble Surface + Locked 60fps */
+:root:root:root .off,
+:root:root:root .oc,
+:root:root:root .hbt,
+:root:root:root .dp,
+:root:root:root .hc,
+:root:root:root .pr-row {
+  background: var(--wb-row) !important;
+  border-radius: 20px !important;
+  border: 0 !important;
+  box-shadow: var(--wb-rim), 0 6px 18px -10px rgba(0, 42, 120, 0.16) !important;
+  content-visibility: auto;
+  contain-intrinsic-size: 0 74px;
+  contain: layout style paint !important;
+  transition: transform 0.26s var(--wb-squish), box-shadow 0.22s var(--wb-ease) !important;
+}
+html.dark:root:root .off,
+html.dark:root:root .oc,
+html.dark:root:root .hbt,
+html.dark:root:root .dp,
+html.dark:root:root .hc,
+html.dark:root:root .pr-row {
+  box-shadow: var(--wb-rim), 0 10px 22px -12px rgba(0, 4, 18, 0.52) !important;
+}
+
+/* 4. ALL BUTTONS & CHIPS (Clear Water-Drop Capsules + Elastic Squish) */
+:root:root:root button:not(.tb):not(.orb):not(.seg>button):not(.nk-promo-dot):not(.nk-promo-nav):not(.nk-promo-cta):not(.p):not(.d):not(.or):not(.sw2):not(.nk-autopick-btn):not(.hav):not([class*="on"]),
+:root:root:root .btn:not(.p):not(.d):not(.or),
+:root:root:root .pro-chip-btn {
+  background: var(--wb-btn) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-btn)) saturate(1.65) !important;
+  backdrop-filter: blur(var(--wb-blur-btn)) saturate(1.65) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+  color: var(--wb-ink-hi) !important;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.26s var(--wb-squish), box-shadow 0.22s var(--wb-ease), background 0.22s var(--wb-ease) !important;
+}
+
+/* Primary / Active Blue Water-Bubble Buttons & Chips */
+:root:root:root .btn.p,
+:root:root:root .btn.or,
+:root:root:root .off .btn,
+:root:root:root .nk-autopick-btn,
+:root:root:root .nk-promo-cta,
+:root:root:root .lp-nav-cta,
+:root:root:root .chip.on,
+:root:root:root .ch.on,
+:root:root:root .dial-pill.on,
+:root:root:root .nk-reg-btn.on,
+:root:root:root .lp-demo-chip.on,
+:root:root:root .tin .tb.fab .orb,
+:root:root:root #vApp .top .hav {
+  background: var(--wb-btn-on) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-btn)) saturate(1.85) !important;
+  backdrop-filter: blur(var(--wb-blur-btn)) saturate(1.85) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--wb-rim-blue), var(--wb-sh-blue) !important;
+  color: #ffffff !important;
+  text-shadow: none !important;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.26s var(--wb-squish), box-shadow 0.22s var(--wb-ease), filter 0.2s var(--wb-ease) !important;
+}
+:root:root:root .off .btn *,
+:root:root:root .btn.p *,
+:root:root:root .btn.or *,
+:root:root:root .nk-autopick-btn * {
+  color: #ffffff !important;
+  stroke: currentColor;
+}
+
+/* Elastic Water-Drop Press & Subtle Desktop Lift */
+:root:root:root button:not(.tb):not(.sw2):active,
+:root:root:root .btn:active,
+:root:root:root .chip:active,
+:root:root:root .ch:active,
+:root:root:root .pro-chip-btn:active,
+:root:root:root .nk-reg-btn:active,
+:root:root:root .nk-autopick-btn:active {
+  transform: scale(0.955) !important;
+}
+@media (hover: hover) {
+  :root:root:root .btn:hover,
+  :root:root:root .chip:hover,
+  :root:root:root .ch:hover,
+  :root:root:root .pro-chip-btn:hover,
+  :root:root:root .nk-autopick-btn:hover {
+    transform: translateY(-1.5px) !important;
+  }
+  :root:root:root .off:hover {
+    transform: translateY(-1px) !important;
+  }
+}
+
+/* Segmented Controls */
+:root:root:root .seg {
+  background: var(--wb-inp) !important;
+  border-radius: 999px !important;
+  box-shadow: inset 0 2px 5px rgba(0, 24, 70, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.26) !important;
+  padding: 3px !important;
+}
+:root:root:root .seg > button.on {
+  background: var(--wb-ind) !important;
+  border-radius: 999px !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+  color: var(--wb-ink-hi) !important;
+}
+
+/* 5. SHEETS, MODALS & RECESSED WATER-GLASS INPUTS */
+:root:root:root .sheet,
+:root:root:root .mbox,
+:root:root:root .modal-box,
+:root:root:root .nk-proc-card,
+:root:root:root .auth-modal {
+  background: var(--wb-sheet) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-sheet)) saturate(1.85) !important;
+  backdrop-filter: blur(var(--wb-blur-sheet)) saturate(1.85) !important;
+  border: 0 !important;
+  border-radius: 28px !important;
+  box-shadow: var(--wb-rim), 0 -14px 44px -14px rgba(0, 24, 78, 0.34) !important;
+}
+:root:root:root .inp,
+:root:root:root input.inp,
+:root:root:root select.inp,
+:root:root:root textarea.inp {
+  background-color: transparent !important;
+  background-image: var(--wb-inp) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.5) !important;
+  backdrop-filter: blur(8px) saturate(1.5) !important;
+  border: 0 !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 2px 5px rgba(0, 24, 72, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.30) !important;
+  color: var(--wb-ink-hi) !important;
+  transition: box-shadow 0.22s var(--wb-ease), transform 0.22s var(--wb-ease) !important;
+}
+html.dark:root:root .inp,
+html.dark:root:root input.inp,
+html.dark:root:root select.inp,
+html.dark:root:root textarea.inp {
+  box-shadow: inset 0 2px 6px rgba(0, 4, 18, 0.42), inset 0 0 0 1px rgba(180, 220, 255, 0.16) !important;
+}
+:root:root:root .inp:focus,
+:root:root:root input.inp:focus,
+:root:root:root select.inp:focus,
+:root:root:root textarea.inp:focus {
+  outline: none !important;
+  box-shadow: inset 0 1px 3px rgba(0, 24, 72, 0.10), inset 0 0 0 1.5px rgba(56, 165, 255, 0.72), 0 0 0 4px rgba(56, 165, 255, 0.14) !important;
+}
+:root:root:root .tbar select.inp {
+  border-radius: 999px !important;
+  background-image: var(--wb-btn), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+}
+
+/* Water-Ripple Micro-Feedback (Pure Translucent Ring, Zero Bright Glare) */
+@keyframes wb-ripple-ring {
+  0% { transform: translate(-50%, -50%) scale(0.15); opacity: 0.42; }
+  100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+}
+.wb-ripple {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: radial-gradient(circle, rgba(160, 220, 255, 0.16) 0%, transparent 70%);
+  animation: wb-ripple-ring 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  z-index: 2;
+}
+
+/* Smooth Scroll & Zero-Lag Touch */
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+.quick, .nk-reg-bar, .nk-presets-row, .lp-demo-apps {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* === SILKY SPRING MOTION SYSTEM === */
+:root {
+  --wb-glide: cubic-bezier(0.32, 1.32, 0.40, 1);
+  --wb-morph: cubic-bezier(0.22, 1, 0.36, 1);
+  --wb-pop: cubic-bezier(0.34, 1.56, 0.44, 1);
+}
+
+/* 1. Global Synchronized Theme Crossfade (Day <-> Night silky morph) */
+html.wb-theme-morph,
+html.wb-theme-morph body,
+html.wb-theme-morph body::before,
+html.wb-theme-morph .tin,
+html.wb-theme-morph .tin .ind,
+html.wb-theme-morph .top .brand,
+html.wb-theme-morph .top .pro-hbtn,
+html.wb-theme-morph .top .thb,
+html.wb-theme-morph .top .stat,
+html.wb-theme-morph .sim-in,
+html.wb-theme-morph .card,
+html.wb-theme-morph .box,
+html.wb-theme-morph .grp,
+html.wb-theme-morph .off,
+html.wb-theme-morph .bento-tile,
+html.wb-theme-morph .sheet,
+html.wb-theme-morph .inp,
+html.wb-theme-morph .seg,
+html.wb-theme-morph .wb-seg-thumb,
+html.wb-theme-morph .btn,
+html.wb-theme-morph .chip,
+html.wb-theme-morph .ch,
+html.wb-theme-morph .nk-reg-btn,
+html.wb-theme-morph .island-pill {
+  transition:
+    background 0.56s var(--wb-morph),
+    background-color 0.56s var(--wb-morph),
+    color 0.48s var(--wb-morph),
+    border-color 0.52s var(--wb-morph),
+    box-shadow 0.56s var(--wb-morph),
+    fill 0.48s var(--wb-morph),
+    stroke 0.48s var(--wb-morph) !important;
+}
+
+@keyframes wb-theme-spin {
+  0% { transform: rotate(-110deg) scale(0.72); opacity: 0.5; }
+  62% { transform: rotate(14deg) scale(1.14); opacity: 1; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+.thb.wb-spin svg {
+  animation: wb-theme-spin 0.56s var(--wb-glide) both !important;
+}
+
+/* 2. Gliding Water-Bubble Thumb for ALL .seg Segmented Controls */
+:root:root:root .seg {
+  position: relative !important;
+  isolation: isolate;
+}
+:root:root:root .seg > .wb-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--wb-ind);
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, width;
+  transition:
+    transform 0.52s var(--wb-glide),
+    width 0.44s var(--wb-morph),
+    opacity 0.25s var(--wb-morph);
+}
+:root:root:root .seg > button {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: color 0.36s var(--wb-morph), transform 0.32s var(--wb-glide) !important;
+}
+:root:root:root .seg.wb-seg-ready > button.on {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--wb-ink-hi) !important;
+}
+:root:root:root .seg > button:active {
+  transform: scale(0.95) !important;
+}
+
+/* 3. Silky Overshoot Bottom Dock (.tin .ind) + Active Icon Pop */
+:root:root:root .tin .ind {
+  transition:
+    transform 0.54s var(--wb-glide),
+    width 0.44s var(--wb-morph),
+    opacity 0.26s var(--wb-morph),
+    background 0.44s var(--wb-morph),
+    box-shadow 0.44s var(--wb-morph) !important;
+}
+@keyframes wb-icon-pop {
+  0% { transform: scale(0.84) translateY(2px); }
+  55% { transform: scale(1.14) translateY(-1.5px); }
+  100% { transform: scale(1) translateY(0); }
+}
+:root:root:root .tin .tb.on svg,
+:root:root:root .tin .tb.on .orb {
+  animation: wb-icon-pop 0.48s var(--wb-pop) both;
+}
+
+/* 4. Smooth Page / Tab View Glide-In */
+@keyframes wb-page-enter {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.988); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+#vApp main > section.wb-enter {
+  animation: wb-page-enter 0.46s var(--wb-morph) both;
+  will-change: transform, opacity;
+}
+
+/* 5. Lush Spring Bottom Sheets, Modals & Backdrops */
+:root:root:root .bd,
+:root:root:root .auth-modal-bd {
+  transition: opacity 0.38s var(--wb-morph), visibility 0.38s var(--wb-morph) !important;
+}
+:root:root:root .bd .sheet,
+:root:root:root .auth-modal-bd .auth-modal {
+  transition:
+    transform 0.50s cubic-bezier(0.22, 1.12, 0.36, 1),
+    opacity 0.36s var(--wb-morph) !important;
+  will-change: transform, opacity;
+}
+
+/* 6. Silky Spring Interactive Controls (Buttons, Chips, Dynamic Island, Cards) */
+:root:root:root .btn,
+:root:root:root .chip,
+:root:root:root .ch,
+:root:root:root .dial-pill,
+:root:root:root .nk-reg-btn,
+:root:root:root .pro-chip-btn,
+:root:root:root .nk-autopick-btn,
+:root:root:root .nk-promo-cta,
+:root:root:root .island-pill {
+  transition:
+    transform 0.42s var(--wb-glide),
+    background 0.38s var(--wb-morph),
+    box-shadow 0.38s var(--wb-morph),
+    color 0.32s var(--wb-morph) !important;
+}
+:root:root:root .off,
+:root:root:root .card,
+:root:root:root .bento-tile,
+:root:root:root .sim-in {
+  transition:
+    transform 0.44s var(--wb-glide),
+    box-shadow 0.38s var(--wb-morph),
+    background 0.42s var(--wb-morph) !important;
+}
+:root:root:root .chip.on,
+:root:root:root .ch.on,
+:root:root:root .nk-reg-btn.on,
+:root:root:root .dial-pill.on {
+  animation: wb-icon-pop 0.44s var(--wb-pop);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.wb-theme-morph *,
+  .thb.wb-spin svg,
+  .tin .tb.on svg,
+  #vApp main > section.wb-enter,
+  .chip.on, .ch.on, .nk-reg-btn.on, .dial-pill.on {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+
+/* === ADAPTIVE WATER-BUBBLE VISIBILITY (LIGHT & DARK MODE) === */
+/* TRUE iOS 26 CLEAR LIQUID GLASS — ZERO FROSTED ICE, ZERO MILKY FOG */
+:root {
+  /* Ultra-low optical blur = clear liquid water, NOT frosted bathroom glass */
+  --wb-blur-nav: 3.5px;
+  --wb-blur-card: 5px;
+  --wb-blur-btn: 3px;
+  --wb-blur-sheet: 12px;
+  --wb-sat: 1.55;
+
+  /* Light Mode — Colorless Clear Water Lens (NO icy-blue frost tint!) */
+  --wb-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.06) 45%, rgba(255, 255, 255, 0.14) 100%);
+  --wb-card: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.16) 100%);
+  --wb-row: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 100%);
+  --wb-wallet: linear-gradient(145deg, rgba(255, 255, 255, 0.34) 0%, rgba(240, 246, 255, 0.12) 52%, rgba(255, 255, 255, 0.22) 100%);
+  --wb-btn: linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.06) 52%, rgba(255, 255, 255, 0.16) 100%);
+  --wb-btn-on: linear-gradient(180deg, rgba(36, 138, 255, 0.72) 0%, rgba(0, 98, 245, 0.80) 100%);
+  --wb-sheet: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(248, 250, 254, 0.54) 100%);
+  --wb-inp: linear-gradient(180deg, rgba(0, 0, 0, 0.03) 0%, rgba(255, 255, 255, 0.24) 100%);
+  --wb-ind: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.18) 100%);
+
+  /* Authentic Apple iOS 26 Liquid Glass Rim:
+     - Crisp top-left curved water sheen
+     - Subtle neutral glass thickness contour (NOT icy blue border!)
+     - Soft floating elevation shadow */
+  --wb-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.55),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.75),
+    0 0 0 0.75px rgba(15, 23, 42, 0.09);
+  --wb-rim-btn:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.58),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.80),
+    0 0 0 0.75px rgba(15, 23, 42, 0.10);
+  --wb-rim-blue:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+    inset 0 -2px 4px rgba(0, 36, 118, 0.22),
+    inset 0 0 0 0.75px rgba(180, 228, 255, 0.52),
+    0 0 0 0.75px rgba(0, 82, 214, 0.22);
+
+  --wb-sh: 0 10px 30px -12px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --wb-sh-btn: 0 6px 18px -6px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --wb-sh-blue: 0 10px 24px -8px rgba(0, 108, 255, 0.38), 0 2px 6px rgba(0, 74, 200, 0.18);
+  --wb-ink-hi: #0f172a;
+}
+
+html.dark {
+  /* Dark Mode — Ultra-Clear Liquid Smoked Water Glass (NO cloudy navy fog!) */
+  --wb-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.07) 100%);
+  --wb-card: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.025) 52%, rgba(255, 255, 255, 0.06) 100%);
+  --wb-row: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.035) 100%);
+  --wb-wallet: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 52%, rgba(120, 190, 255, 0.08) 100%);
+  --wb-btn: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.03) 52%, rgba(255, 255, 255, 0.07) 100%);
+  --wb-btn-on: linear-gradient(180deg, rgba(46, 152, 255, 0.72) 0%, rgba(8, 102, 245, 0.80) 100%);
+  --wb-sheet: linear-gradient(180deg, rgba(24, 28, 38, 0.64) 0%, rgba(14, 17, 24, 0.68) 100%);
+  --wb-inp: linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(255, 255, 255, 0.04) 100%);
+  --wb-ind: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+
+  --wb-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.18),
+    0 0 0 0.75px rgba(0, 0, 0, 0.36);
+  --wb-rim-btn:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.16),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.20),
+    0 0 0 0.75px rgba(0, 0, 0, 0.36);
+  --wb-rim-blue:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.56),
+    inset 0 -2px 5px rgba(0, 24, 80, 0.34),
+    inset 0 0 0 0.75px rgba(155, 218, 255, 0.44),
+    0 0 0 0.75px rgba(0, 0, 0, 0.34);
+
+  --wb-sh: 0 16px 38px -12px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.32);
+  --wb-sh-btn: 0 8px 18px -6px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.24);
+  --wb-sh-blue: 0 10px 26px -8px rgba(0, 122, 255, 0.46), 0 2px 8px rgba(0, 74, 210, 0.24);
+  --wb-ink-hi: #f8fafc;
+}
+
+/* Clean Neutral Canvas (NOT frozen icy blue!) with gentle vivid orbs for real optical refraction */
+body {
+  background-color: #f2f4f8 !important;
+}
+html.dark body {
+  background-color: #07090f !important;
+}
+body::before {
+  background:
+    radial-gradient(40vmax 40vmax at 14% 12%, rgba(56, 152, 255, 0.16), transparent 60%),
+    radial-gradient(36vmax 36vmax at 88% 22%, rgba(99, 102, 241, 0.12), transparent 58%),
+    radial-gradient(42vmax 42vmax at 22% 76%, rgba(14, 165, 233, 0.13), transparent 62%),
+    radial-gradient(36vmax 36vmax at 84% 84%, rgba(168, 85, 247, 0.10), transparent 60%) !important;
+}
+html.dark body::before {
+  background:
+    radial-gradient(44vmax 44vmax at 14% 12%, rgba(14, 124, 255, 0.24), transparent 60%),
+    radial-gradient(38vmax 38vmax at 88% 24%, rgba(99, 102, 241, 0.20), transparent 58%),
+    radial-gradient(44vmax 44vmax at 20% 76%, rgba(6, 182, 212, 0.18), transparent 62%),
+    radial-gradient(36vmax 36vmax at 84% 84%, rgba(139, 92, 246, 0.16), transparent 60%) !important;
+}
+
+/* Real iOS 26 Liquid Glass Optical Refraction on Floating Navbar & Dock
+   (backdrop-filter ONLY bends background behind the glass — text stays 100% razor sharp!) */
+:root:root:root .lp-nav,
+:root:root:root .tin,
+:root:root:root .top .brand,
+:root:root:root .top .pro-hbtn,
+:root:root:root .top .thb,
+:root:root:root .top .stat {
+  background: var(--wb-nav) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-nav)) saturate(var(--wb-sat)) contrast(1.04) !important;
+  backdrop-filter: blur(var(--wb-blur-nav)) saturate(var(--wb-sat)) contrast(1.04) !important;
+  box-shadow: var(--wb-rim), var(--wb-sh) !important;
+}
+html.lg-svg:not(.perf-lite) .lp-nav,
+html.lg-svg:not(.perf-lite) .tin {
+  backdrop-filter: blur(2.5px) url(#lg-lens-soft) saturate(1.65) contrast(1.05) !important;
+}
+
+/* EVERY LANDING PAGE CARD, STAT BOX, SIMULATION PANEL, FAQ, PRICING, STEP & FOOTER -> CLEAR LIQUID GLASS */
+:root:root:root .astat,
+:root:root:root .lp-demo-panel,
+:root:root:root .lp-calc,
+:root:root:root .lp-calc-card,
+:root:root:root .lp-checker,
+:root:root:root .lp-chk-card,
+:root:root:root .lp-price-card,
+:root:root:root .lp-feat,
+:root:root:root .lp-feat-card,
+:root:root:root .lp-step,
+:root:root:root .lp-tick-item,
+:root:root:root .faq-acc,
+:root:root:root .lp-footer,
+:root:root:root .island-pill {
+  background: var(--wb-card) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-card)) saturate(var(--wb-sat)) !important;
+  backdrop-filter: blur(var(--wb-blur-card)) saturate(var(--wb-sat)) !important;
+  border: 0 !important;
+  box-shadow: var(--wb-rim), var(--wb-sh) !important;
+  color: var(--wb-ink-hi) !important;
+}
+:root:root:root .astat,
+:root:root:root .lp-chk-card,
+:root:root:root .lp-calc-card,
+:root:root:root .lp-step,
+:root:root:root .faq-acc {
+  border-radius: 22px !important;
+}
+:root:root:root .lp-demo-panel,
+:root:root:root .lp-calc,
+:root:root:root .lp-checker,
+:root:root:root .lp-price-card,
+:root:root:root .lp-cta-banner,
+:root:root:root .lp-footer {
+  border-radius: 28px !important;
+}
+:root:root:root .faq-acc .faq-q {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 18px !important;
+}
+
+/* Live eSIM Preview Card (.auth-sim), Featured Price Card & CTA Banner -> Rich Glossy Liquid Sapphire Glass */
+:root:root:root .auth-sim,
+:root:root:root .lp-price-card.pop,
+:root:root:root .lp-cta-banner {
+  background: linear-gradient(145deg, rgba(15, 28, 58, 0.80) 0%, rgba(12, 46, 118, 0.72) 55%, rgba(16, 78, 178, 0.68) 100%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.7) !important;
+  backdrop-filter: blur(8px) saturate(1.7) !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 3px rgba(96, 186, 255, 0.22),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.24),
+    0 16px 36px -12px rgba(10, 32, 86, 0.42) !important;
+  color: #ffffff !important;
+}
+
+/* Status Pills & Badges -> Clear Glass Capsules */
+:root:root:root .lp-demo-head > span,
+:root:root:root .lp-eyebrow,
+:root:root:root .lp-price-tag,
+:root:root:root .auth-sim-badge {
+  -webkit-backdrop-filter: blur(3px) saturate(1.6) !important;
+  backdrop-filter: blur(3px) saturate(1.6) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+}
+:root:root:root .lp-demo-head > span {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%) !important;
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.85), 0 0 0 0.75px rgba(16, 185, 129, 0.28) !important;
+}
+:root:root:root .lp-eyebrow {
+  background: var(--wb-btn) !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+}
+:root:root:root .auth-sim-badge {
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 0 0 0.75px rgba(255, 255, 255, 0.22) !important;
+}
+
+/* ALL Buttons & Chips -> Ultra-Clear Liquid Glass Pills */
+:root:root:root .lp-btn,
+:root:root:root .lp-nav-login,
+:root:root:root .lp-demo-chip:not(.on) {
+  background: var(--wb-btn) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-btn)) saturate(var(--wb-sat)) !important;
+  backdrop-filter: blur(var(--wb-blur-btn)) saturate(var(--wb-sat)) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+  color: var(--wb-ink-hi) !important;
+}
+:root:root:root .lp-btn.p,
+:root:root:root .lp-nav-cta,
+:root:root:root .lp-demo-chip.on {
+  background: var(--wb-btn-on) !important;
+  -webkit-backdrop-filter: blur(var(--wb-blur-btn)) saturate(1.7) !important;
+  backdrop-filter: blur(var(--wb-blur-btn)) saturate(1.7) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  box-shadow: var(--wb-rim-blue), var(--wb-sh-blue) !important;
+  color: #ffffff !important;
+}
+
+/* Segmented track & inputs -> Clean clear recessed glass */
+:root:root:root .seg {
+  box-shadow: inset 0 1.5px 4px rgba(15, 23, 42, 0.08), inset 0 0 0 0.75px rgba(15, 23, 42, 0.09) !important;
+}
+html.dark:root:root .seg {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.44), inset 0 0 0 0.75px rgba(255, 255, 255, 0.14) !important;
+}
+:root:root:root .inp,
+:root:root:root input.inp,
+:root:root:root select.inp,
+:root:root:root textarea.inp {
+  box-shadow: inset 0 1.5px 4px rgba(15, 23, 42, 0.08), inset 0 0 0 0.75px rgba(15, 23, 42, 0.10) !important;
+}
+html.dark:root:root .inp,
+html.dark:root:root input.inp,
+html.dark:root:root select.inp,
+html.dark:root:root textarea.inp {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.46), inset 0 0 0 0.75px rgba(255, 255, 255, 0.16) !important;
+}
+
+
+/* === UNIFIED EXACT-NAVBAR CLEAR LIQUID GLASS EVERYWHERE === */
+:root {
+  --wb-blur-nav: 3.5px;
+  --wb-blur-card: 3.5px;
+  --wb-blur-btn: 3.5px;
+  --wb-blur-sheet: 6px;
+  --wb-sat: 1.60;
+
+  /* ULTRA-CLEAR PURE WATER GLASS (0.02–0.16 alpha — crystal-clear like the top navbar!) */
+  --wb-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.02) 48%, rgba(255, 255, 255, 0.09) 100%);
+  --wb-card: var(--wb-nav);
+  --wb-row: var(--wb-nav);
+  --wb-wallet: var(--wb-nav);
+  --wb-btn: var(--wb-nav);
+  --wb-btn-on: linear-gradient(180deg, rgba(24, 134, 255, 0.44) 0%, rgba(0, 94, 240, 0.54) 100%);
+  --wb-sheet: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.24) 100%);
+  --wb-inp: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 100%);
+  --wb-ind: linear-gradient(180deg, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.12) 100%);
+}
+
+html.dark {
+  --wb-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.015) 48%, rgba(255, 255, 255, 0.05) 100%);
+  --wb-card: var(--wb-nav);
+  --wb-row: var(--wb-nav);
+  --wb-wallet: var(--wb-nav);
+  --wb-btn: var(--wb-nav);
+  --wb-btn-on: linear-gradient(180deg, rgba(36, 146, 255, 0.44) 0%, rgba(4, 96, 242, 0.54) 100%);
+  --wb-sheet: linear-gradient(180deg, rgba(20, 24, 34, 0.42) 0%, rgba(12, 15, 22, 0.34) 100%);
+  --wb-inp: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 100%);
+  --wb-ind: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 100%);
+}
+
+/* Soft vivid ambient bokeh behind the page so EVERY ultra-clear glass surface visibly refracts */
+body::before {
+  background:
+    radial-gradient(36vmax 36vmax at 12% 10%, rgba(37, 138, 255, 0.24), transparent 58%),
+    radial-gradient(32vmax 32vmax at 88% 20%, rgba(99, 102, 241, 0.18), transparent 56%),
+    radial-gradient(38vmax 38vmax at 18% 58%, rgba(14, 165, 233, 0.20), transparent 58%),
+    radial-gradient(34vmax 34vmax at 84% 78%, rgba(139, 92, 246, 0.16), transparent 58%) !important;
+}
+html.dark body::before {
+  background:
+    radial-gradient(38vmax 38vmax at 12% 10%, rgba(14, 132, 255, 0.34), transparent 58%),
+    radial-gradient(34vmax 34vmax at 88% 20%, rgba(99, 102, 241, 0.28), transparent 56%),
+    radial-gradient(40vmax 40vmax at 18% 58%, rgba(6, 182, 212, 0.24), transparent 58%),
+    radial-gradient(34vmax 34vmax at 84% 78%, rgba(139, 92, 246, 0.24), transparent 58%) !important;
+}
+
+/* 1. EVERY CARD, PANEL, STAT, eSIM CARD, TRUST ITEM, ROW & FLOATING CONTAINER -> Exact Clear Navbar Glass */
+:root:root:root .lp-nav,
+:root:root:root .tin,
+:root:root:root .top .brand,
+:root:root:root .top .pro-hbtn,
+:root:root:root .top .thb,
+:root:root:root .top .stat,
+:root:root:root .sim-in,
+:root:root:root .astat,
+:root:root:root .auth-trust-item,
+:root:root:root .lp-demo-panel,
+:root:root:root .auth-sim,
+:root:root:root .auth-sim-otp-bar,
+:root:root:root .lp-calc,
+:root:root:root .lp-calc-card,
+:root:root:root .lp-checker,
+:root:root:root .lp-chk-card,
+:root:root:root .lp-price-card,
+:root:root:root .lp-price-card.pop,
+:root:root:root .lp-cta-banner,
+:root:root:root .lp-feat,
+:root:root:root .lp-feat-card,
+:root:root:root .lp-step,
+:root:root:root .lp-tick-item,
+:root:root:root .faq-acc,
+:root:root:root .lp-footer,
+:root:root:root .island-pill,
+:root:root:root .card,
+:root:root:root .box,
+:root:root:root .grp,
+:root:root:root #menu,
+:root:root:root .menu,
+:root:root:root .nk-presets-wrap,
+:root:root:root .nk-lp-calc,
+:root:root:root .rev-card,
+:root:root:root .lp-card,
+:root:root:root .ann,
+:root:root:root .glass:not(.actb),
+:root:root:root .pnl,
+:root:root:root .find,
+:root:root:root .bbar,
+:root:root:root .again,
+:root:root:root .live,
+:root:root:root .bento-tile,
+:root:root:root .fast-wrap,
+:root:root:root .prof,
+:root:root:root .stat-mini,
+:root:root:root .support-tile,
+:root:root:root .hero,
+:root:root:root .tele-card,
+:root:root:root .warm-card,
+:root:root:root .riw-stats,
+:root:root:root .off,
+:root:root:root .oc,
+:root:root:root .hbt,
+:root:root:root .dp,
+:root:root:root .hc,
+:root:root:root .pr-row {
+  background: var(--wb-nav) !important;
+  background-color: transparent !important;
+  -webkit-backdrop-filter: blur(3.5px) saturate(1.60) contrast(1.04) !important;
+  backdrop-filter: blur(3.5px) saturate(1.60) contrast(1.04) !important;
+  box-shadow: var(--wb-rim), var(--wb-sh) !important;
+  color: var(--wb-ink-hi) !important;
+}
+
+/* Keep crisp contrast inside crystal-clear .auth-sim, .lp-price-card.pop & .lp-cta-banner */
+:root:root:root .auth-sim *,
+:root:root:root .lp-price-card.pop,
+:root:root:root .lp-price-card.pop h3,
+:root:root:root .lp-price-card.pop .lp-price-val,
+:root:root:root .lp-price-card.pop li,
+:root:root:root .lp-cta-banner,
+:root:root:root .lp-cta-banner h2,
+:root:root:root .lp-cta-banner p {
+  color: var(--wb-ink-hi) !important;
+}
+:root:root:root .auth-sim-badge {
+  background: var(--wb-nav) !important;
+  box-shadow: var(--wb-rim-btn) !important;
+  color: var(--wb-ink-hi) !important;
+}
+:root:root:root .auth-sim-eta {
+  background: rgba(16, 185, 129, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 0 0.75px rgba(16, 185, 129, 0.30) !important;
+  color: #059669 !important;
+}
+html.dark:root:root .auth-sim-eta {
+  color: #6ee7b7 !important;
+}
+:root:root:root .auth-sim-otp-bar {
+  border-radius: 18px !important;
+  box-shadow: var(--wb-rim-btn) !important;
+}
+:root:root:root .auth-trust-item {
+  border-radius: 20px !important;
+}
+
+/* 2. ALL BUTTONS, CHIPS, PILLS & BADGES -> Exact Clear Navbar Glass */
+:root:root:root button:not(.tb):not(.orb):not(.seg>button):not(.faq-q):not(.nk-promo-dot):not(.nk-promo-nav):not(.nk-promo-cta):not(.p):not(.d):not(.or):not(.sw2):not(.nk-autopick-btn):not(.hav):not([class*="on"]),
+:root:root:root .btn:not(.p):not(.d):not(.or),
+:root:root:root .pro-chip-btn,
+:root:root:root .lp-btn:not(.p),
+:root:root:root .lp-nav-login,
+:root:root:root .lp-demo-chip:not(.on),
+:root:root:root .lp-eyebrow,
+:root:root:root .lp-price-tag {
+  background: var(--wb-nav) !important;
+  background-color: transparent !important;
+  -webkit-backdrop-filter: blur(3.5px) saturate(1.60) contrast(1.04) !important;
+  backdrop-filter: blur(3.5px) saturate(1.60) contrast(1.04) !important;
+  box-shadow: var(--wb-rim-btn), var(--wb-sh-btn) !important;
+  color: var(--wb-ink-hi) !important;
+}
+
+/* 3. PRIMARY / ACTIVE BLUE BUTTONS & CHIPS -> Clear See-Through Sapphire Water Glass */
+:root:root:root .btn.p,
+:root:root:root .btn.or,
+:root:root:root .off .btn,
+:root:root:root .lp-btn.p,
+:root:root:root .lp-nav-cta,
+:root:root:root .lp-demo-chip.on,
+:root:root:root .chip.on,
+:root:root:root .ch.on,
+:root:root:root .dial-pill.on,
+:root:root:root .nk-reg-btn.on,
+:root:root:root .nk-autopick-btn,
+:root:root:root .nk-promo-cta,
+:root:root:root .tin .tb.fab .orb,
+:root:root:root #vApp .top .hav {
+  background: var(--wb-btn-on) !important;
+  background-color: transparent !important;
+  -webkit-backdrop-filter: blur(3.5px) saturate(1.70) contrast(1.05) !important;
+  backdrop-filter: blur(3.5px) saturate(1.70) contrast(1.05) !important;
+  box-shadow: var(--wb-rim-blue), var(--wb-sh-blue) !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 32, 96, 0.30) !important;
+}
+
+/* 4. SHEETS, MODALS, TOASTS & INPUTS -> Matching Clear Water Glass */
+:root:root:root .sheet,
+:root:root:root .mbox,
+:root:root:root .modal-box,
+:root:root:root .nk-proc-card,
+:root:root:root .auth-modal,
+:root:root:root .toast {
+  background: var(--wb-sheet) !important;
+  background-color: transparent !important;
+  -webkit-backdrop-filter: blur(6px) saturate(1.65) contrast(1.04) !important;
+  backdrop-filter: blur(6px) saturate(1.65) contrast(1.04) !important;
+  box-shadow: var(--wb-rim), 0 -14px 44px -14px rgba(15, 23, 42, 0.24) !important;
+}
+:root:root:root .inp,
+:root:root:root input.inp,
+:root:root:root select.inp,
+:root:root:root textarea.inp {
+  background: var(--wb-inp) !important;
+  background-color: transparent !important;
+  -webkit-backdrop-filter: blur(3.5px) saturate(1.60) contrast(1.04) !important;
+  backdrop-filter: blur(3.5px) saturate(1.60) contrast(1.04) !important;
+}
+
+/* 5. Optical SVG Edge-Refraction across all key hero, card & floating glass surfaces */
+html.lg-svg:not(.perf-lite) .lp-nav,
+html.lg-svg:not(.perf-lite) .tin,
+html.lg-svg:not(.perf-lite) .top .brand,
+html.lg-svg:not(.perf-lite) .top .pro-hbtn,
+html.lg-svg:not(.perf-lite) .top .thb,
+html.lg-svg:not(.perf-lite) .top .stat,
+html.lg-svg:not(.perf-lite) .lp-btn,
+html.lg-svg:not(.perf-lite) .astat,
+html.lg-svg:not(.perf-lite) .auth-trust-item,
+html.lg-svg:not(.perf-lite) .lp-demo-panel,
+html.lg-svg:not(.perf-lite) .auth-sim,
+html.lg-svg:not(.perf-lite) .sim-in,
+html.lg-svg:not(.perf-lite) .island-pill {
+  backdrop-filter: blur(2.5px) url(#lg-lens-soft) saturate(1.65) contrast(1.05) !important;
+}
 </style>
 <script id="nokos-liquid-glass-engine">
 (()=>{"use strict";
@@ -6993,6 +8071,111 @@ if(tin){
 
 }
 
+
+/* --- Water-Bubble Ripple & Scroll Elevation --- */
+if(!rm){
+  d.addEventListener("pointerdown",e=>{
+    if(e.button>0)return;
+    const el=e.target.closest(".btn,.chip,.ch,.pro-chip-btn,.nk-autopick-btn,.nk-promo-cta,.nk-reg-btn");
+    if(!el||el.disabled)return;
+    const r=el.getBoundingClientRect();
+    const s=d.createElement("span");
+    s.className="wb-ripple";
+    s.style.left=(e.clientX-r.left)+"px";
+    s.style.top=(e.clientY-r.top)+"px";
+    el.appendChild(s);
+    setTimeout(()=>s.remove(),560);
+  },{passive:true});
+}
+const topEl=$(".top");
+if(topEl){
+  let sraf=0;
+  const onScr=()=>{
+    if(sraf)return;
+    sraf=requestAnimationFrame(()=>{
+      sraf=0;
+      topEl.classList.toggle("sc",window.scrollY>10);
+    });
+  };
+  addEventListener("scroll",onScr,{passive:true});
+  onScr();
+}
+
+/* --- Silky Spring Motion Engine --- */
+if(!rm){
+  /* 1. Synchronized Theme Crossfade + Sun/Moon Spring Spin */
+  let themeWasDark=root.classList.contains("dark"),tmTimer=0;
+  new MutationObserver(()=>{
+    const isDark=root.classList.contains("dark");
+    if(isDark===themeWasDark)return;
+    themeWasDark=isDark;
+    root.classList.add("wb-theme-morph");
+    d.querySelectorAll(".thb").forEach(b=>{
+      b.classList.remove("wb-spin");
+      void b.offsetWidth;
+      b.classList.add("wb-spin");
+    });
+    clearTimeout(tmTimer);
+    tmTimer=setTimeout(()=>root.classList.remove("wb-theme-morph"),640);
+  }).observe(root,{attributes:true,attributeFilter:["class"]});
+
+  /* 2. Gliding Water-Bubble Thumb on ALL .seg Segmented Controls */
+  const initSeg=seg=>{
+    if(seg.dataset.wbSeg)return;
+    seg.dataset.wbSeg="1";
+    const thumb=d.createElement("span");
+    thumb.className="wb-seg-thumb";
+    thumb.setAttribute("aria-hidden","true");
+    seg.insertBefore(thumb,seg.firstChild);
+    let sraf=0;
+    const syncSeg=()=>{
+      cancelAnimationFrame(sraf);
+      sraf=requestAnimationFrame(()=>{
+        const on=seg.querySelector("button.on")||seg.querySelector("button");
+        if(!on||!on.offsetWidth){thumb.style.opacity="0";return}
+        seg.classList.add("wb-seg-ready");
+        thumb.style.opacity="1";
+        thumb.style.width=on.offsetWidth+"px";
+        thumb.style.transform="translate3d("+on.offsetLeft+"px,0,0)";
+      });
+    };
+    new MutationObserver(syncSeg).observe(seg,{subtree:true,attributes:true,attributeFilter:["class"]});
+    if(window.ResizeObserver)new ResizeObserver(syncSeg).observe(seg);
+    seg.addEventListener("click",()=>setTimeout(syncSeg,10),{passive:true});
+    syncSeg();setTimeout(syncSeg,180);
+  };
+  const scanSegs=()=>d.querySelectorAll(".seg").forEach(initSeg);
+  scanSegs();
+  addEventListener("resize",()=>d.querySelectorAll(".seg").forEach(s=>{
+    const on=s.querySelector("button.on"),th=s.querySelector(":scope > .wb-seg-thumb");
+    if(on&&th&&on.offsetWidth){th.style.width=on.offsetWidth+"px";th.style.transform="translate3d("+on.offsetLeft+"px,0,0)"}
+  }),{passive:true});
+
+  /* 3. Smooth Page / Tab Glide-In for #vApp main > section */
+  const appMain=$("#vApp main");
+  if(appMain){
+    appMain.querySelectorAll(":scope > section").forEach(sec=>{
+      let wasHidden=sec.hidden;
+      new MutationObserver(()=>{
+        if(wasHidden&&!sec.hidden){
+          sec.classList.remove("wb-enter");
+          void sec.offsetWidth;
+          sec.classList.add("wb-enter");
+          scanSegs();
+        }
+        wasHidden=sec.hidden;
+      }).observe(sec,{attributes:true,attributeFilter:["hidden"]});
+    });
+  }
+
+  /* 4. Smooth Center-Scroll when tapping horizontal filter chips */
+  d.addEventListener("click",e=>{
+    const chip=e.target.closest(".quick .chip,.quick .ch,.nk-reg-bar .nk-reg-btn,.lp-demo-apps .lp-demo-chip");
+    if(chip&&chip.scrollIntoView){
+      try{chip.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"})}catch{}
+    }
+  },{passive:true});
+}
 })();
 
 </script>
