@@ -6751,13 +6751,159 @@ html.dark:root:root .tin .ind{background:var(--lgx-dome),linear-gradient(180deg,
 :root:root:root #bSFav,:root:root:root .tbar button,:root:root:root .fast button,:root:root:root .ch{border-radius:999px!important}
 :root:root:root .btn:not(.p):not(.d):not(.or),:root:root:root button.ch:not(.on),:root:root:root .nk-preset-chip,:root:root:root #bSFav{color:var(--ink)!important}
 
+/* ==========================================================================
+   CLEAR WATER PASS: bening seperti kaca iOS (bukan kristal), ringan 60fps
+   ========================================================================== */
+:root{
+  --ios:cubic-bezier(.32,.72,0,1);
+  --sp:cubic-bezier(.3,1.18,.4,1);
+  --lgx-dome:radial-gradient(120% 55% at 20% -8%,rgba(255,255,255,.34),rgba(255,255,255,0) 56%);
+  --lgx-card:var(--lgx-dome),linear-gradient(150deg,rgba(255,255,255,.30),rgba(255,255,255,.08));
+  --lgx-row:var(--lgx-dome),linear-gradient(150deg,rgba(255,255,255,.38),rgba(255,255,255,.14));
+  --lgx-fill:var(--lgx-dome),linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.07));
+  --lgx-irid:inset 0 0 0 0 transparent;
+  --lgx-rim:inset 0 0 0 .75px rgba(255,255,255,.7),inset 1px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1.5px 1px -.5px rgba(255,255,255,.5),inset 0 -8px 16px -10px rgba(255,255,255,.45);
+  --lgx-bub:inset 0 0 0 .75px rgba(255,255,255,.72),inset 0 1.5px 1px rgba(255,255,255,.9),inset 0 -2px 6px rgba(255,255,255,.28),0 3px 8px -4px rgba(0,50,140,.22);
+  --lgx-sh:0 8px 22px -12px rgba(0,50,140,.24);
+  --lgx-sh-sm:0 3px 8px -4px rgba(0,50,140,.22);
+}
+html.dark{
+  --lgx-dome:radial-gradient(120% 55% at 20% -8%,rgba(255,255,255,.18),rgba(255,255,255,0) 56%);
+  --lgx-card:var(--lgx-dome),linear-gradient(150deg,rgba(90,130,210,.18),rgba(14,26,56,.14));
+  --lgx-row:var(--lgx-dome),linear-gradient(150deg,rgba(90,130,210,.24),rgba(14,26,56,.20));
+  --lgx-fill:var(--lgx-dome),linear-gradient(160deg,rgba(110,150,230,.20),rgba(20,34,70,.12));
+  --lgx-rim:inset 0 0 0 .75px rgba(255,255,255,.2),inset 1px 1.5px 1px -.5px rgba(255,255,255,.5),inset -1px -1.5px 1px -.5px rgba(255,255,255,.18),inset 0 -8px 16px -10px rgba(140,190,255,.3);
+  --lgx-bub:inset 0 0 0 .75px rgba(255,255,255,.24),inset 0 1.5px 1px rgba(255,255,255,.5),inset 0 -2px 6px rgba(140,190,255,.2),0 3px 8px -4px rgba(0,0,0,.6);
+  --lgx-sh:0 10px 26px -12px rgba(0,0,0,.65);--lgx-sh-sm:0 3px 8px -4px rgba(0,0,0,.55);
+}
+:root:root{--lgx-rim:inset 0 0 0 .75px rgba(255,255,255,.7),inset 1px 1.5px 1px -.5px rgba(255,255,255,.95),inset -1px -1.5px 1px -.5px rgba(255,255,255,.5),inset 0 -8px 16px -10px rgba(255,255,255,.45)}
+html.dark:root:root{--lgx-rim:inset 0 0 0 .75px rgba(255,255,255,.2),inset 1px 1.5px 1px -.5px rgba(255,255,255,.5),inset -1px -1.5px 1px -.5px rgba(255,255,255,.18),inset 0 -8px 16px -10px rgba(140,190,255,.3)}
+
+/* kartu/baris: transparan penuh, TANPA backdrop-filter (hemat GPU saat scroll) */
+:root:root:root .card,:root:root:root .box,:root:root:root .grp,:root:root:root #menu,:root:root:root .menu,:root:root:root .nk-presets-wrap,
+:root:root:root .nk-lp-calc,:root:root:root .rev-card,:root:root:root .lp-feat-card,:root:root:root .lp-card,:root:root:root .ann,
+:root:root:root .glass:not(.actb),:root:root:root .pnl,:root:root:root .find,:root:root:root .bbar,:root:root:root .again,:root:root:root .live,
+:root:root:root .bento-tile,:root:root:root .fast-wrap,:root:root:root .prof,:root:root:root .stat-mini,:root:root:root .support-tile,:root:root:root .hero,
+:root:root:root .off,:root:root:root .oc,:root:root:root .hbt,:root:root:root .dp,:root:root:root .hc,:root:root:root .pr-row{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;
+  box-shadow:var(--lgx-rim),var(--lgx-sh)!important;
+}
+:root:root:root .card,:root:root:root .box,:root:root:root .grp,:root:root:root #menu,:root:root:root .menu,:root:root:root .nk-presets-wrap,
+:root:root:root .nk-lp-calc,:root:root:root .rev-card,:root:root:root .lp-feat-card,:root:root:root .lp-card,:root:root:root .ann,
+:root:root:root .glass:not(.actb),:root:root:root .pnl,:root:root:root .find,:root:root:root .bbar,:root:root:root .again,:root:root:root .live,
+:root:root:root .bento-tile,:root:root:root .fast-wrap,:root:root:root .prof,:root:root:root .stat-mini,:root:root:root .support-tile,:root:root:root .hero{background:var(--lgx-card)!important}
+:root:root:root .off,:root:root:root .oc,:root:root:root .hbt,:root:root:root .dp,:root:root:root .hc,:root:root:root .pr-row{
+  background:var(--lgx-row)!important;box-shadow:var(--lgx-rim)!important}
+:root:root:root .hero{border-radius:28px!important}
+
+/* tombol: gelembung bening halus */
+:root:root:root button:not(.tb):not(.orb):not(.seg>button):not(.nk-promo-dot):not(.nk-promo-nav):not(.nk-promo-cta):not(.p):not(.d):not(.or):not(.sw2):not(.nk-autopick-btn):not(.hav):not([class*="on"]),
+:root:root:root .btn:not(.p):not(.d):not(.or){
+  background:var(--lgx-dome),linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.04))!important;box-shadow:var(--lgx-bub)!important}
+:root:root:root .btn.p,:root:root:root .btn.or,:root:root:root .nk-autopick-btn,:root:root:root .nk-promo-cta,:root:root:root .lp-nav-cta,
+:root:root:root .chip.on,:root:root:root .ch.on,:root:root:root .dial-pill.on,:root:root:root .nk-reg-btn.on,:root:root:root .lp-demo-chip.on,
+:root:root:root .tin .tb.fab .orb,:root:root:root #vApp .top .hav{
+  background:radial-gradient(120% 60% at 22% 0%,rgba(255,255,255,.55),rgba(255,255,255,0) 50%),linear-gradient(180deg,rgba(70,165,255,.78),rgba(0,98,255,.82))!important;
+  box-shadow:inset 0 0 0 .75px rgba(255,255,255,.55),inset 0 1.5px 1px rgba(255,255,255,.8),inset 0 -3px 6px rgba(140,225,255,.35),0 5px 12px -5px rgba(0,100,255,.5)!important}
+:root:root:root .tin .tb.fab .orb{box-shadow:inset 0 0 0 .75px rgba(255,255,255,.55),inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -3px 6px rgba(140,225,255,.4),0 4px 10px -4px rgba(0,100,255,.5)!important}
+:root:root:root .btn.d{box-shadow:inset 0 0 0 .75px rgba(255,255,255,.45),inset 0 1.5px 1px rgba(255,255,255,.6),0 4px 10px -5px rgba(220,38,38,.45)!important}
+.btn::before{opacity:.45!important}
+:root:root:root .seg>button.on{box-shadow:var(--lgx-bub)!important}
+:root:root:root .tin .ind{box-shadow:var(--lgx-bub)!important;will-change:transform}
+:root:root:root .tin{box-shadow:var(--lgx-rim),var(--lgx-sh)!important;transform:translateZ(0)}
+
+/* chrome tetap pakai blur (hanya elemen mengambang), sheet lebih bening */
+:root:root:root .sheet,:root:root:root .mbox,:root:root:root .modal-box,:root:root:root .nk-proc-card,:root:root:root .auth-modal{
+  background:var(--lgx-dome),linear-gradient(165deg,rgba(255,255,255,.58),rgba(236,246,255,.40))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(180%)!important;backdrop-filter:blur(26px) saturate(180%)!important;
+  box-shadow:var(--lgx-rim),0 -10px 40px -14px rgba(0,40,130,.3)!important}
+html.dark:root:root .sheet,html.dark:root:root .mbox,html.dark:root:root .modal-box,html.dark:root:root .nk-proc-card,html.dark:root:root .auth-modal{
+  background:var(--lgx-dome),linear-gradient(165deg,rgba(30,48,92,.62),rgba(10,18,40,.52))!important}
+
+/* ===== ANIMASI ala iOS: spring, hanya transform/opacity ===== */
+.tin .ind{transition:transform .55s var(--sp),width .45s var(--sp),scale .4s var(--sp),opacity .2s!important}
+.tin.lg-drag .ind{transition:scale .4s var(--sp),opacity .2s!important}
+.tin{transition:transform .45s var(--sp)!important}
+@supports (transition-timing-function:linear(0,1)){
+  :root{--sp:linear(0.000, 0.053, 0.175, 0.324, 0.475, 0.613, 0.729, 0.822, 0.892, 0.943, 0.977, 0.999, 1.012, 1.018, 1.020, 1.019, 1.017, 1.014, 1.011, 1.008, 1.006, 1.004, 1.002, 1.001, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1)}
+}
+.btn,.chip,.ch,.nk-preset-chip,.dial-go,.fv,.warm-btn,#bSFav,.top .pro-hbtn,.top .thb,.top .hav,.top .stat,.top .brand,.seg>button,.sp,.ai-chip{
+  transition:transform .5s var(--sp),opacity .25s,background-color .25s,color .2s!important;-webkit-tap-highlight-color:transparent}
+.btn:active,.chip:active,.ch:active,.nk-preset-chip:active,.dial-go:active,.fv:active,.warm-btn:active,#bSFav:active,.top .pro-hbtn:active,.top .thb:active,.top .hav:active,.sp:active,.ai-chip:active{
+  transform:scale(.94)!important;transition-duration:.12s!important;transition-timing-function:cubic-bezier(.2,.8,.3,1)!important}
+.tin .tb{transition:transform .5s var(--sp),color .2s!important}
+.tin .tb:active{transform:scale(.9)!important;transition-duration:.12s!important}
+.sheet{transition-timing-function:var(--ios)!important;transition-duration:.5s!important}
+.bd{transition-duration:.35s!important}
+.pg.on{animation:tgFadeUp .38s var(--ios) both!important}
+.off,.oc,.hbt,.dp{animation-duration:.4s!important;animation-timing-function:var(--ios)!important}
+body{-webkit-font-smoothing:antialiased}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+:root:root:root .bbar .btn:not(.p){color:var(--ac)!important;font-weight:800!important}
+html.dark:root:root .bbar .btn:not(.p){color:#8ccaff!important}
+
+/* ==========================================================================
+   BUBBLE-ONLY PASS: tanpa kilau. Isi bening, hanya tepi tipis + cahaya lembut di pinggir
+   ========================================================================== */
+:root{
+  --lgx-dome:linear-gradient(0deg,rgba(255,255,255,0),rgba(255,255,255,0));
+  --lgx-card:linear-gradient(150deg,rgba(255,255,255,.18),rgba(255,255,255,.05));
+  --lgx-row:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.08));
+  --lgx-fill:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+}
+:root:root{
+  --lgx-rim:inset 0 0 0 1px rgba(255,255,255,.62),inset 0 0 14px 1px rgba(255,255,255,.30);
+  --lgx-bub:inset 0 0 0 1px rgba(255,255,255,.62),inset 0 0 10px 1px rgba(255,255,255,.32),0 3px 8px -4px rgba(0,50,140,.18);
+  --lgx-sh:0 8px 22px -14px rgba(0,50,140,.20);
+}
+html.dark{
+  --lgx-card:linear-gradient(150deg,rgba(120,160,235,.12),rgba(14,26,56,.10));
+  --lgx-row:linear-gradient(150deg,rgba(120,160,235,.16),rgba(14,26,56,.14));
+  --lgx-fill:linear-gradient(160deg,rgba(130,170,240,.14),rgba(20,34,70,.08));
+}
+html.dark:root:root{
+  --lgx-rim:inset 0 0 0 1px rgba(255,255,255,.26),inset 0 0 14px 1px rgba(170,205,255,.16);
+  --lgx-bub:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 0 10px 1px rgba(170,205,255,.16),0 3px 8px -4px rgba(0,0,0,.55);
+  --lgx-sh:0 10px 26px -14px rgba(0,0,0,.6);
+}
+/* hapus semua gloss/dome/sorot */
+.btn::before,.lp-nav-cta::before,.nk-autopick-btn::before,.nk-promo-cta::before,.tin .tb.fab .orb::before{display:none!important;content:none!important}
+.tin::after{display:none!important}
+/* tombol sekunder: bening */
+:root:root:root button:not(.tb):not(.orb):not(.seg>button):not(.nk-promo-dot):not(.nk-promo-nav):not(.nk-promo-cta):not(.p):not(.d):not(.or):not(.sw2):not(.nk-autopick-btn):not(.hav):not([class*="on"]),
+:root:root:root .btn:not(.p):not(.d):not(.or){
+  background:rgba(255,255,255,.07)!important;box-shadow:var(--lgx-bub)!important}
+html.dark:root:root button:not(.tb):not(.orb):not(.seg>button):not(.nk-promo-dot):not(.nk-promo-nav):not(.nk-promo-cta):not(.p):not(.d):not(.or):not(.sw2):not(.nk-autopick-btn):not(.hav):not([class*="on"]),
+html.dark:root:root .btn:not(.p):not(.d):not(.or){background:rgba(150,185,255,.08)!important}
+/* tombol utama: gelembung biru tembus pandang */
+:root:root:root .btn.p,:root:root:root .btn.or,:root:root:root .nk-autopick-btn,:root:root:root .nk-promo-cta,:root:root:root .lp-nav-cta,
+:root:root:root .chip.on,:root:root:root .ch.on,:root:root:root .dial-pill.on,:root:root:root .nk-reg-btn.on,:root:root:root .lp-demo-chip.on,
+:root:root:root .tin .tb.fab .orb,:root:root:root #vApp .top .hav{
+  background:linear-gradient(180deg,rgba(40,150,255,.50),rgba(0,98,255,.56))!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 12px 1px rgba(170,225,255,.40),0 5px 12px -6px rgba(0,100,255,.45)!important}
+:root:root:root .btn.d{background:rgba(255,70,70,.16)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),inset 0 0 10px 1px rgba(255,150,150,.3)!important}
+/* lensa navbar & segmented aktif: gelembung bening */
+:root:root:root .tin .ind,:root:root:root .seg>button.on{background:rgba(255,255,255,.20)!important;box-shadow:var(--lgx-bub)!important}
+html.dark:root:root .tin .ind,html.dark:root:root .seg>button.on{background:rgba(170,205,255,.16)!important}
+/* navbar & tombol header: bening + blur */
+:root:root:root .tin,:root:root:root .top .pro-hbtn,:root:root:root .top .thb,:root:root:root .top .stat,:root:root:root .top .brand{
+  background:rgba(255,255,255,.10)!important;box-shadow:var(--lgx-rim),var(--lgx-sh-sm)!important}
+html.dark:root:root .tin,html.dark:root:root .top .pro-hbtn,html.dark:root:root .top .thb,html.dark:root:root .top .stat,html.dark:root:root .top .brand{background:rgba(120,160,235,.10)!important}
+:root:root:root .tin{box-shadow:var(--lgx-rim),var(--lgx-sh)!important}
+/* sheet bening tanpa sorot */
+:root:root:root .sheet,:root:root:root .mbox,:root:root:root .modal-box,:root:root:root .nk-proc-card,:root:root:root .auth-modal{
+  background:rgba(255,255,255,.38)!important;box-shadow:var(--lgx-rim),0 -10px 40px -16px rgba(0,40,130,.25)!important}
+html.dark:root:root .sheet,html.dark:root:root .mbox,html.dark:root:root .modal-box,html.dark:root:root .nk-proc-card,html.dark:root:root .auth-modal{background:rgba(20,34,70,.46)!important}
+:root:root:root button[data-dep]:not(.nk-promo-cta):not(.top-up){color:var(--ac)!important;font-weight:800!important}
+html.dark:root:root button[data-dep]:not(.nk-promo-cta):not(.top-up){color:#8ccaff!important}
+
 </style>
 <script id="nokos-liquid-glass-engine">
 (()=>{"use strict";
 const d=document,root=d.documentElement,$=s=>d.querySelector(s);
 const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-if(/Chrome\/\d+/.test(ua)&&!ios&&!/Firefox/.test(ua))root.classList.add("lg-svg");
+
 const rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* --- Filter refraksi: peta displacement (R=x, G=y) dengan tepi melengkung --- */
@@ -6845,35 +6991,8 @@ if(tin){
   tin.addEventListener("pointercancel",end,{passive:true});
   tin.addEventListener("pointerleave",e=>{if(!down)tin.style.setProperty("--lit",0)},{passive:true});
 
-  /* rim-light berputar halus mengikuti scroll (scoped ke tab bar agar murah) */
-  if(!rm){
-    let sr=0;
-    addEventListener("scroll",()=>{
-      if(sr||root.classList.contains("perf-lite"))return;
-      sr=requestAnimationFrame(()=>{sr=0;tin.style.setProperty("--lgx-a",((scrollY*.09)%360).toFixed(1)+"deg")});
-    },{passive:true});
-  }
 }
 
-/* --- Kilau spekular pada kartu/tombol: ikut kursor (hover) atau sentuhan (press) --- */
-const SEL=".glass:not(.actb),.card,.grp,#menu,.menu,.nk-presets-wrap,.nk-lp-calc,.rev-card,.off,.oc,.hbt,.dp,.hc,.top .pro-hbtn,.top .thb,.top .hav";
-let pr=0,cur=null;
-const spec=(e,on)=>{
-  const el=e.target.closest&&e.target.closest(SEL);
-  if(cur&&cur!==el)cur.style.setProperty("--lit",0);
-  cur=el;if(!el)return;
-  if(pr)return;
-  pr=requestAnimationFrame(()=>{pr=0;
-    const r=el.getBoundingClientRect();
-    el.style.setProperty("--mx",(e.clientX-r.left)+"px");
-    el.style.setProperty("--my",(e.clientY-r.top)+"px");
-    el.style.setProperty("--lit",on?1:0);
-  });
-};
-if(matchMedia("(hover:hover)").matches)d.addEventListener("pointermove",e=>spec(e,1),{passive:true});
-d.addEventListener("pointerdown",e=>spec(e,1),{passive:true});
-const off=()=>{if(cur){cur.style.setProperty("--lit",0);cur=null}};
-d.addEventListener("pointerup",off,{passive:true});d.addEventListener("pointercancel",off,{passive:true});
 })();
 
 </script>
