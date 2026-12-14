@@ -3407,6 +3407,168 @@ html.dark .bk {
   box-shadow: none !important;
   border: 1px solid var(--ln) !important;
 }
+
+/* ===== ULTRA GLASS WATER NAVBARS + LIQUID BUBBLE INDICATOR + SMOOTH MOTION ===== */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Ultra translucent liquid glass-water surface for ALL navbars (top & bottom) */
+.lnav,
+.top .w,
+.tin,
+.bk {
+  position: relative;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(255, 255, 255, 0.24) 52%,
+    rgba(255, 255, 255, 0.36) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
+  backdrop-filter: blur(36px) saturate(220%) brightness(1.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.62) !important;
+  box-shadow:
+    0 14px 36px -12px rgba(15, 23, 42, 0.18),
+    0 3px 10px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.34),
+    inset 0 0 14px rgba(255, 255, 255, 0.22) !important;
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease, background .35s ease;
+}
+.lnav {
+  position: sticky !important;
+}
+.bk {
+  position: fixed !important;
+}
+.top.sc .w {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.30) 52%,
+    rgba(255, 255, 255, 0.42) 100%
+  ) !important;
+  box-shadow:
+    0 18px 42px -12px rgba(15, 23, 42, 0.22),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.38),
+    inset 0 0 16px rgba(255, 255, 255, 0.26) !important;
+}
+html.dark .lnav,
+html.dark .top .w,
+html.dark .tin,
+html.dark .bk {
+  background: linear-gradient(
+    180deg,
+    rgba(38, 40, 54, 0.46) 0%,
+    rgba(18, 20, 30, 0.34) 55%,
+    rgba(30, 32, 46, 0.44) 100%
+  ) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(200%) brightness(1.02) !important;
+  backdrop-filter: blur(36px) saturate(200%) brightness(1.02) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow:
+    0 16px 40px -10px rgba(0, 0, 0, 0.58),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.26),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.08),
+    inset 0 0 14px rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Bottom navbar: clean 5-column layout with floating liquid-water bubble indicator */
+.tin {
+  position: relative !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  align-items: center !important;
+  padding: 6px !important;
+  border-radius: 999px !important;
+  overflow: visible !important;
+}
+.tb {
+  position: relative;
+  z-index: 2;
+  min-height: 50px !important;
+  padding: 6px 2px !important;
+  border-radius: 999px !important;
+  transition: color .28s ease, transform .28s cubic-bezier(.22, 1, .36, 1) !important;
+}
+.tb:active {
+  transform: scale(0.94);
+}
+.tb.on {
+  color: var(--ink) !important;
+  transform: translateY(-1px);
+}
+/* Center Beli button integrates cleanly with the water bubble */
+.tb.fab {
+  margin-top: 0 !important;
+  padding: 6px 2px !important;
+  gap: 3px !important;
+}
+.tb.fab .fab-orb {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+html.dark .tb.fab .fab-orb {
+  background: transparent !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+.tb.fab .fab-orb .i {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+/* Tanda gelembung air (liquid glass bubble) penunjuk menu aktif — digerakkan via requestAnimationFrame */
+.nav-bubble {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  height: calc(100% - 12px);
+  width: 72px;
+  border-radius: 999px;
+  z-index: 1;
+  pointer-events: none;
+  will-change: transform, width;
+  transform-origin: center center;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(255, 255, 255, 0.44) 55%,
+    rgba(255, 255, 255, 0.68) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 6px 16px -6px rgba(15, 23, 42, 0.16),
+    inset 0 2px 3px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.05);
+}
+html.dark .nav-bubble {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.11) 55%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  box-shadow:
+    0 6px 18px -6px rgba(0, 0, 0, 0.45),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.35),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.22);
+}
+
+/* Smooth GPU transitions on interactive controls */
+.btn,
+.ch,
+.hqb,
+.off {
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1), background .25s ease, border-color .25s ease, opacity .25s ease !important;
+}
 </style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
@@ -3595,6 +3757,7 @@ html.dark .bk {
 </section>
 </main>
 <nav class="tabs"><div class="tin" id="tin">
+<span class="nav-bubble" id="navBubble" aria-hidden="true"></span>
 <button class="tb on" data-go="home"><svg class="i"><use href="#i-home"/></svg><span>Beranda</span></button>
 <button class="tb" data-go="riw"><svg class="i"><use href="#i-clock"/></svg><span>Riwayat</span></button>
 <button class="tb fab" data-go="beli"><span class="fab-orb"><svg class="i"><use href="#i-cart"/></svg></span><span>Beli</span></button>
@@ -3699,7 +3862,7 @@ $('#aEye').onclick=()=>{const i=$('#aP');i.type=i.type==='password'?'text':'pass
 $('#bOut').onclick=async()=>{await auth('logout');setTok('');localStorage.removeItem(AK);S.act=null;S.hist=[];shut('sOut');S.mode='login';showLand()};
 /* tab */
 const TABS=['home','riw','beli','otp','prof'],ID={home:'tHome',beli:'tBeli',otp:'tOtp',riw:'tRiw',prof:'tProf'};
-function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));scrollTo({top:0});if(t==='home')renderHome();if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct()}
+function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));scrollTo({top:0,behavior:'smooth'});if(t==='home')renderHome();if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct()}
 function showApp(){$('#vLand').hidden=true;document.body.classList.add('in');dispatchEvent(new Event('nok-app'));$('#vAuth').hidden=true;$('#vApp').hidden=false;$('#wU').textContent=S.user||'—';go(S.tab);renderSvc();renderQuick()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const b=e.target.closest('.bd');if(b&&(e.target===b||e.target.closest('[data-x]')))shut(b.id);const d=e.target.closest('[data-dep]');if(d)openDep()});
 /* layanan */
@@ -3987,4 +4150,86 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
 })();
 </script>
 
+
+<script id="nav-bubble-raf">
+(()=>{
+  const tin = document.getElementById('tin');
+  const bubble = document.getElementById('navBubble');
+  if (!tin || !bubble) return;
+
+  let curX = 0, curW = 0, velX = 0, velW = 0;
+  let targetX = 0, targetW = 0;
+  let rafId = 0, initialized = false;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function measureActive() {
+    const active = tin.querySelector('.tb.on') || tin.querySelector('.tb');
+    if (!active) return false;
+    const tr = tin.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    if (!ar.width) return false;
+    targetX = ar.left - tr.left;
+    targetW = ar.width;
+    return true;
+  }
+
+  function applyTransform(x, w, vx) {
+    const speed = Math.min(1, Math.abs(vx) / 28);
+    const sx = 1 + speed * 0.14;
+    const sy = 1 - speed * 0.10;
+    bubble.style.width = w.toFixed(2) + 'px';
+    bubble.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0) scaleX(${sx.toFixed(4)}) scaleY(${sy.toFixed(4)})`;
+  }
+
+  function step() {
+    const stiffness = 0.22;
+    const damping = 0.72;
+    velX = (velX + (targetX - curX) * stiffness) * damping;
+    velW = (velW + (targetW - curW) * stiffness) * damping;
+    curX += velX;
+    curW += velW;
+
+    if (
+      Math.abs(targetX - curX) < 0.15 &&
+      Math.abs(targetW - curW) < 0.15 &&
+      Math.abs(velX) < 0.1 &&
+      Math.abs(velW) < 0.1
+    ) {
+      curX = targetX;
+      curW = targetW;
+      velX = 0;
+      velW = 0;
+      applyTransform(curX, curW, 0);
+      rafId = 0;
+      return;
+    }
+
+    applyTransform(curX, curW, velX);
+    rafId = requestAnimationFrame(step);
+  }
+
+  function sync(instant) {
+    if (!measureActive()) return;
+    if (!initialized || instant || reduced) {
+      curX = targetX;
+      curW = targetW;
+      velX = 0;
+      velW = 0;
+      initialized = true;
+      applyTransform(curX, curW, 0);
+      return;
+    }
+    if (!rafId) rafId = requestAnimationFrame(step);
+  }
+
+  // Re-sync whenever active tab class changes or app becomes visible
+  const obs = new MutationObserver(() => sync(false));
+  tin.querySelectorAll('.tb').forEach(btn =>
+    obs.observe(btn, { attributes: true, attributeFilter: ['class'] })
+  );
+  addEventListener('nok-app', () => requestAnimationFrame(() => sync(true)));
+  addEventListener('resize', () => sync(true));
+  requestAnimationFrame(() => sync(true));
+})();
+</script>
 </body></html>
