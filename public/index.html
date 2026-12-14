@@ -3,11 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NokosReceh — Nomor Virtual & OTP</title>
 <meta name="description" content="Terima kode OTP WhatsApp, Telegram, dan 400+ layanan tanpa nomor pribadi. Refund otomatis.">
-<meta name="theme-color" content="#f4f0ff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NokosReceh">
+<meta name="theme-color" content="#f7f7f5"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NokosReceh">
 <link rel="manifest" href="/manifest.json"><link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
-<script>try{if(localStorage.nok_theme==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+<script>try{if(localStorage.nok_theme==='dark')document.documentElement.classList.add('dark');var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#0c0c0e'}catch(e){}</script>
 <style>
 :root {
   --bg:#f4f0ff;
@@ -2618,6 +2618,43 @@ html.dark .glass:not(.emp):not(.tk)::before {
 .om {
   min-width:0;
 }
+
+/* ===== Provider Prioritas Noko + Reseller ===== */
+.prov{display:grid;gap:10px}
+.prio-box{display:grid;gap:8px}
+.prio{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:0 16px;border-radius:999px;font-weight:700;font-size:14.5px;
+  color:#fff;background:linear-gradient(135deg,#10b981,#059669);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px -8px rgba(16,185,129,.5);
+  transition:transform .3s var(--e),filter .2s,opacity .2s;
+}
+.prio:active{transform:scale(.97)}
+.prio.locked{opacity:.72;filter:grayscale(.25)}
+.prio.on{box-shadow:inset 0 0 0 2px #fff,0 12px 26px -8px rgba(16,185,129,.65)}
+.prio-badge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(255,255,255,.24)}
+.prio-prog{padding:12px 14px;border-radius:16px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--ln)}
+.prio-prog .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--mut)}
+.prio-prog .ph b{color:var(--ink)}
+.prio-bar{height:7px;border-radius:99px;background:color-mix(in srgb,var(--mut) 18%,transparent);overflow:hidden}
+.prio-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .5s var(--e)}
+.prio-prog .hint{margin-top:8px;font-size:12px;color:var(--mut);line-height:1.45}
+.prio-prog.done{background:var(--okb);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 28%,transparent)}
+.prio-prog.done .prio-bar i{background:linear-gradient(90deg,#16a34a,#22c55e)}
+.res-hero{padding:16px;border-radius:22px;background:linear-gradient(135deg,#064e3b,#0f766e,#0369a1);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 16px 32px -16px rgba(6,78,59,.55);margin:12px 0}
+.res-hero small{font-size:12px;color:rgba(255,255,255,.78)}
+.res-profit{font-size:28px;font-weight:800;margin:3px 0 10px;font-variant-numeric:tabular-nums}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.res-row{display:flex;justify-content:space-between;gap:12px;padding:11px 2px;border-bottom:.5px solid var(--ln);font-size:14.5px}
+.res-row:last-child{border:0}
+.res-row b{text-align:right;font-variant-numeric:tabular-nums}
+.route-cards{display:grid;gap:10px;margin-top:10px}
+.route-card{padding:14px;border-radius:18px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--ln);text-align:left}
+.route-card.on{box-shadow:inset 0 0 0 2px var(--ac)}
+.route-card .nm{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.route-card small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
+.route-card .vip{color:#059669}
+
 </style><style id="nr-plus">.tin{grid-template-columns:repeat(5,1fr)!important}.ind{width:calc((100% - 14px)/5)!important}.tb{padding:8px 2px 6px!important;font-size:10.5px!important}
 .land{max-width:980px;margin:0 auto;padding:0 18px 30px}
 .lnav{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-radius:999px;margin-top:calc(10px + env(safe-area-inset-top))}
@@ -2626,7 +2663,7 @@ html.dark .glass:not(.emp):not(.tk)::before {
 .lk{gap:8px;padding:6px 14px}.lk i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--okb)}
 .lc{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
 .lm{max-width:330px;margin:34px auto 0;padding:16px;text-align:left}.lmh{display:flex;align-items:center;gap:12px}.lmh .lg{width:44px;height:44px}
-.lmc{margin-top:14px;padding:14px;border-radius:18px;background:var(--fill);text-align:center}.lmc b{display:block;font:800 32px "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;color:var(--ac)}
+.lmc{margin-top:14px;padding:14px;border-radius:18px;background:var(--fill);text-align:center}.lmc b{display:block;font:800 32px "Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:.14em;color:var(--ink)}
 .ls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:34px}.ls .glass{padding:14px 4px;text-align:center}.ls b{display:block;font-size:20px}.ls small{font-size:12px}
 .lx{padding:34px 0}.lx h2{font-size:clamp(24px,5vw,34px);text-align:center;margin-bottom:6px}.lx>p{text-align:center;color:var(--mut);margin-bottom:22px}
 .land.rm .lx,.lx{opacity:0;transform:translateY(18px);transition:opacity .7s var(--e),transform .7s var(--e)}.lx.v{opacity:1;transform:none}
@@ -2651,6 +2688,244 @@ html.dark .glass:not(.emp):not(.tk)::before {
 .bc i{display:block;width:100%;border-radius:8px;background:linear-gradient(180deg,var(--ac),var(--ac2));transform-origin:bottom;animation:gr .8s var(--e) both}.bc small{font-size:11px;color:var(--mut)}@keyframes gr{from{transform:scaleY(.05)}}
 #tHome:not([hidden]){animation:hin .5s var(--e)}@keyframes hin{from{opacity:0;transform:translateY(12px)}}
 @media(prefers-reduced-motion:reduce){.lx{opacity:1;transform:none;transition:none}}
+
+/* ===== MINIMALIST THEME OVERRIDE ===== */
+:root {
+  --bg: #f7f7f5;
+  --ink: #111113;
+  --mut: #6b6b76;
+  --ac: #111113;
+  --ac2: #2a2a32;
+  --o3: #e8e8e4;
+  --gl: rgba(255,255,255,.92);
+  --sh: rgba(255,255,255,.98);
+  --rim: rgba(255,255,255,.9);
+  --ln: rgba(17,17,19,.08);
+  --fill: rgba(17,17,19,.04);
+  --ok: #1a7f37;
+  --okb: rgba(26,127,55,.12);
+  --bad: #c0392b;
+  --badb: rgba(192,57,43,.1);
+}
+html.dark {
+  --bg: #0c0c0e;
+  --ink: #f4f4f2;
+  --mut: #9a9aa3;
+  --ac: #f4f4f2;
+  --ac2: #d0d0cc;
+  --gl: rgba(28,28,32,.88);
+  --sh: rgba(40,40,46,.5);
+  --rim: rgba(255,255,255,.08);
+  --ln: rgba(255,255,255,.1);
+  --fill: rgba(255,255,255,.06);
+  --ok: #3dd68c;
+  --okb: rgba(61,214,140,.14);
+  --bad: #ff6b6b;
+  --badb: rgba(255,107,107,.12);
+}
+/* soft flat aura */
+.aur { background: var(--bg) !important; }
+.aur i { opacity: .12 !important; }
+html.dark .aur i { opacity: .08 !important; }
+/* buttons minimal */
+.btn.p {
+  color: #fff !important;
+  background: var(--ink) !important;
+  box-shadow: none !important;
+}
+html.dark .btn.p {
+  color: #0c0c0e !important;
+  background: var(--ink) !important;
+}
+.btn {
+  box-shadow: none !important;
+  background: var(--fill);
+  border: 1px solid var(--ln);
+}
+.btn.sm { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
+/* glass → clean card */
+.glass, .g {
+  background: #fff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 1px 2px rgba(17,17,19,.04), 0 0 0 1px var(--ln) !important;
+}
+html.dark .glass, html.dark .g {
+  background: #16161a !important;
+  box-shadow: 0 0 0 1px var(--ln) !important;
+}
+.glass::after { display: none !important; }
+/* wallet card stay readable */
+.wal {
+  background: linear-gradient(145deg, #1a1a1f, #2c2c34) !important;
+  box-shadow: none !important;
+}
+html.dark .wal {
+  background: linear-gradient(145deg, #22222a, #34343e) !important;
+}
+/* floating top bar — FIXED layout */
+.lnav {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  margin-top: 0 !important;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 12px !important;
+  border-radius: 0 !important;
+  background: color-mix(in srgb, var(--bg) 88%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+  box-shadow: 0 1px 0 var(--ln) !important;
+  max-width: none !important;
+}
+.land { padding-top: 0 !important; }
+.lb {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  font: 700 16px "Plus Jakarta Sans", system-ui, sans-serif !important;
+  letter-spacing: -0.03em !important;
+}
+.lb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lgo { width: 32px !important; height: 22px !important; flex: none; }
+.lr {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: none !important;
+}
+.lr .btn.sm {
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  border-radius: 10px !important;
+}
+.lr .btn.p {
+  border: 0 !important;
+}
+.lr #lTh {
+  width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 10px !important;
+  display: grid !important;
+  place-items: center !important;
+}
+/* hero minimal */
+.lh { padding: 36px 0 20px !important; }
+.lh h1 {
+  font-size: clamp(28px, 7.2vw, 44px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.04em !important;
+  color: var(--ink) !important;
+}
+.lh h1 b, .lh h1 .gt { color: var(--ink) !important; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.lh > p { font-size: 15px !important; color: var(--mut) !important; max-width: 34ch !important; }
+.lk {
+  background: var(--fill) !important;
+  color: var(--mut) !important;
+  border: 1px solid var(--ln) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.lk i { background: var(--ok) !important; box-shadow: 0 0 0 3px var(--okb) !important; }
+.lc { gap: 8px !important; margin-top: 22px !important; }
+.lc .btn {
+  min-height: 48px !important;
+  border-radius: 12px !important;
+  font-weight: 650 !important;
+  min-width: 160px;
+}
+.lc .btn.p { border: 0 !important; }
+/* mock card */
+.lm {
+  max-width: 340px !important;
+  margin: 28px auto 0 !important;
+  padding: 14px !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgba(17,17,19,.04), 0 0 0 1px var(--ln) !important;
+}
+html.dark .lm { background: #16161a !important; }
+.lmc {
+  background: var(--fill) !important;
+  border-radius: 12px !important;
+}
+.lmc b {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif !important;
+  letter-spacing: 0.12em !important;
+  color: var(--ink) !important;
+}
+/* stats */
+.ls .glass {
+  border-radius: 14px !important;
+  padding: 12px 4px !important;
+}
+.ls b { font-size: 18px !important; }
+/* sections */
+.lx h2 { font-size: clamp(22px, 4.5vw, 28px) !important; letter-spacing: -0.03em; }
+.l3 .glass { border-radius: 16px !important; }
+.lcta {
+  background: var(--ink) !important;
+  color: var(--bg) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+.lcta .btn {
+  background: var(--bg) !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+}
+/* app top bar when logged in */
+.top {
+  background: color-mix(in srgb, var(--bg) 90%, transparent) !important;
+  box-shadow: 0 1px 0 var(--ln) !important;
+}
+.top .w { gap: 8px; }
+/* tab bar cleaner */
+.tin {
+  background: #fff !important;
+  box-shadow: 0 0 0 1px var(--ln), 0 8px 24px -12px rgba(0,0,0,.12) !important;
+  backdrop-filter: none !important;
+}
+html.dark .tin {
+  background: #16161a !important;
+}
+.ind {
+  background: var(--fill) !important;
+  box-shadow: none !important;
+}
+.tb.on { color: var(--ink) !important; }
+/* sheets */
+.sheet {
+  background: var(--bg) !important;
+  box-shadow: 0 -8px 40px rgba(0,0,0,.12) !important;
+}
+/* prio button — keep green accent as only color pop */
+.prio {
+  background: #1a7f37 !important;
+  box-shadow: none !important;
+}
+.prio.on { box-shadow: inset 0 0 0 2px #fff !important; }
+/* reduce heavy gradients elsewhere */
+.btn.p, .seg button.on {
+  box-shadow: none !important;
+}
+.chipb, .acts .ib {
+  box-shadow: 0 0 0 1px var(--ln) !important;
+  background: var(--fill) !important;
+}
+@media (max-width: 400px) {
+  .lb span { max-width: 110px; }
+  .lr .btn.sm[data-land="login"] { padding: 0 10px !important; }
+  .lr .btn.sm.p { padding: 0 12px !important; }
+}
 </style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
@@ -2681,7 +2956,7 @@ html.dark .glass:not(.emp):not(.tk)::before {
 <div class="aur" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <main id="vLand" class="land" hidden>
-<header class="lnav glass"><div class="lb"><svg class="lgo" viewBox="0 0 120 80" aria-hidden="true"><use href="#logo"/></svg><span>Nokos<b>Receh</b></span></div><div class="lr"><button class="btn sm" id="lTh" aria-label="Mode terang/gelap"><svg class="i"><use href="#i-moon"/></svg></button><button class="btn sm" data-land="login">Masuk</button><button class="btn sm p" data-land="register">Daftar</button></div></header>
+<header class="lnav"><div class="lb"><svg class="lgo" viewBox="0 0 120 80" aria-hidden="true"><use href="#logo"/></svg><span>Nokos<b>Receh</b></span></div><div class="lr"><button class="btn sm" id="lTh" aria-label="Mode terang/gelap"><svg class="i"><use href="#i-moon"/></svg></button><button class="btn sm" data-land="login">Masuk</button><button class="btn sm p" data-land="register">Daftar</button></div></header>
 <section class="lh"><span class="pill lk"><i></i>Server online · auto-refund 100%</span>
 <h1>Nomor virtual untuk <span class="gt">kode OTP</span> instan</h1>
 <p>Terima kode verifikasi WhatsApp, Telegram, Google, dan 400+ aplikasi lain tanpa memakai nomor pribadimu. Bayar QRIS, kode masuk dalam hitungan detik.</p>
@@ -2752,7 +3027,17 @@ html.dark .glass:not(.emp):not(.tk)::before {
   <button class="svr" id="bSvc"><span id="sLg"></span><div><small>Nomor dipakai untuk</small><b id="sNm">Pilih</b></div><em>Ganti</em></button>
   <button class="sfav" id="bSFav"><svg class="i"><use href="#i-star"/></svg><span>Jadikan favorit</span></button>
   <div class="sl">Pilih provider</div>
-  <div class="seg" id="sgSv"><button class="on" data-sv="s1">Provider Hemat</button><button data-sv="s2">Provider Express</button></div>
+  <div class="prov" id="sgSv">
+<div class="seg"><button class="on" data-sv="s1">Provider Hemat</button><button data-sv="s2">Provider Express</button></div>
+<div class="prio-box">
+<button class="prio locked" data-sv="s3" id="btnPrio">Provider Prioritas Noko<span class="prio-badge" id="prioBadge" hidden>VIP</span></button>
+<div class="prio-prog" id="prioProg">
+<div class="ph"><span>Progres unlock</span><b id="prioAmt">Rp0 / Rp100.000</b></div>
+<div class="prio-bar"><i id="prioBar"></i></div>
+<div class="hint" id="prioHint">Deposit total Rp100.000 untuk membuka Provider Prioritas Noko. Setiap top up yang lunas menambah progres. Promo Jumat bisa buka uji coba gratis.</div>
+</div>
+</div>
+</div>
  </div>
  <div class="sl">Pintasan layanan</div><div class="quick" id="quick"></div>
  <div class="step dsp"><b>2</b>Pilih negara lalu beli</div>
@@ -2816,6 +3101,38 @@ html.dark .glass:not(.emp):not(.tk)::before {
 <div class="bd" id="sRep"><div class="sheet"><div class="hd"></div><h3>Buat laporan</h3><p class="mut">Isi nomor WhatsApp aktif. Username akunmu ikut terkirim ke admin.</p>
  <label class="f">Nomor WhatsApp *<input class="inp" id="rWa" type="tel" inputmode="tel" placeholder="62812xxxxxxx"></label><label class="f">Pesan<input class="inp" id="rMsg" placeholder="Ceritakan masalahnya"></label>
  <button class="btn p blk" id="bRepGo" style="margin-top:16px">Kirim laporan</button><button class="btn blk" data-x>Batal</button></div></div>
+
+<div class="bd" id="sReseller" aria-modal="true" role="dialog">
+<div class="sheet">
+<div class="hd"></div>
+<h3>Reseller Noko · Profit Planner</h3>
+<p class="mut">Hitung margin jual ulang nomor virtual &amp; bandingkan rute provider.</p>
+<div class="res-hero">
+<small>Estimasi profit per nomor</small>
+<div class="res-profit" id="resProfit">Rp 1.500</div>
+<small id="resNote">Harga modal Rp2.500 · jual Rp4.000 · margin 37.5%</small>
+</div>
+<div class="res-grid">
+<label class="f" style="margin:0">Harga modal (Rp)<input class="inp" id="resCost" type="number" inputmode="numeric" value="2500"></label>
+<label class="f" style="margin:0">Harga jual (Rp)<input class="inp" id="resSell" type="number" inputmode="numeric" value="4000"></label>
+<label class="f" style="margin:0">Jumlah order<input class="inp" id="resQty" type="number" inputmode="numeric" value="50"></label>
+<label class="f" style="margin:0">Biaya lain (Rp)<input class="inp" id="resFee" type="number" inputmode="numeric" value="0"></label>
+</div>
+<div class="res-row"><span>Total modal</span><b id="resModal">Rp 125.000</b></div>
+<div class="res-row"><span>Total omzet</span><b id="resOmzet">Rp 200.000</b></div>
+<div class="res-row"><span>Profit kotor</span><b id="resGross">Rp 75.000</b></div>
+<div class="res-row"><span>Margin</span><b id="resMargin">37.5%</b></div>
+<h4 style="margin-top:16px">Bandingkan rute provider</h4>
+<div class="route-cards" id="routeCards">
+<button type="button" class="route-card on" data-route="s1"><div class="nm">Provider Hemat <span>Rp~</span></div><small>Stok besar · harga termurah · cocok volume</small></button>
+<button type="button" class="route-card" data-route="s2"><div class="nm">Provider Express <span>Rp~</span></div><small>Lebih cepat · stok menengah · seimbang</small></button>
+<button type="button" class="route-card" data-route="s3"><div class="nm vip">Prioritas Noko VIP <span>Rp~</span></div><small>Pool SIM tier-1 · OTP ~2–4 dtk · sukses tinggi</small></button>
+</div>
+<button class="btn p blk" style="margin-top:14px" id="resGoBuy">Pakai rute ini &amp; beli</button>
+<button class="btn blk" data-x style="margin-top:8px">Tutup</button>
+</div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -2905,7 +3222,7 @@ $('#bFavOnly').onclick=e=>{S.favOnly=!S.favOnly;e.currentTarget.classList.toggle
 $('#bRef').onclick=()=>loadPrices().then(()=>toast('Harga dan stok diperbarui'));
 /* beli */
 function confirmBuy(r){const price=+r.priceIdr;if(S.bal<price)return toast('Saldo tidak cukup. Top up dulu.',1);const n=cname(r.countryId,r.countryName),d=dial(r.countryId);S.pend={id:r.countryId,price,name:n};
- $('#bBody').innerHTML=[['Layanan',S.svc.name],['Negara',n+(d?' ('+d+')':'')],['Provider',S.server==='s1'?'Provider Hemat':'Provider Express'],['Harga',rp(price)],['Saldo sekarang',rp(S.bal)],['Sisa setelah beli',rp(S.bal-price)]].map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');open('sBuy')}
+ $('#bBody').innerHTML=[['Layanan',S.svc.name],['Negara',n+(d?' ('+d+')':'')],['Provider',S.server==='s3'?'Prioritas Noko':S.server==='s2'?'Provider Express':'Provider Hemat'],['Harga',rp(price)],['Saldo sekarang',rp(S.bal)],['Sisa setelah beli',rp(S.bal-price)]].map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');open('sBuy')}
 $('#bGo').onclick=async()=>{const p=S.pend;if(!p||S.busy)return;S.busy=1;$('#bGo').disabled=true;
  const r=await api('getNumber',{service:S.svc.code,country:p.id,server:S.server,estimate_price:p.price,idempotencyKey:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
  S.busy=0;$('#bGo').disabled=false;shut('sBuy');if(!r.success)return toast(r.error||'Gagal order',1);
@@ -2957,13 +3274,13 @@ $('#bQris').onclick=async()=>{S.amt=+$('#dAmt').value||10000;const b=$('#bQris')
  const tick=()=>{const l=QR?QR.exp-Date.now():0;const s=Math.max(0,l/1000|0),h=s/3600|0,m=s%3600/60|0;$('#qT').textContent=(h?h+':':'')+String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('#qBar').style.width=Math.max(0,Math.min(100,l/T*100))+'%';if(QR&&l<=0){stopDep();$('#qH').textContent='QRIS kedaluwarsa · buat ulang';$('#qImg').style.opacity=.35;$('#bQris').hidden=false;toast('QRIS kedaluwarsa. Buat QRIS baru.',1)}};
  tick();qT=setInterval(tick,1000);depPoll()};
 function depPoll(){clearTimeout(dT);const q=QR;if(!q)return;(async()=>{const r=await api('checkDeposit',{transaction_id:q.transaction_id,credit_amount:q.credit_amount||S.amt});if(QR!==q)return;
- if(r.success&&r.data&&r.data.status==='paid'){const c=+r.data.credited||S.amt;S.dep.unshift({id:String(q.transaction_id||''),credited:c,at:Date.now()});S.dep=S.dep.slice(0,50);LS.set('nokstore_deposits_v1',S.dep);toast('Top up +'+rp(c));if(r.data.wallet!=null)setBal(r.data.wallet);else syncBal();QR=null;shut('sDep');return}
+ if(r.success&&r.data&&r.data.status==='paid'){const c=+r.data.credited||S.amt;S.dep.unshift({id:String(q.transaction_id||''),credited:c,at:Date.now()});S.dep=S.dep.slice(0,50);LS.set('nokstore_deposits_v1',S.dep);toast('Top up +'+rp(c));if(r.data.wallet!=null)setBal(r.data.wallet);else syncBal();QR=null;shut('sDep');renderPrio();if(prioUnlocked()){try{localStorage.nok_prio_unlock='1'}catch(e){}toast('Prioritas Noko terbuka!')}return}
  if(r.data&&r.data.status==='expired'){QR=null;stopDep();$('#qH').textContent='QRIS kedaluwarsa · buat ulang';$('#bQris').hidden=false;return}
  dT=setTimeout(depPoll,2500)})()}
 $('#bCpAmt').onclick=()=>copy(String(QR&&(QR.pay_amount||QR.amount)||S.amt),'Nominal disalin');
 /* profil */
 const DOC={cara:['Cara pakai','<ol><li>Daftar atau masuk akun.</li><li>Isi saldo lewat QRIS.</li><li>Pilih layanan dan negara, lalu beli nomor.</li><li>Pakai nomor di aplikasi tujuan, tunggu OTP di tab OTP.</li><li>Kode belum masuk? Batalkan, saldo kembali otomatis.</li></ol>'],
-faq:['FAQ','<h4>OTP tidak masuk?</h4><p>Tunggu beberapa menit dan pastikan nomor dipakai di aplikasi yang benar. Batalkan untuk refund selama masih menunggu.</p><h4>Saldo belum masuk?</h4><p>Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum bertambah, hubungi CS dengan bukti bayar.</p><h4>Beda Provider Hemat dan Express?</h4><p>Hemat lebih murah dengan stok besar. Express lebih cepat.</p><h4>Ganti perangkat?</h4><p>Masuk dengan akun yang sama. Riwayat order tersimpan di server.</p>'],
+faq:['FAQ','<h4>OTP tidak masuk?</h4><p>Tunggu beberapa menit dan pastikan nomor dipakai di aplikasi yang benar. Batalkan untuk refund selama masih menunggu.</p><h4>Saldo belum masuk?</h4><p>Tunggu konfirmasi pembayaran. Jika sudah debet tapi saldo belum bertambah, hubungi CS dengan bukti bayar.</p><h4>Beda Provider Hemat dan Express?</h4><p>Hemat paling murah dengan stok besar. Express lebih cepat. Prioritas Noko (VIP) pakai pool SIM tier-1, OTP ~2–4 detik, tingkat sukses tinggi — terbuka permanen setelah deposit total Rp100.000 atau lewat promo Jumat.</p><h4>Ganti perangkat?</h4><p>Masuk dengan akun yang sama. Riwayat order tersimpan di server.</p>'],
 syarat:['Syarat & Ketentuan','<ul><li>NokosReceh menyediakan nomor virtual sementara untuk menerima OTP.</li><li>Harga mengikuti yang tertera saat order.</li><li>Keberhasilan OTP bergantung pada provider dan aplikasi tujuan.</li><li>Refund mengikuti status order.</li><li>Dilarang untuk penipuan, phishing, spam, atau pelanggaran hukum.</li><li>Akun yang menyalahgunakan layanan dapat dinonaktifkan.</li></ul>'],
 privasi:['Privasi','<ul><li>Data diproses: username, saldo, riwayat order dan top up, serta data laporan yang kamu kirim.</li><li>Dipakai untuk operasional, bantuan, dan keamanan.</li><li>Pembayaran dan provider nomor adalah pihak ketiga.</li><li>Kami tidak menjual data pribadi. Hapus akun lewat CS.</li></ul>'],
 ios:['Pasang di iPhone','<ol><li>Ketuk tombol <b>Bagikan</b> di Safari.</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>']};
@@ -2974,7 +3291,7 @@ let deferred=null;const standalone=()=>matchMedia('(display-mode:standalone)').m
 function renderProf(){$('#pAv').textContent=(S.user||'?')[0].toUpperCase();$('#pU').textContent=S.user||'—';$('#pId').textContent=S.uid?'ID '+S.uid:'Kode '+(S.user||'—');
  const R=(c,ic,t,d,id,x)=>'<div class="mr" role="button" tabindex="0" data-m="'+id+'"><span class="mic" style="background:'+c+'">'+I(ic)+'</span><span><b>'+t+'</b><small>'+d+'</small></span>'+(x||I('chev').replace('class="i"','class="i chv"'))+'</div>';
  const sw=(id,v)=>'<input type="checkbox" class="sw2" id="'+id+'"'+(v?' checked':'')+' aria-label="'+id+'">';
- $('#menu').innerHTML=R('#2f6bff','user','Informasi akun','Username, ID, dan kode referral','info')+R('#ff8a00','clock','Riwayat transaksi','Pembelian nomor dan top up','hist')
+ $('#menu').innerHTML=R('#0f766e','wallet','Reseller Noko','Profit planner & bandingkan rute','repo')+R('#2f6bff','user','Informasi akun','Username, ID, dan kode referral','info')+R('#ff8a00','clock','Riwayat transaksi','Pembelian nomor dan top up','hist')
  +R('#ff3b7f','bell','Suara OTP','Bunyi saat kode masuk','snd',sw('pSnd',PR.sound))+R('#17a673','copy','Salin kode otomatis','OTP langsung disalin saat masuk','aut',sw('pAut',PR.auto))+R('#0a9fb0','bell','Notifikasi browser','Kabari saat OTP diterima','ntf',sw('pNtf',PR.notif))
  +'<div class="mr pr"><span class="mic" style="background:linear-gradient(135deg,#ff3b7f,#0a7aff)">'+I('star')+'</span><span><b>Warna aksen</b><small>Warna tampilan</small></span><div class="pal">'+ACC.map((c,i)=>'<button style="--c:'+c[0]+'" aria-label="Warna '+(i+1)+'"></button>').join('')+'</div></div>'
  +R('#8a5cff','moon','Mode gelap','Tampilan terang atau gelap','thm',sw('pThm',document.documentElement.classList.contains('dark')))+R('#e0342a','help','Buat laporan','Kirim keluhan ke admin','rep')+R('#6c4dff','help','Cara pakai','Langkah beli nomor dan OTP','cara')+R('#ff8a00','help','FAQ','Pertanyaan umum','faq')+R('#1fa855','doc','Syarat & Ketentuan','Aturan layanan','syarat')+R('#2f6bff','shield','Privasi','Data dan keamanan','privasi')
@@ -2986,7 +3303,7 @@ $('#menu').onclick=e=>{const p=e.target.closest('.pal button');if(p)return setAc
 if(e.target.id==='pSnd'){PR.sound=e.target.checked;LS.set('nokstore_prefs_v1',PR);return}
  if(e.target.id==='pNtf'){PR.notif=e.target.checked;LS.set('nokstore_prefs_v1',PR);if(PR.notif&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission();return}
  const m=e.target.closest('[data-m]');if(!m)return;const k=m.dataset.m;
- if(k==='snd'||k==='ntf'||k==='aut')return;if(k==='rep')return open('sRep');if(k==='thm'){const c=m.querySelector('input');c.checked=toggleTheme();return}if(k==='hist')return go('riw');
+ if(k==='snd'||k==='ntf'||k==='aut')return;if(k==='repo')return openReseller();if(k==='rep')return open('sRep');if(k==='thm'){const c=m.querySelector('input');c.checked=toggleTheme();return}if(k==='hist')return go('riw');
  if(k==='cs')return window.open('https://wa.me/'+S.wa.replace(/\D/g,'')+'?text='+encodeURIComponent('Halo Admin, saya butuh bantuan terkait NokosReceh. Akun: '+(S.user||'')),'_blank','noopener');
  if(k==='pwa'){if(deferred){deferred.prompt();deferred=null;renderProf()}else doc('ios');return}
  if(k==='info'){const c=S.ref||'';$('#iBody').innerHTML=[['Username',S.user],['ID pengguna',S.uid],['Saldo',rp(S.bal)],['Kode referral',c||'—']].filter(x=>x[1]).map(x=>'<div class="cr"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join('');$('#rLink').textContent=c?location.origin+'/?ref='+encodeURIComponent(c):'—';return open('sInfo')}
@@ -2998,7 +3315,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(S.ta
 /* laporan */
 $('#bRepGo').onclick=async()=>{const wa=$('#rWa').value.trim(),b=$('#bRepGo');if(!wa)return toast('Nomor WhatsApp wajib',1);b.disabled=true;const r=await post('/api/reports',{whatsapp:wa,message:$('#rMsg').value.trim()});b.disabled=false;if(!r.success)return toast(r.error||'Gagal kirim',1);toast('Laporan terkirim. Admin akan menindaklanjuti.');$('#rMsg').value='';shut('sRep')};
 /* tema */
-const toggleTheme=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.nok_theme=d?'dark':'light'}catch{}$('meta[name=theme-color]').content=d?'#0c0816':'#f4f0ff';return d};
+const toggleTheme=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.nok_theme=d?'dark':'light'}catch{}$('meta[name=theme-color]').content=d?'#0c0c0e':'#f7f7f5';return d};
 /* cahaya spekular (hanya mouse) */
 if(matchMedia('(hover:hover)').matches){let L=null,f=0,ev;addEventListener('pointermove',e=>{ev=e;if(f)return;f=requestAnimationFrame(()=>{f=0;const g=ev.target.closest&&ev.target.closest('.glass');if(L&&L!==g)L.style.setProperty('--lit',0);L=g;if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',ev.clientX-r.left+'px');g.style.setProperty('--my',ev.clientY-r.top+'px');g.style.setProperty('--lit',1)})},{passive:true})}
 /* siaran admin */
@@ -3049,7 +3366,46 @@ function renderStat(){
 /* pilih negara termurah & stok aman */
 $('#bSmart').onclick=()=>{const l=S.rows.filter(r=>+r.count>0&&(!r.service||r.service===S.svc.code));if(!l.length)return toast('Belum ada negara tersedia',1);const safe=l.filter(r=>+r.count>=20),p=(safe.length?safe:l).slice().sort((a,b)=>a.priceIdr-b.priceIdr)[0];confirmBuy(p)};
 
-setAcc(LS.get('nok_acc',0));loadMe();
+
+/* ===== Prioritas Noko + Reseller helpers ===== */
+const PRIO_TARGET=100000;
+function totalDeposit(){return (S.dep||[]).reduce((a,d)=>a+(+d.credited||0),0)}
+function prioUnlocked(){try{if(localStorage.nok_prio_unlock==='1')return true}catch(e){}return totalDeposit()>=PRIO_TARGET||(new Date().getDay()===5)}
+function renderPrio(){
+  const unlock=prioUnlocked(), btn=$('#btnPrio'), prog=$('#prioProg'), bar=$('#prioBar'), amt=$('#prioAmt'), hint=$('#prioHint'), badge=$('#prioBadge');
+  if(!btn)return;
+  const t=Math.min(PRIO_TARGET,totalDeposit()), pct=Math.round(t/PRIO_TARGET*100);
+  btn.classList.toggle('locked',!unlock);
+  if(badge)badge.hidden=!unlock;
+  if(prog){prog.classList.toggle('done',unlock);if(unlock&&t>=PRIO_TARGET)prog.hidden=true;else prog.hidden=false}
+  if(bar)bar.style.width=(unlock?100:pct)+'%';
+  if(amt)amt.textContent=(unlock&&t>=PRIO_TARGET)?'Terbuka permanen':rp(t)+' / '+rp(PRIO_TARGET);
+  if(hint)hint.textContent=unlock?'Prioritas Noko aktif di akun ini. Nikmati OTP lebih cepat & sukses tinggi.':'Deposit total '+rp(PRIO_TARGET)+' untuk membuka Provider Prioritas Noko. Setiap top up yang lunas menambah progres. Jumat tertentu = uji coba gratis.';
+  if(S.server==='s3'&&!unlock){S.server='s1';$$('#sgSv .seg button').forEach(x=>x.classList.toggle('on',x.dataset.sv==='s1'));$$('#sgSv .prio').forEach(x=>x.classList.remove('on'));}
+}
+$('#sgSv')&&($('#sgSv').onclick=e=>{
+  const b=e.target.closest('[data-sv]');if(!b)return;
+  if(b.dataset.sv==='s3'&&!prioUnlocked()){toast('Prioritas Noko masih terkunci. Top up sampai Rp100.000 atau tunggu promo Jumat.',1);return}
+  S.server=b.dataset.sv;
+  $$('#sgSv .seg button').forEach(x=>x.classList.toggle('on',x.dataset.sv===S.server));
+  $$('#sgSv .prio').forEach(x=>x.classList.toggle('on',S.server==='s3'));
+  loadPrices();
+});
+function calcRes(){
+  const cost=+$('#resCost')?.value||0, sell=+$('#resSell')?.value||0, qty=+$('#resQty')?.value||0, fee=+$('#resFee')?.value||0;
+  const modal=cost*qty+fee, omzet=sell*qty, gross=omzet-modal, margin=omzet?(gross/omzet*100):0;
+  const set=(id,v)=>{const el=$(id);if(el)el.textContent=v};
+  set('#resModal',rp(modal));set('#resOmzet',rp(omzet));set('#resGross',rp(gross));set('#resMargin',margin.toFixed(1)+'%');
+  set('#resProfit',rp(Math.max(0,sell-cost)));
+  const note=$('#resNote');if(note)note.textContent='Harga modal '+rp(cost)+' · jual '+rp(sell)+' · margin '+margin.toFixed(1)+'%';
+}
+['resCost','resSell','resQty','resFee'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=calcRes});
+$('#routeCards')&&($('#routeCards').onclick=e=>{const c=e.target.closest('[data-route]');if(!c)return;$$('#routeCards .route-card').forEach(x=>x.classList.toggle('on',x===c));S._route=c.dataset.route});
+$('#resGoBuy')&&($('#resGoBuy').onclick=()=>{const r=S._route||'s1';if(r==='s3'&&!prioUnlocked()){toast('Prioritas Noko masih terkunci',1);return}S.server=r;$$('#sgSv .seg button').forEach(x=>x.classList.toggle('on',x.dataset.sv===r));$$('#sgSv .prio').forEach(x=>x.classList.toggle('on',r==='s3'));shut('sReseller');go('beli');loadPrices();toast('Rute '+(r==='s3'?'Prioritas Noko':r==='s2'?'Express':'Hemat')+' dipilih')});
+window.openReseller=()=>{calcRes();open('sReseller')};
+
+setAcc(LS.get('nok_acc',0));loadMe();renderPrio();
+
 })();
 </script>
 <script>
