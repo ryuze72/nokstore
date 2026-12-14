@@ -2655,7 +2655,7 @@ html.dark .glass:not(.emp):not(.tk)::before {
 .route-card small{display:block;color:var(--mut);font-size:12.5px;margin-top:4px}
 .route-card .vip{color:#059669}
 
-</style><style id="nr-plus">.tin{grid-template-columns:repeat(5,1fr)!important}.ind{width:calc((100% - 14px)/5)!important}.tb{padding:8px 2px 6px!important;font-size:10.5px!important}
+</style><style id="nr-plus">/* tab grid handled in nav glass block */
 .land{max-width:980px;margin:0 auto;padding:0 18px 30px}
 .lnav{position:sticky;top:calc(10px + env(safe-area-inset-top));z-index:30;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;border-radius:999px;margin-top:calc(10px + env(safe-area-inset-top))}
 .lb{display:flex;align-items:center;gap:8px;font:800 18px "Plus Jakarta Sans",sans-serif;letter-spacing:-.03em}.lb b{color:var(--ac)}.lgo{width:40px;height:27px}.lr{display:flex;gap:8px;align-items:center}
@@ -2926,6 +2926,487 @@ html.dark .tin {
   .lr .btn.sm[data-land="login"] { padding: 0 10px !important; }
   .lr .btn.sm.p { padding: 0 12px !important; }
 }
+
+/* ===== NAV GLASS DEEP + HOME PROMO + LAYOUT ===== */
+.tabs {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  padding: 0 14px calc(10px + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.tin {
+  pointer-events: auto;
+  max-width: 420px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr 1fr 1fr;
+  align-items: end;
+  gap: 2px;
+  padding: 8px 8px 6px;
+  border-radius: 28px;
+  background: rgba(255,255,255,0.55) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+  box-shadow:
+    0 12px 40px -12px rgba(15,23,42,0.28),
+    inset 0 1px 0 rgba(255,255,255,0.55),
+    inset 0 0 0 1px rgba(255,255,255,0.35) !important;
+  border: 0 !important;
+}
+html.dark .tin {
+  background: rgba(22,22,28,0.62) !important;
+  box-shadow:
+    0 12px 40px -10px rgba(0,0,0,0.55),
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 0 0 0 1px rgba(255,255,255,0.08) !important;
+}
+.tin .ind { display: none !important; }
+.tb {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 6px 2px 4px !important;
+  font-size: 10.5px !important;
+  font-weight: 650;
+  color: var(--mut);
+  border-radius: 16px;
+  transition: color .2s, background .2s;
+}
+.tb .i { width: 22px; height: 22px; }
+.tb span { line-height: 1.1; }
+.tb.on { color: var(--ink) !important; background: transparent !important; }
+.tb.on .i { stroke-width: 2.2; }
+
+/* Beli FAB center — menonjol */
+.tb.fab {
+  margin-top: -18px;
+  padding-top: 0 !important;
+  gap: 4px;
+  color: var(--ink);
+}
+.tb.fab .fab-orb {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #111113;
+  box-shadow:
+    0 10px 24px -8px rgba(0,0,0,0.45),
+    inset 0 1px 0 rgba(255,255,255,0.2);
+}
+html.dark .tb.fab .fab-orb {
+  background: #f4f4f2;
+  color: #0c0c0e;
+  box-shadow: 0 10px 24px -8px rgba(0,0,0,0.6);
+}
+.tb.fab .fab-orb .i { width: 24px; height: 24px; stroke-width: 2.2; }
+.tb.fab.on .fab-orb,
+.tb.fab:active .fab-orb { transform: scale(0.96); }
+.tb.fab span:last-child { font-weight: 700; font-size: 11px; }
+
+main.w, main {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Home promo banners */
+.promo-wrap {
+  position: relative;
+  margin: 14px 0 4px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #111113;
+  color: #f4f4f2;
+}
+html.dark .promo-wrap { background: #1a1a22; }
+.promo-track {
+  display: flex;
+  width: 100%;
+  transition: transform .5s cubic-bezier(.22,1,.36,1);
+}
+.promo-slide {
+  flex: 0 0 100%;
+  padding: 18px 18px 22px;
+  min-height: 148px;
+  box-sizing: border-box;
+}
+.promo-badge {
+  display: inline-flex;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255,255,255,0.12);
+  margin-bottom: 10px;
+}
+.promo-badge.alt { background: rgba(34,197,94,0.2); color: #86efac; }
+.promo-slide h3 {
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  margin: 0 0 6px;
+  color: #fff;
+}
+.promo-slide p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: rgba(255,255,255,0.72);
+  margin: 0 0 14px;
+  max-width: 28ch;
+}
+.promo-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #fff;
+  color: #111;
+}
+.promo-dots {
+  position: absolute;
+  left: 18px;
+  bottom: 12px;
+  display: flex;
+  gap: 5px;
+}
+.promo-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255,255,255,0.28);
+  display: block;
+}
+.promo-dots i.on {
+  width: 16px;
+  background: #fff;
+}
+
+.sec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 18px 4px 8px;
+}
+.sec-link {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  opacity: 0.7;
+}
+.hsv {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  scrollbar-width: none;
+}
+.hsv::-webkit-scrollbar { display: none; }
+
+/* Top bar balance chip — prevent overflow on huge numbers */
+.chipb {
+  max-width: min(52vw, 200px);
+  overflow: hidden;
+}
+.chipb b, .chipb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px !important;
+}
+.brand b { color: inherit !important; }
+.brand span b { font-weight: 800; }
+
+/* Auth card spacing */
+.auth .card { border-radius: 24px !important; }
+.auth .perks { gap: 6px; }
+
+/* Kill shiny sheen on wal for cleaner look but keep card */
+.wal::after { display: none !important; }
+
+/* ===== FLOATING GLASS NAVBARS (ALL) + CLEAN BORDERS/SHADOWS + LOGO FIX + NO BUTTON SHINE ===== */
+/* 0. Perbaiki ukuran logo NokosReceh di halaman auth & navbar agar tidak hilang */
+.alogo {
+  margin-bottom: 20px !important;
+}
+.alogo::before {
+  display: none !important;
+  content: none !important;
+}
+.alogo .lgo {
+  display: block !important;
+  margin: 0 auto 10px !important;
+  width: 132px !important;
+  height: 88px !important;
+  padding: 12px 16px !important;
+  border-radius: 26px !important;
+  background: #fff !important;
+  border: 1px solid var(--ln) !important;
+  box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.16), 0 2px 6px -2px rgba(15, 23, 42, 0.06) !important;
+  filter: none !important;
+}
+html.dark .alogo .lgo {
+  background: #1c1c22 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5) !important;
+}
+.auth {
+  padding: calc(68px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom)) !important;
+}
+
+/* 0b. Bersihkan border gradasi ungu-oranye & bayangan aneh pada kartu/panel/input */
+.glass::before,
+.glass::after,
+.g::before,
+.g::after {
+  content: none !important;
+  display: none !important;
+}
+.glass,
+.g {
+  border: 1px solid rgba(17, 17, 19, 0.08) !important;
+  box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+html.dark .glass,
+html.dark .g {
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45) !important;
+}
+.auth .card {
+  border-radius: 24px !important;
+  padding: 24px 20px !important;
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12), 0 2px 6px -2px rgba(15, 23, 42, 0.05) !important;
+}
+html.dark .auth .card {
+  box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55) !important;
+}
+.inp {
+  background: var(--fill) !important;
+  border: 1px solid var(--ln) !important;
+  box-shadow: none !important;
+}
+.inp:focus {
+  background: #fff !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px rgba(17, 17, 19, 0.08) !important;
+}
+html.dark .inp:focus {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1) !important;
+}
+.perks span {
+  box-shadow: none !important;
+  border: 1px solid var(--ln) !important;
+}
+
+/* 1. Landing navbar: floating glass pill */
+.land {
+  padding: calc(14px + env(safe-area-inset-top)) 18px 30px !important;
+}
+.lnav {
+  position: sticky !important;
+  top: calc(14px + env(safe-area-inset-top)) !important;
+  z-index: 45 !important;
+  max-width: min(820px, 100%) !important;
+  margin: 0 auto !important;
+  padding: 8px 10px 8px 16px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(17, 17, 19, 0.08) !important;
+  box-shadow:
+    0 10px 28px -12px rgba(15, 23, 42, 0.14),
+    0 2px 6px -2px rgba(15, 23, 42, 0.05) !important;
+}
+.lnav .lgo {
+  width: 34px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  filter: none !important;
+}
+html.dark .lnav {
+  background: rgba(22, 22, 28, 0.64) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5) !important;
+}
+.lr .btn.sm,
+.lr #lTh {
+  border-radius: 999px !important;
+}
+
+/* 2. App top navbar: floating glass pill */
+.top {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 45 !important;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 6px !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+.top .w {
+  pointer-events: auto;
+  padding: 8px 10px 8px 14px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(17, 17, 19, 0.08) !important;
+  box-shadow:
+    0 10px 28px -12px rgba(15, 23, 42, 0.14),
+    0 2px 6px -2px rgba(15, 23, 42, 0.05) !important;
+  transition: box-shadow .25s var(--e), background .25s var(--e);
+}
+.top.sc {
+  box-shadow: none !important;
+}
+.top.sc .w {
+  box-shadow:
+    0 14px 34px -12px rgba(15, 23, 42, 0.2),
+    0 2px 8px -2px rgba(15, 23, 42, 0.06) !important;
+}
+html.dark .top .w {
+  background: rgba(22, 22, 28, 0.64) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.5) !important;
+}
+html.dark .top.sc .w {
+  box-shadow: 0 16px 38px -10px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* 3. Bottom tab navbar: unified floating glass bar */
+.tin {
+  background: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(17, 17, 19, 0.08) !important;
+  box-shadow:
+    0 12px 34px -12px rgba(15, 23, 42, 0.18),
+    0 2px 6px -2px rgba(15, 23, 42, 0.06) !important;
+}
+html.dark .tin {
+  background: rgba(22, 22, 28, 0.64) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 12px 36px -10px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* 4. Auth floating back pill */
+.bk {
+  position: fixed !important;
+  top: calc(14px + env(safe-area-inset-top)) !important;
+  left: 16px !important;
+  z-index: 45 !important;
+  padding: 8px 14px 8px 10px !important;
+  border-radius: 999px !important;
+  color: var(--ink) !important;
+  background: rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
+  backdrop-filter: blur(24px) saturate(170%) !important;
+  border: 1px solid rgba(17, 17, 19, 0.08) !important;
+  box-shadow:
+    0 8px 22px -10px rgba(15, 23, 42, 0.14),
+    0 2px 6px -2px rgba(15, 23, 42, 0.05) !important;
+}
+html.dark .bk {
+  background: rgba(22, 22, 28, 0.64) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* 5. Hilangkan seluruh kilauan (sheen, gloss, highlight, pulse) di semua tombol */
+.btn::before,
+.btn::after,
+.btn.p::before,
+.btn.p::after,
+.btn.or::before,
+.btn.or::after,
+.btn.blk.p::after,
+.btn.blk.or::after,
+.wf .wb1::before,
+.wf .wb1::after,
+.wf .wb2::before,
+.wf .wb2::after,
+.chipb .btn::before,
+.chipb .btn::after,
+.prio::before,
+.prio::after,
+.promo-cta::before,
+.promo-cta::after,
+.hqb::before,
+.hqb::after,
+.ch::before,
+.ch::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+}
+.btn,
+.btn.p,
+.btn.or,
+.wf .wb1,
+.wf .wb2,
+.chipb .btn,
+.prio,
+.seg::before,
+.ch,
+.ch.on,
+.hqb,
+.hqb span,
+.tb.fab .fab-orb {
+  animation: none !important;
+  text-shadow: none !important;
+}
+.btn,
+.btn.p,
+.btn.or,
+.wf .wb1,
+.wf .wb2,
+.prio,
+.hqb span,
+.seg::before {
+  box-shadow: none !important;
+}
+.btn:not(.p):not(.or):not(.d):not(.wb1):not(.wb2) {
+  background: var(--fill) !important;
+}
+.btn.or,
+.wf .wb1 {
+  background: var(--or2) !important;
+  border: 0 !important;
+}
+.wf .wb2 {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+}
+.btn:hover {
+  filter: none !important;
+}
+.tb.fab .fab-orb {
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35) !important;
+}
+.ch,
+.ch.on,
+.hqb {
+  box-shadow: none !important;
+  border: 1px solid var(--ln) !important;
+}
 </style></head>
 <body>
 <div id="spl" aria-hidden="true"><svg viewBox="0 0 120 80"><use href="#logo"/></svg><b>NokosReceh</b></div>
@@ -3010,11 +3491,47 @@ html.dark .tin {
 <section id="tHome">
 <div class="wal"><div class="wt"><div><small>Halo,</small><b id="hW">—</b></div><svg class="lgm" viewBox="0 0 120 80" aria-hidden="true"><use href="#logo"/></svg></div><div class="wb">Saldo deposit</div><div class="wn dsp" data-bal>—</div><div class="wf"><button class="btn wb1" data-dep>Top up saldo</button><button class="btn wb2" data-go="beli">Beli nomor</button></div></div>
 <div id="hAct"></div>
-<div class="hq"><button class="hqb" data-go="beli"><span><svg class="i"><use href="#i-cart"/></svg></span>Beli</button><button class="hqb" data-dep><span><svg class="i"><use href="#i-plus"/></svg></span>Top up</button><button class="hqb" data-go="otp"><span><svg class="i"><use href="#i-msg"/></svg></span>OTP</button><button class="hqb" data-go="riw"><span><svg class="i"><use href="#i-clock"/></svg></span>Riwayat</button></div>
+
+<div class="promo-wrap" id="promoWrap">
+  <div class="promo-track" id="promoTrack">
+    <article class="promo-slide is-active" data-promo="prio">
+      <div class="promo-badge">Prioritas Noko</div>
+      <h3>OTP lebih cepat · stok VIP</h3>
+      <p>Unlock Provider Prioritas setelah deposit total Rp100.000. Cocok buat reseller.</p>
+      <button type="button" class="promo-cta" data-go="beli">Coba sekarang</button>
+    </article>
+    <article class="promo-slide" data-promo="qris">
+      <div class="promo-badge alt">Top up QRIS</div>
+      <h3>Saldo masuk otomatis 24/7</h3>
+      <p>Scan QRIS dari e-wallet atau m-banking. Refund otomatis kalau OTP gagal.</p>
+      <button type="button" class="promo-cta" data-dep>Top up dulu</button>
+    </article>
+    <article class="promo-slide" data-promo="wa">
+      <div class="promo-badge">Populer</div>
+      <h3>WhatsApp, Shopee, Telegram</h3>
+      <p>400+ layanan siap pakai. Pilih negara, beli nomor, salin OTP sekali ketuk.</p>
+      <button type="button" class="promo-cta" data-go="beli">Beli nomor</button>
+    </article>
+  </div>
+  <div class="promo-dots" id="promoDots"><i class="on"></i><i></i><i></i></div>
+</div>
+
+<div class="hq">
+  <button class="hqb" data-go="beli"><span><svg class="i"><use href="#i-cart"/></svg></span>Beli</button>
+  <button class="hqb" data-dep><span><svg class="i"><use href="#i-plus"/></svg></span>Top up</button>
+  <button class="hqb" data-go="otp"><span><svg class="i"><use href="#i-msg"/></svg></span>OTP</button>
+  <button class="hqb" data-go="riw"><span><svg class="i"><use href="#i-clock"/></svg></span>Riwayat</button>
+</div>
+
 <div class="hst" id="hSt"></div>
-<div class="sl">Layanan populer</div><div class="hsv" id="hSv"></div>
+
+<div class="sec-row"><span class="sl" style="margin:0">Layanan populer</span><button type="button" class="sec-link" data-go="beli">Lihat semua</button></div>
+<div class="hsv" id="hSv"></div>
+
 <div id="hRf"></div>
-<div class="sl">Pesanan terakhir</div><div id="hRec"></div>
+
+<div class="sec-row"><span class="sl" style="margin:0">Pesanan terakhir</span><button type="button" class="sec-link" data-go="riw">Riwayat</button></div>
+<div id="hRec"></div>
 </section>
 
 <section id="tBeli" hidden>
@@ -3077,12 +3594,13 @@ html.dark .tin {
  <button class="btn d blk" style="margin-top:16px" id="bOutAsk"><svg class="i"><use href="#i-out"/></svg>Keluar dari akun</button>
 </section>
 </main>
-<nav class="tabs"><div class="glass tin" id="tin"><span class="ind"></span>
- <button class="tb on" data-go="home"><svg class="i"><use href="#i-home"/></svg>Beranda</button>
-<button class="tb" data-go="beli"><svg class="i"><use href="#i-cart"/></svg>Beli</button>
- <button class="tb" data-go="otp"><svg class="i"><use href="#i-msg"/></svg>OTP</button>
- <button class="tb" data-go="riw"><svg class="i"><use href="#i-clock"/></svg>Riwayat</button>
- <button class="tb" data-go="prof"><svg class="i"><use href="#i-user"/></svg>Akun</button></div></nav>
+<nav class="tabs"><div class="tin" id="tin">
+<button class="tb on" data-go="home"><svg class="i"><use href="#i-home"/></svg><span>Beranda</span></button>
+<button class="tb" data-go="riw"><svg class="i"><use href="#i-clock"/></svg><span>Riwayat</span></button>
+<button class="tb fab" data-go="beli"><span class="fab-orb"><svg class="i"><use href="#i-cart"/></svg></span><span>Beli</span></button>
+<button class="tb" data-go="otp"><svg class="i"><use href="#i-msg"/></svg><span>OTP</span></button>
+<button class="tb" data-go="prof"><svg class="i"><use href="#i-user"/></svg><span>Akun</span></button>
+</div></nav>
 </div>
 
 <div class="bd" id="sDep"><div class="sheet"><div class="hd"></div><h3>Top up saldo</h3><p class="mut">Pilih nominal, lalu scan QRIS dari e-wallet atau m-banking.</p>
@@ -3180,7 +3698,7 @@ $('#fAuth').onsubmit=async e=>{e.preventDefault();const u=$('#aU').value.trim(),
 $('#aEye').onclick=()=>{const i=$('#aP');i.type=i.type==='password'?'text':'password'};
 $('#bOut').onclick=async()=>{await auth('logout');setTok('');localStorage.removeItem(AK);S.act=null;S.hist=[];shut('sOut');S.mode='login';showLand()};
 /* tab */
-const TABS=['home','beli','otp','riw','prof'],ID={home:'tHome',beli:'tBeli',otp:'tOtp',riw:'tRiw',prof:'tProf'};
+const TABS=['home','riw','beli','otp','prof'],ID={home:'tHome',beli:'tBeli',otp:'tOtp',riw:'tRiw',prof:'tProf'};
 function go(t){S.tab=t;TABS.forEach(k=>$('#'+ID[k]).hidden=k!==t);$$('.tb').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#tin').style.setProperty('--k',TABS.indexOf(t));scrollTo({top:0});if(t==='home')renderHome();if(t==='otp')renderOtp();if(t==='riw')renderHist();if(t==='prof')renderProf();renderAct()}
 function showApp(){$('#vLand').hidden=true;document.body.classList.add('in');dispatchEvent(new Event('nok-app'));$('#vAuth').hidden=true;$('#vApp').hidden=false;$('#wU').textContent=S.user||'—';go(S.tab);renderSvc();renderQuick()}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const b=e.target.closest('.bd');if(b&&(e.target===b||e.target.closest('[data-x]')))shut(b.id);const d=e.target.closest('[data-dep]');if(d)openDep()});
@@ -3450,4 +3968,23 @@ if(ios&&!sa&&!localStorage.nok_a2hs)setTimeout(()=>{if(!d.body.classList.contain
 })();
 </script>
 <script src="/store.js" defer></script>
+
+<script id="home-promo">
+(()=>{
+  const track=document.getElementById('promoTrack');
+  const dots=document.getElementById('promoDots');
+  if(!track||!dots)return;
+  const slides=[...track.querySelectorAll('.promo-slide')];
+  let i=0,t=null;
+  const go=n=>{
+    i=(n+slides.length)%slides.length;
+    track.style.transform='translate3d('+(-i*100)+'%,0,0)';
+    dots.querySelectorAll('i').forEach((d,k)=>d.classList.toggle('on',k===i));
+  };
+  const play=()=>{clearInterval(t);t=setInterval(()=>go(i+1),4500)};
+  play();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(t);else play()});
+})();
+</script>
+
 </body></html>
