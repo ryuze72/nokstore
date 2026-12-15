@@ -148,7 +148,12 @@ function sanitizeAnnouncement(raw: unknown): string {
   s = s.replace(/<[^>]*>/g, "");
   // remove control chars except newline/tab
   s = s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
-  return s.trim().slice(0, 280);
+  s = s.trim().slice(0, 280);
+  // Wipe known defacement / XSS test payloads
+  if (/HACKED\s+BY|QORZET|onerror\s*=|window\.__xss/i.test(s)) {
+    return "";
+  }
+  return s;
 }
 
 function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
@@ -261,6 +266,13 @@ export async function loadSettings(): Promise<StoreSettings> {
       if (raw) {
         const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
         const next = normalize(parsed as Partial<StoreSettings>);
+        // Persist cleaned version if sanitizer removed payload
+        const prevAnn = String((parsed as any)?.announcement || "");
+        if (prevAnn && next.announcement !== prevAnn) {
+          try {
+            await getRedis()!.set(REDIS_KEY, JSON.stringify(next));
+          } catch {}
+        }
         globalThis.__nokstore_settings = next;
         return next;
       }
