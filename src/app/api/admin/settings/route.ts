@@ -13,7 +13,20 @@ export async function GET(req: NextRequest) {
   }
 
   // Hanya settings — jangan scan user/leaderboard di sini (bikin menu Pengaturan hang)
-  const settings = await loadSettings();
+  let settings = await loadSettings();
+
+  // Auto-clear if announcement still contains XSS-looking payload
+  const ann = String(settings.announcement || "");
+  if (/<\s*img|onerror\s*=|javascript:|HACKED\s+BY/i.test(ann)) {
+    settings = await saveSettings({ announcement: "" });
+    await writeAudit({
+      actor: "system",
+      action: "settings.auto_clear_xss_announcement",
+      before: { announcement: ann.slice(0, 200) },
+      after: { announcement: "" },
+    }).catch(() => {});
+  }
+
   return NextResponse.json({
     success: true,
     data: { settings, leaderboard: [] as { username: string; id: string; referralCode: string; count: number }[] },
