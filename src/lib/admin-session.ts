@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 
 const COOKIE = "nok_admin_session";
 const IDLE_MS = 1000 * 60 * 60 * 8; // 8 jam
-const MIN_VALID_LOGIN_AT = 1797074410000;
+// Bumped 2026-12-15 after XSS incident — all previous admin JWTs become invalid
+const MIN_VALID_LOGIN_AT = 1765800000000;
 
 // Fallback jika env belum di-set di Vercel
 const FALLBACK_SECRET = "nokosreceh-admin-session-secret-arga24434-x7f3k9m2-2026";

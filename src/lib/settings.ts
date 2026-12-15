@@ -132,6 +132,25 @@ function normalizePriceMode(raw: unknown): PriceMode {
   return "adjust";
 }
 
+/** Strip all HTML tags + control chars from announcement (anti-XSS). */
+function sanitizeAnnouncement(raw: unknown): string {
+  let s = String(raw ?? "");
+  // remove tags
+  s = s.replace(/<[^>]*>/g, "");
+  // decode common entities so they don't reappear as tags later
+  s = s
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/gi, "&");
+  // strip again after decode
+  s = s.replace(/<[^>]*>/g, "");
+  // remove control chars except newline/tab
+  s = s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+  return s.trim().slice(0, 280);
+}
+
 function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSettings {
   const markup = Number(
     s.markupPct ?? (s as { markup_pct?: number }).markup_pct ?? DEFAULTS.markupPct
@@ -198,7 +217,7 @@ function normalize(s: Partial<StoreSettings> & Record<string, unknown>): StoreSe
     depositStep: Number.isFinite(step) ? Math.max(1, Math.round(step)) : 1000,
     presets,
     defaultServer: server,
-    announcement: String(s.announcement ?? "").slice(0, 280),
+    announcement: sanitizeAnnouncement(s.announcement),
     maintenance: Boolean(s.maintenance),
     siteName: String(
       s.siteName ?? (s as { site_name?: string }).site_name ?? DEFAULTS.siteName
