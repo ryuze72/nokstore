@@ -11,7 +11,19 @@ import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/admin-session";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const s = await loadSettings();
+  let s = await loadSettings();
+
+  // Auto-clear stored XSS payload if still present
+  const ann = String(s.announcement || "");
+  if (/<\s*img|onerror\s*=|javascript:|HACKED\s+BY/i.test(ann)) {
+    try {
+      s = await saveSettings({ announcement: "" });
+    } catch {
+      // still return sanitized view even if write fails
+      s = { ...s, announcement: "" };
+    }
+  }
+
   return NextResponse.json(
     { success: true, data: s },
     { headers: { "Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache" } }
