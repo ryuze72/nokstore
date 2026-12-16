@@ -1,27 +1,38 @@
 /**
- * Admin login helper: Email whitelist + OTP 6 digit
- * Load this on admin console login form.
+ * Admin login: Email whitelist + OTP 6 digit (no username/password)
  */
 (function () {
   var ADMIN_EMAIL = "akunwarnet62@gmail.com";
 
-  function $(id) {
-    return document.getElementById(id);
+  function $(sel) {
+    return document.querySelector(sel);
   }
 
-  function showErr(msg) {
-    var el = $("loginErr");
+  function showMsg(msg, ok) {
+    var el = document.getElementById("loginErr");
     if (!el) {
-      alert(msg);
-      return;
+      el = document.createElement("div");
+      el.id = "loginErr";
+      el.className = "err";
+      var form = $(".lcard form") || $("form");
+      if (form) form.insertBefore(el, form.querySelector("button") || null);
     }
-    el.textContent = msg;
     el.hidden = false;
     el.style.display = "block";
+    el.textContent = msg;
+    if (ok) {
+      el.style.color = "#0f7d56";
+      el.style.background = "rgba(16,168,112,.13)";
+      el.style.borderColor = "rgba(16,168,112,.28)";
+    } else {
+      el.style.color = "";
+      el.style.background = "";
+      el.style.borderColor = "";
+    }
   }
 
-  function hideErr() {
-    var el = $("loginErr");
+  function hideMsg() {
+    var el = document.getElementById("loginErr");
     if (el) {
       el.hidden = true;
       el.style.display = "none";
@@ -53,101 +64,143 @@
     return r.json();
   }
 
-  function patchForm() {
-    var form = document.querySelector(".lcard form, #loginForm, form");
-    if (!form || form.dataset.otpPatched) return;
-    form.dataset.otpPatched = "1";
-
-    var userInput =
-      form.querySelector('input[name="username"], #username, input[type="text"]') ||
-      null;
-    var passInput =
-      form.querySelector('input[name="password"], #password, input[type="password"]') ||
-      null;
-    var btn = form.querySelector('button[type="submit"], .btn.p, button');
-
-    if (userInput) {
-      userInput.placeholder = "Email admin";
-      userInput.type = "email";
-      userInput.autocomplete = "username";
-      var lab = form.querySelector('label[for="username"], .l');
-      if (lab && /username/i.test(lab.textContent || "")) {
+  function relabelForm(form) {
+    // Labels
+    form.querySelectorAll("label").forEach(function (lab) {
+      var t = (lab.textContent || "").trim().toLowerCase();
+      if (t === "username" || t.indexOf("username") !== -1) {
         lab.textContent = "Email admin";
       }
+      if (t === "password" || t.indexOf("password") !== -1) {
+        lab.textContent = "Kode verifikasi";
+      }
+    });
+
+    // First text-like input = email
+    var inputs = form.querySelectorAll("input");
+    var emailInput = null;
+    var codeInput = null;
+    inputs.forEach(function (inp) {
+      var ty = (inp.type || "").toLowerCase();
+      var name = (inp.name || inp.id || "").toLowerCase();
+      var ph = (inp.placeholder || "").toLowerCase();
+      if (
+        !emailInput &&
+        (ty === "text" || ty === "email" || name.indexOf("user") !== -1 || ph.indexOf("username") !== -1)
+      ) {
+        emailInput = inp;
+      }
+      if (
+        !codeInput &&
+        (ty === "password" || name.indexOf("pass") !== -1 || ph.indexOf("kode") !== -1 || ph.indexOf("password") !== -1)
+      ) {
+        codeInput = inp;
+      }
+    });
+    if (!emailInput && inputs[0]) emailInput = inputs[0];
+    if (!codeInput && inputs[1]) codeInput = inputs[1];
+
+    if (emailInput) {
+      emailInput.type = "email";
+      emailInput.name = "email";
+      emailInput.id = emailInput.id || "adminEmail";
+      emailInput.placeholder = "akunwarnet62@gmail.com";
+      emailInput.autocomplete = "username";
+      emailInput.inputMode = "email";
+      // prefill whitelist email for convenience (still must match server)
+      if (!emailInput.value) emailInput.value = ADMIN_EMAIL;
     }
-    if (passInput) {
-      passInput.placeholder = "Kode 6 digit dari email";
-      passInput.type = "text";
-      passInput.inputMode = "numeric";
-      passInput.autocomplete = "one-time-code";
-      passInput.maxLength = 6;
-      var lab2 = form.querySelector('label[for="password"]');
-      if (lab2) lab2.textContent = "Kode verifikasi";
+    if (codeInput) {
+      codeInput.type = "text";
+      codeInput.name = "code";
+      codeInput.id = codeInput.id || "adminCode";
+      codeInput.placeholder = "Kode 6 digit dari email";
+      codeInput.autocomplete = "one-time-code";
+      codeInput.inputMode = "numeric";
+      codeInput.maxLength = 6;
+      codeInput.pattern = "[0-9]{6}";
     }
 
-    var step = 1; // 1 = request OTP, 2 = verify
+    // Subtitle under title
+    var sub = form.closest(".lcard") && form.closest(".lcard").querySelector(".sub");
+    if (sub) {
+      sub.textContent = "Masukkan email admin, lalu kode 6 digit dari email";
+    }
+
+    return { emailInput: emailInput, codeInput: codeInput };
+  }
+
+  function patchForm() {
+    var form =
+      document.querySelector(".lcard form") ||
+      document.querySelector("#loginForm") ||
+      document.querySelector("form");
+    if (!form || form.dataset.otpPatched === "2") return;
+    form.dataset.otpPatched = "2";
+
+    var fields = relabelForm(form);
+    var step = 1;
+    var btn = form.querySelector('button[type="submit"], .btn.p, button');
 
     form.addEventListener(
       "submit",
       async function (e) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        hideErr();
+        hideMsg();
 
-        var email = (userInput && userInput.value ? userInput.value : "")
+        var email = (fields.emailInput && fields.emailInput.value
+          ? fields.emailInput.value
+          : ""
+        )
           .trim()
           .toLowerCase();
-        var code = (passInput && passInput.value ? passInput.value : "").trim();
+        var code = (fields.codeInput && fields.codeInput.value
+          ? fields.codeInput.value
+          : ""
+        ).trim();
 
         if (!email) {
-          showErr("Masukkan email admin");
+          showMsg("Masukkan email admin", false);
+          return;
+        }
+        if (email !== ADMIN_EMAIL.toLowerCase()) {
+          showMsg("Email tidak terdaftar sebagai admin", false);
           return;
         }
 
         if (btn) btn.disabled = true;
-
         try {
-          if (step === 1 || !code || code.length < 6) {
-            // Request OTP
+          if (step === 1 || !/^\d{6}$/.test(code)) {
             var req = await requestOtp(email);
             if (!req.success) {
-              showErr(req.error || "Gagal kirim kode");
+              showMsg(req.error || "Gagal kirim kode. Cek RESEND_API_KEY di Vercel.", false);
               return;
             }
             step = 2;
-            if (passInput) {
-              passInput.focus();
-              passInput.placeholder = "Masukkan 6 digit dari email";
+            if (fields.codeInput) {
+              fields.codeInput.value = "";
+              fields.codeInput.focus();
             }
-            showErr("Kode dikirim ke email. Cek inbox / spam, lalu masukkan 6 digit.");
-            var errEl = $("loginErr");
-            if (errEl) {
-              errEl.style.color = "var(--ok,#0f7d56)";
-              errEl.style.background = "var(--okbg,rgba(16,168,112,.13))";
-            }
+            if (btn) btn.textContent = "Verifikasi kode";
+            showMsg("Kode 6 digit sudah dikirim. Cek inbox/spam email admin.", true);
             return;
           }
 
-          // Verify OTP
           var ver = await verifyOtp(email, code);
           if (!ver.success) {
-            showErr(ver.error || "Kode salah");
+            showMsg(ver.error || "Kode salah atau kadaluarsa", false);
             return;
           }
-
           if (ver.token) {
             try {
               localStorage.setItem("nx_admin_token", ver.token);
               sessionStorage.setItem("nx_admin_token", ver.token);
             } catch (err) {}
           }
-
-          var dest =
-            ver.redirect ||
-            "/nkr-k9m2x7q1p4a8f3.html";
-          location.href = dest;
+          location.href = ver.redirect || "/nkr-k9m2x7q1p4a8f3.html";
         } catch (err) {
-          showErr("Gagal jaringan. Coba lagi.");
+          showMsg("Gagal jaringan. Coba lagi.", false);
         } finally {
           if (btn) btn.disabled = false;
         }
@@ -156,12 +209,15 @@
     );
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", patchForm);
-  } else {
+  function run() {
     patchForm();
   }
-  // retry in case form loads late
-  setTimeout(patchForm, 800);
-  setTimeout(patchForm, 2000);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", run);
+  } else {
+    run();
+  }
+  setTimeout(run, 500);
+  setTimeout(run, 1500);
+  setTimeout(run, 3000);
 })();
