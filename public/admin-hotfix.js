@@ -1,4 +1,4 @@
-/* Admin hotfix + Face ID loader + prio price */
+/* Admin hotfix + Face ID loader + prio price + OTP login */
 (function () {
   function load(src) {
     if (document.querySelector('script[src="' + src + '"]')) return;
@@ -9,6 +9,7 @@
   }
   load("/admin-faceid.js");
   load("/admin-prio-price.js");
+  load("/admin-otp-login.js");
 
   function esc(s) {
     var amp = String.fromCharCode(38);
@@ -180,7 +181,7 @@
                     localStorage.removeItem("nx_admin_token");
                     sessionStorage.removeItem("nx_admin_token");
                   } catch (e) {}
-                  location.href = "/admin.html";
+                  location.href = "/nkr-k9m2x7q1p4a8f3.html";
                 };
             }
           } else {
