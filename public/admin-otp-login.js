@@ -1,10 +1,14 @@
 /**
- * Admin login: Email whitelist + OTP 6 digit
- * - No auto-fill email (security)
- * - Explicit "Kirim kode" step before verify
+ * Admin login: Email whitelist + Turnstile CAPTCHA + OTP 6 digit
+ * - No auto-fill email
+ * - CAPTCHA before send OTP
+ * - Explicit Kirim kode then Masuk
  */
 (function () {
   var ADMIN_EMAIL = "akunwarnet62@gmail.com";
+  var siteKey = "0x4AAAAAAG1vn0l5RUrw-YoX";
+  var turnstileWidgetId = null;
+  var lastToken = "";
 
   function showMsg(msg, ok) {
     var el = document.getElementById("loginErr");
@@ -41,17 +45,62 @@
     }
   }
 
-  async function requestOtp(email) {
+  function loadTurnstileScript(cb) {
+    if (window.turnstile) {
+      cb();
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = function () {
+      cb();
+    };
+    document.head.appendChild(s);
+  }
+
+  function renderTurnstile(container) {
+    if (!container || !window.turnstile) return;
+    if (turnstileWidgetId !== null) return;
+    turnstileWidgetId = window.turnstile.render(container, {
+      sitekey: siteKey,
+      theme: "auto",
+      callback: function (token) {
+        lastToken = token || "";
+      },
+      "expired-callback": function () {
+        lastToken = "";
+      },
+      "error-callback": function () {
+        lastToken = "";
+      },
+    });
+  }
+
+  function resetTurnstile() {
+    lastToken = "";
+    try {
+      if (window.turnstile && turnstileWidgetId !== null) {
+        window.turnstile.reset(turnstileWidgetId);
+      }
+    } catch (e) {}
+  }
+
+  async function requestOtp(email, captchaToken) {
     var r = await fetch("/api/auth", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "adminRequestOtp", email: email }),
+      body: JSON.stringify({
+        action: "adminRequestOtp",
+        email: email,
+        turnstileToken: captchaToken,
+      }),
     });
     return r.json();
   }
 
-  async function verifyOtp(email, code) {
+  async function verifyOtp(email, code, captchaToken) {
     var r = await fetch("/api/auth", {
       method: "POST",
       credentials: "include",
@@ -60,6 +109,7 @@
         action: "adminVerifyOtp",
         email: email,
         code: code,
+        turnstileToken: captchaToken,
       }),
     });
     return r.json();
@@ -74,16 +124,19 @@
   }
 
   function setupUI(form) {
-    if (form.dataset.otpUi === "3") return null;
-    form.dataset.otpUi = "3";
+    if (form.dataset.otpUi === "4") return null;
+    form.dataset.otpUi = "4";
 
-    // Relabel
     form.querySelectorAll("label").forEach(function (lab) {
       var t = (lab.textContent || "").trim().toLowerCase();
-      if (t.indexOf("username") !== -1 || t === "email admin") {
+      if (t.indexOf("username") !== -1 || t.indexOf("email") !== -1) {
         lab.textContent = "Email admin";
       }
-      if (t.indexOf("password") !== -1 || t.indexOf("kode") !== -1 || t.indexOf("verifikasi") !== -1) {
+      if (
+        t.indexOf("password") !== -1 ||
+        t.indexOf("kode") !== -1 ||
+        t.indexOf("verifikasi") !== -1
+      ) {
         lab.textContent = "Kode verifikasi";
       }
     });
@@ -102,8 +155,7 @@
           name.indexOf("user") !== -1 ||
           name.indexOf("email") !== -1 ||
           ph.indexOf("username") !== -1 ||
-          ph.indexOf("email") !== -1 ||
-          ph.indexOf("gmail") !== -1)
+          ph.indexOf("email") !== -1)
       ) {
         emailInput = inp;
       }
@@ -112,7 +164,6 @@
         (ty === "password" ||
           name.indexOf("pass") !== -1 ||
           name.indexOf("code") !== -1 ||
-          name.indexOf("otp") !== -1 ||
           ph.indexOf("kode") !== -1 ||
           ph.indexOf("password") !== -1 ||
           ph.indexOf("digit") !== -1)
@@ -128,8 +179,7 @@
       emailInput.name = "email";
       emailInput.placeholder = "Masukkan email admin";
       emailInput.autocomplete = "off";
-      emailInput.value = ""; // NEVER prefill — security
-      emailInput.removeAttribute("value");
+      emailInput.value = "";
     }
     if (codeInput) {
       codeInput.type = "text";
@@ -143,11 +193,25 @@
 
     var sub = form.closest(".lcard") && form.closest(".lcard").querySelector(".sub");
     if (sub) {
-      sub.textContent = "1) Kirim kode ke email  2) Masukkan kode 6 digit";
+      sub.textContent = "CAPTCHA → Kirim OTP → Masukkan kode 6 digit";
     }
 
-    // Replace single submit with two actions
+    // Turnstile container
+    var captchaBox = document.createElement("div");
+    captchaBox.id = "cf-turnstile-admin";
+    captchaBox.style.cssText = "margin:14px 0 8px;min-height:65px";
+
     var oldBtn = form.querySelector('button[type="submit"], .btn.p, button');
+    if (oldBtn) {
+      oldBtn.parentNode.insertBefore(captchaBox, oldBtn);
+    } else {
+      form.appendChild(captchaBox);
+    }
+
+    loadTurnstileScript(function () {
+      renderTurnstile(captchaBox);
+    });
+
     var btnWrap = document.createElement("div");
     btnWrap.style.cssText = "display:grid;gap:10px;margin-top:4px";
 
@@ -176,7 +240,6 @@
       form.appendChild(btnWrap);
     }
 
-    // Block native submit
     form.addEventListener(
       "submit",
       function (e) {
@@ -201,15 +264,18 @@
         showMsg("Email tidak terdaftar sebagai admin", false);
         return;
       }
+      if (!lastToken) {
+        showMsg("Selesaikan CAPTCHA dulu", false);
+        return;
+      }
+
       sendBtn.disabled = true;
       sendBtn.textContent = "Mengirim...";
       try {
-        var req = await requestOtp(email);
+        var req = await requestOtp(email, lastToken);
         if (!req.success) {
-          showMsg(
-            req.error || "Gagal kirim kode. Pastikan RESEND_API_KEY di Vercel.",
-            false
-          );
+          showMsg(req.error || "Gagal kirim kode", false);
+          resetTurnstile();
           return;
         }
         otpSent = true;
@@ -219,10 +285,12 @@
           codeInput.focus();
           codeInput.value = "";
         }
-        showMsg("Kode terkirim. Cek inbox/spam, lalu isi 6 digit dan klik Masuk.", true);
+        showMsg("Kode terkirim. Cek inbox/spam, isi 6 digit, lalu Masuk.", true);
         sendBtn.textContent = "Kirim ulang kode";
+        resetTurnstile();
       } catch (err) {
         showMsg("Gagal jaringan. Coba lagi.", false);
+        resetTurnstile();
       } finally {
         sendBtn.disabled = false;
       }
@@ -255,11 +323,12 @@
       loginBtn.disabled = true;
       loginBtn.textContent = "Memverifikasi...";
       try {
-        var ver = await verifyOtp(email, code);
+        var ver = await verifyOtp(email, code, lastToken || "");
         if (!ver.success) {
           showMsg(ver.error || "Kode salah atau kadaluarsa", false);
           loginBtn.disabled = false;
           loginBtn.textContent = "Masuk dengan kode";
+          resetTurnstile();
           return;
         }
         if (ver.token) {
@@ -273,10 +342,11 @@
         showMsg("Gagal jaringan. Coba lagi.", false);
         loginBtn.disabled = false;
         loginBtn.textContent = "Masuk dengan kode";
+        resetTurnstile();
       }
     };
 
-    return { emailInput: emailInput, codeInput: codeInput };
+    return true;
   }
 
   function run() {
