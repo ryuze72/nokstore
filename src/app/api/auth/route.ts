@@ -19,6 +19,7 @@ import {
   sendOtpEmail,
 } from "@/lib/admin-otp";
 import { createAdminSession, setAdminCookie } from "@/lib/admin-session";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { logAuth } from "@/lib/riwayat-log";
 import {
   ensureMaintViewerUser,
@@ -44,6 +45,8 @@ export async function POST(req: NextRequest) {
       code?: string;
       otp?: string;
       token?: string;
+      turnstileToken?: string;
+      captchaToken?: string;
       referral?: string;
       referralCode?: string;
       ref?: string;
@@ -57,7 +60,7 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-real-ip") ||
       "unknown";
 
-    // === Admin step 1: request OTP (email whitelist only) ===
+    // === Admin step 1: request OTP (CAPTCHA + email whitelist) ===
     if (action === "adminRequestOtp") {
       if (!checkLoginRateLimit(ip, 5, 60_000)) {
         return NextResponse.json(
@@ -66,11 +69,19 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const captcha = String(body.turnstileToken || body.captchaToken || "").trim();
+      const cap = await verifyTurnstile(captcha, ip);
+      if (!cap.ok) {
+        return NextResponse.json(
+          { success: false, error: cap.error || "CAPTCHA gagal" },
+          { status: 400 }
+        );
+      }
+
       const email = String(body.email || body.username || "")
         .trim()
         .toLowerCase();
 
-      // Anti-enumeration: always same message shape for invalid email
       if (email !== ADMIN_EMAIL.toLowerCase()) {
         return NextResponse.json(
           { success: false, error: "Email tidak terdaftar sebagai admin" },
@@ -309,7 +320,6 @@ export async function POST(req: NextRequest) {
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
 
-      // faceid / faceid -> scan Face ID dulu
       if (username.toLowerCase() === "faceid" && password === "faceid") {
         return NextResponse.json({
           success: true,
@@ -328,8 +338,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // Legacy admin password login — still available as fallback while OTP is being adopted
-      // Prefer adminRequestOtp + adminVerifyOtp for production
+      // Legacy password fallback (rate-limited)
       if (
         username.toLowerCase() === getAdminUsername() ||
         username.toLowerCase() === "arga" ||
