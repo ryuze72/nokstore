@@ -31,6 +31,12 @@ export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?:
     return { ok: false, error: "RESEND_API_KEY belum di-set di Vercel" };
   }
 
+  // Prefer verified custom domain; fall back to Resend onboarding address
+  // so OTP works before domain verification is complete.
+  const from =
+    process.env.RESEND_FROM_EMAIL ||
+    "NokosReceh Admin <onboarding@resend.com>";
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -38,10 +44,10 @@ export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?:
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "NokosReceh Admin <noreply@nokos.co.id>",
+      from,
       to: [ADMIN_EMAIL],
       subject: "Kode verifikasi Admin NokosReceh",
-      text: `Kode verifikasi admin kamu: ${code}\n\nKode berlaku 5 menit. Jangan bagikan ke siapapun.`,
+      text: `Kode verifikasi admin kamu: ${code}\n\nKode berlaku 5 menit. Jangan bagikan ke siapapun.\n\nJika kamu tidak meminta kode ini, abaikan email ini.`,
     }),
   });
 
