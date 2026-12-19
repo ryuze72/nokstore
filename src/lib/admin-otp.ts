@@ -31,11 +31,10 @@ export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?:
     return { ok: false, error: "RESEND_API_KEY belum di-set di Vercel" };
   }
 
-  // Prefer verified custom domain; fall back to Resend onboarding address
-  // so OTP works before domain verification is complete.
+  // Domain nokosreceh.my.id is verified on Resend
   const from =
     process.env.RESEND_FROM_EMAIL ||
-    "NokosReceh Admin <onboarding@resend.com>";
+    "NokosReceh Admin <noreply@nokosreceh.my.id>";
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
