@@ -17,7 +17,11 @@ import {
   verifyOtp,
   sendOtpEmail,
 } from "@/lib/admin-otp";
-import { createAdminSession, setAdminCookie } from "@/lib/admin-session";
+import {
+  createAdminSession,
+  setAdminCookie,
+  withAdminCookie,
+} from "@/lib/admin-session";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { logAuth } from "@/lib/riwayat-log";
 import {
@@ -59,7 +63,6 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-real-ip") ||
       "unknown";
 
-    // === Admin step 1: CAPTCHA + email whitelist + OTP ===
     if (action === "adminRequestOtp") {
       if (!checkLoginRateLimit(ip, 5, 60_000)) {
         return NextResponse.json(
@@ -136,7 +139,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // === Admin step 2: verify OTP + create session ===
     if (action === "adminVerifyOtp") {
       if (!checkLoginRateLimit(ip, 8, 60_000)) {
         return NextResponse.json(
@@ -184,7 +186,12 @@ export async function POST(req: NextRequest) {
 
       try {
         const token = await createAdminSession();
-        await setAdminCookie(token);
+        // Set via cookies() AND response.cookies for reliability
+        try {
+          await setAdminCookie(token);
+        } catch {
+          /* response path below still sets cookie */
+        }
         try {
           await logAuth({
             userId: "admin",
@@ -202,12 +209,13 @@ export async function POST(req: NextRequest) {
         } catch {
           /* ignore */
         }
-        return NextResponse.json({
+
+        const res = NextResponse.json({
           success: true,
           isAdmin: true,
           needFaceId: false,
           mode: "admin_otp",
-          redirect: "/nkr-k9m2x7q1p4a8f3.html",
+          redirect: "/nkr-x7f3k9m2",
           token,
           user: {
             id: "admin",
@@ -218,6 +226,7 @@ export async function POST(req: NextRequest) {
             maintBypass: true,
           },
         });
+        return withAdminCookie(res, token);
       } catch (e) {
         console.error("[adminVerifyOtp]", e);
         return NextResponse.json(
@@ -290,7 +299,6 @@ export async function POST(req: NextRequest) {
       }
 
       const ownCode = await assignOwnReferralCode(r.user.id);
-
       let referrer: string | undefined;
       if (refCode) {
         const att = await attachReferral(r.user.id, refCode);
@@ -309,7 +317,6 @@ export async function POST(req: NextRequest) {
       }
 
       const fresh = await users.getUserPublic(r.user.id);
-
       return NextResponse.json({
         ...r,
         user: withMaintBypassFlag({
@@ -324,9 +331,6 @@ export async function POST(req: NextRequest) {
     if (action === "login") {
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
-
-      // HARD LOCK: password/username admin login DISABLED after breach report
-      // Only email + OTP path is allowed
       const u = username.toLowerCase();
       if (
         u === getAdminUsername() ||
