@@ -1,10 +1,10 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 
 const COOKIE = "nok_admin_session";
-const IDLE_MS = 1000 * 60 * 60 * 4; // 4 jam (lebih ketat)
-// 2026-12-19 lockdown — invalidate ALL previous admin JWTs after reported breach
-const MIN_VALID_LOGIN_AT = 1766136000000; // ~2026-12-19 12:00 UTC
+const IDLE_MS = 1000 * 60 * 60 * 4;
+const MIN_VALID_LOGIN_AT = 1766136000000;
 
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;
@@ -22,7 +22,7 @@ export type AdminSession = {
 
 export async function createAdminSession(): Promise<string> {
   const now = Date.now();
-  const token = await new SignJWT({
+  return new SignJWT({
     role: "admin",
     loginAt: now,
     lastSeen: now,
@@ -31,7 +31,6 @@ export async function createAdminSession(): Promise<string> {
     .setIssuedAt()
     .setExpirationTime("4h")
     .sign(secretKey());
-  return token;
 }
 
 export async function verifyAdminToken(token?: string | null): Promise<AdminSession | null> {
@@ -48,26 +47,28 @@ export async function verifyAdminToken(token?: string | null): Promise<AdminSess
   }
 }
 
+const cookieOpts = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: 60 * 60 * 4,
+};
+
 export async function setAdminCookie(token: string) {
   const jar = await cookies();
-  jar.set(COOKIE, token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "strict",
-    path: "/",
-    maxAge: 60 * 60 * 4,
-  });
+  jar.set(COOKIE, token, cookieOpts);
+}
+
+/** Attach cookie on a JSON response (more reliable in Route Handlers) */
+export function withAdminCookie(res: NextResponse, token: string) {
+  res.cookies.set(COOKIE, token, cookieOpts);
+  return res;
 }
 
 export async function clearAdminCookie() {
   const jar = await cookies();
-  jar.set(COOKIE, "", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "strict",
-    path: "/",
-    maxAge: 0,
-  });
+  jar.set(COOKIE, "", { ...cookieOpts, maxAge: 0 });
 }
 
 export async function getAdminSessionFromCookies(): Promise<AdminSession | null> {

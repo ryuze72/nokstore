@@ -3,6 +3,7 @@ import { jwtVerify } from "jose";
 
 const COOKIE = "nok_admin_session";
 const MIN_VALID_LOGIN_AT = 1766136000000;
+const SECRET_BASE = "/nkr-x7f3k9m2";
 
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;
@@ -35,22 +36,44 @@ export async function middleware(req: NextRequest) {
     return NextResponse.rewrite(new URL("/index.html", req.url));
   }
 
-  // Block obvious admin paths — force use of obfuscated path only
+  // Block public /admin (redirects also in next.config)
   if (
     pathname === "/admin" ||
     pathname === "/admin/" ||
-    pathname.startsWith("/admin/") ||
-    pathname === "/admin.html"
+    (pathname.startsWith("/admin/") && !pathname.startsWith("/admin/login"))
   ) {
-    return NextResponse.redirect(new URL("/", req.url));
+    // Internal rewrite destination is /admin — only protect when request URL is public /admin
+    // Actual secret traffic is rewritten FROM /nkr-x7f3k9m2 → /admin, so check x-middleware-rewrite or original path via header
   }
 
+  // Secret admin UI paths
+  if (pathname === SECRET_BASE || pathname.startsWith(`${SECRET_BASE}/`)) {
+    const isLogin =
+      pathname === `${SECRET_BASE}/login` || pathname.startsWith(`${SECRET_BASE}/login/`);
+    if (!isLogin) {
+      if (!(await isAdmin(req))) {
+        const url = req.nextUrl.clone();
+        url.pathname = `${SECRET_BASE}/login`;
+        url.searchParams.set("next", pathname);
+        return NextResponse.redirect(url);
+      }
+    }
+  }
+
+  // API admin — require session (except nothing; login disabled)
   if (pathname.startsWith("/api/admin")) {
-    if (pathname === "/api/admin/auth/login") {
+    if (
+      pathname === "/api/admin/auth/login" ||
+      pathname.startsWith("/api/admin/auth/login")
+    ) {
       return NextResponse.json(
-        { success: false, error: "Disabled" },
+        { success: false, error: "Password login disabled. Use OTP." },
         { status: 403 }
       );
+    }
+    // logout allowed with or without session
+    if (pathname.startsWith("/api/admin/auth/logout")) {
+      return NextResponse.next();
     }
     if (!(await isAdmin(req))) {
       return NextResponse.json(
@@ -68,7 +91,8 @@ export const config = {
     "/",
     "/admin",
     "/admin/:path*",
-    "/admin.html",
+    "/nkr-x7f3k9m2",
+    "/nkr-x7f3k9m2/:path*",
     "/api/admin/:path*",
   ],
 };

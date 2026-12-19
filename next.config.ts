@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
+// Secret admin base path (not /admin)
 const SECRET = "/nkr-x7f3k9m2";
-const NEW_ADMIN = "/nkr-k9m2x7q1p4a8f3.html";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -49,15 +49,21 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return [
-      { source: SECRET, destination: "/x7f3k9m2-console.html" },
-      { source: `${SECRET}/:path*`, destination: "/x7f3k9m2-console.html" },
-      { source: NEW_ADMIN, destination: "/x7f3k9m2-console.html" },
+      // Secret path → Next.js admin app (server-side), NOT static HTML
+      { source: SECRET, destination: "/admin" },
+      { source: `${SECRET}/login`, destination: "/admin/login" },
+      { source: `${SECRET}/:path*`, destination: "/admin/:path*" },
     ];
   },
   async redirects() {
     return [
+      // Public /admin blocked
       { source: "/admin", destination: "/", permanent: false },
       { source: "/admin/:path*", destination: "/", permanent: false },
+      // Old static console paths → secret Next login
+      { source: "/nkr-k9m2x7q1p4a8f3.html", destination: `${SECRET}/login`, permanent: false },
+      { source: "/x7f3k9m2-console.html", destination: `${SECRET}/login`, permanent: false },
+      { source: "/admin.html", destination: "/", permanent: false },
     ];
   },
 };
