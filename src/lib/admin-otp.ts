@@ -14,13 +14,20 @@ export function generateOtp(): string {
 
 export async function saveOtp(code: string) {
   if (!hasRedis()) throw new Error("Redis belum di-set");
-  await getRedis()!.set(OTP_KEY, code, { ex: OTP_TTL });
+  // Prefix forces string storage in Upstash (pure digits become numbers on GET)
+  await getRedis()!.set(OTP_KEY, `otp:${String(code).trim()}`, { ex: OTP_TTL });
 }
 
 export async function verifyOtp(input: string): Promise<boolean> {
   if (!hasRedis()) return false;
-  const stored = await getRedis()!.get<string>(OTP_KEY);
-  if (!stored || stored !== String(input || "").trim()) return false;
+  const raw = await getRedis()!.get(OTP_KEY);
+  if (raw == null) return false;
+
+  const stored = String(raw).trim().replace(/^otp:/, "");
+  const got = String(input || "").trim();
+
+  if (!stored || !got || stored !== got) return false;
+
   await getRedis()!.del(OTP_KEY);
   return true;
 }
@@ -31,7 +38,6 @@ export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?:
     return { ok: false, error: "RESEND_API_KEY belum di-set di Vercel" };
   }
 
-  // Domain nokosreceh.my.id is verified on Resend
   const from =
     process.env.RESEND_FROM_EMAIL ||
     "NokosReceh Admin <noreply@nokosreceh.my.id>";
