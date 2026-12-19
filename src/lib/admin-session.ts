@@ -2,15 +2,12 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
 const COOKIE = "nok_admin_session";
-const IDLE_MS = 1000 * 60 * 60 * 8; // 8 jam
-// Bumped 2026-12-15 after XSS incident — all previous admin JWTs become invalid
-const MIN_VALID_LOGIN_AT = 1765800000000;
-
-// Fallback jika env belum di-set di Vercel
-const FALLBACK_SECRET = "nokosreceh-admin-session-secret-arga24434-x7f3k9m2-2026";
+const IDLE_MS = 1000 * 60 * 60 * 4; // 4 jam (lebih ketat)
+// 2026-12-19 lockdown — invalidate ALL previous admin JWTs after reported breach
+const MIN_VALID_LOGIN_AT = 1766136000000; // ~2026-12-19 12:00 UTC
 
 function secretKey() {
-  const s = process.env.ADMIN_SESSION_SECRET || FALLBACK_SECRET;
+  const s = process.env.ADMIN_SESSION_SECRET;
   if (!s || s.length < 32) {
     throw new Error("ADMIN_SESSION_SECRET must be set and at least 32 characters");
   }
@@ -32,7 +29,7 @@ export async function createAdminSession(): Promise<string> {
   } satisfies AdminSession)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("8h")
+    .setExpirationTime("4h")
     .sign(secretKey());
   return token;
 }
@@ -55,10 +52,10 @@ export async function setAdminCookie(token: string) {
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: true,
+    sameSite: "strict",
     path: "/",
-    maxAge: 60 * 60 * 8,
+    maxAge: 60 * 60 * 4,
   });
 }
 
@@ -66,8 +63,8 @@ export async function clearAdminCookie() {
   const jar = await cookies();
   jar.set(COOKIE, "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: true,
+    sameSite: "strict",
     path: "/",
     maxAge: 0,
   });

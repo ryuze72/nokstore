@@ -8,7 +8,6 @@ import {
 } from "@/lib/referral";
 import {
   getAdminUsername,
-  loginAdmin,
   checkLoginRateLimit,
 } from "@/lib/admin-auth";
 import {
@@ -60,7 +59,7 @@ export async function POST(req: NextRequest) {
       req.headers.get("x-real-ip") ||
       "unknown";
 
-    // === Admin step 1: request OTP (CAPTCHA + email whitelist) ===
+    // === Admin step 1: CAPTCHA + email whitelist + OTP ===
     if (action === "adminRequestOtp") {
       if (!checkLoginRateLimit(ip, 5, 60_000)) {
         return NextResponse.json(
@@ -222,7 +221,13 @@ export async function POST(req: NextRequest) {
       } catch (e) {
         console.error("[adminVerifyOtp]", e);
         return NextResponse.json(
-          { success: false, error: "Gagal buat sesi admin" },
+          {
+            success: false,
+            error:
+              e instanceof Error && e.message.includes("ADMIN_SESSION_SECRET")
+                ? "ADMIN_SESSION_SECRET belum di-set di Vercel (min 32 karakter)"
+                : "Gagal buat sesi admin",
+          },
           { status: 500 }
         );
       }
@@ -320,84 +325,24 @@ export async function POST(req: NextRequest) {
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
 
-      if (username.toLowerCase() === "faceid" && password === "faceid") {
-        return NextResponse.json({
-          success: true,
-          needFaceId: true,
-          mode: "faceid_direct",
-          message: "Scan Face ID untuk masuk admin",
-          token: "pending-faceid",
-          user: {
-            id: "faceid",
-            username: "faceid",
-            balance: 0,
-            role: "admin",
-            status: "ACTIVE",
-            maintBypass: true,
-          },
-        });
-      }
-
-      // Legacy password fallback (rate-limited)
+      // HARD LOCK: password/username admin login DISABLED after breach report
+      // Only email + OTP path is allowed
+      const u = username.toLowerCase();
       if (
-        username.toLowerCase() === getAdminUsername() ||
-        username.toLowerCase() === "arga" ||
-        username.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+        u === getAdminUsername() ||
+        u === "arga" ||
+        u === ADMIN_EMAIL.toLowerCase() ||
+        u === "admin" ||
+        u === "faceid"
       ) {
-        const admin = await loginAdmin(username, password, ip);
-        if (!admin.success) {
-          try {
-            await logAuth({
-              username,
-              action: "login",
-              ok: false,
-              error: admin.error,
-            });
-          } catch {
-            /* ignore */
-          }
-          return NextResponse.json(
-            {
-              success: false,
-              error: admin.error || "Username atau password salah",
-            },
-            { status: 401 }
-          );
-        }
-        try {
-          await logAuth({
-            userId: "admin",
-            username: getAdminUsername(),
-            action: "login",
-            ok: true,
-          });
-          const ua = req.headers.get("user-agent") || "";
-          const { writeAudit } = await import("@/lib/audit");
-          await writeAudit({
-            actor: username,
-            action: "admin.login.password",
-            ip,
-            userAgent: ua,
-          });
-        } catch {
-          /* ignore */
-        }
-        return NextResponse.json({
-          success: true,
-          isAdmin: true,
-          needFaceId: true,
-          mode: "admin_2fa",
-          redirect: "/nkr-k9m2x7q1p4a8f3.html",
-          token: admin.token || "admin",
-          user: {
-            id: "admin",
-            username: getAdminUsername(),
-            balance: 0,
-            role: "admin",
-            status: "ACTIVE",
-            maintBypass: true,
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "Login password admin dinonaktifkan. Gunakan email + OTP di halaman admin.",
           },
-        });
+          { status: 403 }
+        );
       }
 
       const r = await users.login(username, password);
