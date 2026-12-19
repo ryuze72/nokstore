@@ -2619,150 +2619,98 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 <script id="nokos-balance-privacy">(()=>{const b=document.getElementById("bBalEye");if(!b)return;let h=!1;try{h="1"===localStorage.getItem("nok_bal_hide")}catch{}const ap=()=>{document.querySelectorAll("[data-bal],.bal-sensitive").forEach((el=>{el.style.filter=h?"blur(7px)":"";el.style.userSelect=h?"none":""}))};ap();b.onclick=()=>{h=!h;try{localStorage.setItem("nok_bal_hide",h?"1":"0")}catch{}ap()}})();</script>
 
 <script src="/store.js" defer></script>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
-<style id="nk-v5">
-:root{--bg:#fafafa;--surface:#fff;--surface-soft:#f3f3f4;--surface-2:#ececee;--ink:#111214;--mut:#74767d;--ln:#e8e8ea;--font:"Geist",system-ui,sans-serif;--mono:var(--font);--sh-xs:none;--sh-sm:none;--sh-md:none}
-html.dark{--bg:#0c0c0d;--surface:#141416;--surface-soft:#1b1b1e;--surface-2:#232327;--ink:#f4f4f5;--mut:#95979e;--ln:#26262a}
-body{font-weight:400}h1,h2,h3,.sec,.sim-bal,.bt-num{font-family:var(--font);font-weight:500;letter-spacing:-.035em}
+<!-- NokosReceh v6 "SIM Wallet"
+CARA PASANG di index.html: hapus baris <link ...Geist...> beserta seluruh <style id="nk-v5">…</style>, lalu tempel isi file ini di tempat yang sama.
+Biarkan <script id="nk-v5-js"> tetap ada (membuat baris aksi Top up / Beli / OTP / Riwayat). Semua ID, class, dan JS tidak diubah. -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&display=swap" rel="stylesheet">
+<style id="nk-v6">
+/* Satu elemen berani: kartu SIM. Sisanya tenang, datar, hairline. Navbar saja yang liquid glass. Tanpa oranye. */
+:root{--bg:#f1f5fb;--surface:#fff;--surface-soft:#f4f7fc;--surface-2:#e8eef8;--ink:#0a1228;--mut:#566681;--ac:#1668ff;--ac2:#0a49cf;--on-ac:#fff;--ok:#087a54;--okb:rgba(16,211,160,.15);--ln:rgba(10,25,70,.09);--fill:rgba(10,25,70,.05);--dsp:"Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif;--r-xl:28px;--r-lg:22px;--sh-xs:none;--sh-sm:none;--sh-md:0 2px 6px rgba(10,30,80,.05),0 24px 44px -22px rgba(10,50,130,.35);--water-bg:linear-gradient(150deg,rgba(255,255,255,.74),rgba(255,255,255,.4) 60%,rgba(255,255,255,.62));--water-bd:rgba(255,255,255,.95);--water-sh:0 14px 32px -14px rgba(10,50,130,.38),inset 0 1.5px 0 #fff,inset 0 -8px 14px -10px #fff;--bubble-bg:linear-gradient(160deg,#fff,rgba(214,230,255,.9));--bubble-bd:#fff;--bubble-sh:0 6px 14px -6px rgba(22,104,255,.45),inset 0 1.5px 1px #fff;--hero:radial-gradient(70% 90% at 100% 100%,rgba(16,211,160,.4),transparent 62%),linear-gradient(150deg,#071533,#0b2c80)}
+html.dark{--bg:#070d1c;--surface:#0f1830;--surface-soft:#142040;--surface-2:#1b294d;--ink:#eaf1ff;--mut:#8ea0c4;--ac:#4aa3ff;--ac2:#1668ff;--on-ac:#03101f;--ok:#3be8b4;--okb:rgba(46,232,184,.14);--ln:rgba(140,180,255,.13);--fill:rgba(140,180,255,.07);--sh-xs:none;--sh-sm:none;--sh-md:0 24px 44px -22px rgba(0,0,0,.85);--water-bg:linear-gradient(150deg,rgba(80,110,200,.4),rgba(18,28,64,.5) 60%,rgba(48,70,145,.4));--water-bd:rgba(160,195,255,.26);--water-sh:0 16px 34px -12px rgba(0,0,0,.85),inset 0 1.5px 0 rgba(255,255,255,.24),inset 0 -8px 14px -10px rgba(110,160,255,.3);--bubble-bg:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.08));--bubble-bd:rgba(255,255,255,.3);--bubble-sh:0 6px 14px -6px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.35)}
+html[data-acc="0"]{--ac:#1668ff;--ac2:#0a49cf}
+html.dark[data-acc="0"]{--ac:#4aa3ff;--ac2:#1668ff}
 #nrBg,html.dark #nrBg{background:none}
-.bd,.pin-gate,.auth-modal-bd{backdrop-filter:none;-webkit-backdrop-filter:none}
-.btn,.inp{border-radius:999px;border:1px solid var(--ln);box-shadow:none;font-weight:500}
-.btn.p,.btn.or{background:var(--ink)!important;color:var(--bg);border-color:var(--ink)}
-.inp{background-color:var(--surface-soft);border-color:transparent}
-.glass,.pnl,.menu,.emp,.oc,.hc,.riw-stats,.nk-otp-bar{box-shadow:none;border-radius:20px}
+::selection{background:color-mix(in srgb,var(--ac) 28%,transparent)}
 
-/* liquid glass: semua navbar */
-.top .w,.lp-nav,.tin{background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,.18) 55%,rgba(255,255,255,.38));-webkit-backdrop-filter:blur(14px) saturate(200%);backdrop-filter:blur(14px) saturate(200%);border:1px solid rgba(255,255,255,.7);box-shadow:inset 0 1px 1px #fff,inset 0 -6px 12px -8px rgba(255,255,255,.9),0 10px 30px -10px rgba(0,0,0,.22)}
-html.dark :is(.top .w,.lp-nav,.tin){background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.1));border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 10px 30px -10px #000}
-.top .w{border-radius:999px;padding:6px}.brand>svg{display:none}.brand .gr{padding-left:12px}
-.thb,#hStat{border:0;background:none;box-shadow:none}
-/* beranda */
-main.w{padding-left:22px;padding-right:22px}
-main>section:not([hidden]){gap:30px}
-.sim-in{background:none;color:var(--ink);padding:18px 0 0;box-shadow:none}
-.sim-top,.sim-actions{display:none}
-.sim small{color:var(--mut)}.sim-bal{color:var(--ink);font-weight:300;font-size:clamp(30px,10vw,52px);margin-top:4px}
-.sim-eye{background:var(--surface-soft);color:var(--ink);border:0}
-.sim-ft span{background:none;padding:0;color:var(--mut);margin-right:12px}.sim-ft b{color:var(--ink)}
-#nkActs{display:grid;grid-template-columns:repeat(4,1fr);order:-3;margin-top:-6px}
-#nkActs button{display:grid;justify-items:center;gap:8px;font-size:12.5px;font-weight:500}
-#nkActs span{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--surface-soft)}
-#nkActs button:first-child span{background:var(--ink);color:var(--bg)}
-.sim{order:-4}#hLive{order:-2}.ann{order:-2}
-.find{order:-1;border:0;background:var(--surface-soft);padding:14px 18px}.find em{display:none}
-#nkPresetsWrap,.bento-grid,.sec-row[data-k=r],#hAgain{display:none!important}
-.sec{font-size:17px}.sec-link{background:none;color:var(--mut);padding:0;font-weight:400}
-.sec-row{margin-bottom:-16px}
-.fast-wrap{background:none;border:0;padding:0;margin:0 -22px}
-.fast{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 22px;gap:18px}
-.fast button{flex:none;width:60px;padding:0;font-weight:400}.fast .lg{width:56px;height:56px;border-radius:50%;box-shadow:none}
-.grp{background:none;border:0;padding:0}
-.nk-promo-wrap{order:5;box-shadow:none;border-radius:22px}
-.nk-promo-slide[data-theme]{background:var(--surface-soft);color:var(--ink)}
-.nk-promo-slide :is(h3,p,.nk-promo-copy h3){color:var(--ink);font-weight:500}.nk-promo-art{display:none}
-.nk-promo-cta{background:var(--ink);color:var(--bg)}.nk-promo-dot,.nk-promo-dot i{background:var(--mut)}
-.support-grid{order:6;display:flex;justify-content:center;gap:28px}
-.support-tile{background:none;border:0;padding:0}.support-tile .bt-ic,.support-tile small{display:none}.support-tile b{color:var(--mut);font-weight:400;text-decoration:underline}
+/* tipografi: Bricolage Grotesque untuk judul & angka, Plus Jakarta Sans untuk isi */
+h1,h2,h3,.dsp,.sim-bal,.bt-num,.rca,.astat b,.brand .gr b,.nk-lp-calc-val{font-family:var(--dsp);letter-spacing:-.035em}
+.hero h1 .gt,.lp-hero-left .alogo h1 .gt{color:inherit}
+.sec{font-size:19px;font-weight:700}
+.step{font-weight:700}
+.step b{background:var(--ac);border-radius:9px}
+main.w{padding-left:18px;padding-right:18px;padding-bottom:calc(124px + env(safe-area-inset-bottom,0px))}
+main>section:not([hidden]){gap:18px}
 
-/* beli */
-#tBeli{gap:14px}.hero,.pro-strip,.sl{display:none}
-.bbar{background:none;border:0;padding:4px 0}.bbar button{background:var(--surface-soft);color:var(--ink);border-radius:999px}
-.step{font-size:28px;font-weight:500}.step b{display:none}
-.pnl{padding:0;background:none;border:0}.svr{background:var(--surface);border-radius:20px;padding:14px}.sfav{display:none}
-.quick .ch{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;color:var(--mut)}
-.quick .ch.on{background:none;color:var(--ink);border-bottom-color:var(--ink)}
-#cQ{position:sticky;top:76px;z-index:5;background:var(--surface-soft)}
-.tbar .ib,.tbar .btn,.tbar select{border:1px solid var(--ln);background-color:transparent;box-shadow:none}
-.nk-reg-btn{border:0;background:none}.nk-reg-btn.on{background:var(--ink);color:var(--bg)}
-.nk-autopick-btn{border:0;background:var(--surface-soft);color:var(--ink)}
-#oList{grid-template-columns:1fr;gap:0}
-#oList .off{background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:16px 0;box-shadow:none;transform:none}
-#oList .nm{font-weight:500}.bdg{background:var(--surface-2);color:var(--ink)}
-#oList .ob{display:flex;align-items:center;gap:12px}#oList .ob b{font-weight:500}
-#oList .ob .btn{width:40px;height:40px;padding:0;font-size:0;gap:0;background:var(--surface-soft)!important;color:var(--ink);border:0}
-#oList .ob .btn .i{display:none}#oList .ob .btn::after{content:"+";font-size:22px;font-weight:300}
+/* navbar atas: liquid glass pill */
+.top .w{padding:6px 8px 6px 14px}
+.brand .gr b{font-size:16px;font-weight:700}
+.hav{background:linear-gradient(150deg,#2b86ff,#1255e0);color:#fff;box-shadow:0 0 0 2px var(--surface)}
+.thb{background:var(--surface-soft);border-color:transparent}
 
-/* otp */
-.ph h2{font-size:32px}.ph .disc{background:none;border:0;padding:0;color:var(--mut);font-weight:400}
-#otpE{background:none;border:0;padding:50px 0}.slots i{border:0;border-bottom:2px solid var(--ln);border-radius:0;background:none}
-.oc{border:1px solid var(--ln);padding:22px}.oc .tel{border:0;background:none;text-align:center;font-weight:400;font-size:24px}
-.oc .code{background:var(--surface-soft);border:0;color:var(--ink);font-weight:500;font-size:40px}
+/* kartu SIM virtual: sudut terpotong seperti SIM asli, chip kontak perak */
+.sim{filter:drop-shadow(0 22px 18px rgba(10,50,170,.3))}
+html.dark .sim{filter:drop-shadow(0 22px 22px rgba(0,0,0,.6))}
+.sim-in{padding:22px 22px 36px;border:0;border-radius:26px;background:var(--hero);box-shadow:none;clip-path:polygon(0 0,calc(100% - 46px) 0,100% 46px,100% 100%,0 100%)}
+.sim-in::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 104% 108%,transparent 0 24px,rgba(255,255,255,.06) 24px 25px)}
+.sim-in>*{position:relative}
+.sim-sig,.sim-actions{display:none}
+.sim-bal{font-weight:700;font-size:clamp(32px,10.5vw,46px)}
+.chip{width:38px;height:28px;border:0;border-radius:7px;background:linear-gradient(135deg,#f1f6ff,#a9bfe6);box-shadow:inset 0 0 0 1px rgba(10,30,90,.25)}
+.chip::after{inset:5px 8px;border-color:rgba(10,30,90,.3)}
 
-/* riwayat: daftar dulu, analitik di bawah */
-#riwAnalytics{order:9;border:0;background:var(--surface-soft)}
-.riw-kpi{background:none;border:0;padding:4px 0}
-#hList{gap:0}#hList .hc{background:none;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:18px 0}#hList .hi{display:none}
-.seg{background:var(--surface-soft);border:0;border-radius:999px}.seg button{border-radius:999px}
+/* baris aksi (dibuat oleh nk-v5-js) menumpuk di bawah kartu SIM */
+#nkActs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:-30px 10px 0;padding:14px 4px 12px;position:relative;z-index:2;background:var(--surface);border:1px solid var(--ln);border-radius:24px;box-shadow:var(--sh-md)}
+#nkActs button{display:grid;justify-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--ink)}
+#nkActs span{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:color-mix(in srgb,var(--ac) 11%,transparent);color:var(--ac)}
+#nkActs button:first-child span{background:var(--ac);color:var(--on-ac)}
+#nkActs .i{width:22px;height:22px}
 
-/* akun */
-.prof{background:none;color:var(--ink);box-shadow:none;padding:12px 0}.pm h3{color:var(--ink);font-size:26px}
-.av{background:var(--surface-2);color:var(--ink);border:0;font-weight:400}
-.prof .idc,.prof .pill{background:var(--surface-soft);color:var(--mut)}
-.menu{background:none;border:0;padding:0}
-.mr{padding:14px 0;border-radius:0;min-height:56px}.mr::after{left:38px;right:0}.mr small{display:none}
-.mic,.mic[style]{background:none!important;color:var(--ink);width:24px;height:24px}
-.mr[data-m=snd],.mr[data-m=rep]{margin-top:28px}
-.mr.pr .pal{padding-left:37px}
-.btn.d{background:none;border:0}
-.sheet{border-radius:30px;border:0}
+/* urutan beranda: SIM, aksi, info, OTP aktif, cari, beli cepat, promo, ringkasan, terakhir, bantuan */
+#tHome .sim{order:-6}#nkActs{order:-5}#tHome .ann{order:-4}#hLive{order:-3}#tHome .find{order:-2}
+.nk-promo-wrap{order:1}
+#tHome :is(.sec-row[data-k=r],.bento-grid,.again,.sec-row[data-k=t],.hm-act){order:2}
+.support-grid{order:3}
+#nkPresetsWrap{display:none!important}
+.find{padding:7px 7px 7px 16px}
+.nk-promo-wrap{border-radius:24px;box-shadow:none}
+.fast-wrap{background:none;border:0;box-shadow:none;padding:0;margin:0 -18px}
+.fast{display:flex;gap:10px;overflow-x:auto;padding:2px 18px;scrollbar-width:none;scroll-snap-type:x proximity}
+.fast::-webkit-scrollbar{display:none}
+.fast button{flex:none;width:80px;padding:12px 4px 10px;border-radius:20px;background:var(--surface);border:1px solid var(--ln);scroll-snap-align:start}
+.fast .lg{width:46px;height:46px;border-radius:15px}
+.bt-ic.amber{background:linear-gradient(145deg,#2dd4bf,#0d9488)}
 
-/* navbar floating pill, urutan asli */
-.top .w,.lp-nav,.tin{border-radius:999px}
-.tin{display:grid;grid-template-columns:repeat(5,1fr);height:68px;padding:5px;overflow:hidden}
-.ind{display:block;border:0;border-radius:999px;background:rgba(255,255,255,.75);box-shadow:0 4px 14px -6px rgba(0,0,0,.25)}
-html.dark .ind{background:rgba(255,255,255,.14)}
-.tb{height:56px}.tb.on{color:var(--ac)}
-.tb .orb{width:auto;height:22px;margin:0;background:none;border:0}
-.tb.fab{background:linear-gradient(150deg,#38bdf8,#0062ff);color:#fff;border-radius:999px;box-shadow:0 8px 18px -8px #0062ff}
-.tb.fab.on{color:#fff}
+/* beli: daftar negara datar, harga tegas, penawaran termurah bergaris aksen */
+.hero h1{font-size:clamp(26px,7.4vw,34px);line-height:1.08;font-weight:800}
+.off{border-radius:20px}
+.off.best{border-color:var(--ac);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ac)}
+.bdg{background:var(--okb);color:var(--ok)}
+.ob b{font-family:var(--dsp);font-size:16px;font-weight:700}
+.ob .btn{border-radius:999px}
 
-/* warna dan kedalaman */
-#nrBg,html.dark #nrBg{background:radial-gradient(90% 38% at 0 0,rgba(56,189,248,.28),transparent 70%),radial-gradient(80% 34% at 100% 6%,rgba(45,212,191,.22),transparent 70%)}
-.sim-in{background:radial-gradient(90% 120% at 100% 0,rgba(94,234,212,.55),transparent 55%),linear-gradient(140deg,#0047d9,#0a84ff 60%,#22b8f0);color:#fff;padding:24px 22px;border-radius:30px;box-shadow:0 22px 40px -22px #0062ff}
-.sim small,.sim-ft span{color:rgba(255,255,255,.82)}.sim-bal,.sim-ft b{color:#fff}.sim-bal{font-weight:500;font-size:clamp(28px,9vw,48px)}
-.sim-eye{background:rgba(255,255,255,.22);color:#fff}
-#nkActs{margin-top:-14px;background:var(--surface);border-radius:26px;padding:16px 4px;box-shadow:0 14px 34px -24px rgba(10,40,100,.45)}
-#nkActs span,#nkActs button:first-child span{width:52px;height:52px;border-radius:18px;color:#fff;background:linear-gradient(145deg,#38bdf8,#0062ff)}
-#nkActs button:nth-child(2) span{background:linear-gradient(145deg,#34d399,#059669)}
-#nkActs button:nth-child(3) span{background:linear-gradient(145deg,#2dd4bf,#0e7490)}
-#nkActs button:nth-child(4) span{background:linear-gradient(145deg,#64748b,#1e293b)}
-.find,.grp,.fast button,.svr,#oList .off,#hList .hc,.menu,.oc,#otpE,.prof{background:var(--surface);box-shadow:0 14px 34px -24px rgba(10,40,100,.45)}
-.fast{gap:10px;padding-bottom:20px;margin-bottom:-20px}.fast button{width:82px;padding:14px 4px;border-radius:22px}.fast .lg{width:48px;height:48px}
-.grp{padding:4px 16px;border-radius:24px}
-.nk-promo-slide[data-theme]{background:linear-gradient(135deg,#0062ff,#38bdf8);color:#fff}
-.nk-promo-slide[data-theme=glacier],.nk-promo-slide[data-theme=emerald]{background:linear-gradient(135deg,#047857,#2dd4bf)}
-.nk-promo-slide[data-theme=navy]{background:linear-gradient(135deg,#0f172a,#1d4ed8)}
-.nk-promo-slide :is(h3,p,.nk-promo-copy h3){color:#fff}.nk-promo-cta{background:#fff;color:#0b1938}.nk-promo-art{display:grid}.nk-promo-dot,.nk-promo-dot i{background:rgba(255,255,255,.8)}
-#oList{gap:10px}#oList .off{padding:14px;border:0;border-radius:22px}
-#oList .off.best{outline:2px solid var(--ac)}
-#oList .ob .btn{background:var(--ac)!important;color:#fff;border-radius:50%}
-#hList{gap:10px}#hList .hc{border:0;border-radius:22px;padding:16px}
-.menu{padding:4px 16px;border-radius:24px}.mr::after{right:0}
-.mic,.mic[style]{width:34px;height:34px;border-radius:11px;background:color-mix(in srgb,var(--ac) 12%,transparent)!important;color:var(--ac)}
-.mr::after{left:47px}.mr.pr .pal{padding-left:47px}
-.prof{border-radius:26px;padding:20px}.av{background:linear-gradient(145deg,#38bdf8,#0062ff);color:#fff}
-#otpE{border-radius:28px;padding:40px 20px}.slots i{border:0;border-radius:12px;background:color-mix(in srgb,var(--ac) 14%,transparent)}
-.btn.p,.btn.or{background:linear-gradient(145deg,#1f9bff,#0062ff)!important;color:#fff;border:0}
+/* otp, riwayat, akun */
+.ph h2{font-size:30px;font-weight:800}
+.oc{border-radius:24px;padding:18px}
+.oc .code{box-shadow:0 0 0 4px var(--okb)}
+.hi{border-radius:14px}
+.prof{border-radius:28px;background:var(--hero)}
+.menu{padding:4px 8px}
+.mic{border-radius:12px}
 
-/* sentuhan akhir */
-body{font-size:15px;line-height:1.55;text-rendering:optimizeLegibility}
-main.w{padding-left:18px;padding-right:18px;padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}
-.fast-wrap{margin:0 -18px}.fast{padding-left:18px;padding-right:18px;scroll-snap-type:x proximity;scroll-padding-left:18px}.fast button{scroll-snap-align:start}
-main>section:not([hidden]){gap:24px;animation:fadeUp .35s var(--ease) both}
-#tBeli,#tRiw,#tProf,#tOtp{gap:16px!important}
-.sec{font-size:18px;font-weight:600}.sec-link{color:var(--ac);font-weight:500}
-.ph h2,.step{font-weight:600;letter-spacing:-.04em}
-.sim-in{position:relative;border:1px solid rgba(255,255,255,.22)}
-.sim-in::after{content:"";position:absolute;right:-50px;bottom:-70px;width:190px;height:190px;border-radius:50%;border:26px solid rgba(255,255,255,.1);pointer-events:none}
-button,[role=button]{transition:transform .18s var(--ease),background-color .2s,opacity .2s}
-#nkActs button:active,.fast button:active,.mr:active,#hList .hc:active,#oList .ob .btn:active,.support-tile:active{transform:scale(.95)}
-.top .w,.lp-nav,.tin{-webkit-backdrop-filter:blur(20px) saturate(210%);backdrop-filter:blur(20px) saturate(210%)}
-.tb{font-size:11px}.tb .i{stroke-width:1.8}.tb.on .i{stroke-width:2.3}
-.sheet{margin-bottom:2px;padding:12px 22px 26px}.sheet h3{font-weight:600;letter-spacing:-.03em}
-.sheet .btn{min-height:50px}.sp,.cr{border-radius:16px}
-.toast{font-weight:500}
-html.dark :is(.find,.grp,.fast button,.svr,#oList .off,#hList .hc,.menu,.oc,#otpE,.prof,#nkActs){box-shadow:inset 0 0 0 1px var(--ln)}
-@media (max-width:360px){#nkActs span{width:46px!important;height:46px!important}.tb{font-size:10px}}
+/* navbar bawah: floating pill, tombol Beli di tengah menonjol */
+.tin{overflow:hidden;max-width:430px}
+.ind{background:var(--bubble-bg);border:1px solid var(--bubble-bd);box-shadow:var(--bubble-sh)}
+.tb.on .i{stroke-width:2.3}
+.tb.fab .orb{width:44px;height:28px;border-radius:14px;background:var(--ac);color:var(--on-ac);box-shadow:0 8px 14px -6px color-mix(in srgb,var(--ac) 80%,transparent)}
+.tb.fab .orb .i{width:19px;height:19px}
+
+/* landing */
+.lp-hero-left .alogo h1{font-size:clamp(34px,7vw,56px);font-weight:800;line-height:1.03;letter-spacing:-.045em}
+.lp-demo-panel{border-radius:30px;box-shadow:var(--sh-md)}
+.lp-feat-ic{background:var(--ac);border-radius:14px}
+.lp-step-num{border-radius:12px}
+.lp-sec-head h2{font-weight:800}
+.lp-cta-banner{border-radius:30px;background:var(--hero)}
 </style>
 <script id="nk-v5-js">
 (()=>{
