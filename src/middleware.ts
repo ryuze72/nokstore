@@ -4,6 +4,7 @@ import { jwtVerify } from "jose";
 const COOKIE = "nok_admin_session";
 const MIN_VALID_LOGIN_AT = 1766136000000;
 const SECRET_BASE = "/nkr-x7f3k9m2";
+const SESSION_MAX_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
 
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;
@@ -34,6 +35,7 @@ async function isAdmin(req: NextRequest) {
     const { payload } = await jwtVerify(token, key);
     if (payload.role !== "admin") return false;
     if (Number(payload.loginAt || 0) < MIN_VALID_LOGIN_AT) return false;
+    if (Date.now() - Number(payload.loginAt || 0) > SESSION_MAX_MS) return false;
     return true;
   } catch {
     return false;
@@ -43,7 +45,7 @@ async function isAdmin(req: NextRequest) {
 async function ipAllowed(ip: string): Promise<boolean> {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return true; // no redis → don't lock out
+  if (!url || !token) return true;
 
   try {
     const enabledRes = await fetch(url, {
@@ -74,7 +76,6 @@ async function ipAllowed(ip: string): Promise<boolean> {
     if (list.length === 0) return false;
     return list.includes(ip);
   } catch {
-    // fail open on redis error so admin not permanently locked by outage
     return true;
   }
 }
@@ -85,6 +86,11 @@ export async function middleware(req: NextRequest) {
 
   if (pathname === "/" || pathname === "") {
     return NextResponse.rewrite(new URL("/index.html", req.url));
+  }
+
+  // Session check endpoint — allow without IP lock friction for refresh
+  if (pathname === "/api/admin/session") {
+    return NextResponse.next();
   }
 
   if (pathname === SECRET_BASE || pathname.startsWith(`${SECRET_BASE}/`)) {
@@ -99,7 +105,6 @@ export async function middleware(req: NextRequest) {
         url.searchParams.set("next", pathname);
         return NextResponse.redirect(url);
       }
-      // IP lock (except login)
       if (!(await ipAllowed(ip))) {
         return new NextResponse(
           "IP tidak diizinkan mengakses admin. Hubungi pemilik toko.",
@@ -131,6 +136,9 @@ export async function middleware(req: NextRequest) {
       );
     }
     if (pathname.startsWith("/api/admin/auth/logout")) {
+      return NextResponse.next();
+    }
+    if (pathname === "/api/admin/session") {
       return NextResponse.next();
     }
     if (!(await isAdmin(req))) {
