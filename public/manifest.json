@@ -1,25 +1,19 @@
 {
-  "name": "NokosReceh",
+  "name": "NokosReceh — Nomor Virtual & OTP Instan",
   "short_name": "NokosReceh",
-  "description": "Nomor virtual & OTP",
-  "start_url": "/index.html",
+  "description": "Terima kode OTP WhatsApp, Telegram, OpenAI, Google, dan 400+ layanan tanpa nomor pribadi. Refund otomatis 100%.",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#6d28d9",
   "orientation": "portrait-primary",
+  "background_color": "#f2f6fc",
+  "theme_color": "#007aff",
   "lang": "id",
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "/apple-touch-icon.png",
