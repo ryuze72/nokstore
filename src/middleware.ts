@@ -11,6 +11,17 @@ function secretKey() {
   return new TextEncoder().encode(s.slice(0, 64));
 }
 
+function clientIp(req: NextRequest): string {
+  const xf = req.headers.get("x-forwarded-for") || "";
+  const first = xf.split(",")[0]?.trim();
+  if (first) return first.replace(/^::ffff:/, "");
+  return (
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip") ||
+    "unknown"
+  ).replace(/^::ffff:/, "");
+}
+
 async function isAdmin(req: NextRequest) {
   const key = secretKey();
   if (!key) return false;
@@ -29,8 +40,48 @@ async function isAdmin(req: NextRequest) {
   }
 }
 
+async function ipAllowed(ip: string): Promise<boolean> {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) return true; // no redis → don't lock out
+
+  try {
+    const enabledRes = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(["GET", "admin:ip:enabled"]),
+    });
+    const enabledJson = (await enabledRes.json()) as { result?: unknown };
+    const enabled =
+      String(enabledJson.result) === "1" || String(enabledJson.result) === "true";
+    if (!enabled) return true;
+
+    const membersRes = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(["SMEMBERS", "admin:ip:allow"]),
+    });
+    const membersJson = (await membersRes.json()) as { result?: unknown };
+    const list = Array.isArray(membersJson.result)
+      ? membersJson.result.map((x) => String(x))
+      : [];
+    if (list.length === 0) return false;
+    return list.includes(ip);
+  } catch {
+    // fail open on redis error so admin not permanently locked by outage
+    return true;
+  }
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  const ip = clientIp(req);
 
   if (pathname === "/" || pathname === "") {
     return NextResponse.rewrite(new URL("/index.html", req.url));
@@ -40,11 +91,21 @@ export async function middleware(req: NextRequest) {
     const isLogin =
       pathname === `${SECRET_BASE}/login` ||
       pathname.startsWith(`${SECRET_BASE}/login/`);
-    if (!isLogin && !(await isAdmin(req))) {
-      const url = req.nextUrl.clone();
-      url.pathname = `${SECRET_BASE}/login`;
-      url.searchParams.set("next", SECRET_BASE);
-      return NextResponse.redirect(url);
+
+    if (!isLogin) {
+      if (!(await isAdmin(req))) {
+        const url = req.nextUrl.clone();
+        url.pathname = `${SECRET_BASE}/login`;
+        url.searchParams.set("next", pathname);
+        return NextResponse.redirect(url);
+      }
+      // IP lock (except login)
+      if (!(await ipAllowed(ip))) {
+        return new NextResponse(
+          "IP tidak diizinkan mengakses admin. Hubungi pemilik toko.",
+          { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } }
+        );
+      }
     }
   }
 
@@ -56,6 +117,9 @@ export async function middleware(req: NextRequest) {
       const url = req.nextUrl.clone();
       url.pathname = `${SECRET_BASE}/login`;
       return NextResponse.redirect(url);
+    }
+    if (!(await ipAllowed(ip))) {
+      return new NextResponse("IP tidak diizinkan.", { status: 403 });
     }
   }
 
@@ -73,6 +137,12 @@ export async function middleware(req: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
+      );
+    }
+    if (!(await ipAllowed(ip))) {
+      return NextResponse.json(
+        { success: false, error: "IP tidak diizinkan" },
+        { status: 403 }
       );
     }
   }

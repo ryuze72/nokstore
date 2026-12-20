@@ -41,6 +41,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: `${SECRET}/login`, destination: "/admin/login" },
+      { source: `${SECRET}/ip`, destination: "/admin/ip" },
       { source: SECRET, destination: CONSOLE },
       { source: `${SECRET}/:path*`, destination: CONSOLE },
     ];
