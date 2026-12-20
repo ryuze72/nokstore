@@ -3,12 +3,11 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 const COOKIE = "nok_admin_session";
-// Persist across browser reload / tab close. Re-login only after long idle or logout.
 const SESSION_DAYS = 14;
 const SESSION_SEC = 60 * 60 * 24 * SESSION_DAYS;
 const IDLE_MS = 1000 * SESSION_SEC;
-// Invalidate sessions issued before this security lockdown
-const MIN_VALID_LOGIN_AT = 1766136000000;
+// 2026-12-20 force logout ALL existing admin sessions
+const MIN_VALID_LOGIN_AT = 1766200000000;
 
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;
@@ -45,7 +44,6 @@ export async function verifyAdminToken(token?: string | null): Promise<AdminSess
     const session = payload as unknown as AdminSession;
     if (session.role !== "admin") return null;
     if ((session.loginAt || 0) < MIN_VALID_LOGIN_AT) return null;
-    // Hard max age from loginAt (not lastSeen alone — lastSeen is refreshed)
     if (Date.now() - (session.loginAt || 0) > IDLE_MS) return null;
     return session;
   } catch {
@@ -81,7 +79,6 @@ export async function getAdminSessionFromCookies(): Promise<AdminSession | null>
   return verifyAdminToken(jar.get(COOKIE)?.value);
 }
 
-/** Issue a refreshed token (extends cookie lifetime while browsing) */
 export async function refreshAdminSession(token?: string | null): Promise<string | null> {
   const session = await verifyAdminToken(token);
   if (!session) return null;

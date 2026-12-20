@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
 const COOKIE = "nok_admin_session";
-const MIN_VALID_LOGIN_AT = 1766136000000;
+// Must match src/lib/admin-session.ts MIN_VALID_LOGIN_AT
+const MIN_VALID_LOGIN_AT = 1766200000000;
 const SECRET_BASE = "/nkr-x7f3k9m2";
 const SESSION_MAX_MS = 1000 * 60 * 60 * 24 * 14;
 
@@ -42,12 +43,6 @@ async function isAdmin(req: NextRequest) {
   }
 }
 
-/**
- * Returns:
- *  - null  = lock disabled (allow all IPs)
- *  - true  = lock on and IP allowed
- *  - false = lock on and IP blocked
- */
 async function checkIpLock(ip: string): Promise<boolean | null> {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -82,7 +77,6 @@ async function checkIpLock(ip: string): Promise<boolean | null> {
     if (list.length === 0) return false;
     return list.includes(ip);
   } catch {
-    // Redis error → fail open so you are not permanently locked out
     return null;
   }
 }
@@ -108,7 +102,6 @@ export async function middleware(req: NextRequest) {
     return NextResponse.rewrite(new URL("/index.html", req.url));
   }
 
-  // Session endpoint: still respect IP lock when enabled
   if (pathname === "/api/admin/session") {
     const lock = await checkIpLock(ip);
     if (lock === false) {
@@ -120,10 +113,8 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Entire secret admin area: login + ip page + console
   if (pathname === SECRET_BASE || pathname.startsWith(`${SECRET_BASE}/`)) {
     const lock = await checkIpLock(ip);
-    // When lock is ON, foreign IP cannot open login, /ip, or console at all
     if (lock === false) {
       return forbiddenIp();
     }
@@ -180,14 +171,6 @@ export async function middleware(req: NextRequest) {
         { status: 401 }
       );
     }
-  }
-
-  // OTP request/verify goes through /api/auth — block foreign IP when lock on
-  if (pathname === "/api/auth" || pathname.startsWith("/api/auth/")) {
-    // Only enforce on admin OTP actions (checked in route too); cheap pre-filter:
-    // if lock on and IP blocked, still allow normal user login/register
-    // → handled in route.ts for admin* actions
-    return NextResponse.next();
   }
 
   return NextResponse.next();
