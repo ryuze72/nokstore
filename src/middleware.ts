@@ -36,42 +36,36 @@ export async function middleware(req: NextRequest) {
     return NextResponse.rewrite(new URL("/index.html", req.url));
   }
 
-  // Block public /admin (redirects also in next.config)
-  if (
-    pathname === "/admin" ||
-    pathname === "/admin/" ||
-    (pathname.startsWith("/admin/") && !pathname.startsWith("/admin/login"))
-  ) {
-    // Internal rewrite destination is /admin — only protect when request URL is public /admin
-    // Actual secret traffic is rewritten FROM /nkr-x7f3k9m2 → /admin, so check x-middleware-rewrite or original path via header
-  }
-
-  // Secret admin UI paths
   if (pathname === SECRET_BASE || pathname.startsWith(`${SECRET_BASE}/`)) {
     const isLogin =
-      pathname === `${SECRET_BASE}/login` || pathname.startsWith(`${SECRET_BASE}/login/`);
-    if (!isLogin) {
-      if (!(await isAdmin(req))) {
-        const url = req.nextUrl.clone();
-        url.pathname = `${SECRET_BASE}/login`;
-        url.searchParams.set("next", pathname);
-        return NextResponse.redirect(url);
-      }
+      pathname === `${SECRET_BASE}/login` ||
+      pathname.startsWith(`${SECRET_BASE}/login/`);
+    if (!isLogin && !(await isAdmin(req))) {
+      const url = req.nextUrl.clone();
+      url.pathname = `${SECRET_BASE}/login`;
+      url.searchParams.set("next", SECRET_BASE);
+      return NextResponse.redirect(url);
     }
   }
 
-  // API admin — require session (except nothing; login disabled)
+  if (
+    pathname === "/x7f3k9m2-console.html" ||
+    pathname === "/nkr-k9m2x7q1p4a8f3.html"
+  ) {
+    if (!(await isAdmin(req))) {
+      const url = req.nextUrl.clone();
+      url.pathname = `${SECRET_BASE}/login`;
+      return NextResponse.redirect(url);
+    }
+  }
+
   if (pathname.startsWith("/api/admin")) {
-    if (
-      pathname === "/api/admin/auth/login" ||
-      pathname.startsWith("/api/admin/auth/login")
-    ) {
+    if (pathname.startsWith("/api/admin/auth/login")) {
       return NextResponse.json(
         { success: false, error: "Password login disabled. Use OTP." },
         { status: 403 }
       );
     }
-    // logout allowed with or without session
     if (pathname.startsWith("/api/admin/auth/logout")) {
       return NextResponse.next();
     }
@@ -89,10 +83,10 @@ export async function middleware(req: NextRequest) {
 export const config = {
   matcher: [
     "/",
-    "/admin",
-    "/admin/:path*",
     "/nkr-x7f3k9m2",
     "/nkr-x7f3k9m2/:path*",
+    "/x7f3k9m2-console.html",
+    "/nkr-k9m2x7q1p4a8f3.html",
     "/api/admin/:path*",
   ],
 };
