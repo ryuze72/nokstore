@@ -4,7 +4,7 @@ import { jwtVerify } from "jose";
 const COOKIE = "nok_admin_session";
 const MIN_VALID_LOGIN_AT = 1766136000000;
 const SECRET_BASE = "/nkr-x7f3k9m2";
-const SESSION_MAX_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+const SESSION_MAX_MS = 1000 * 60 * 60 * 24 * 14;
 
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;
@@ -42,10 +42,16 @@ async function isAdmin(req: NextRequest) {
   }
 }
 
-async function ipAllowed(ip: string): Promise<boolean> {
+/**
+ * Returns:
+ *  - null  = lock disabled (allow all IPs)
+ *  - true  = lock on and IP allowed
+ *  - false = lock on and IP blocked
+ */
+async function checkIpLock(ip: string): Promise<boolean | null> {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return true;
+  if (!url || !token) return null;
 
   try {
     const enabledRes = await fetch(url, {
@@ -59,7 +65,7 @@ async function ipAllowed(ip: string): Promise<boolean> {
     const enabledJson = (await enabledRes.json()) as { result?: unknown };
     const enabled =
       String(enabledJson.result) === "1" || String(enabledJson.result) === "true";
-    if (!enabled) return true;
+    if (!enabled) return null;
 
     const membersRes = await fetch(url, {
       method: "POST",
@@ -76,8 +82,22 @@ async function ipAllowed(ip: string): Promise<boolean> {
     if (list.length === 0) return false;
     return list.includes(ip);
   } catch {
-    return true;
+    // Redis error → fail open so you are not permanently locked out
+    return null;
   }
+}
+
+function forbiddenIp() {
+  return new NextResponse(
+    "Akses ditolak. IP ini tidak terdaftar untuk admin.",
+    {
+      status: 403,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+      },
+    }
+  );
 }
 
 export async function middleware(req: NextRequest) {
@@ -88,12 +108,26 @@ export async function middleware(req: NextRequest) {
     return NextResponse.rewrite(new URL("/index.html", req.url));
   }
 
-  // Session check endpoint — allow without IP lock friction for refresh
+  // Session endpoint: still respect IP lock when enabled
   if (pathname === "/api/admin/session") {
+    const lock = await checkIpLock(ip);
+    if (lock === false) {
+      return NextResponse.json(
+        { success: false, error: "IP tidak diizinkan" },
+        { status: 403 }
+      );
+    }
     return NextResponse.next();
   }
 
+  // Entire secret admin area: login + ip page + console
   if (pathname === SECRET_BASE || pathname.startsWith(`${SECRET_BASE}/`)) {
+    const lock = await checkIpLock(ip);
+    // When lock is ON, foreign IP cannot open login, /ip, or console at all
+    if (lock === false) {
+      return forbiddenIp();
+    }
+
     const isLogin =
       pathname === `${SECRET_BASE}/login` ||
       pathname.startsWith(`${SECRET_BASE}/login/`);
@@ -105,12 +139,6 @@ export async function middleware(req: NextRequest) {
         url.searchParams.set("next", pathname);
         return NextResponse.redirect(url);
       }
-      if (!(await ipAllowed(ip))) {
-        return new NextResponse(
-          "IP tidak diizinkan mengakses admin. Hubungi pemilik toko.",
-          { status: 403, headers: { "content-type": "text/plain; charset=utf-8" } }
-        );
-      }
     }
   }
 
@@ -118,13 +146,12 @@ export async function middleware(req: NextRequest) {
     pathname === "/x7f3k9m2-console.html" ||
     pathname === "/nkr-k9m2x7q1p4a8f3.html"
   ) {
+    const lock = await checkIpLock(ip);
+    if (lock === false) return forbiddenIp();
     if (!(await isAdmin(req))) {
       const url = req.nextUrl.clone();
       url.pathname = `${SECRET_BASE}/login`;
       return NextResponse.redirect(url);
-    }
-    if (!(await ipAllowed(ip))) {
-      return new NextResponse("IP tidak diizinkan.", { status: 403 });
     }
   }
 
@@ -138,21 +165,29 @@ export async function middleware(req: NextRequest) {
     if (pathname.startsWith("/api/admin/auth/logout")) {
       return NextResponse.next();
     }
-    if (pathname === "/api/admin/session") {
-      return NextResponse.next();
+
+    const lock = await checkIpLock(ip);
+    if (lock === false) {
+      return NextResponse.json(
+        { success: false, error: "IP tidak diizinkan" },
+        { status: 403 }
+      );
     }
+
     if (!(await isAdmin(req))) {
       return NextResponse.json(
         { success: false, error: "Unauthorized" },
         { status: 401 }
       );
     }
-    if (!(await ipAllowed(ip))) {
-      return NextResponse.json(
-        { success: false, error: "IP tidak diizinkan" },
-        { status: 403 }
-      );
-    }
+  }
+
+  // OTP request/verify goes through /api/auth — block foreign IP when lock on
+  if (pathname === "/api/auth" || pathname.startsWith("/api/auth/")) {
+    // Only enforce on admin OTP actions (checked in route too); cheap pre-filter:
+    // if lock on and IP blocked, still allow normal user login/register
+    // → handled in route.ts for admin* actions
+    return NextResponse.next();
   }
 
   return NextResponse.next();
