@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-// Secret admin base path (not /admin)
 const SECRET = "/nkr-x7f3k9m2";
+const CONSOLE = "/x7f3k9m2-console.html";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -33,36 +33,32 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  typescript: { ignoreBuildErrors: true },
+  eslint: { ignoreDuringBuilds: true },
   async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: securityHeaders,
-      },
-    ];
+    return [{ source: "/(.*)", headers: securityHeaders }];
   },
   async rewrites() {
     return [
-      // Secret path → Next.js admin app (server-side), NOT static HTML
-      { source: SECRET, destination: "/admin" },
       { source: `${SECRET}/login`, destination: "/admin/login" },
-      { source: `${SECRET}/:path*`, destination: "/admin/:path*" },
+      { source: SECRET, destination: CONSOLE },
+      { source: `${SECRET}/:path*`, destination: CONSOLE },
     ];
   },
   async redirects() {
     return [
-      // Public /admin blocked
       { source: "/admin", destination: "/", permanent: false },
       { source: "/admin/:path*", destination: "/", permanent: false },
-      // Old static console paths → secret Next login
-      { source: "/nkr-k9m2x7q1p4a8f3.html", destination: `${SECRET}/login`, permanent: false },
-      { source: "/x7f3k9m2-console.html", destination: `${SECRET}/login`, permanent: false },
+      {
+        source: "/nkr-k9m2x7q1p4a8f3.html",
+        destination: `${SECRET}/login`,
+        permanent: false,
+      },
+      {
+        source: "/x7f3k9m2-console.html",
+        destination: `${SECRET}/login`,
+        permanent: false,
+      },
       { source: "/admin.html", destination: "/", permanent: false },
     ];
   },
