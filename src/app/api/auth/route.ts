@@ -29,6 +29,7 @@ import {
   isMaintViewerUsername,
   withMaintBypassFlag,
 } from "@/lib/maint-viewer";
+import { extractClientIp, isIpAllowed } from "@/lib/admin-ip";
 
 export const runtime = "nodejs";
 
@@ -58,10 +59,17 @@ export async function POST(req: NextRequest) {
     };
     const { action } = body;
 
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip") ||
-      "unknown";
+    const ip = extractClientIp(req.headers);
+
+    // When IP lock is active, foreign IPs cannot request/verify admin OTP
+    if (action === "adminRequestOtp" || action === "adminVerifyOtp") {
+      if (!(await isIpAllowed(ip))) {
+        return NextResponse.json(
+          { success: false, error: "IP tidak diizinkan mengakses admin" },
+          { status: 403 }
+        );
+      }
+    }
 
     if (action === "adminRequestOtp") {
       if (!checkLoginRateLimit(ip, 5, 60_000)) {
@@ -186,7 +194,6 @@ export async function POST(req: NextRequest) {
 
       try {
         const token = await createAdminSession();
-        // Set via cookies() AND response.cookies for reliability
         try {
           await setAdminCookie(token);
         } catch {
