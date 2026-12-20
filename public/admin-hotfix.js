@@ -1,4 +1,4 @@
-/* Admin hotfix + Face ID loader + prio price + OTP login */
+/* Admin hotfix + session cookie restore + Face ID loader + prio price + OTP login */
 (function () {
   function load(src) {
     if (document.querySelector('script[src="' + src + '"]')) return;
@@ -10,6 +10,47 @@
   load("/admin-faceid.js");
   load("/admin-prio-price.js");
   load("/admin-otp-login.js");
+
+  /** Restore app UI when httpOnly session cookie still valid (reload / new tab) */
+  async function restoreSessionFromCookie() {
+    try {
+      var r = await fetch("/api/admin/session", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      var j = await r.json().catch(function () {
+        return null;
+      });
+      if (!j || !j.authenticated) return false;
+
+      window.__adminLoggedIn = true;
+      var login = document.getElementById("loginView");
+      var app = document.getElementById("appView");
+      if (login) login.style.display = "none";
+      if (app) app.style.display = "flex";
+
+      // Keep a soft marker so legacy checks pass; real auth is cookie
+      try {
+        if (!localStorage.getItem("nx_admin_token")) {
+          localStorage.setItem("nx_admin_token", "cookie-session");
+          sessionStorage.setItem("nx_admin_token", "cookie-session");
+        }
+      } catch (e) {}
+
+      // Soft-refresh dashboard data if available
+      try {
+        if (typeof window.boot === "function") window.boot();
+      } catch (e) {}
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Run early and again after main console script finishes
+  restoreSessionFromCookie();
+  setTimeout(restoreSessionFromCookie, 400);
+  setTimeout(restoreSessionFromCookie, 1200);
 
   function esc(s) {
     var amp = String.fromCharCode(38);
@@ -26,7 +67,7 @@
         localStorage.getItem("nx_admin_token") ||
         sessionStorage.getItem("nx_admin_token") ||
         "";
-      if (t) h["x-admin-token"] = t;
+      if (t && t !== "cookie-session") h["x-admin-token"] = t;
     } catch (e) {}
     return h;
   }
@@ -181,7 +222,7 @@
                     localStorage.removeItem("nx_admin_token");
                     sessionStorage.removeItem("nx_admin_token");
                   } catch (e) {}
-                  location.href = "/nkr-k9m2x7q1p4a8f3.html";
+                  location.href = "/nkr-x7f3k9m2/login";
                 };
             }
           } else {
