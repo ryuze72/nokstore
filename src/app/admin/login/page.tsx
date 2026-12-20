@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import "../admin.css";
 
 const ADMIN_EMAIL = "akunwarnet62@gmail.com";
@@ -20,7 +20,6 @@ declare global {
 }
 
 function LoginForm() {
-  const router = useRouter();
   const sp = useSearchParams();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -37,7 +36,7 @@ function LoginForm() {
       if (!boxRef.current || !window.turnstile || widgetId.current != null) return;
       widgetId.current = window.turnstile.render(boxRef.current, {
         sitekey: SITE_KEY,
-        theme: "auto",
+        theme: "dark",
         callback: (t: string) => setToken(t || ""),
         "expired-callback": () => setToken(""),
         "error-callback": () => setToken(""),
@@ -146,9 +145,7 @@ function LoginForm() {
         setBusy(false);
         return;
       }
-      const next = sp.get("next") || "/nkr-x7f3k9m2";
-      router.replace(next);
-      router.refresh();
+      window.location.href = sp.get("next") || "/nkr-x7f3k9m2";
     } catch {
       setErr("Gagal jaringan");
       setBusy(false);
