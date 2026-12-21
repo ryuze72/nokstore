@@ -1,8 +1,5 @@
 /**
- * Pilih supplier nomor:
- * 1) SMSCode.gg jika SMSCODE_API_TOKEN ada
- * 2) Nokos Pusat jika key ada
- * 3) nokos.co.id
+ * Supplier: SMSCode.gg (primary) → Pusat → nokos.co.id
  */
 import * as nokos from "./nokos";
 import * as pusat from "./nokospusat";
@@ -67,26 +64,9 @@ export async function supplierCountries() {
     return { ...r, supplier: "smscode" as const };
   }
   if (usePusat()) {
-    const svcs = await pusat.getServices();
-    const wa =
-      (svcs.data || []).find((s) => /whatsapp/i.test(s.name) || /wa/i.test(s.code)) ||
-      (svcs.data || [])[0];
-    if (!wa) {
-      return {
-        success: true as const,
-        data: [{ id: 6, name: "Indonesia", prefix: "62" }],
-        supplier: "pusat" as const,
-      };
-    }
-    const r = await pusat.getCountries(wa.id);
-    if (!r.success) return { ...r, supplier: "pusat" as const };
     return {
       success: true as const,
-      data: (r.data || []).map((c) => ({
-        id: c.id || Number(c.country_code) || 6,
-        name: c.name,
-        prefix: c.prefix || "",
-      })),
+      data: [{ id: 6, name: "Indonesia", prefix: "62" }],
       supplier: "pusat" as const,
     };
   }
@@ -97,10 +77,10 @@ export async function supplierCountries() {
 export async function supplierPrices(
   service?: string,
   country?: number,
-  _server?: "s1" | "s2"
+  server?: "s1" | "s2"
 ) {
   if (useSmscode()) {
-    const r = await smscode.getPrices(service, country);
+    const r = await smscode.getPrices(service, country, undefined, server);
     return { ...r, supplier: "smscode" as const };
   }
   if (usePusat()) {
@@ -116,6 +96,7 @@ export async function supplierPrices(
         rows: [
           {
             countryId: country ?? 6,
+            countryName: "Indonesia",
             service: serviceId,
             costUsd: 0,
             count: cheap.data.count,
@@ -132,7 +113,7 @@ export async function supplierPrices(
       supplier: "pusat" as const,
     };
   }
-  const r = await nokos.getPrices(service, country, _server);
+  const r = await nokos.getPrices(service, country, server);
   return { ...r, supplier: "coid" as const };
 }
 
@@ -151,12 +132,13 @@ export async function supplierGetNumber(opts: {
   if (useSmscode()) {
     return smscode.getNumber({
       service: opts.service,
-      country: opts.country,
+      country: opts.country ?? 6,
       idempotencyKey: opts.idempotencyKey,
       estimatePrice: opts.estimatePrice || opts.quotedPrice,
       maxPrice: opts.maxPrice || opts.estimatePrice || opts.quotedPrice,
       catalogProductId: opts.catalogProductId,
       providerId: opts.providerId,
+      server: opts.server,
     });
   }
   if (usePusat()) {
@@ -188,9 +170,7 @@ export async function supplierGetNumber(opts: {
 }
 
 export async function supplierGetStatus(id: string | number) {
-  if (useSmscode()) {
-    return smscode.getStatus(id);
-  }
+  if (useSmscode()) return smscode.getStatus(id);
   if (usePusat() || String(id).startsWith("order_") || String(id).startsWith("cm")) {
     if (pusat.isConfigured()) {
       const r = await pusat.getOrder(String(id));
@@ -215,9 +195,7 @@ export async function supplierGetStatus(id: string | number) {
 }
 
 export async function supplierCancel(id: string | number) {
-  if (useSmscode()) {
-    return smscode.cancelActivation(id);
-  }
+  if (useSmscode()) return smscode.cancelActivation(id);
   if (pusat.isConfigured() && !/^\d+$/.test(String(id))) {
     return pusat.cancelOrder(String(id));
   }
