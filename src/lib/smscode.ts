@@ -1,7 +1,11 @@
 /**
  * SMSCode.gg API client (server-side only)
- * Base: https://api.smscode.gg  ·  Auth: Bearer  ·  Surface: /v1 (IDR)
+ * Base: https://api.smscode.gg  ·  Auth: Bearer  ·  /v1 IDR
  * OpenAPI: https://smscode.gg/openapi.yaml
+ *
+ * Harga toko:
+ *  - Hemat (s2): harga jual 1 .. 2100
+ *  - Express (s1): harga jual >= 2101
  */
 
 import { applyMarkup } from "./markup";
@@ -10,10 +14,8 @@ const BASE = process.env.SMSCODE_API_BASE || "https://api.smscode.gg";
 const TOKEN = () =>
   (process.env.SMSCODE_API_TOKEN || process.env.SMSCODE_TOKEN || "").trim();
 
-/** Optional list ceiling (0 = no ceiling). Default no ceiling so all countries show. */
-export const SMSCODE_MAX_LIST_PRICE_IDR = Number(
-  process.env.SMSCODE_MAX_PRICE_IDR || 0
-);
+/** Ceiling for Hemat (s2). Express starts above this. */
+export const HEMAT_MAX_IDR = Number(process.env.SMSCODE_HEMAT_MAX_IDR || 2100);
 
 const SERVICE_TO_PLATFORM: Record<string, number> = {
   "1": 1,
@@ -135,7 +137,6 @@ function errMsg(json: Json): string {
   return String(json.error || json.message || "SMSCode error");
 }
 
-/* ---------- caches ---------- */
 let countriesCache: {
   at: number;
   map: Map<
@@ -144,10 +145,7 @@ let countriesCache: {
   >;
 } | null = null;
 
-const productsCache = new Map<
-  number,
-  { at: number; products: Json[] }
->();
+const productsCache = new Map<number, { at: number; products: Json[] }>();
 const CACHE_MS = 60_000;
 
 async function loadCountriesMap() {
@@ -178,7 +176,6 @@ async function loadCountriesMap() {
   return map;
 }
 
-/** Paginate GET /v1/catalog/products?platform_id=&page=&limit=1000 */
 async function fetchAllProducts(platform: number): Promise<
   { ok: true; products: Json[] } | { ok: false; error: string }
 > {
@@ -243,7 +240,10 @@ export async function getServices() {
       code: String(s.id ?? s.code ?? ""),
       name: String(s.name ?? s.code ?? ""),
     }))
-    .filter((s) => s.code && !core.some((c) => c.code === s.code || c.name === s.name));
+    .filter(
+      (s) =>
+        s.code && !core.some((c) => c.code === s.code || c.name === s.name)
+    );
   return { success: true as const, data: [...core, ...extra] };
 }
 
@@ -258,7 +258,6 @@ export async function getCountries() {
       emoji: c.emoji,
       code: c.code,
     }));
-  // Indonesia first
   data.sort((a, b) => {
     if (a.id === 7) return -1;
     if (b.id === 7) return 1;
@@ -308,17 +307,15 @@ export type PriceRow = {
 export async function getPrices(
   service?: string,
   country?: number,
-  maxPriceIdr?: number,
+  _maxPriceIdr?: number,
   server?: "s1" | "s2"
 ) {
   const plat = platformId(service);
   const svc = serviceCode(service);
-  const ceiling =
-    maxPriceIdr && maxPriceIdr > 0
-      ? maxPriceIdr
-      : SMSCODE_MAX_LIST_PRICE_IDR > 0
-        ? SMSCODE_MAX_LIST_PRICE_IDR
-        : 0;
+  // s2 Hemat: 1..2100 | s1 Express: >= 2101
+  const isExpress = server === "s1";
+  const minCost = isExpress ? HEMAT_MAX_IDR + 1 : 1;
+  const maxCost = isExpress ? 0 : HEMAT_MAX_IDR; // 0 = no upper for express
 
   const [cmap, fetched] = await Promise.all([
     loadCountriesMap(),
@@ -329,19 +326,16 @@ export async function getPrices(
     return { success: false as const, error: fetched.error };
   }
 
-  // group by country_id
   const byCountry = new Map<number, Json[]>();
   for (const p of fetched.products) {
     if (p.active === false) continue;
     const cid = Number(p.country_id);
     if (!Number.isFinite(cid)) continue;
-    if (country != null && cid !== country && !(country === 6 && cid === 7)) {
-      // allow store legacy 6 = Indo
-      if (!(country === 6 && cid === 7)) continue;
-    }
+    if (country != null && cid !== Number(country)) continue;
     const price = Number(p.price ?? 0);
     if (!Number.isFinite(price) || price <= 0) continue;
-    if (ceiling > 0 && price > ceiling) continue;
+    if (price < minCost) continue;
+    if (maxCost > 0 && price > maxCost) continue;
     if (!byCountry.has(cid)) byCountry.set(cid, []);
     byCountry.get(cid)!.push(p);
   }
@@ -351,15 +345,16 @@ export async function getPrices(
 
   for (const [cid, products] of byCountry) {
     const meta = cmap.get(cid);
-    const countryName = meta?.name || String(products[0]?.name || "")
-      .replace(/^.*?-\s*/, "")
-      .replace(/[🇮🇩🇵🇭].*$/, "")
-      .trim() || `Country ${cid}`;
+    const countryName =
+      meta?.name ||
+      String(products[0]?.name || "")
+        .replace(/^.*?-\s*/, "")
+        .trim() ||
+      `Country ${cid}`;
     const dial = meta?.prefix ? `+${meta.prefix.replace(/^\+/, "")}` : "";
     const emoji = meta?.emoji || "";
     const iso = meta?.code || "";
 
-    // merge same cost price → max stock
     const tierMap = new Map<number, PriceTier>();
     for (const p of products) {
       const costIdr = Math.ceil(Number(p.price));
@@ -367,8 +362,8 @@ export async function getPrices(
       const sell = applyMarkup(
         costIdr,
         undefined,
-        cid === 7 ? 6 : cid,
-        server === "s1" ? "s1" : "s2"
+        cid,
+        isExpress ? "s1" : "s2"
       );
       const prev = tierMap.get(costIdr);
       if (!prev || avail > prev.count) {
@@ -383,15 +378,9 @@ export async function getPrices(
       }
     }
 
-    let tiers = Array.from(tierMap.values()).sort(
+    const tiers = Array.from(tierMap.values()).sort(
       (a, b) => a.costIdr - b.costIdr
     );
-
-    // Express: drop cheapest 15% when many tiers
-    if (server === "s1" && tiers.length > 4) {
-      const cut = Math.max(1, Math.floor(tiers.length * 0.15));
-      tiers = tiers.slice(cut);
-    }
 
     const inStock = tiers.filter((t) => t.count > 0);
     const totalStock = tiers.reduce((s, t) => s + t.count, 0);
@@ -433,7 +422,6 @@ export async function getPrices(
     }
   }
 
-  // in-stock first, then by min price
   countries.sort((a, b) => {
     if (a.soldOut !== b.soldOut) return a.soldOut ? 1 : -1;
     if (a.countryId === 7) return -1;
@@ -450,6 +438,8 @@ export async function getPrices(
       store_markup_pct: 0,
       usd_idr_rate: 0,
       supplier: "smscode",
+      hemat_max: HEMAT_MAX_IDR,
+      mode: isExpress ? "express" : "hemat",
     },
   };
 }
@@ -465,17 +455,14 @@ export async function getNumber(opts: {
   server?: "s1" | "s2";
 }) {
   const maxPrice =
-    opts.maxPrice ||
-    opts.estimatePrice ||
-    SMSCODE_MAX_LIST_PRICE_IDR ||
-    50000;
+    opts.maxPrice || opts.estimatePrice || HEMAT_MAX_IDR * 20 || 50000;
 
   let catalogProductId = opts.catalogProductId;
   if (!catalogProductId) {
     const prices = await getPrices(
       opts.service,
       opts.country,
-      maxPrice,
+      undefined,
       opts.server
     );
     if (!prices.success || !prices.data?.rows?.length) {
@@ -493,8 +480,12 @@ export async function getNumber(opts: {
         r.costIdr === Math.ceil(maxPrice)
     );
     if (!tier) {
-      const under = prices.data.rows.filter((r) => r.costIdr <= maxPrice && r.count > 0);
-      tier = under[under.length - 1] || prices.data.rows.find((r) => r.count > 0);
+      const under = prices.data.rows.filter(
+        (r) => r.costIdr <= maxPrice && r.count > 0
+      );
+      tier =
+        under[under.length - 1] ||
+        prices.data.rows.find((r) => r.count > 0);
     }
     catalogProductId = tier?.catalog_product_id;
   }
@@ -519,27 +510,49 @@ export async function getNumber(opts: {
 
   if (!r.ok) return { success: false as const, error: errMsg(r.json) };
 
-  const data = (r.json.data || r.json) as Json;
-  const orders = (data.orders as Json[]) || [];
-  const order = (orders[0] || data) as Json;
+  // Response: { success, data: { orders: [ { id, phone_number, amount, ... } ] } }
+  const envelope = (r.json.data || r.json) as Json;
+  const orders = Array.isArray(envelope.orders)
+    ? (envelope.orders as Json[])
+    : Array.isArray(r.json.orders)
+      ? (r.json.orders as Json[])
+      : [];
+  const order = (orders[0] || envelope) as Json;
+
   const activationId = order.id ?? order.order_id;
-  const phone = String(order.phone || order.number || "")
+  // Official field is phone_number (OpenAPI)
+  const phone = String(
+    order.phone_number ||
+      order.phone ||
+      order.number ||
+      order.msisdn ||
+      ""
+  )
     .replace(/^\+/, "")
     .replace(/\s+/g, "");
+
   const costPrice = Number(
-    order.price ?? order.amount ?? order.cost ?? maxPrice ?? 0
+    order.amount ?? order.price ?? order.cost ?? maxPrice ?? 0
   );
   const sell = applyMarkup(
     costPrice,
     undefined,
-    opts.country === 7 || opts.country === 6 ? 6 : opts.country,
+    opts.country,
     opts.server === "s1" ? "s1" : "s2"
   );
 
-  if (!activationId || !phone) {
+  if (!activationId) {
+    console.error("[smscode.getNumber] missing id", JSON.stringify(r.json).slice(0, 500));
     return {
       success: false as const,
-      error: "Respon SMSCode tidak lengkap (phone/id kosong)",
+      error: "Respon SMSCode tidak lengkap (order id kosong)",
+    };
+  }
+  if (!phone) {
+    console.error("[smscode.getNumber] missing phone", JSON.stringify(order).slice(0, 500));
+    return {
+      success: false as const,
+      error: "Respon SMSCode tidak lengkap (phone_number kosong)",
     };
   }
 
@@ -554,7 +567,7 @@ export async function getNumber(opts: {
       profit: sell - costPrice,
       expires_at: String(order.expires_at || order.expires || ""),
       supplier: "smscode",
-      status: String(order.status || "PENDING"),
+      status: String(order.status || "ACTIVE"),
     },
   };
 }
@@ -578,7 +591,9 @@ export async function getStatus(id: string | number) {
       code: otp,
       otp,
       sms,
-      phone: String(o.phone || o.number || "").replace(/^\+/, "") || undefined,
+      phone:
+        String(o.phone_number || o.phone || o.number || "")
+          .replace(/^\+/, "") || undefined,
       can_cancel: o.can_cancel === true,
       raw_status: statusRaw,
     },
