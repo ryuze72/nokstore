@@ -94,24 +94,26 @@ export async function postHandler(req: NextRequest) {
           server === "s1" ? "s1" : "s2"
         );
         if (!raw.success || !raw.data) {
-          result = { success: false, error: (raw as { error?: string }).error || "Gagal harga" };
+          result = {
+            success: false,
+            error: (raw as { error?: string }).error || "Gagal harga",
+          };
         } else {
+          const rows = (raw.data.rows || []).map((r: Record<string, unknown>) => ({
+            ...r,
+            stock: r.count,
+          }));
           result = {
             success: true,
-            data: (raw.data.rows || []).map((r: {
-              countryId: number;
-              service: string;
-              costUsd: number;
-              count: number;
-              costIdr: number;
-              priceIdr: number;
-              provider_id?: string;
-              quoted_price?: number;
-              catalog_product_id?: number;
-            }) => ({ ...r, stock: r.count })),
+            data: {
+              rows,
+              countries: (raw.data as { countries?: unknown }).countries,
+              markup: raw.data.markup,
+              store_markup_pct: raw.data.store_markup_pct,
+              usd_idr_rate: raw.data.usd_idr_rate,
+            },
+            rows,
             markup: raw.data.markup,
-            store_markup_pct: raw.data.store_markup_pct,
-            usd_idr_rate: raw.data.usd_idr_rate,
             supplier: (raw as { supplier?: string }).supplier,
           };
         }
@@ -140,7 +142,7 @@ export async function postHandler(req: NextRequest) {
           break;
         }
         const order = await supplier.supplierGetNumber({
-          service: String(body.service || "1"),
+          service: String(body.service || "wa"),
           country: body.country ? Number(body.country) : 7,
           operator: body.operator ? String(body.operator) : undefined,
           server,
@@ -211,13 +213,11 @@ export async function postHandler(req: NextRequest) {
           const saved = await createOrder({
             userId: sessionUser.id,
             username: sessionUser.username,
-            service: String(body.service || "1"),
+            service: String(body.service || "wa"),
             country: body.country ? Number(body.country) : 7,
             phone,
             activationId,
-            costPrice: Number(order.data?.cost_price || order.data?.price || 0),
-            sellPrice: charge,
-            server,
+            price: charge,
             status: "WAIT",
           } as never);
           storeOrderId = (saved as { id?: string })?.id;
@@ -286,7 +286,7 @@ export async function postHandler(req: NextRequest) {
           try {
             const found = await findOrderByActivation(String(actId));
             if (found && !isOtpReceived(found)) {
-              const refund = Number((found as { sellPrice?: number }).sellPrice || 0);
+              const refund = Number((found as { price?: number }).price || 0);
               if (refund > 0) {
                 await creditUser(sessionUser.id, refund, "refund_cancel");
               }
@@ -300,8 +300,6 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       default: {
-        // Fall through: keep deposit/other actions via remaining nokos path below
-        // For unknown order-ish, try original minimal handling
         if (action === "getHistory") {
           if (!sessionUser) {
             result = { success: false, error: "Login dulu" };
@@ -323,41 +321,32 @@ export async function postHandler(req: NextRequest) {
             sessionUser.id,
             body.limit ? Number(body.limit) : 50
           );
-          result = {
-            success: true,
-            data: rows,
-            total: rows.length,
-          };
+          result = { success: true, data: rows, total: rows.length };
           break;
         }
-        // Payment / deposit flows still use kipay + nokos where needed
-        if (action === "createDeposit" || action === "checkDeposit") {
-          // Minimal: return error pointing to full handler restore if missing
-          // Re-import original behavior by delegating to kipay
-          if (action === "createDeposit") {
-            if (!sessionUser) {
-              result = { success: false, error: "Login dulu" };
-              break;
-            }
-            const amount = Number(body.amount || 0);
-            if (amount < 1000) {
-              result = { success: false, error: "Minimal top up Rp1.000" };
-              break;
-            }
-            const dep = await kipay.createPayment({
-              amount,
-              userId: sessionUser.id,
-              username: sessionUser.username,
-            } as never);
-            result = dep;
+        if (action === "createDeposit") {
+          if (!sessionUser) {
+            result = { success: false, error: "Login dulu" };
             break;
           }
-          if (action === "checkDeposit") {
-            const trxId = String(body.transaction_id || "");
-            const st = await kipay.getTransaction(trxId);
-            result = st;
+          const amount = Number(body.amount || 0);
+          if (amount < 1000) {
+            result = { success: false, error: "Minimal top up Rp1.000" };
             break;
           }
+          const dep = await kipay.createPayment({
+            amount,
+            userId: sessionUser.id,
+            username: sessionUser.username,
+          } as never);
+          result = dep;
+          break;
+        }
+        if (action === "checkDeposit") {
+          const trxId = String(body.transaction_id || "");
+          const st = await kipay.getTransaction(trxId);
+          result = st;
+          break;
         }
         return NextResponse.json(
           { success: false, error: `Action tidak dikenal: ${action}` },
