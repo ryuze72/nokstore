@@ -1,9 +1,7 @@
 /**
  * SMSCode.gg API client (server-side only)
- * /v1 IDR · Bearer token · multi-tier products
- *
- * UI Nokos uses SMS-Activate-style country ids (Indonesia = 6).
- * SMSCode Indonesia country_id = 7 → always remap to 6 for the store UI.
+ * Base: https://api.smscode.gg  ·  Auth: Bearer  ·  Surface: /v1 (IDR)
+ * OpenAPI: https://smscode.gg/openapi.yaml
  */
 
 import { applyMarkup } from "./markup";
@@ -12,11 +10,11 @@ const BASE = process.env.SMSCODE_API_BASE || "https://api.smscode.gg";
 const TOKEN = () =>
   (process.env.SMSCODE_API_TOKEN || process.env.SMSCODE_TOKEN || "").trim();
 
+/** Optional list ceiling (0 = no ceiling). Default no ceiling so all countries show. */
 export const SMSCODE_MAX_LIST_PRICE_IDR = Number(
-  process.env.SMSCODE_MAX_PRICE_IDR || 2100
+  process.env.SMSCODE_MAX_PRICE_IDR || 0
 );
 
-/** Store/UI service code → SMSCode platform_id */
 const SERVICE_TO_PLATFORM: Record<string, number> = {
   "1": 1,
   wa: 1,
@@ -45,37 +43,25 @@ const SERVICE_TO_PLATFORM: Record<string, number> = {
   netflix: 16,
 };
 
-/** SMSCode country_id → store countryId (SMS-Activate style). Indonesia 7→6 */
-const SMS_COUNTRY_TO_STORE: Record<number, number> = {
-  7: 6, // Indonesia
-  6: 5, // Myanmar in SMS? keep careful — only remap known Indonesia
-};
-
-function platformId(service?: string): number {
-  const k = String(service || "wa").trim().toLowerCase();
-  if (SERVICE_TO_PLATFORM[k]) return SERVICE_TO_PLATFORM[k];
-  const n = Number(k);
-  if (Number.isFinite(n) && n > 0) return n;
-  return 1; // WhatsApp default
-}
-
-function storeCountryId(smsCountryId: number): number {
-  if (smsCountryId === 7) return 6; // Indonesia
-  return SMS_COUNTRY_TO_STORE[smsCountryId] ?? smsCountryId;
-}
-
-function smsCountryId(storeId?: number): number {
-  if (storeId == null || storeId === 6) return 7; // Indonesia
-  // reverse common
-  if (storeId === 7) return 7; // if UI somehow passes 7, still Indo on SMSCode? risky
-  return storeId === 6 ? 7 : storeId;
-}
-
 export function isConfigured() {
   return TOKEN().length > 20;
 }
 
 type Json = Record<string, unknown>;
+
+function platformId(service?: string): number {
+  const k = String(service || "wa").trim().toLowerCase();
+  if (SERVICE_TO_PLATFORM[k]) return SERVICE_TO_PLATFORM[k];
+  const n = Number(k);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
+function serviceCode(service?: string): string {
+  const k = String(service || "wa").trim().toLowerCase();
+  if (k === "1" || k === "whatsapp") return "wa";
+  if (k === "2" || k === "telegram") return "tg";
+  return k || "wa";
+}
 
 async function api(
   path: string,
@@ -92,7 +78,10 @@ async function api(
       status: 0,
       json: {
         success: false,
-        error: { code: "UNAUTHORIZED", message: "SMSCODE_API_TOKEN belum di-set di Vercel" },
+        error: {
+          code: "UNAUTHORIZED",
+          message: "SMSCODE_API_TOKEN belum di-set di Vercel",
+        },
       },
     };
   }
@@ -104,7 +93,7 @@ async function api(
   if (opts.idempotencyKey) headers["idempotency-key"] = opts.idempotencyKey;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25000);
+  const timer = setTimeout(() => ctrl.abort(), 45000);
   try {
     const res = await fetch(`${BASE}${path}`, {
       method: opts.method || "GET",
@@ -146,6 +135,84 @@ function errMsg(json: Json): string {
   return String(json.error || json.message || "SMSCode error");
 }
 
+/* ---------- caches ---------- */
+let countriesCache: {
+  at: number;
+  map: Map<
+    number,
+    { id: number; name: string; prefix: string; emoji: string; code: string }
+  >;
+} | null = null;
+
+const productsCache = new Map<
+  number,
+  { at: number; products: Json[] }
+>();
+const CACHE_MS = 60_000;
+
+async function loadCountriesMap() {
+  if (countriesCache && Date.now() - countriesCache.at < 10 * 60_000) {
+    return countriesCache.map;
+  }
+  const r = await api("/v1/catalog/countries");
+  const map = new Map<
+    number,
+    { id: number; name: string; prefix: string; emoji: string; code: string }
+  >();
+  if (r.ok) {
+    const raw = r.json.data;
+    const list = Array.isArray(raw) ? raw : [];
+    for (const c of list) {
+      const id = Number((c as Json).id);
+      if (!Number.isFinite(id)) continue;
+      map.set(id, {
+        id,
+        name: String((c as Json).name || `Country ${id}`),
+        prefix: String((c as Json).dial_code || "").replace(/^\+/, ""),
+        emoji: String((c as Json).emoji || ""),
+        code: String((c as Json).code || ""),
+      });
+    }
+  }
+  countriesCache = { at: Date.now(), map };
+  return map;
+}
+
+/** Paginate GET /v1/catalog/products?platform_id=&page=&limit=1000 */
+async function fetchAllProducts(platform: number): Promise<
+  { ok: true; products: Json[] } | { ok: false; error: string }
+> {
+  const hit = productsCache.get(platform);
+  if (hit && Date.now() - hit.at < CACHE_MS) {
+    return { ok: true, products: hit.products };
+  }
+
+  const products: Json[] = [];
+  for (let page = 1; page <= 20; page++) {
+    const r = await api(
+      `/v1/catalog/products?platform_id=${platform}&page=${page}&limit=1000`
+    );
+    if (!r.ok) {
+      if (page === 1) return { ok: false, error: errMsg(r.json) };
+      break;
+    }
+    const raw = r.json.data;
+    const chunk = Array.isArray(raw)
+      ? raw
+      : Array.isArray((raw as Json)?.products)
+        ? ((raw as Json).products as Json[])
+        : [];
+    products.push(...chunk);
+    const meta = r.json.meta as { count?: number; limit?: number } | undefined;
+    const count = Number(meta?.count ?? chunk.length);
+    const limit = Number(meta?.limit ?? 1000);
+    if (chunk.length < limit || count < limit) break;
+  }
+
+  productsCache.set(platform, { at: Date.now(), products });
+  return { ok: true, products };
+}
+
 export async function getBalance() {
   const r = await api("/v1/account/balance");
   if (!r.ok) return { success: false as const, error: errMsg(r.json) };
@@ -157,7 +224,6 @@ export async function getBalance() {
 }
 
 export async function getServices() {
-  // Store UI expects classic codes (wa, tg, …) first
   const core = [
     { code: "wa", name: "WhatsApp" },
     { code: "tg", name: "Telegram" },
@@ -168,7 +234,7 @@ export async function getServices() {
     { code: "ds", name: "Discord" },
     { code: "nf", name: "Netflix" },
   ];
-  const r = await api("/v1/catalog/services?country_id=7");
+  const r = await api("/v1/catalog/services");
   if (!r.ok) return { success: true as const, data: core };
   const raw = r.json.data;
   const list = Array.isArray(raw) ? raw : [];
@@ -177,17 +243,51 @@ export async function getServices() {
       code: String(s.id ?? s.code ?? ""),
       name: String(s.name ?? s.code ?? ""),
     }))
-    .filter((s) => s.code && !core.some((c) => c.code === s.code));
+    .filter((s) => s.code && !core.some((c) => c.code === s.code || c.name === s.name));
   return { success: true as const, data: [...core, ...extra] };
 }
 
 export async function getCountries() {
-  // Always expose Indonesia as store id 6 so UI flags/regions work
-  return {
-    success: true as const,
-    data: [{ id: 6, name: "Indonesia", prefix: "62" }],
-  };
+  const map = await loadCountriesMap();
+  const data = Array.from(map.values())
+    .filter((c) => c.name)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      prefix: c.prefix,
+      emoji: c.emoji,
+      code: c.code,
+    }));
+  // Indonesia first
+  data.sort((a, b) => {
+    if (a.id === 7) return -1;
+    if (b.id === 7) return 1;
+    return a.name.localeCompare(b.name);
+  });
+  return { success: true as const, data };
 }
+
+export type PriceTier = {
+  priceIdr: number;
+  costIdr: number;
+  count: number;
+  catalog_product_id?: number;
+  provider_id?: string;
+  product_id?: number;
+};
+
+export type CountryOffer = {
+  countryId: number;
+  countryName: string;
+  dial: string;
+  emoji: string;
+  iso?: string;
+  minPriceIdr: number;
+  totalStock: number;
+  tierCount: number;
+  soldOut: boolean;
+  tiers: PriceTier[];
+};
 
 export type PriceRow = {
   countryId: number;
@@ -201,78 +301,155 @@ export type PriceRow = {
   quoted_price?: number;
   catalog_product_id?: number;
   product_id?: number;
+  emoji?: string;
+  dial?: string;
 };
 
 export async function getPrices(
   service?: string,
   country?: number,
-  maxPriceIdr = SMSCODE_MAX_LIST_PRICE_IDR,
+  maxPriceIdr?: number,
   server?: "s1" | "s2"
 ) {
   const plat = platformId(service);
-  const smsCid = smsCountryId(country);
-  // Express (s1): prefer mid-tier (often more reliable stock), still ≤ max
-  // Hemat (s2): all tiers including cheapest
-  const r = await api(
-    `/v1/catalog/products?country_id=${smsCid}&platform_id=${plat}`
-  );
-  if (!r.ok) return { success: false as const, error: errMsg(r.json) };
+  const svc = serviceCode(service);
+  const ceiling =
+    maxPriceIdr && maxPriceIdr > 0
+      ? maxPriceIdr
+      : SMSCODE_MAX_LIST_PRICE_IDR > 0
+        ? SMSCODE_MAX_LIST_PRICE_IDR
+        : 0;
 
-  const raw = r.json.data;
-  const products = Array.isArray(raw)
-    ? raw
-    : Array.isArray((raw as Json)?.products)
-      ? ((raw as Json).products as Json[])
-      : [];
+  const [cmap, fetched] = await Promise.all([
+    loadCountriesMap(),
+    fetchAllProducts(plat),
+  ]);
 
-  let rows: PriceRow[] = [];
-  for (const p of products) {
+  if (!fetched.ok) {
+    return { success: false as const, error: fetched.error };
+  }
+
+  // group by country_id
+  const byCountry = new Map<number, Json[]>();
+  for (const p of fetched.products) {
+    if (p.active === false) continue;
+    const cid = Number(p.country_id);
+    if (!Number.isFinite(cid)) continue;
+    if (country != null && cid !== country && !(country === 6 && cid === 7)) {
+      // allow store legacy 6 = Indo
+      if (!(country === 6 && cid === 7)) continue;
+    }
     const price = Number(p.price ?? 0);
-    const avail = Number(p.available ?? 0);
-    const active = p.active !== false;
-    if (!active || !Number.isFinite(price) || price <= 0 || avail <= 0) continue;
-    if (price > maxPriceIdr) continue;
+    if (!Number.isFinite(price) || price <= 0) continue;
+    if (ceiling > 0 && price > ceiling) continue;
+    if (!byCountry.has(cid)) byCountry.set(cid, []);
+    byCountry.get(cid)!.push(p);
+  }
 
-    const costIdr = Math.ceil(price);
-    const sell = applyMarkup(costIdr, undefined, 6, server === "s1" ? "s1" : "s2");
-    rows.push({
-      countryId: 6,
-      countryName: "Indonesia",
-      service: String(service || "wa").toLowerCase() === "1" ? "wa" : String(service || "wa"),
-      costUsd: 0,
-      count: avail,
-      costIdr,
-      priceIdr: sell,
-      provider_id: String(p.id ?? ""),
-      quoted_price: costIdr,
-      catalog_product_id: Number(p.catalog_product_id ?? 0) || undefined,
-      product_id: Number(p.id ?? 0) || undefined,
+  const countries: CountryOffer[] = [];
+  const rows: PriceRow[] = [];
+
+  for (const [cid, products] of byCountry) {
+    const meta = cmap.get(cid);
+    const countryName = meta?.name || String(products[0]?.name || "")
+      .replace(/^.*?-\s*/, "")
+      .replace(/[🇮🇩🇵🇭].*$/, "")
+      .trim() || `Country ${cid}`;
+    const dial = meta?.prefix ? `+${meta.prefix.replace(/^\+/, "")}` : "";
+    const emoji = meta?.emoji || "";
+    const iso = meta?.code || "";
+
+    // merge same cost price → max stock
+    const tierMap = new Map<number, PriceTier>();
+    for (const p of products) {
+      const costIdr = Math.ceil(Number(p.price));
+      const avail = Number(p.available ?? 0);
+      const sell = applyMarkup(
+        costIdr,
+        undefined,
+        cid === 7 ? 6 : cid,
+        server === "s1" ? "s1" : "s2"
+      );
+      const prev = tierMap.get(costIdr);
+      if (!prev || avail > prev.count) {
+        tierMap.set(costIdr, {
+          priceIdr: sell,
+          costIdr,
+          count: Math.max(0, avail),
+          catalog_product_id: Number(p.catalog_product_id ?? 0) || undefined,
+          provider_id: String(p.id ?? ""),
+          product_id: Number(p.id ?? 0) || undefined,
+        });
+      }
+    }
+
+    let tiers = Array.from(tierMap.values()).sort(
+      (a, b) => a.costIdr - b.costIdr
+    );
+
+    // Express: drop cheapest 15% when many tiers
+    if (server === "s1" && tiers.length > 4) {
+      const cut = Math.max(1, Math.floor(tiers.length * 0.15));
+      tiers = tiers.slice(cut);
+    }
+
+    const inStock = tiers.filter((t) => t.count > 0);
+    const totalStock = tiers.reduce((s, t) => s + t.count, 0);
+    const minPriceIdr = inStock.length
+      ? Math.min(...inStock.map((t) => t.priceIdr))
+      : tiers.length
+        ? Math.min(...tiers.map((t) => t.priceIdr))
+        : 0;
+
+    countries.push({
+      countryId: cid,
+      countryName,
+      dial,
+      emoji,
+      iso,
+      minPriceIdr,
+      totalStock,
+      tierCount: tiers.length,
+      soldOut: totalStock <= 0,
+      tiers,
     });
+
+    for (const t of tiers) {
+      rows.push({
+        countryId: cid,
+        countryName,
+        service: svc,
+        costUsd: 0,
+        count: t.count,
+        costIdr: t.costIdr,
+        priceIdr: t.priceIdr,
+        provider_id: t.provider_id,
+        quoted_price: t.costIdr,
+        catalog_product_id: t.catalog_product_id,
+        product_id: t.product_id,
+        emoji,
+        dial,
+      });
+    }
   }
 
-  rows.sort((a, b) => a.costIdr - b.costIdr);
-
-  // Express: drop the absolute cheapest 20% (often noisier), keep rest ≤ max
-  if (server === "s1" && rows.length > 3) {
-    const cut = Math.max(1, Math.floor(rows.length * 0.2));
-    rows = rows.slice(cut);
-  }
-
-  // Deduplicate identical sell prices — keep highest stock
-  const byPrice = new Map<number, PriceRow>();
-  for (const r0 of rows) {
-    const prev = byPrice.get(r0.priceIdr);
-    if (!prev || r0.count > prev.count) byPrice.set(r0.priceIdr, r0);
-  }
-  rows = Array.from(byPrice.values()).sort((a, b) => a.costIdr - b.costIdr);
+  // in-stock first, then by min price
+  countries.sort((a, b) => {
+    if (a.soldOut !== b.soldOut) return a.soldOut ? 1 : -1;
+    if (a.countryId === 7) return -1;
+    if (b.countryId === 7) return 1;
+    return a.minPriceIdr - b.minPriceIdr;
+  });
 
   return {
     success: true as const,
     data: {
       rows,
+      countries,
       markup: 0,
       store_markup_pct: 0,
       usd_idr_rate: 0,
+      supplier: "smscode",
     },
   };
 }
@@ -287,12 +464,11 @@ export async function getNumber(opts: {
   providerId?: string;
   server?: "s1" | "s2";
 }) {
-  const plat = platformId(opts.service);
-  const smsCid = smsCountryId(opts.country);
   const maxPrice =
     opts.maxPrice ||
     opts.estimatePrice ||
-    SMSCODE_MAX_LIST_PRICE_IDR;
+    SMSCODE_MAX_LIST_PRICE_IDR ||
+    50000;
 
   let catalogProductId = opts.catalogProductId;
   if (!catalogProductId) {
@@ -311,17 +487,16 @@ export async function getNumber(opts: {
             : "Tidak ada stok di harga ini",
       };
     }
-    // Prefer exact quoted tier, else closest ≤ max
     let tier = prices.data.rows.find(
       (r) =>
         (opts.providerId && r.provider_id === opts.providerId) ||
         r.costIdr === Math.ceil(maxPrice)
     );
     if (!tier) {
-      const under = prices.data.rows.filter((r) => r.costIdr <= maxPrice);
-      tier = under[under.length - 1] || prices.data.rows[0];
+      const under = prices.data.rows.filter((r) => r.costIdr <= maxPrice && r.count > 0);
+      tier = under[under.length - 1] || prices.data.rows.find((r) => r.count > 0);
     }
-    catalogProductId = tier.catalog_product_id;
+    catalogProductId = tier?.catalog_product_id;
   }
 
   if (!catalogProductId) {
@@ -357,7 +532,7 @@ export async function getNumber(opts: {
   const sell = applyMarkup(
     costPrice,
     undefined,
-    6,
+    opts.country === 7 || opts.country === 6 ? 6 : opts.country,
     opts.server === "s1" ? "s1" : "s2"
   );
 
@@ -393,11 +568,9 @@ export async function getStatus(id: string | number) {
   const sms =
     String(o.otp_message || o.sms || o.message || "").trim() || undefined;
   const statusRaw = String(o.status || "").toUpperCase();
-
   let status = "STATUS_WAIT_CODE";
   if (otp) status = "STATUS_OK";
   else if (/CANCEL|EXPIRED|FAIL|FINISH/i.test(statusRaw)) status = statusRaw;
-
   return {
     success: true as const,
     data: {
