@@ -2211,6 +2211,12 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 @media (prefers-reduced-transparency: reduce) {
   .top .w, .tin, .lp-nav { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--surface) !important; }
 }
+.off > .nk-more { grid-column: 1 / -1; flex: 0 0 100%; width: 100%; padding: 10px; border: 0; border-top: 1px solid rgba(127,140,170,.22); background: none; color: var(--ac); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.off > .nk-opts { grid-column: 1 / -1; flex: 0 0 100%; width: 100%; max-height: 320px; overflow-y: auto; }
+.nk-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px solid rgba(127,140,170,.18); }
+.nk-opt b { display: block; font-family: var(--mono); color: var(--ink); }
+.nk-opt small { color: var(--mut); font-size: 12px; }
+.off:has(> .nk-more) { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -2511,7 +2517,6 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
         <label class="f" id="aRW" hidden>Kode referral (opsional)<input id="aR" class="inp" autocomplete="off" placeholder="Contoh: K7MP2X"></label>
         <p class="err" id="aE" hidden role="alert"></p>
         <button class="btn p blk" id="aS">Masuk sekarang</button>
-        <button type="button" class="btn sm blk" id="bDemoPreview" style="margin-top:8px">Lihat Pratinjau Dashboard (Mode Demo)</button>
         <p class="sw" id="aW"></p>
       </form>
     </div>
@@ -2778,7 +2783,6 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
   const PRIO_TARGET = 100000;
 
   const state = {
-    demo: false,
     mode: "login",
     waCs: "6283829596033",
     bal: 0,
@@ -2796,7 +2800,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     loading: true,
     fail: "",
     pickedId: null,
-    hist: store.get("nokstore_orders_v1", []),
+    hist: store.get("nokstore_orders_v1", []).filter(o => !String(o.activation_id).startsWith("DEMO-")),
     hs: "buy",
     hq: "",
     hf: "",
@@ -2895,8 +2899,10 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     .toLowerCase().replace(/&/g, "and").replace(/saint/g, "st").replace(/[^a-z]/g, "");
 
   let intlMap = null;
-  const resolveIso = name => {
-    const clean = String(name || "").toLowerCase().replace(/[^a-z]/g, "");
+  const baseName = name => String(name || "").replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\bvirtual\b/gi, " ").trim();
+  const resolveIso = raw => {
+    const name = baseName(raw);
+    const clean = normKey(name);
     if (NAME_TO_ISO[clean]) return NAME_TO_ISO[clean];
     if (!intlMap) {
       intlMap = {
@@ -2904,6 +2910,14 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
         congo: "cg", macao: "mo", ivorycoast: "ci", czechrepublic: "cz",
         turkey: "tr", myanmar: "mm", kosovo: "xk", laos: "la", vietnam: "vn",
         russia: "ru", southkorea: "kr", northkorea: "kp", syria: "sy", iran: "ir",
+        unitedstates: "us", unitedstatesofamerica: "us", greatbritain: "gb", uae: "ae",
+        czech: "cz", turkiye: "tr", holland: "nl", burma: "mm", swaziland: "sz", eswatini: "sz",
+        capeverde: "cv", easttimor: "tl", timorleste: "tl", cotedivoire: "ci", gambia: "gm",
+        bosnia: "ba", macedonia: "mk", northmacedonia: "mk", trinidad: "tt", puertorico: "pr",
+        centralafricanrepublic: "cf", car: "cf", democraticrepublicofthecongo: "cd", drc: "cd",
+        republicofthecongo: "cg", papua: "pg", southsudan: "ss", reunion: "re", macau: "mo",
+        saintkittsandnevis: "kn", stkitts: "kn", antigua: "ag", saintvincent: "vc", stvincent: "vc",
+        saotome: "st", dominicanrep: "do", salvador: "sv", ivory: "ci", guineabissau: "gw",
         moldova: "md", tanzania: "tz", bolivia: "bo", venezuela: "ve", brunei: "bn",
         taiwan: "tw", hongkong: "hk", palestine: "ps"
       };
@@ -2932,8 +2946,13 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     af: new Set(["ae", "sa", "tr", "il", "qa", "kw", "bh", "om", "jo", "lb", "iq", "ir", "eg", "ma", "za", "ng", "ke", "gh", "tz", "dz", "tn", "sn", "ci", "cm", "ug", "et", "zm", "zw", "mz", "ao", "rw"])
   };
 
+  const isRealName = n => !!n && !/^negara\s*#?\s*\d+$/i.test(String(n).trim());
+  const isoOf = (name, id) => isRealName(name)
+    ? resolveIso(name) || ""
+    : (COUNTRY_MAP[id] && COUNTRY_MAP[id].i) || "";
+
   const getCountryRegion = (id, name) => {
-    const iso = (COUNTRY_MAP[id] && COUNTRY_MAP[id].i) || resolveIso(name) || "";
+    const iso = isoOf(name, id);
     if (REGIONS.sea.has(iso)) return "sea";
     if (REGIONS.asia.has(iso)) return "asia";
     if (REGIONS.eu.has(iso)) return "eu";
@@ -2943,7 +2962,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
   };
 
   const renderFlag = (name, id) => {
-    const iso = (id != null && COUNTRY_MAP[id] && COUNTRY_MAP[id].i) || resolveIso(name);
+    const iso = isoOf(name, id);
     if (!iso) return '<span class="fl">🌐</span>';
     return `<img class="fl" loading="lazy" decoding="async" alt="" src="https://flagcdn.com/w80/${iso}.png" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fl',textContent:'${iso.toUpperCase()}'}))">`;
   };
@@ -2953,12 +2972,10 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     return cleanFb || state.cn[id] || (COUNTRY_MAP[id] && COUNTRY_MAP[id].n) || `Negara #${id}`;
   };
 
-  const getDialPrefix = id => {
+  const getDialPrefix = (id, name) => {
     if (state.pref[id]) return state.pref[id];
-    if (COUNTRY_MAP[id]) return COUNTRY_MAP[id].d;
-    const nm = state.cn[id];
-    const iso = nm && resolveIso(nm);
-    return iso && ISO_DIAL[iso.toUpperCase()] ? "+" + ISO_DIAL[iso.toUpperCase()] : "";
+    const iso = isoOf(name || state.cn[id], id).toUpperCase();
+    return ISO_DIAL[iso] ? "+" + ISO_DIAL[iso] : "";
   };
 
   /* ---------- Toast, Modals, Copy, Ripple & Theme ---------- */
@@ -3079,132 +3096,8 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
   window.addEventListener("offline", () => updateNetStatus(false));
   window.addEventListener("online", () => updateNetStatus(true));
 
-  /* ---------- Demo Mode Mock Backend & Real Fetch Wrapper ---------- */
-  const DEMO_PRICES = [
-    { countryId: 6, countryName: "Indonesia", count: 14820, s1: 2450, s2: 3100, s3: 2030 },
-    { countryId: 4, countryName: "Philippines", count: 9340, s1: 568, s2: 890, s3: 750 },
-    { countryId: 10, countryName: "Vietnam", count: 11200, s1: 720, s2: 1150, s3: 980 },
-    { countryId: 7, countryName: "Malaysia", count: 6410, s1: 1850, s2: 2400, s3: 1700 },
-    { countryId: 52, countryName: "Thailand", count: 7850, s1: 1290, s2: 1750, s3: 1400 },
-    { countryId: 196, countryName: "Singapore", count: 2150, s1: 4200, s2: 5100, s3: 4500 },
-    { countryId: 12, countryName: "USA", count: 18400, s1: 3500, s2: 4600, s3: 3900 },
-    { countryId: 16, countryName: "England", count: 8920, s1: 2800, s2: 3400, s3: 2950 },
-    { countryId: 48, countryName: "Netherlands", count: 5300, s1: 2900, s2: 3600, s3: 3100 },
-    { countryId: 43, countryName: "Germany", count: 4120, s1: 4500, s2: 5400, s3: 4800 },
-    { countryId: 78, countryName: "France", count: 4980, s1: 3800, s2: 4500, s3: 4100 },
-    { countryId: 22, countryName: "India", count: 21400, s1: 950, s2: 1350, s3: 1100 },
-    { countryId: 182, countryName: "Japan", count: 1890, s1: 6800, s2: 7900, s3: 7200 },
-    { countryId: 190, countryName: "South Korea", count: 1640, s1: 5900, s2: 6800, s3: 6200 },
-    { countryId: 73, countryName: "Brazil", count: 9700, s1: 1650, s2: 2200, s3: 1900 },
-    { countryId: 36, countryName: "Canada", count: 6100, s1: 3300, s2: 4100, s3: 3600 },
-    { countryId: 175, countryName: "Australia", count: 2740, s1: 5200, s2: 6100, s3: 5500 },
-    { countryId: 62, countryName: "Turkey", count: 6820, s1: 1950, s2: 2500, s3: 2100 },
-    { countryId: 95, countryName: "UAE", count: 2290, s1: 4900, s2: 5800, s3: 5200 },
-    { countryId: 31, countryName: "South Africa", count: 7400, s1: 1100, s2: 1550, s3: 1300 }
-  ];
-
-  const DEMO_SVC_MULT = {
-    sh: 0.18, go: 0.25, ig: 0.28, fb: 0.26, lf: 0.35, oa: 0.42, ds: 0.38, tg: 0.78, wa: 1.0, nf: 0.65
-  };
-
-  async function mockApi(url, payload) {
-    await new Promise(r => setTimeout(r, 220));
-    const act = payload.action;
-    if (act === "getBalance") return { success: true, data: { balance: state.bal } };
-    if (act === "getServices") {
-      return {
-        success: true,
-        data: [
-          { code: "wa", name: "WhatsApp" }, { code: "tg", name: "Telegram" },
-          { code: "go", name: "Google / Gmail" }, { code: "oa", name: "OpenAI / ChatGPT" },
-          { code: "sh", name: "Shopee" }, { code: "ig", name: "Instagram + Threads" },
-          { code: "lf", name: "TikTok / Douyin" }, { code: "ds", name: "Discord" },
-          { code: "fb", name: "Facebook" }, { code: "nf", name: "Netflix" },
-          { code: "tw", name: "X / Twitter" }, { code: "oi", name: "Tinder" },
-          { code: "tk", name: "Tokopedia" }, { code: "gp", name: "Gojek / GoPay" },
-          { code: "dn", name: "DANA" }, { code: "ov", name: "OVO" },
-          { code: "ms", name: "Microsoft" }, { code: "ap", name: "Apple ID" }
-        ]
-      };
-    }
-    if (act === "getCountries") {
-      return {
-        success: true,
-        data: DEMO_PRICES.map(c => ({ id: c.countryId, name: c.countryName, prefix: getDialPrefix(c.countryId) }))
-      };
-    }
-    if (act === "getDepositConfig") {
-      return { success: true, data: { presets: [1000, 5000, 10000, 20000, 50000, 100000], waCs: state.waCs, paidDepositTotal: 45000 } };
-    }
-    if (act === "getPrices") {
-      const mult = DEMO_SVC_MULT[payload.service] || 0.55;
-      const sv = payload.server || "s1";
-      return {
-        success: true,
-        data: DEMO_PRICES.map(r => ({
-          countryId: r.countryId,
-          countryName: r.countryName,
-          count: r.count,
-          priceIdr: Math.max(140, Math.round((r[sv] || r.s1) * mult))
-        }))
-      };
-    }
-    if (act === "getNumber") {
-      const p = +payload.estimate_price || 1000;
-      if (state.bal < p) return { success: false, error: "Saldo tidak cukup" };
-      const dial = (getDialPrefix(payload.country) || "+62").replace(/\D/g, "");
-      const randPhone = dial + "85" + Math.floor(100000000 + Math.random() * 899999999);
-      const id = "DEMO-" + Date.now().toString().slice(-6);
-      state.bal -= p;
-      state._demoOtpAt = state._demoOtpAt || {};
-      state._demoOtpAt[id] = Date.now() + 4500;
-      return {
-        success: true,
-        data: { activation_id: id, phone: randPhone, price: p, wallet_balance: state.bal, expires_at: new Date(Date.now() + 1200000).toISOString() }
-      };
-    }
-    if (act === "getStatus") {
-      const due = state._demoOtpAt && state._demoOtpAt[payload.id];
-      if (due && Date.now() >= due) {
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        delete state._demoOtpAt[payload.id];
-        return { success: true, data: { status: "STATUS_OK", code } };
-      }
-      return { success: true, data: { status: "STATUS_WAIT_CODE" } };
-    }
-    if (act === "cancelActivation") {
-      const ref = +payload.price || 0;
-      state.bal += ref;
-      return { success: true, refunded: true, data: { wallet_balance: state.bal } };
-    }
-    if (act === "createDeposit") {
-      const amt = +payload.amount || 10000;
-      const svgQr = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="16" fill="#fff"/><rect x="20" y="20" width="50" height="50" rx="6" fill="none" stroke="#0a1224" stroke-width="10"/><rect x="35" y="35" width="20" height="20" fill="#007aff"/><rect x="130" y="20" width="50" height="50" rx="6" fill="none" stroke="#0a1224" stroke-width="10"/><rect x="145" y="35" width="20" height="20" fill="#007aff"/><rect x="20" y="130" width="50" height="50" rx="6" fill="none" stroke="#0a1224" stroke-width="10"/><rect x="35" y="145" width="20" height="20" fill="#007aff"/><rect x="90" y="30" width="16" height="16" fill="#0a1224"/><rect x="90" y="60" width="24" height="16" fill="#0a1224"/><rect x="85" y="90" width="30" height="30" rx="6" fill="#007aff"/><rect x="130" y="95" width="20" height="20" fill="#0a1224"/><rect x="95" y="135" width="20" height="40" fill="#0a1224"/><rect x="130" y="135" width="45" height="18" fill="#0a1224"/><rect x="145" y="162" width="30" height="16" fill="#007aff"/></svg>`)}`;
-      const trxId = "QRIS-DEMO-" + Date.now().toString().slice(-5);
-      state._demoDepAt = state._demoDepAt || {};
-      state._demoDepAt[trxId] = Date.now() + 6000;
-      return {
-        success: true,
-        data: { transaction_id: trxId, amount: amt, credit_amount: amt, pay_amount: amt, qr_image: svgQr, expires_at: new Date(Date.now() + 900000).toISOString() }
-      };
-    }
-    if (act === "checkDeposit") {
-      const due = state._demoDepAt && state._demoDepAt[payload.transaction_id];
-      if (due && Date.now() >= due) {
-        delete state._demoDepAt[payload.transaction_id];
-        const cr = +payload.credit_amount || 10000;
-        state.bal += cr;
-        return { success: true, data: { status: "paid", credited: cr, wallet: state.bal } };
-      }
-      return { success: true, data: { status: "pending" } };
-    }
-    if (act === "listMyOrders") return { success: true, data: [] };
-    if (act === "listMyDeposits") return { success: true, data: [], paidDepositTotal: 45000 };
-    return { success: true, data: {} };
-  }
-
+  /* ---------- Fetch Wrapper ---------- */
   async function requestApi(url, payload, authGuard = false) {
-    if (state.demo) return mockApi(url, payload);
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
@@ -3370,7 +3263,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
   let balBusy = false;
   async function refreshBalance() {
-    if ((!getToken() && !state.demo) || balBusy) return;
+    if (!getToken() || balBusy) return;
     balBusy = true;
     const res = await apiNokos("getBalance");
     balBusy = false;
@@ -3429,10 +3322,10 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     renderPrioProgress();
 
     const pill = $("#pBadgePill");
-    if (pill) pill.textContent = state.demo ? "Mode Pratinjau Demo" : "Akun aktif";
+    if (pill) pill.textContent = "Akun aktif";
 
     (async () => {
-      if ((!getToken() && !state.demo) || !(state.uid || state.user)) return;
+      if (!getToken() || !(state.uid || state.user)) return;
       try {
         const cfg = await apiNokos("getDepositConfig");
         if (cfg && cfg.success && cfg.data) {
@@ -3545,7 +3438,6 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
   $("#fAuth").onsubmit = async ev => {
     ev.preventDefault();
-    state.demo = false;
     const username = $("#aU").value.trim();
     const password = $("#aP").value;
     const errEl = $("#aE");
@@ -3609,52 +3501,6 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     toast(state.mode === "login" ? "Berhasil masuk" : "Akun berhasil dibuat");
   };
 
-  /* Demo Preview Button */
-  $("#bDemoPreview").onclick = () => {
-    state.demo = true;
-    closeAuthModal();
-    if (!state.hist.length) {
-      state.hist = [
-        {
-          activation_id: "DEMO-90124",
-          phone: "6285189204419",
-          price: 2030,
-          service: "wa",
-          serviceName: "WhatsApp",
-          countryId: 6,
-          countryName: "Indonesia",
-          status: "STATUS_OK",
-          code: "849201",
-          at: Date.now() - 3600 * 1000,
-          exp: Date.now() - 2400 * 1000
-        },
-        {
-          activation_id: "DEMO-90118",
-          phone: "639174401928",
-          price: 551,
-          service: "oa",
-          serviceName: "OpenAI",
-          countryId: 4,
-          countryName: "Philippines",
-          status: "STATUS_OK",
-          code: "410928",
-          at: Date.now() - 86400 * 1000,
-          exp: Date.now() - 85200 * 1000
-        }
-      ];
-    }
-    hydrateUser({
-      username: "MemberDemo",
-      id: "NR-8821",
-      balance: 25000,
-      phone: "6281234567890",
-      referralCode: "NOKO88"
-    });
-    enterApp();
-    loadBackendCatalog();
-    toast("Mode Pratinjau aktif — silakan coba semua fitur!");
-  };
-
   $("#bOutAsk").onclick = () => {
     $("#oNote").hidden = !getWaitingOrders().length;
     openSheet("sOut");
@@ -3662,10 +3508,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
   $("#bOut").onclick = async ev => {
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
-    if (!state.demo) {
-      try { await apiAuth("logout"); } catch {}
-    }
-    state.demo = false;
+    try { await apiAuth("logout"); } catch {}
     setToken("");
     try { localStorage.removeItem("nokstore_active_v1"); } catch {}
     state.hist = [];
@@ -3996,8 +3839,8 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     if (q) {
       list = list.filter(r => {
         const nm = getCountryName(r.countryId, r.countryName);
-        const dl = getDialPrefix(r.countryId);
-        const iso = (COUNTRY_MAP[r.countryId] && COUNTRY_MAP[r.countryId].i) || resolveIso(nm) || "";
+        const dl = getDialPrefix(r.countryId, getCountryName(r.countryId, r.countryName));
+        const iso = isoOf(nm, r.countryId);
         return `${nm} ${dl} ${dl.replace("+", "")} ${iso}`.toLowerCase().includes(q);
       });
     }
@@ -4008,9 +3851,20 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     return list;
   }
 
+  const countryKey = r => normKey(getCountryName(r.countryId, r.countryName)) || String(r.countryId);
+  function groupOffers(list) {
+    const map = new Map();
+    list.forEach(r => {
+      const k = countryKey(r);
+      if (!map.has(k)) map.set(k, { key: k, rows: [] });
+      map.get(k).rows.push(r);
+    });
+    return [...map.values()];
+  }
+
   function renderCountryOffers() {
     const out = $("#oList");
-    const list = getFilteredOffers();
+    const list = groupOffers(getFilteredOffers());
     $("#lMeta").textContent = state.loading
       ? "Memindai stok & harga operator…"
       : list.length
@@ -4029,22 +3883,30 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     }
 
     const lim = state.lim || 24;
-    out.innerHTML = list.slice(0, lim).map((r, idx) => {
+    out.innerHTML = list.slice(0, lim).map((g, idx) => {
+      const r = g.rows[0];
       const cid = r.countryId;
       const nm = getCountryName(cid, r.countryName);
-      const dl = getDialPrefix(cid);
+      const dl = getDialPrefix(cid, nm);
       const isBest = idx === 0 && state.sort === "price";
-      const isPicked = String(state.pickedId) === String(cid);
-      return `<div class="off g${isBest ? " best" : ""}${isPicked ? " nk-picked" : ""}" data-cid="${esc(cid)}">
+      const isPicked = g.rows.some(x => String(state.pickedId) === String(x.countryId));
+      const many = g.rows.length > 1;
+      const open = many && state.openKey === g.key;
+      const stock = g.rows.reduce((n, x) => n + Number(x.count), 0);
+      const min = Math.min(...g.rows.map(x => +x.priceIdr));
+      const buyBtn = x => `<button class="btn or" data-buy="${state.rows.indexOf(x)}">${icon("cart")}Beli</button>`;
+      return `<div class="off g${isBest ? " best" : ""}${isPicked ? " nk-picked" : ""}" data-cid="${esc(cid)}" data-key="${esc(g.key)}">
         ${renderFlag(nm, cid)}
         <div class="om">
           <div class="nm">${esc(nm)}${dl ? `<span class="dl">${esc(dl)}</span>` : ""}${isBest ? '<span class="bdg">Termurah</span>' : ""}<button class="fv${favCountries[cid] ? " on" : ""}" data-fav="${esc(cid)}" aria-label="Favorit">${icon("star")}</button></div>
-          <span class="stk">Stok ${Number(r.count).toLocaleString("id-ID")}</span>
+          <span class="stk">Stok ${stock.toLocaleString("id-ID")}</span>
         </div>
         <div class="ob">
-          <b>${rpFmt(r.priceIdr)}</b>
-          <button class="btn or" data-buy="${esc(cid)}">${icon("cart")}Beli</button>
+          <b>${many ? "<small>mulai </small>" : ""}${rpFmt(min)}</b>
+          ${many ? "" : buyBtn(r)}
         </div>
+        ${many ? `<button type="button" class="nk-more" data-open="${esc(g.key)}" aria-expanded="${open}">${open ? "Tutup pilihan ▴" : `Lihat ${g.rows.length} pilihan harga ▾`}</button>` : ""}
+        ${open ? `<div class="nk-opts">${g.rows.map(x => `<div class="nk-opt"><div><b>${rpFmt(x.priceIdr)}</b><small>Stok ${Number(x.count).toLocaleString("id-ID")}</small></div>${buyBtn(x)}</div>`).join("")}</div>` : ""}
       </div>`;
     }).join("") + (list.length > lim ? `<button class="btn blk" style="grid-column:1/-1" data-more>Tampilkan lebih banyak (${list.length - lim})</button>` : "");
   }
@@ -4060,7 +3922,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     }
     const price = +row.priceIdr;
     const nm = getCountryName(row.countryId, row.countryName);
-    const dl = getDialPrefix(row.countryId);
+    const dl = getDialPrefix(row.countryId, nm);
     const shortBy = Math.max(0, price - state.bal);
 
     state.pend = { id: row.countryId, price, name: nm };
@@ -4223,11 +4085,20 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     }
     state.server = b.dataset.sv;
     $$("#sgSv button[data-sv]").forEach(x => x.classList.toggle("on", x === b));
-    fetchPrices();
+    state.cn = {};
+    state.pref = {};
+    state.openKey = "";
+    loadBackendCatalog();
   };
   $("#oList").onclick = ev => {
     if (ev.target.closest("[data-more]")) { state.lim = (state.lim || 24) + 24; renderCountryOffers(); return; }
     if (ev.target.closest("#bRetry")) { fetchPrices(); return; }
+    const op = ev.target.closest("[data-open]");
+    if (op) {
+      state.openKey = state.openKey === op.dataset.open ? "" : op.dataset.open;
+      renderCountryOffers();
+      return;
+    }
     const fv = ev.target.closest("[data-fav]");
     if (fv) {
       const id = fv.dataset.fav;
@@ -4238,7 +4109,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     }
     const buy = ev.target.closest("[data-buy]");
     if (buy) {
-      const row = state.rows.find(r => String(r.countryId) === buy.dataset.buy);
+      const row = state.rows[+buy.dataset.buy];
       if (row) openBuyConfirm(row);
     }
   };
@@ -4294,7 +4165,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
       const hasCode = !!o.code;
       const valid = isStillValid(o);
       const id = esc(o.activation_id);
-      const dl = getDialPrefix(o.countryId);
+      const dl = getDialPrefix(o.countryId, getCountryName(o.countryId, o.countryName));
       const exp = orderExp(o);
       const badgeTxt = hasCode ? "Kode diterima" : valid ? (exp < Date.now() ? "Kedaluwarsa" : "Menunggu kode") : isWaiting(o) ? "Kedaluwarsa" : /CANCEL/.test(o.status || "") ? "Dibatalkan" : "Gagal";
 
@@ -4453,7 +4324,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
   async function fetchMyOrders() {
     const res = await apiNokos("listMyOrders", { limit: 50 });
-    if (res.success && Array.isArray(res.data) && (!state.demo || res.data.length)) {
+    if (res.success && Array.isArray(res.data)) {
       state.hist = res.data.map(o => ({
         activation_id: o.activationId || o.id,
         phone: o.phone || "",
@@ -4700,7 +4571,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
   let waSyncTried = false;
   async function ensureWaRegistered() {
     if (!state.wa) { openWaPrompt(); return; }
-    if (!state.srvWa && !waSyncTried && !state.demo) {
+    if (!state.srvWa && !waSyncTried) {
       waSyncTried = true;
       const res = await apiAuth("updatePhone", { phone: state.wa, whatsapp: state.wa });
       if (res.success) saveLocalWa(state.wa, true);
@@ -4717,12 +4588,6 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
       return;
     }
     err.hidden = true;
-    if (state.demo) {
-      saveLocalWa(clean, true);
-      closeSheet("sWa");
-      toast("Nomor WhatsApp tersimpan");
-      return;
-    }
     const btn = $("#wGo");
     btn.disabled = true;
     const res = await apiAuth("updatePhone", { phone: clean, whatsapp: clean });
@@ -4799,7 +4664,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
   let lastDepCheck = 0;
   async function checkPendingDeposits(force = false) {
-    if ((!getToken() && !state.demo) || (!force && Date.now() - lastDepCheck < 15000)) return;
+    if (!getToken() || (!force && Date.now() - lastDepCheck < 15000)) return;
     lastDepCheck = Date.now();
     const list = state.dep.filter(d => d.status === "pending" || (d.status === "expired" && !d.chk && Date.now() - (d.exp || 0) < 604800000)).slice(0, 6);
     let changed = false;
@@ -4858,9 +4723,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     $("#bQris").hidden = true;
     $("#qImg").style.opacity = "1";
     $("#qImg").src = activeQris.qr_image || activeQris.qris_url || "";
-    $("#qH").textContent = state.demo
-      ? "Mode Demo: simulasi lunas otomatis dalam 6 detik…"
-      : "Scan QRIS · menunggu pembayaran…";
+    $("#qH").textContent = "Scan QRIS · menunggu pembayaran…";
 
     const tick = () => {
       const rem = activeQris ? activeQris.exp - Date.now() : 0;
@@ -5216,9 +5079,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     if (!msg) { toast("Tuliskan detail kendala / pesan laporan", true); $("#rMsg").focus(); return; }
     const btn = $("#bRepGo");
     btn.disabled = true;
-    const res = state.demo
-      ? { success: true }
-      : await apiNokos("createReport", { whatsapp: waClean, phone: waClean, message: msg, username: state.user });
+    const res = await apiNokos("createReport", { whatsapp: waClean, phone: waClean, message: msg, username: state.user });
     btn.disabled = false;
     if (res && res.success) {
       closeSheet("sRep");
@@ -5718,7 +5579,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
   }, 1000);
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && (getToken() || state.demo)) {
+    if (!document.hidden && getToken()) {
       checkPendingDeposits();
       pollOtpStatus();
     }
