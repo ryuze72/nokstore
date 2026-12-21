@@ -1,17 +1,40 @@
 /**
- * Pilih supplier nomor: Nokos Pusat (provider_1) jika key ada, else nokos.co.id.
+ * Pilih supplier nomor:
+ * 1) SMSCode.gg jika SMSCODE_API_TOKEN ada
+ * 2) Nokos Pusat jika key ada
+ * 3) nokos.co.id
  */
 import * as nokos from "./nokos";
 import * as pusat from "./nokospusat";
+import * as smscode from "./smscode";
+
+export type SupplierKind = "smscode" | "pusat" | "coid";
+
+export function activeSupplier(): SupplierKind {
+  if (process.env.NOKOS_SUPPLIER === "coid") return "coid";
+  if (process.env.NOKOS_SUPPLIER === "pusat") {
+    return pusat.isConfigured() ? "pusat" : "coid";
+  }
+  if (process.env.NOKOS_SUPPLIER === "smscode" || smscode.isConfigured()) {
+    return smscode.isConfigured() ? "smscode" : "coid";
+  }
+  if (pusat.isConfigured()) return "pusat";
+  return "coid";
+}
 
 export function usePusat(): boolean {
-  if (process.env.NOKOS_SUPPLIER === "coid") return false;
-  if (process.env.NOKOS_SUPPLIER === "pusat") return pusat.isConfigured();
-  // default: pakai pusat kalau key ada
-  return pusat.isConfigured();
+  return activeSupplier() === "pusat";
+}
+
+export function useSmscode(): boolean {
+  return activeSupplier() === "smscode";
 }
 
 export async function supplierBalance() {
+  if (useSmscode()) {
+    const r = await smscode.getBalance();
+    return { ...r, supplier: "smscode" as const };
+  }
   if (usePusat()) {
     const r = await pusat.getBalance();
     return { ...r, supplier: "pusat" as const };
@@ -21,6 +44,10 @@ export async function supplierBalance() {
 }
 
 export async function supplierServices() {
+  if (useSmscode()) {
+    const r = await smscode.getServices();
+    return { ...r, supplier: "smscode" as const };
+  }
   if (usePusat()) {
     const r = await pusat.getServices();
     if (!r.success) return r;
@@ -35,8 +62,11 @@ export async function supplierServices() {
 }
 
 export async function supplierCountries() {
+  if (useSmscode()) {
+    const r = await smscode.getCountries();
+    return { ...r, supplier: "smscode" as const };
+  }
   if (usePusat()) {
-    // Default: negara dari WA Indonesia katalog; fallback list ID only
     const svcs = await pusat.getServices();
     const wa =
       (svcs.data || []).find((s) => /whatsapp/i.test(s.name) || /wa/i.test(s.code)) ||
@@ -69,6 +99,10 @@ export async function supplierPrices(
   country?: number,
   _server?: "s1" | "s2"
 ) {
+  if (useSmscode()) {
+    const r = await smscode.getPrices(service, country);
+    return { ...r, supplier: "smscode" as const };
+  }
   if (usePusat()) {
     const serviceId = String(service || "");
     if (!serviceId) return { success: false, error: "service wajib" };
@@ -110,7 +144,21 @@ export async function supplierGetNumber(opts: {
   idempotencyKey?: string;
   providerId?: string;
   quotedPrice?: number;
+  estimatePrice?: number;
+  catalogProductId?: number;
+  maxPrice?: number;
 }) {
+  if (useSmscode()) {
+    return smscode.getNumber({
+      service: opts.service,
+      country: opts.country,
+      idempotencyKey: opts.idempotencyKey,
+      estimatePrice: opts.estimatePrice || opts.quotedPrice,
+      maxPrice: opts.maxPrice || opts.estimatePrice || opts.quotedPrice,
+      catalogProductId: opts.catalogProductId,
+      providerId: opts.providerId,
+    });
+  }
   if (usePusat()) {
     const order = await pusat.createOrder({
       serviceId: opts.service,
@@ -140,8 +188,10 @@ export async function supplierGetNumber(opts: {
 }
 
 export async function supplierGetStatus(id: string | number) {
+  if (useSmscode()) {
+    return smscode.getStatus(id);
+  }
   if (usePusat() || String(id).startsWith("order_") || String(id).startsWith("cm")) {
-    // ID pusat biasanya string panjang; tetap coba pusat dulu jika configured
     if (pusat.isConfigured()) {
       const r = await pusat.getOrder(String(id));
       if (r.success && r.data) {
@@ -156,7 +206,6 @@ export async function supplierGetStatus(id: string | number) {
           },
         };
       }
-      // fallback ke coid jika gagal dan id numerik
       if (!/^\d+$/.test(String(id))) {
         return { success: false, error: r.error || "Gagal status Pusat" };
       }
@@ -166,6 +215,9 @@ export async function supplierGetStatus(id: string | number) {
 }
 
 export async function supplierCancel(id: string | number) {
+  if (useSmscode()) {
+    return smscode.cancelActivation(id);
+  }
   if (pusat.isConfigured() && !/^\d+$/.test(String(id))) {
     return pusat.cancelOrder(String(id));
   }
