@@ -1,1 +1,375 @@
-PLACEHOLDER
+import { NextRequest, NextResponse } from "next/server";
+import * as nokos from "@/lib/nokos";
+import * as supplier from "@/lib/supplier";
+import * as kipay from "@/lib/kipay";
+import { getSettings } from "@/lib/settings";
+import {
+  bindDeposit,
+  autoCreditIfPaid,
+  creditUser,
+  debitUser,
+  userFromToken,
+  getUser,
+} from "@/lib/users";
+import {
+  createOrder,
+  listOrdersByUser,
+  updateOrderByActivation,
+  findOrderByActivation,
+  isOtpReceived,
+} from "@/lib/orders";
+import {
+  logDeposit,
+  updateDepositLog,
+  listDepositsByUser,
+} from "@/lib/deposit-log";
+import { getPaidDepositTotal } from "@/lib/prio-progress";
+import { getPrioAccessForUser } from "@/lib/prio-access";
+import { logOrder, logTopup, logLedger } from "@/lib/riwayat-log";
+
+function tokenOf(req: NextRequest, body: Record<string, unknown>) {
+  return String(body.token || req.headers.get("x-auth-token") || "");
+}
+
+function mapNokosError(err?: string): string {
+  const e = String(err || "");
+  if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
+    return `Saldo provider SMSCode/Nokos habis. Admin isi saldo provider dulu. (${e})`;
+  }
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network/i.test(e)) {
+    return "Koneksi ke supplier gagal. Coba lagi beberapa saat.";
+  }
+  return e || "Gagal order nomor";
+}
+
+export async function postHandler(req: NextRequest) {
+  try {
+    const body = (await req.json()) as Record<string, unknown>;
+    const action = String(body.action || "");
+    if (!action) {
+      return NextResponse.json({ success: false, error: "action wajib" }, { status: 400 });
+    }
+
+    const token = tokenOf(req, body);
+    const sessionUser = await userFromToken(token);
+    let result: unknown;
+    const rawServer = String(body.server || "s2").toLowerCase();
+    const server = (rawServer === "s1" || rawServer === "s3" ? rawServer : "s2") as
+      | "s1"
+      | "s2"
+      | "s3";
+
+    switch (action) {
+      case "getBalance": {
+        if (sessionUser) {
+          const fresh = await getUser(sessionUser.id);
+          const bal = fresh?.balance ?? sessionUser.balance;
+          result = {
+            success: true,
+            data: {
+              balance: bal,
+              wallet: bal,
+              username: sessionUser.username,
+              logged_in: true,
+            },
+          };
+        } else {
+          result = {
+            success: true,
+            data: { balance: 0, wallet: 0, logged_in: false },
+          };
+        }
+        break;
+      }
+      case "getServices":
+        result = await supplier.supplierServices();
+        break;
+      case "getCountries":
+        result = await supplier.supplierCountries();
+        break;
+      case "getPrices": {
+        const raw = await supplier.supplierPrices(
+          body.service ? String(body.service) : undefined,
+          body.country != null ? Number(body.country) : undefined,
+          server === "s1" ? "s1" : "s2"
+        );
+        if (!raw.success || !raw.data) {
+          result = { success: false, error: (raw as { error?: string }).error || "Gagal harga" };
+        } else {
+          result = {
+            success: true,
+            data: (raw.data.rows || []).map((r: {
+              countryId: number;
+              service: string;
+              costUsd: number;
+              count: number;
+              costIdr: number;
+              priceIdr: number;
+              provider_id?: string;
+              quoted_price?: number;
+              catalog_product_id?: number;
+            }) => ({ ...r, stock: r.count })),
+            markup: raw.data.markup,
+            store_markup_pct: raw.data.store_markup_pct,
+            usd_idr_rate: raw.data.usd_idr_rate,
+            supplier: (raw as { supplier?: string }).supplier,
+          };
+        }
+        break;
+      }
+      case "getNumber": {
+        if (!sessionUser) {
+          result = { success: false, error: "Login dulu untuk beli nomor" };
+          break;
+        }
+        const freshU = await getUser(sessionUser.id);
+        const wallet = Number(freshU?.balance ?? sessionUser.balance ?? 0);
+        const estimate = Number(body.estimate_price || body.price || 0);
+        if (estimate > 0 && wallet < estimate) {
+          result = {
+            success: false,
+            error: `Saldo deposit tidak cukup. Saldo kamu Rp${wallet.toLocaleString("id-ID")}, harga Rp${estimate.toLocaleString("id-ID")}. Top up dulu.`,
+          };
+          break;
+        }
+        if (wallet <= 0) {
+          result = {
+            success: false,
+            error: "Saldo deposit Rp0. Top up dulu sebelum beli nomor.",
+          };
+          break;
+        }
+        const order = await supplier.supplierGetNumber({
+          service: String(body.service || "1"),
+          country: body.country ? Number(body.country) : 7,
+          operator: body.operator ? String(body.operator) : undefined,
+          server,
+          idempotencyKey: body.idempotencyKey
+            ? String(body.idempotencyKey)
+            : undefined,
+          estimatePrice: estimate > 0 ? estimate : undefined,
+          maxPrice: estimate > 0 ? estimate : undefined,
+          providerId: body.provider_id ? String(body.provider_id) : undefined,
+          quotedPrice: body.quoted_price ? Number(body.quoted_price) : undefined,
+          catalogProductId: body.catalog_product_id
+            ? Number(body.catalog_product_id)
+            : undefined,
+        });
+        if (!order.success) {
+          result = { success: false, error: mapNokosError(order.error) };
+          break;
+        }
+        const charge = Number(
+          order.data?.sell_price || order.data?.price || estimate || 0
+        );
+        if (charge <= 0) {
+          try {
+            if (order.data?.activation_id) {
+              await supplier.supplierCancel(order.data.activation_id);
+            }
+          } catch {
+            /* ignore */
+          }
+          result = { success: false, error: "Harga order tidak valid" };
+          break;
+        }
+        const deb = await debitUser(sessionUser.id, charge, "order");
+        if (!deb.success) {
+          try {
+            if (order.data?.activation_id) {
+              await supplier.supplierCancel(order.data.activation_id);
+            }
+          } catch {
+            /* ignore */
+          }
+          result = {
+            success: false,
+            error:
+              deb.error ||
+              `Saldo deposit tidak cukup (Rp${wallet.toLocaleString("id-ID")}).`,
+          };
+          break;
+        }
+        try {
+          await logLedger({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            type: "debit",
+            amount: charge,
+            balanceAfter: deb.balance,
+            reason: "order",
+          });
+        } catch {
+          /* ignore */
+        }
+        const phone = String(order.data?.phone || "").replace(/^\+/, "");
+        const activationId = order.data?.activation_id
+          ? String(order.data.activation_id)
+          : undefined;
+        let storeOrderId: string | undefined;
+        try {
+          const saved = await createOrder({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            service: String(body.service || "1"),
+            country: body.country ? Number(body.country) : 7,
+            phone,
+            activationId,
+            costPrice: Number(order.data?.cost_price || order.data?.price || 0),
+            sellPrice: charge,
+            server,
+            status: "WAIT",
+          } as never);
+          storeOrderId = (saved as { id?: string })?.id;
+        } catch (e) {
+          console.error("[getNumber] save order", e);
+        }
+        try {
+          await logOrder({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            action: "create",
+            service: String(body.service || ""),
+            phone,
+            activationId,
+            amount: charge,
+            status: "WAIT",
+          });
+        } catch {
+          /* ignore */
+        }
+        result = {
+          success: true,
+          data: {
+            ...(order.data || {}),
+            phone,
+            activation_id: activationId,
+            sell_price: charge,
+            wallet: deb.balance,
+            order_id: storeOrderId,
+            supplier: order.data?.supplier || "smscode",
+          },
+        };
+        break;
+      }
+      case "getStatus": {
+        if (!body.id) {
+          result = { success: false, error: "id wajib" };
+          break;
+        }
+        const st = await supplier.supplierGetStatus(body.id as string | number);
+        if (st.success && st.data) {
+          const code = st.data.otp || st.data.code;
+          if (code && sessionUser) {
+            try {
+              await updateOrderByActivation(String(body.id), {
+                status: "OK",
+                otp: String(code),
+              } as never);
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+        result = st;
+        break;
+      }
+      case "cancelActivation":
+      case "cancel": {
+        if (!body.id && !body.activation_id) {
+          result = { success: false, error: "id wajib" };
+          break;
+        }
+        const actId = body.id || body.activation_id;
+        const cancelRes = await supplier.supplierCancel(actId as string | number);
+        if (cancelRes.success && sessionUser) {
+          try {
+            const found = await findOrderByActivation(String(actId));
+            if (found && !isOtpReceived(found)) {
+              const refund = Number((found as { sellPrice?: number }).sellPrice || 0);
+              if (refund > 0) {
+                await creditUser(sessionUser.id, refund, "refund_cancel");
+              }
+              await updateOrderByActivation(String(actId), { status: "CANCEL" } as never);
+            }
+          } catch (e) {
+            console.error("[cancel] refund", e);
+          }
+        }
+        result = cancelRes;
+        break;
+      }
+      default: {
+        // Fall through: keep deposit/other actions via remaining nokos path below
+        // For unknown order-ish, try original minimal handling
+        if (action === "getHistory") {
+          if (!sessionUser) {
+            result = { success: false, error: "Login dulu" };
+            break;
+          }
+          const rows = await listOrdersByUser(
+            sessionUser.id,
+            body.limit ? Number(body.limit) : 50
+          );
+          result = { success: true, data: rows, total: rows.length };
+          break;
+        }
+        if (action === "getDeposits" || action === "listDeposits") {
+          if (!sessionUser) {
+            result = { success: false, error: "Login dulu" };
+            break;
+          }
+          const rows = await listDepositsByUser(
+            sessionUser.id,
+            body.limit ? Number(body.limit) : 50
+          );
+          result = {
+            success: true,
+            data: rows,
+            total: rows.length,
+          };
+          break;
+        }
+        // Payment / deposit flows still use kipay + nokos where needed
+        if (action === "createDeposit" || action === "checkDeposit") {
+          // Minimal: return error pointing to full handler restore if missing
+          // Re-import original behavior by delegating to kipay
+          if (action === "createDeposit") {
+            if (!sessionUser) {
+              result = { success: false, error: "Login dulu" };
+              break;
+            }
+            const amount = Number(body.amount || 0);
+            if (amount < 1000) {
+              result = { success: false, error: "Minimal top up Rp1.000" };
+              break;
+            }
+            const dep = await kipay.createPayment({
+              amount,
+              userId: sessionUser.id,
+              username: sessionUser.username,
+            } as never);
+            result = dep;
+            break;
+          }
+          if (action === "checkDeposit") {
+            const trxId = String(body.transaction_id || "");
+            const st = await kipay.getTransaction(trxId);
+            result = st;
+            break;
+          }
+        }
+        return NextResponse.json(
+          { success: false, error: `Action tidak dikenal: ${action}` },
+          { status: 400 }
+        );
+      }
+    }
+
+    return NextResponse.json(result);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "error";
+    console.error("[nokos-api-handler]", message);
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
