@@ -1,17 +1,27 @@
-/* Admin hotfix + session cookie restore + Face ID loader + prio price + OTP login */
+/* Admin hotfix + redesign + session restore + loaders */
 (function () {
-  function load(src) {
-    if (document.querySelector('script[src="' + src + '"]')) return;
-    var s = document.createElement("script");
-    s.src = src;
-    s.defer = true;
-    document.head.appendChild(s);
+  function load(src, attrs) {
+    if (document.querySelector('[data-nx-src="' + src + '"]') || document.querySelector('script[src="' + src + '"], link[href="' + src + '"]')) return;
+    attrs = attrs || {};
+    var el;
+    if (attrs.rel === "stylesheet" || /\.css($|\?)/.test(src)) {
+      el = document.createElement("link");
+      el.rel = "stylesheet";
+      el.href = src;
+    } else {
+      el = document.createElement("script");
+      el.src = src;
+      el.defer = true;
+    }
+    el.setAttribute("data-nx-src", src);
+    document.head.appendChild(el);
   }
+
+  load("/admin-console-redesign.css", { rel: "stylesheet" });
   load("/admin-faceid.js");
   load("/admin-prio-price.js");
   load("/admin-otp-login.js");
 
-  /** Restore app UI when httpOnly session cookie still valid (reload / new tab) */
   async function restoreSessionFromCookie() {
     try {
       var r = await fetch("/api/admin/session", {
@@ -29,7 +39,6 @@
       if (login) login.style.display = "none";
       if (app) app.style.display = "flex";
 
-      // Keep a soft marker so legacy checks pass; real auth is cookie
       try {
         if (!localStorage.getItem("nx_admin_token")) {
           localStorage.setItem("nx_admin_token", "cookie-session");
@@ -37,7 +46,6 @@
         }
       } catch (e) {}
 
-      // Soft-refresh dashboard data if available
       try {
         if (typeof window.boot === "function") window.boot();
       } catch (e) {}
@@ -47,7 +55,6 @@
     }
   }
 
-  // Run early and again after main console script finishes
   restoreSessionFromCookie();
   setTimeout(restoreSessionFromCookie, 400);
   setTimeout(restoreSessionFromCookie, 1200);

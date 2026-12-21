@@ -1,0 +1,288 @@
+/* NokosReceh Admin — premium redesign overlay */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Outfit:wght@600;700;800&display=swap");
+
+:root {
+  --font: "DM Sans", Inter, system-ui, sans-serif !important;
+  --disp: "Outfit", "Plus Jakarta Sans", var(--font) !important;
+  --bg: #f3f1fb !important;
+  --surface: rgba(255, 255, 255, 0.82) !important;
+  --surface2: #faf9ff !important;
+  --surface3: #eeeafc !important;
+  --card: rgba(255, 255, 255, 0.9) !important;
+  --border: rgba(90, 70, 160, 0.12) !important;
+  --line: rgba(90, 70, 160, 0.12) !important;
+  --ink: #120d28 !important;
+  --muted: #5c5678 !important;
+  --subtle: #8b85a8 !important;
+  --brand: #6d3ef5 !important;
+  --soft: rgba(109, 62, 245, 0.1) !important;
+  --soft2: rgba(109, 62, 245, 0.18) !important;
+  --accent: #ff7a2e !important;
+  --accentbg: rgba(255, 122, 46, 0.14) !important;
+  --grad: linear-gradient(135deg, #8b5cf6 0%, #5b21e8 55%, #4c1d95 100%) !important;
+  --grad2: linear-gradient(135deg, #ff9f4a, #ff6b1a) !important;
+  --sh1: 0 1px 2px rgba(40, 20, 80, 0.04), 0 8px 24px -12px rgba(60, 30, 120, 0.12) !important;
+  --sh2: 0 12px 40px -16px rgba(50, 30, 120, 0.28) !important;
+  --sh3: 0 28px 64px -24px rgba(50, 30, 120, 0.35) !important;
+  --r: 16px !important;
+  --rl: 22px !important;
+}
+
+html.dark {
+  --bg: #080614 !important;
+  --surface: rgba(22, 18, 42, 0.88) !important;
+  --surface2: #1a1632 !important;
+  --surface3: #221d40 !important;
+  --card: rgba(24, 20, 46, 0.92) !important;
+  --border: rgba(160, 140, 255, 0.12) !important;
+  --line: rgba(160, 140, 255, 0.12) !important;
+  --ink: #f4f1ff !important;
+  --muted: #a9a3c9 !important;
+  --subtle: #7c769e !important;
+  --brand: #b49cff !important;
+  --soft: rgba(180, 156, 255, 0.12) !important;
+  --soft2: rgba(180, 156, 255, 0.22) !important;
+  --accent: #ff9a52 !important;
+  --accentbg: rgba(255, 154, 82, 0.16) !important;
+  --sh1: 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 32px -12px rgba(0, 0, 0, 0.55) !important;
+  --sh2: 0 16px 48px -16px rgba(0, 0, 0, 0.65) !important;
+}
+
+body {
+  font-family: var(--font) !important;
+  letter-spacing: -0.01em;
+}
+
+body::before {
+  background:
+    radial-gradient(60% 42% at 0% -5%, rgba(109, 62, 245, 0.22), transparent 70%),
+    radial-gradient(50% 36% at 100% 0%, rgba(255, 122, 46, 0.14), transparent 68%),
+    radial-gradient(40% 30% at 70% 100%, rgba(109, 62, 245, 0.08), transparent 70%) !important;
+}
+
+html.dark body::before {
+  background:
+    radial-gradient(55% 40% at 0% 0%, rgba(139, 92, 246, 0.28), transparent 70%),
+    radial-gradient(45% 35% at 100% 0%, rgba(255, 122, 46, 0.12), transparent 65%),
+    radial-gradient(50% 40% at 50% 100%, rgba(76, 29, 149, 0.2), transparent 70%) !important;
+}
+
+/* Sidebar */
+.side {
+  width: 268px !important;
+  padding: 18px 12px 14px !important;
+  background: color-mix(in srgb, var(--surface) 92%, transparent) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+  backdrop-filter: blur(20px) saturate(160%) !important;
+  border-right: 1px solid var(--border) !important;
+  box-shadow: 4px 0 32px -20px rgba(40, 20, 90, 0.2) !important;
+}
+
+.brand b {
+  font-family: var(--disp) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.045em !important;
+}
+
+.nitem {
+  border-radius: 14px !important;
+  min-height: 44px !important;
+  transition: background 0.2s, color 0.2s, transform 0.15s !important;
+}
+
+.nitem:hover {
+  transform: translateX(2px);
+}
+
+.nitem.active {
+  background: var(--soft2) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent);
+}
+
+.nitem.active .nic {
+  box-shadow: 0 8px 18px -8px rgba(91, 47, 224, 0.85) !important;
+}
+
+/* Topbar */
+.topbar {
+  background: color-mix(in srgb, var(--bg) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(170%) !important;
+  backdrop-filter: blur(18px) saturate(170%) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.topbar h1,
+.tbrow h1 {
+  font-family: var(--disp) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em !important;
+}
+
+/* Stats */
+.stat {
+  padding: 18px 18px !important;
+  border-radius: 20px !important;
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--sh1) !important;
+  overflow: hidden;
+}
+
+.stat::after {
+  content: "";
+  position: absolute;
+  inset: auto -20% -40% auto;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--a, var(--brand)) 18%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.stat .sic {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 15px !important;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--a, var(--brand)) 50%, transparent);
+}
+
+.stat .val {
+  font-family: var(--disp) !important;
+  font-weight: 800 !important;
+  font-size: 25px !important;
+  letter-spacing: -0.05em !important;
+}
+
+.stat[data-sub]:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: var(--sh2) !important;
+  border-color: color-mix(in srgb, var(--a, var(--brand)) 45%, var(--border)) !important;
+}
+
+/* Cards */
+.card {
+  padding: 22px 22px !important;
+  border-radius: 22px !important;
+  background: var(--card) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--sh1) !important;
+}
+
+.card > h2,
+.ch h2 {
+  font-family: var(--disp) !important;
+  font-weight: 750 !important;
+  letter-spacing: -0.03em !important;
+}
+
+/* Buttons */
+.btn {
+  border-radius: 999px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em !important;
+  transition: transform 0.15s, filter 0.15s, box-shadow 0.15s !important;
+}
+
+.btn.p {
+  background: var(--grad) !important;
+  box-shadow: 0 12px 28px -12px rgba(91, 47, 224, 0.9) !important;
+}
+
+.btn.p:hover {
+  filter: brightness(1.08) !important;
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: scale(0.97) !important;
+}
+
+/* Tables */
+.ac-table,
+table.data,
+.table,
+.content table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.content table th {
+  font-size: 12px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--subtle) !important;
+  font-weight: 700 !important;
+}
+
+.content table tr:hover td {
+  background: var(--soft) !important;
+}
+
+/* Badges */
+.badge {
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  padding: 4px 10px !important;
+}
+
+/* Alerts */
+.alert,
+.err {
+  border-radius: 14px !important;
+}
+
+/* Login card polish */
+.lcard {
+  padding: 8px;
+}
+
+.lcard h1 {
+  font-family: var(--disp) !important;
+  letter-spacing: -0.045em !important;
+}
+
+.lhero {
+  background:
+    radial-gradient(70% 55% at 90% 0%, rgba(255, 138, 42, 0.35), transparent 65%),
+    radial-gradient(80% 60% at 0% 100%, rgba(139, 92, 246, 0.55), transparent 70%),
+    linear-gradient(155deg, #4c1d95, #1e0b4a 75%) !important;
+}
+
+/* Mobile dock */
+.dock {
+  -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+  backdrop-filter: blur(18px) saturate(160%) !important;
+  border-radius: 22px 22px 0 0 !important;
+  box-shadow: 0 -12px 40px -16px rgba(30, 15, 70, 0.35) !important;
+}
+
+/* Main content spacing */
+.main,
+.mainwrap .main {
+  padding-bottom: calc(28px + var(--sb, 0px)) !important;
+}
+
+/* Scrollbar subtle */
+.side::-webkit-scrollbar {
+  width: 6px;
+}
+.side::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--brand) 35%, transparent);
+  border-radius: 99px;
+}
+
+/* Sheet / modal */
+.sheet,
+.modal {
+  border-radius: 22px 22px 0 0 !important;
+  box-shadow: var(--sh3) !important;
+}
+
+/* Toast */
+.toast {
+  border-radius: 14px !important;
+  box-shadow: var(--sh2) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
