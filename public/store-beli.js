@@ -1,12 +1,13 @@
 /**
- * NokStore Beli — gabung negara + expand tiers (SMSCode live)
+ * NokStore Beli — 1 negara = 1 kartu (expand tiers) + emoji flag SMSCode
+ * Override full #oList agar tidak numpuk kartu Indonesia
  */
 (function () {
-  if (window.__nok_beli_v2) return;
-  window.__nok_beli_v2 = true;
+  if (window.__nok_beli_v3) return;
+  window.__nok_beli_v3 = true;
 
   var expandedId = null;
-  var lim = 24;
+  var lim = 30;
   var lastSig = "";
   var rendering = false;
 
@@ -22,6 +23,20 @@
   }
   function rp(n) {
     return "Rp" + Number(n || 0).toLocaleString("id-ID");
+  }
+
+  // Fix legacy COUNTRY_MAP: SMSCode id 7 = Indonesia (bukan Malaysia)
+  function patchCountryMap() {
+    try {
+      if (window.COUNTRY_MAP && window.COUNTRY_MAP[7]) {
+        window.COUNTRY_MAP[7] = { i: "ID", d: "+62", n: "Indonesia" };
+      }
+      // also state.cn
+      if (window.state && window.state.cn) {
+        window.state.cn[7] = "Indonesia";
+        if (window.state.pref) window.state.pref[7] = "+62";
+      }
+    } catch (e) {}
   }
 
   function groupRows(rows) {
@@ -43,7 +58,20 @@
       if (r.countryName) g.countryName = r.countryName;
       if (r.emoji) g.emoji = r.emoji;
       if (r.dial) g.dial = r.dial;
-      g.tiers.push(r);
+      // dedupe same price
+      var exists = g.tiers.some(function (t) {
+        return Number(t.priceIdr) === Number(r.priceIdr);
+      });
+      if (!exists) g.tiers.push(r);
+      else {
+        g.tiers.forEach(function (t) {
+          if (Number(t.priceIdr) === Number(r.priceIdr) && Number(r.count) > Number(t.count)) {
+            t.count = r.count;
+            t.provider_id = r.provider_id || t.provider_id;
+            t.catalog_product_id = r.catalog_product_id || t.catalog_product_id;
+          }
+        });
+      }
       g.totalStock += Number(r.count || 0);
       if (Number(r.count) > 0) {
         g.minPriceIdr = Math.min(g.minPriceIdr, Number(r.priceIdr || 0));
@@ -51,11 +79,21 @@
     });
     return Object.keys(map).map(function (k) {
       var g = map[k];
+      // Indonesia name/flag safety
+      if (Number(g.countryId) === 7) {
+        g.countryName = "Indonesia";
+        g.dial = g.dial || "+62";
+        g.emoji = g.emoji || "🇮🇩";
+      }
       g.tiers.sort(function (a, b) {
         return Number(a.priceIdr) - Number(b.priceIdr);
       });
       if (!isFinite(g.minPriceIdr))
         g.minPriceIdr = g.tiers[0] ? Number(g.tiers[0].priceIdr) : 0;
+      // recompute stock from tiers only (avoid double-count on dedupe)
+      g.totalStock = g.tiers.reduce(function (s, t) {
+        return s + Number(t.count || 0);
+      }, 0);
       g.soldOut = g.totalStock <= 0;
       g.tierCount = g.tiers.length;
       return g;
@@ -67,17 +105,6 @@
     var q = String(S.q || "").toLowerCase().trim();
     var list = groups.slice();
 
-    if (S.reg && S.reg !== "all") {
-      list = list.filter(function (g) {
-        try {
-          if (typeof window.getCountryRegion === "function") {
-            return window.getCountryRegion(g.countryId, g.countryName) === S.reg;
-          }
-        } catch (e) {}
-        return true;
-      });
-    }
-
     if (q) {
       list = list.filter(function (g) {
         return (
@@ -88,7 +115,7 @@
       });
     }
 
-    var fav = S.favCountries || window.favCountries || {};
+    var fav = window.favCountries || (S && S.favCountries) || {};
     if (S.favOnly) {
       list = list.filter(function (g) {
         return fav[g.countryId] || fav[String(g.countryId)];
@@ -119,7 +146,7 @@
     if (!S) return;
     if (document.body.classList.contains("mnt-on")) {
       if (typeof window.toast === "function")
-        window.toast("Toko sedang maintenance. Fitur beli sementara ditutup.", true);
+        window.toast("Toko sedang maintenance.", true);
       return;
     }
     var price = Number(row.priceIdr || 0);
@@ -140,9 +167,9 @@
     };
 
     var providerLabel =
-      { s1: "Provider Express", s2: "Provider Hemat", s3: "Prioritas" }[S.server] ||
-      S.server ||
-      "SMSCode";
+      { s1: "Provider Express (≥Rp2.101)", s2: "Provider Hemat (≤Rp2.100)", s3: "Prioritas" }[
+        S.server
+      ] || "SMSCode";
 
     var details = [
       ["Layanan", (S.svc && S.svc.name) || "—"],
@@ -175,7 +202,7 @@
         topAmt +
         '">Saldo kurang ' +
         rp(shortBy) +
-        " — Top Up QRIS " +
+        " — Top Up " +
         rp(topAmt) +
         "</button>";
     }
@@ -185,7 +212,6 @@
     var go = $("#bGo");
     if (go) go.disabled = shortBy > 0;
 
-    // open sheet sBuy
     try {
       if (typeof window.openSheet === "function") window.openSheet("sBuy");
       else {
@@ -205,29 +231,22 @@
     var S = window.state;
     if (!S) return;
     if (S.loading) return;
+    if (!S.rows || !S.rows.length) return;
 
     rendering = true;
     try {
-      var groups = filterGroups(groupRows(S.rows || []));
+      patchCountryMap();
+      var groups = filterGroups(groupRows(S.rows));
       var meta = $("#lMeta");
       if (meta) {
         meta.textContent = groups.length
           ? groups.length + " negara · " + ((S.svc && S.svc.name) || "")
-          : S.fail
-            ? "Gagal memuat"
-            : "Tidak ada hasil filter";
+          : "Tidak ada hasil filter";
       }
 
-      if (S.fail && !groups.length) {
-        out.innerHTML =
-          '<div class="emp" style="padding:28px 16px;text-align:center"><b>Gagal memuat katalog</b><br><small>' +
-          esc(S.fail) +
-          '</small><br><button class="btn p" id="bRetry" style="margin-top:12px">Coba lagi</button></div>';
-        return;
-      }
       if (!groups.length) {
         out.innerHTML =
-          '<div class="emp" style="padding:28px 16px;text-align:center"><b>Tidak ada negara yang cocok</b><br><small>Coba ganti kawasan, pencarian, atau filter harga.</small></div>';
+          '<div class="emp" style="padding:28px 16px;text-align:center"><b>Tidak ada negara yang cocok</b><br><small>Coba ganti filter atau provider (Hemat/Express).</small></div>';
         return;
       }
 
@@ -235,6 +254,7 @@
       var html = slice
         .map(function (g) {
           var open = String(expandedId) === String(g.countryId);
+          var emoji = g.emoji || (Number(g.countryId) === 7 ? "🇮🇩" : "🌐");
           var stockLabel = g.soldOut
             ? '<span class="nk-badge-habis">Habis</span>'
             : '<span class="nk-stock">' +
@@ -246,13 +266,10 @@
           if (!tierN) tierN = g.tiers.length;
 
           var head =
-            '<button type="button" class="nk-co-head' +
-            (g.soldOut ? " sold" : "") +
-            (open ? " open" : "") +
-            '" data-toggle-cid="' +
+            '<button type="button" class="nk-co-head" data-toggle-cid="' +
             esc(g.countryId) +
             '"><span class="nk-co-left"><span class="nk-flag-emoji">' +
-            esc(g.emoji || "🌐") +
+            esc(emoji) +
             '</span><span class="nk-co-meta"><b>' +
             esc(g.countryName) +
             "</b><small>" +
@@ -330,7 +347,9 @@
         html += '<div style="height:88px" aria-hidden="true"></div>';
       }
 
+      // Force replace entire list (kill native duplicate cards)
       out.innerHTML = html;
+      out.setAttribute("data-beli-grouped", "1");
     } finally {
       rendering = false;
     }
@@ -352,7 +371,6 @@
       ".nk-from{font-weight:700;font-size:13px;color:var(--brand,#4f46e5)}" +
       ".nk-stock{font-size:11px;color:var(--muted,#6b7280)}" +
       ".nk-badge-habis{font-size:11px;font-weight:700;color:#b45309;background:#fef3c7;padding:2px 8px;border-radius:99px}" +
-      "html.dark .nk-badge-habis{background:#78350f;color:#fde68a}" +
       ".nk-co-chev{font-size:11px;color:var(--muted,#6b7280)}" +
       ".nk-co-body{padding:0 12px 12px;display:grid;gap:8px}" +
       ".nk-tier{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(79,70,229,.06);border:1px solid rgba(0,0,0,.06)}" +
@@ -360,14 +378,16 @@
       ".nk-tier.empty{opacity:.55}" +
       ".nk-tier b{font-size:14px}" +
       ".nk-tier small{display:block;font-size:11px;color:var(--muted,#6b7280)}" +
-      "#oList{padding-bottom:8px}";
+      "#oList{padding-bottom:8px}" +
+      /* hide native stacked cards when our grouped UI is active */
+      '#oList[data-beli-grouped="1"] .oc{display:none!important}';
     document.head.appendChild(s);
   }
 
   function onClick(ev) {
     var more = ev.target.closest("[data-more]");
     if (more) {
-      lim += 24;
+      lim += 30;
       lastSig = "";
       render();
       ev.stopPropagation();
@@ -427,6 +447,7 @@
   function boot() {
     ensureCss();
     patchFetch();
+    patchCountryMap();
     var out = $("#oList");
     if (out && !out.__beliBound) {
       out.__beliBound = true;
@@ -434,10 +455,14 @@
     }
   }
 
+  // Re-render aggressively so native duplicate cards never stick
   setInterval(function () {
     var S = window.state;
     if (!S || S.loading) return;
     if (!S.rows || !S.rows.length) return;
+    var out = $("#oList");
+    if (!out) return;
+    // If native still showing multiple same-country cards without our marker, force
     var sig =
       S.rows.length +
       ":" +
@@ -449,19 +474,28 @@
       ":" +
       (S.sort || "") +
       ":" +
+      (S.server || "") +
+      ":" +
       expandedId +
       ":" +
       lim +
       ":" +
       (S.svc && S.svc.code);
-    if (sig === lastSig) return;
+    var need =
+      sig !== lastSig ||
+      !out.getAttribute("data-beli-grouped") ||
+      out.querySelectorAll(".nk-co-card").length === 0;
+    if (!need) return;
     lastSig = sig;
     render();
-  }, 400);
+  }, 350);
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
   window.addEventListener("nok-app", function () {
     setTimeout(boot, 50);
+    setTimeout(function () {
+      lastSig = "";
+    }, 200);
   });
 })();
