@@ -106,6 +106,7 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       case "getPrices": {
+        await loadSettings();
         const raw = await supplier.supplierPrices(
           body.service ? String(body.service) : undefined,
           body.country != null ? Number(body.country) : undefined,
@@ -138,6 +139,7 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       case "getNumber": {
+        await loadSettings();
         if (!sessionUser) {
           result = { success: false, error: "Login dulu untuk beli nomor" };
           break;
