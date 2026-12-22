@@ -1,43 +1,15 @@
 /**
- * Supplier: SMSCode.gg (primary) → Pusat → nokos.co.id
+ * Supplier router — SMSCode.gg primary, Pusat/Nokos fallback
  */
-import * as nokos from "./nokos";
-import * as pusat from "./nokospusat";
 import * as smscode from "./smscode";
+import * as pusat from "./pusat-otp";
+import * as nokos from "./nokos";
 
-export type SupplierKind = "smscode" | "pusat" | "coid";
-
-export function activeSupplier(): SupplierKind {
-  if (process.env.NOKOS_SUPPLIER === "coid") return "coid";
-  if (process.env.NOKOS_SUPPLIER === "pusat") {
-    return pusat.isConfigured() ? "pusat" : "coid";
-  }
-  if (process.env.NOKOS_SUPPLIER === "smscode" || smscode.isConfigured()) {
-    return smscode.isConfigured() ? "smscode" : "coid";
-  }
-  if (pusat.isConfigured()) return "pusat";
-  return "coid";
+function useSmscode() {
+  return smscode.isConfigured();
 }
-
-export function usePusat(): boolean {
-  return activeSupplier() === "pusat";
-}
-
-export function useSmscode(): boolean {
-  return activeSupplier() === "smscode";
-}
-
-export async function supplierBalance() {
-  if (useSmscode()) {
-    const r = await smscode.getBalance();
-    return { ...r, supplier: "smscode" as const };
-  }
-  if (usePusat()) {
-    const r = await pusat.getBalance();
-    return { ...r, supplier: "pusat" as const };
-  }
-  const r = await nokos.getBalance();
-  return { ...r, supplier: "coid" as const };
+function usePusat() {
+  return !!(process.env.PUSAT_OTP_API_KEY || process.env.PUSAT_API_KEY);
 }
 
 export async function supplierServices() {
@@ -47,15 +19,9 @@ export async function supplierServices() {
   }
   if (usePusat()) {
     const r = await pusat.getServices();
-    if (!r.success) return r;
-    return {
-      success: true as const,
-      data: (r.data || []).map((s) => ({ code: s.id || s.code, name: s.name })),
-      supplier: "pusat" as const,
-    };
+    return { ...r, supplier: "pusat" as const };
   }
-  const r = await nokos.getServices();
-  return { ...r, supplier: "coid" as const };
+  return nokos.getServices();
 }
 
 export async function supplierCountries() {
@@ -64,14 +30,10 @@ export async function supplierCountries() {
     return { ...r, supplier: "smscode" as const };
   }
   if (usePusat()) {
-    return {
-      success: true as const,
-      data: [{ id: 6, name: "Indonesia", prefix: "62" }],
-      supplier: "pusat" as const,
-    };
+    const r = await pusat.getCountries();
+    return { ...r, supplier: "pusat" as const };
   }
-  const r = await nokos.getCountries();
-  return { ...r, supplier: "coid" as const };
+  return nokos.getCountries();
 }
 
 export async function supplierPrices(
@@ -84,61 +46,36 @@ export async function supplierPrices(
     return { ...r, supplier: "smscode" as const };
   }
   if (usePusat()) {
-    const serviceId = String(service || "");
-    if (!serviceId) return { success: false, error: "service wajib" };
-    const cheap = await pusat.getCheapestPrice(serviceId, country ?? 6);
-    if (!cheap.success || !cheap.data) {
-      return { success: false, error: cheap.error || "Tidak ada harga" };
-    }
-    return {
-      success: true as const,
-      data: {
-        rows: [
-          {
-            countryId: country ?? 6,
-            countryName: "Indonesia",
-            service: serviceId,
-            costUsd: 0,
-            count: cheap.data.count,
-            costIdr: cheap.data.costIdr,
-            priceIdr: cheap.data.priceIdr,
-            provider_id: cheap.data.provider_id,
-            quoted_price: cheap.data.quoted_price,
-          },
-        ],
-        markup: 0,
-        store_markup_pct: 0,
-        usd_idr_rate: 0,
-      },
-      supplier: "pusat" as const,
-    };
+    const r = await pusat.getPrices(service, country);
+    return { ...r, supplier: "pusat" as const };
   }
-  const r = await nokos.getPrices(service, country, server);
-  return { ...r, supplier: "coid" as const };
+  return nokos.getPrices(service, country);
 }
 
 export async function supplierGetNumber(opts: {
   service: string;
   country?: number;
   operator?: string;
-  server?: "s1" | "s2";
+  server?: "s1" | "s2" | "s3";
   idempotencyKey?: string;
   providerId?: string;
   quotedPrice?: number;
   estimatePrice?: number;
   catalogProductId?: number;
+  productId?: number;
   maxPrice?: number;
 }) {
   if (useSmscode()) {
     return smscode.getNumber({
       service: opts.service,
-      country: opts.country ?? 6,
+      country: opts.country ?? 7,
       idempotencyKey: opts.idempotencyKey,
       estimatePrice: opts.estimatePrice || opts.quotedPrice,
       maxPrice: opts.maxPrice || opts.estimatePrice || opts.quotedPrice,
       catalogProductId: opts.catalogProductId,
+      productId: opts.productId,
       providerId: opts.providerId,
-      server: opts.server,
+      server: opts.server === "s1" ? "s1" : "s2",
     });
   }
   if (usePusat()) {
@@ -152,56 +89,25 @@ export async function supplierGetNumber(opts: {
     if (!order.success || !order.data) {
       return { success: false, error: order.error || "Gagal order Pusat" };
     }
-    return {
-      success: true as const,
-      data: {
-        activation_id: order.data.activation_id,
-        phone: order.data.phone,
-        price: order.data.cost_price,
-        cost_price: order.data.cost_price,
-        sell_price: order.data.sell_price,
-        profit: order.data.sell_price - order.data.cost_price,
-        expires_at: "",
-        supplier: "pusat",
-      },
-    };
+    return order;
   }
-  return nokos.getNumber(opts);
+  return nokos.getNumber(opts as never);
 }
 
 export async function supplierGetStatus(id: string | number) {
   if (useSmscode()) return smscode.getStatus(id);
-  if (usePusat() || String(id).startsWith("order_") || String(id).startsWith("cm")) {
-    if (pusat.isConfigured()) {
-      const r = await pusat.getOrder(String(id));
-      if (r.success && r.data) {
-        return {
-          success: true as const,
-          data: {
-            status: r.data.status,
-            code: r.data.otp,
-            otp: r.data.otp,
-            sms: undefined as string | undefined,
-            phone: r.data.phone,
-          },
-        };
-      }
-      if (!/^\d+$/.test(String(id))) {
-        return { success: false, error: r.error || "Gagal status Pusat" };
-      }
-    }
-  }
+  if (usePusat()) return pusat.getStatus(id);
   return nokos.getStatus(id);
 }
 
 export async function supplierCancel(id: string | number) {
   if (useSmscode()) return smscode.cancelActivation(id);
-  if (pusat.isConfigured() && !/^\d+$/.test(String(id))) {
-    return pusat.cancelOrder(String(id));
-  }
-  if (usePusat() && pusat.isConfigured()) {
-    const r = await pusat.cancelOrder(String(id));
-    if (r.success) return r;
-  }
+  if (usePusat()) return pusat.cancelOrder(id);
   return nokos.cancelActivation(id);
+}
+
+export async function supplierBalance() {
+  if (useSmscode()) return smscode.getBalance();
+  if (usePusat()) return pusat.getBalance();
+  return nokos.getBalance();
 }

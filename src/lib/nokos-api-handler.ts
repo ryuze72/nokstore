@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as nokos from "@/lib/nokos";
 import * as supplier from "@/lib/supplier";
 import * as kipay from "@/lib/kipay";
 import { getSettings, loadSettings } from "@/lib/settings";
 import {
-  bindDeposit,
-  autoCreditIfPaid,
   creditUser,
   debitUser,
   userFromToken,
@@ -18,14 +15,8 @@ import {
   findOrderByActivation,
   isOtpReceived,
 } from "@/lib/orders";
-import {
-  logDeposit,
-  updateDepositLog,
-  listDepositsByUser,
-} from "@/lib/deposit-log";
-import { getPaidDepositTotal } from "@/lib/prio-progress";
-import { getPrioAccessForUser } from "@/lib/prio-access";
-import { logOrder, logTopup, logLedger } from "@/lib/riwayat-log";
+import { listDepositsByUser } from "@/lib/deposit-log";
+import { logOrder, logLedger } from "@/lib/riwayat-log";
 
 function tokenOf(req: NextRequest, body: Record<string, unknown>) {
   return String(body.token || req.headers.get("x-auth-token") || "");
@@ -168,6 +159,11 @@ export async function postHandler(req: NextRequest) {
           };
           break;
         }
+        const productId = body.product_id
+          ? Number(body.product_id)
+          : body.provider_id && /^\d+$/.test(String(body.provider_id))
+            ? Number(body.provider_id)
+            : undefined;
         const order = await supplier.supplierGetNumber({
           service: String(body.service || "wa"),
           country: body.country ? Number(body.country) : 7,
@@ -183,6 +179,7 @@ export async function postHandler(req: NextRequest) {
           catalogProductId: body.catalog_product_id
             ? Number(body.catalog_product_id)
             : undefined,
+          productId,
         });
         if (!order.success) {
           result = { success: false, error: mapNokosError(order.error) };
