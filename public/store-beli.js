@@ -1,8 +1,11 @@
 /**
- * NokStore Beli — 1 negara 1 kartu, tier bisa dibeli, stok/harga live SMSCode
+ * NokStore Beli — 1 negara = 1 kartu
+ * Ketuk negara / "Lihat N pilihan" → deretan tier (harga+stok) di bawah
+ * Tiap tombol Beli order product_id SMSCode yang benar
  */
 (function () {
   var applying = false;
+  var openCid = null;
 
   function $(s, r) {
     return (r || document).querySelector(s);
@@ -19,17 +22,46 @@
   }
 
   var NAME_ISO = {
-    indonesia: "id", malaysia: "my", singapore: "sg", thailand: "th",
-    vietnam: "vn", philippines: "ph", india: "in", china: "cn",
-    japan: "jp", "south korea": "kr", usa: "us", "united states": "us",
-    "usa (virtual)": "us", canada: "ca", brazil: "br", mexico: "mx",
-    "united kingdom": "gb", england: "gb", germany: "de", france: "fr",
-    netherlands: "nl", russia: "ru", turkey: "tr", ethiopia: "et",
-    kenya: "ke", nigeria: "ng", "south africa": "za", egypt: "eg",
-    australia: "au", bangladesh: "bd", pakistan: "pk", myanmar: "mm",
-    cambodia: "kh", laos: "la", "hong kong": "hk", taiwan: "tw",
-    benin: "bj", mongolia: "mn", israel: "il", kazakhstan: "kz",
-    uzbekistan: "uz", kyrgyzstan: "kg",
+    indonesia: "id",
+    malaysia: "my",
+    singapore: "sg",
+    thailand: "th",
+    vietnam: "vn",
+    philippines: "ph",
+    india: "in",
+    china: "cn",
+    japan: "jp",
+    "south korea": "kr",
+    usa: "us",
+    "united states": "us",
+    canada: "ca",
+    brazil: "br",
+    mexico: "mx",
+    "united kingdom": "gb",
+    germany: "de",
+    france: "fr",
+    netherlands: "nl",
+    russia: "ru",
+    turkey: "tr",
+    ethiopia: "et",
+    kenya: "ke",
+    nigeria: "ng",
+    "south africa": "za",
+    egypt: "eg",
+    australia: "au",
+    bangladesh: "bd",
+    pakistan: "pk",
+    myanmar: "mm",
+    cambodia: "kh",
+    laos: "la",
+    "hong kong": "hk",
+    taiwan: "tw",
+    benin: "bj",
+    mongolia: "mn",
+    israel: "il",
+    kazakhstan: "kz",
+    uzbekistan: "uz",
+    kyrgyzstan: "kg",
   };
 
   function isoFromName(name) {
@@ -63,11 +95,7 @@
           iso = "id";
         }
         if (iso) {
-          window.COUNTRY_MAP[id] = {
-            i: iso,
-            d: r.dial || "",
-            n: name,
-          };
+          window.COUNTRY_MAP[id] = { i: iso, d: r.dial || "", n: name };
         }
         if (S && name) {
           S.cn[id] = name;
@@ -82,81 +110,70 @@
     } catch (e) {}
   }
 
-  /** Group full rows by country; keep all tiers with real SMSCode stock */
   function buildTiersMap(allRows) {
     var tiers = {};
     (allRows || []).forEach(function (r) {
       var id = String(r.countryId);
       if (!tiers[id]) tiers[id] = [];
-      // dedupe by catalog_product_id or costIdr
-      var key = String(r.catalog_product_id || r.provider_id || r.costIdr);
+      var price = Number(r.priceIdr || 0);
+      var cost = Number(r.costIdr || r.quoted_price || price || 0);
+      var count = Number(r.count != null ? r.count : r.stock || 0);
+      var pid = r.product_id || r.provider_id || "";
+      var cpid = r.catalog_product_id;
+      // unique key: product_id preferred
+      var key = String(pid || cpid || cost) + ":" + cost;
       var exists = tiers[id].find(function (t) {
-        return String(t.catalog_product_id || t.provider_id || t.costIdr) === key;
+        return t._key === key;
       });
       if (exists) {
-        if (Number(r.count) > Number(exists.count)) {
-          exists.count = Number(r.count);
-        }
-      } else {
-        tiers[id].push({
-          priceIdr: Number(r.priceIdr || 0),
-          costIdr: Number(r.costIdr || r.priceIdr || 0),
-          count: Number(r.count || 0),
-          provider_id: r.provider_id ? String(r.provider_id) : "",
-          catalog_product_id: r.catalog_product_id
-            ? Number(r.catalog_product_id)
-            : undefined,
-          product_id: r.product_id,
-          countryId: r.countryId,
-          countryName: r.countryName,
-          dial: r.dial,
-          emoji: r.emoji,
-          iso: r.iso,
-        });
+        if (count > exists.count) exists.count = count;
+        return;
       }
+      tiers[id].push({
+        _key: key,
+        priceIdr: price,
+        costIdr: cost,
+        count: count,
+        product_id: r.product_id ? Number(r.product_id) : undefined,
+        provider_id: pid ? String(pid) : "",
+        catalog_product_id: cpid ? Number(cpid) : undefined,
+        countryId: Number(r.countryId),
+        countryName: r.countryName || "",
+        operator_name: r.operator_name || "",
+        score: Number(r.score || 0),
+      });
     });
     Object.keys(tiers).forEach(function (id) {
       tiers[id].sort(function (a, b) {
-        return a.priceIdr - b.priceIdr;
+        return a.costIdr - b.costIdr;
       });
     });
     return tiers;
   }
 
-  /** One display row per country: cheapest in-stock tier; stock = that tier only */
   function dedupeRows(rows) {
     var tiers = buildTiersMap(rows);
-    window.state = window.state || {};
-    window.state._tiersByCountry = tiers;
-    window.state._allRows = rows;
-
+    var S = window.state || {};
+    S._tiersByCountry = tiers;
+    window.state = S;
     return Object.keys(tiers).map(function (id) {
       var list = tiers[id];
       var inStock = list.filter(function (t) {
         return t.count > 0;
       });
       var pick = inStock[0] || list[0];
-      // header stock = sum of available on all tiers for this country (real SMSCode available)
       var totalStock = list.reduce(function (s, t) {
-        return s + (t.count > 0 ? t.count : 0);
+        return s + (t.count || 0);
       }, 0);
-      return {
-        countryId: pick.countryId,
+      return Object.assign({}, pick, {
+        countryId: Number(id),
         countryName: pick.countryName,
-        service: (window.state.svc && window.state.svc.code) || "wa",
-        costUsd: 0,
-        count: totalStock,
-        costIdr: pick.costIdr,
         priceIdr: pick.priceIdr,
-        provider_id: pick.provider_id,
-        quoted_price: pick.costIdr,
-        catalog_product_id: pick.catalog_product_id,
-        product_id: pick.product_id,
-        emoji: pick.emoji,
-        dial: pick.dial,
-        iso: pick.iso,
+        costIdr: pick.costIdr,
+        count: totalStock,
+        stock: totalStock,
         _tierCount: list.length,
-      };
+      });
     });
   }
 
@@ -173,7 +190,8 @@
     var S = window.state;
     if (!S) return;
     S._buyTier = {
-      provider_id: tier.provider_id || "",
+      product_id: tier.product_id ? Number(tier.product_id) : undefined,
+      provider_id: tier.provider_id || (tier.product_id ? String(tier.product_id) : ""),
       catalog_product_id: tier.catalog_product_id
         ? Number(tier.catalog_product_id)
         : undefined,
@@ -195,19 +213,22 @@
     var price = Number(tier.priceIdr || row.priceIdr || 0);
     var nm =
       row.countryName ||
-      (S.cn && S.cn[row.countryId]) ||
+      tier.countryName ||
+      (S.cn && S.cn[row.countryId || tier.countryId]) ||
       "Negara";
-    var dl = row.dial || (S.pref && S.pref[row.countryId]) || "";
+    var cid = Number(row.countryId || tier.countryId);
+    var dl = row.dial || (S.pref && S.pref[cid]) || "";
     var bal = Number(S.bal || 0);
     var shortBy = Math.max(0, price - bal);
 
-    S.pend = { id: row.countryId, price: price, name: nm };
+    S.pend = { id: cid, price: price, name: nm };
     setBuyTier({
-      provider_id: tier.provider_id,
+      product_id: tier.product_id,
+      provider_id: tier.provider_id || (tier.product_id ? String(tier.product_id) : ""),
       catalog_product_id: tier.catalog_product_id,
       priceIdr: price,
       costIdr: tier.costIdr || price,
-      countryId: row.countryId,
+      countryId: cid,
     });
 
     var providerLabel =
@@ -247,29 +268,29 @@
   }
 
   function patchFetch() {
-    if (window.__nk_beli_fetch_v5) return;
-    window.__nk_beli_fetch_v5 = true;
+    if (window.__nk_beli_fetch_v6) return;
+    window.__nk_beli_fetch_v6 = true;
     var _f = window.fetch;
     window.fetch = function (input, init) {
       try {
-        var url = typeof input === "string" ? input : (input && input.url) || "";
-        if (url.indexOf("/api/nokos") >= 0 && init && typeof init.body === "string") {
-          var body = JSON.parse(init.body);
-
-          // Inject tier product id on buy
-          if (body && body.action === "getNumber" && window.state && window.state._buyTier) {
-            var t = window.state._buyTier;
-            if (t.catalog_product_id) body.catalog_product_id = t.catalog_product_id;
-            if (t.provider_id) body.provider_id = t.provider_id;
-            if (t.estimate_price) {
-              body.estimate_price = t.estimate_price;
-              body.price = t.estimate_price;
-            }
-            if (t.countryId) body.country = t.countryId;
-            init = Object.assign({}, init, { body: JSON.stringify(body) });
-            return _f.call(this, input, init);
+        var url = typeof input === "string" ? input : input && input.url;
+        if (url && /\/api\/nokos/.test(url) && init && init.body) {
+          var body;
+          try {
+            body = JSON.parse(init.body);
+          } catch (e) {
+            body = null;
           }
-
+          if (body && body.action === "getNumber") {
+            var T = (window.state && window.state._buyTier) || {};
+            if (T.product_id) body.product_id = Number(T.product_id);
+            if (T.provider_id) body.provider_id = String(T.provider_id);
+            if (T.catalog_product_id)
+              body.catalog_product_id = Number(T.catalog_product_id);
+            if (T.estimate_price) body.estimate_price = Number(T.estimate_price);
+            if (T.costIdr) body.quoted_price = Number(T.costIdr);
+            init = Object.assign({}, init, { body: JSON.stringify(body) });
+          }
           if (body && body.action === "getPrices") {
             return _f.call(this, input, init).then(function (res) {
               return res
@@ -277,33 +298,28 @@
                 .json()
                 .then(function (json) {
                   try {
-                    if (!json || !json.success) return res;
-                    var rows = null;
-                    if (json.data && Array.isArray(json.data.rows)) rows = json.data.rows;
-                    else if (Array.isArray(json.data)) rows = json.data;
-                    else if (Array.isArray(json.rows)) rows = json.rows;
-                    if (!rows || !rows.length) return res;
-
-                    fixCountryMaps(rows);
-                    var flat = dedupeRows(rows);
-                    fixCountryMaps(flat);
-
-                    if (json.data && typeof json.data === "object" && !Array.isArray(json.data)) {
-                      json.data.rows = flat;
-                    } else {
-                      json.data = flat;
+                    var rows =
+                      (json && json.data && json.data.rows) ||
+                      json.rows ||
+                      [];
+                    if (rows.length) {
+                      fixCountryMaps(rows);
+                      var flat = dedupeRows(rows);
+                      // keep FULL rows in state for tiers; native list uses deduped
+                      if (window.state) {
+                        window.state._allRows = rows;
+                        window.state.rows = rows; // full for tier map
+                        // native render often reads state.rows — leave full;
+                        // enhance will group visually
+                      }
+                      if (json.data) json.data.rows = rows;
+                      json.rows = rows;
                     }
-                    json.rows = flat;
-                    if (window.state) window.state.rows = flat;
-
-                    return new Response(JSON.stringify(json), {
-                      status: res.status,
-                      statusText: res.statusText,
-                      headers: { "Content-Type": "application/json" },
-                    });
-                  } catch (e) {
-                    return res;
-                  }
+                  } catch (e) {}
+                  return new Response(JSON.stringify(json), {
+                    status: res.status,
+                    headers: { "Content-Type": "application/json" },
+                  });
                 })
                 .catch(function () {
                   return res;
@@ -316,16 +332,117 @@
     };
   }
 
+  function closeAllPanels(exceptCid) {
+    document.querySelectorAll("[data-tier-panel]").forEach(function (p) {
+      var cid = p.getAttribute("data-tier-panel");
+      if (exceptCid != null && String(cid) === String(exceptCid)) return;
+      p.remove();
+    });
+    document.querySelectorAll("[data-toggle-tiers]").forEach(function (b) {
+      var cid = b.getAttribute("data-toggle-tiers");
+      if (exceptCid != null && String(cid) === String(exceptCid)) return;
+      var n = Number(b.getAttribute("data-n") || 0);
+      b.textContent = n > 0 ? "Lihat " + n + " pilihan ▾" : "Lihat pilihan ▾";
+    });
+  }
+
+  function showTiersPanel(cid) {
+    var S = window.state || {};
+    var card = document.querySelector('.off[data-cid="' + cid + '"]');
+    if (!card) return;
+
+    var existing = card.querySelector('[data-tier-panel="' + cid + '"]');
+    if (existing) {
+      existing.remove();
+      openCid = null;
+      var btn = card.querySelector("[data-toggle-tiers]");
+      if (btn) {
+        var n = Number(btn.getAttribute("data-n") || 0);
+        btn.textContent = n > 0 ? "Lihat " + n + " pilihan ▾" : "Lihat pilihan ▾";
+      }
+      return;
+    }
+
+    closeAllPanels(cid);
+
+    var tiers =
+      (S._tiersByCountry && S._tiersByCountry[String(cid)]) || [];
+    if (!tiers.length && S.rows) {
+      // rebuild from rows if missing
+      S._tiersByCountry = buildTiersMap(S.rows);
+      tiers = S._tiersByCountry[String(cid)] || [];
+    }
+    if (!tiers.length) {
+      if (typeof window.toast === "function")
+        window.toast("Belum ada pilihan harga untuk negara ini", true);
+      return;
+    }
+
+    var panel = document.createElement("div");
+    panel.setAttribute("data-tier-panel", cid);
+    panel.style.cssText =
+      "margin-top:10px;display:flex;flex-direction:column;gap:8px;width:100%;";
+
+    panel.innerHTML = tiers
+      .map(function (t) {
+        var sold = !(t.count > 0);
+        var stockLabel = sold
+          ? "Habis"
+          : Number(t.count).toLocaleString("id-ID") + " avail";
+        return (
+          '<div class="tier-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb, var(--surface) 88%, transparent);border:1px solid color-mix(in srgb, var(--line) 80%, transparent);">' +
+          '<div style="min-width:0;flex:1">' +
+          '<div style="font-weight:700;font-size:14px">' +
+          esc(rp(t.priceIdr)) +
+          "</div>" +
+          '<div style="font-size:12px;opacity:.7;margin-top:2px">' +
+          esc(stockLabel) +
+          (t.operator_name ? " · " + esc(t.operator_name) : "") +
+          "</div></div>" +
+          (sold
+            ? '<button type="button" class="btn s" disabled style="opacity:.5">Habis</button>'
+            : '<button type="button" class="btn or" data-tier-buy="1" data-cid="' +
+              esc(cid) +
+              '" data-price="' +
+              esc(t.priceIdr) +
+              '" data-cost="' +
+              esc(t.costIdr) +
+              '" data-pid="' +
+              esc(t.product_id || t.provider_id || "") +
+              '" data-cpid="' +
+              esc(t.catalog_product_id || "") +
+              '" data-cname="' +
+              esc(t.countryName || "") +
+              '">Beli</button>') +
+          "</div>"
+        );
+      })
+      .join("");
+
+    card.appendChild(panel);
+    openCid = String(cid);
+
+    var btn = card.querySelector("[data-toggle-tiers]");
+    if (btn) btn.textContent = "Sembunyikan ▴";
+  }
+
   function enhanceNativeCards() {
     var out = $("#oList");
     if (!out || !window.state) return;
     var S = window.state;
+
+    // Always rebuild tier map from full rows
+    if (S.rows && S.rows.length) {
+      S._tiersByCountry = buildTiersMap(S.rows);
+    }
+
     var cards = out.querySelectorAll(".off[data-cid]");
     if (!cards.length) return;
 
     cards.forEach(function (card) {
       var cid = card.getAttribute("data-cid");
       var tiers = (S._tiersByCountry && S._tiersByCountry[cid]) || [];
+      var n = tiers.length;
 
       // Fix flag
       var row = (S.rows || []).find(function (r) {
@@ -340,19 +457,22 @@
       if (iso) {
         var fl = card.querySelector("img.fl, span.fl");
         if (fl && fl.tagName === "IMG") {
-          var want = "https://flagcdn.com/w80/" + String(iso).toLowerCase() + ".png";
+          var want =
+            "https://flagcdn.com/w80/" + String(iso).toLowerCase() + ".png";
           if (fl.getAttribute("src") !== want) fl.setAttribute("src", want);
-        } else if (fl) {
-          var img = document.createElement("img");
-          img.className = "fl";
-          img.loading = "lazy";
-          img.alt = "";
-          img.src = "https://flagcdn.com/w80/" + String(iso).toLowerCase() + ".png";
-          fl.replaceWith(img);
         }
       }
 
-      // When main Beli clicked, ensure _buyTier = cheapest for this country
+      // Header stock text: total avail
+      var totalStock = tiers.reduce(function (s, t) {
+        return s + (t.count || 0);
+      }, 0);
+      var stockEl = card.querySelector(".st, .stock, [data-stock]");
+      if (stockEl && totalStock > 0) {
+        // don't force rewrite if layout unknown
+      }
+
+      // Main Beli → cheapest in-stock with product_id
       var mainBuy = card.querySelector("[data-buy]");
       if (mainBuy && !mainBuy.__nkHooked) {
         mainBuy.__nkHooked = true;
@@ -366,6 +486,7 @@
               }) || list[0];
             if (pick) {
               setBuyTier({
+                product_id: pick.product_id,
                 provider_id: pick.provider_id,
                 catalog_product_id: pick.catalog_product_id,
                 priceIdr: pick.priceIdr,
@@ -378,83 +499,59 @@
         );
       }
 
-      if (tiers.length < 2) return;
-      if (card.querySelector("[data-toggle-tiers]")) return;
+      // Toggle button — always show if ada ≥1 tier
+      if (n < 1) return;
+      if (card.querySelector("[data-toggle-tiers]")) {
+        var existing = card.querySelector("[data-toggle-tiers]");
+        existing.setAttribute("data-n", String(n));
+        if (String(openCid) !== String(cid)) {
+          existing.textContent = "Lihat " + n + " pilihan ▾";
+        }
+        return;
+      }
 
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn s";
       btn.setAttribute("data-toggle-tiers", cid);
+      btn.setAttribute("data-n", String(n));
+      btn.textContent = "Lihat " + n + " pilihan ▾";
       btn.style.cssText =
-        "margin-top:8px;width:100%;grid-column:1/-1;font-size:12px;border-radius:12px";
-      btn.textContent = "Lihat " + tiers.length + " pilihan ▾";
+        "margin-top:8px;width:100%;font-size:13px;font-weight:700";
       card.appendChild(btn);
     });
   }
 
-  function showTiersPanel(cid) {
-    var S = window.state;
-    if (!S) return;
-    var tiers = ((S._tiersByCountry && S._tiersByCountry[String(cid)]) || []).slice();
-    var card = $("#oList [data-cid=\"" + cid + "\"]");
-    if (!card) return;
-
-    var old = card.querySelector(".nk-tier-panel");
-    if (old) {
-      old.remove();
+  function onClick(ev) {
+    var buy = ev.target.closest("[data-tier-buy]");
+    if (buy) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var cid = buy.getAttribute("data-cid");
+      var S = window.state || {};
+      var row =
+        (S.rows || []).find(function (r) {
+          return String(r.countryId) === String(cid);
+        }) || {
+          countryId: Number(cid),
+          countryName: buy.getAttribute("data-cname") || "",
+        };
+      openConfirmFromTier(row, {
+        priceIdr: Number(buy.getAttribute("data-price")),
+        costIdr: Number(buy.getAttribute("data-cost")),
+        product_id: buy.getAttribute("data-pid")
+          ? Number(buy.getAttribute("data-pid"))
+          : undefined,
+        provider_id: buy.getAttribute("data-pid") || "",
+        catalog_product_id: buy.getAttribute("data-cpid")
+          ? Number(buy.getAttribute("data-cpid"))
+          : undefined,
+        countryId: Number(cid),
+        countryName: buy.getAttribute("data-cname") || "",
+      });
       return;
     }
-    document.querySelectorAll(".nk-tier-panel").forEach(function (p) {
-      p.remove();
-    });
 
-    var row = (S.rows || []).find(function (r) {
-      return String(r.countryId) === String(cid);
-    }) || { countryId: Number(cid), countryName: (S.cn && S.cn[cid]) || "" };
-
-    var panel = document.createElement("div");
-    panel.className = "nk-tier-panel";
-    panel.style.cssText =
-      "grid-column:1/-1;width:100%;padding:8px 0 4px;display:grid;gap:8px";
-
-    panel.innerHTML = tiers
-      .map(function (t) {
-        var empty = Number(t.count) <= 0;
-        return (
-          '<div class="nk-tier-row" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(79,70,229,.07);border:1px solid rgba(0,0,0,.06)">' +
-          "<div><b style=\"font-size:15px\">" +
-          rp(t.priceIdr) +
-          "</b><br><small style=\"color:#6b7280\">" +
-          (empty
-            ? "Habis"
-            : Number(t.count).toLocaleString("id-ID") + " stok") +
-          "</small></div>" +
-          (empty
-            ? '<button type="button" class="btn s" disabled>Habis</button>'
-            : '<button type="button" class="btn p nk-tier-beli" ' +
-              'data-tier-buy="1" ' +
-              'data-cid="' +
-              esc(cid) +
-              '" data-cname="' +
-              esc(row.countryName || "") +
-              '" data-price="' +
-              esc(t.priceIdr) +
-              '" data-cost="' +
-              esc(t.costIdr) +
-              '" data-pid="' +
-              esc(t.provider_id || "") +
-              '" data-cpid="' +
-              esc(t.catalog_product_id || "") +
-              '">Beli</button>') +
-          "</div>"
-        );
-      })
-      .join("");
-
-    card.appendChild(panel);
-  }
-
-  function onClick(ev) {
     var tog = ev.target.closest("[data-toggle-tiers]");
     if (tog) {
       ev.preventDefault();
@@ -462,45 +559,15 @@
       showTiersPanel(tog.getAttribute("data-toggle-tiers"));
       return;
     }
-
-    var buy = ev.target.closest("[data-tier-buy]");
-    if (buy) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      var cid = buy.getAttribute("data-cid");
-      var S = window.state || {};
-      var row = (S.rows || []).find(function (r) {
-        return String(r.countryId) === String(cid);
-      }) || {
-        countryId: Number(cid),
-        countryName: buy.getAttribute("data-cname") || "",
-      };
-      openConfirmFromTier(row, {
-        priceIdr: Number(buy.getAttribute("data-price")),
-        costIdr: Number(buy.getAttribute("data-cost")),
-        provider_id: buy.getAttribute("data-pid") || "",
-        catalog_product_id: buy.getAttribute("data-cpid")
-          ? Number(buy.getAttribute("data-cpid"))
-          : undefined,
-        countryId: Number(cid),
-      });
-    }
   }
 
   function boot() {
     patchFetch();
     var out = $("#oList");
-    if (out && !out.__nkBoundV5) {
-      out.__nkBoundV5 = true;
-      // capture phase so we beat native handlers
+    if (out && !out.__nkBoundV6) {
+      out.__nkBoundV6 = true;
       out.addEventListener("click", onClick, true);
-      document.addEventListener(
-        "click",
-        function (ev) {
-          if (ev.target.closest("[data-tier-buy]")) onClick(ev);
-        },
-        true
-      );
+      document.addEventListener("click", onClick, true);
       new MutationObserver(function () {
         if (applying) return;
         applying = true;
@@ -512,15 +579,17 @@
         }
       }).observe(out, { childList: true, subtree: true });
     }
+    enhanceNativeCards();
   }
 
   setInterval(function () {
     if (!window.state || !window.state.rows) return;
     fixCountryMaps(window.state.rows);
     enhanceNativeCards();
-  }, 1200);
+  }, 1500);
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", boot);
   else boot();
   window.addEventListener("nok-app", function () {
     setTimeout(boot, 80);
