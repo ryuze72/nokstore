@@ -8,7 +8,16 @@
     s.setAttribute("data-nk-beli", "1");
     document.head.appendChild(s);
   }
+  function loadOpEvent() {
+    if (document.querySelector("script[data-nk-op-event]")) return;
+    var s = document.createElement("script");
+    s.src = "/nk-op-event.js";
+    s.defer = true;
+    s.setAttribute("data-nk-op-event", "1");
+    document.head.appendChild(s);
+  }
   loadBeli();
+  loadOpEvent();
 
   /** Maintenance: jangan bypass hanya karena username ryuze */
   function forceMaint() {
