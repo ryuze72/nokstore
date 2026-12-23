@@ -1,3 +1,5 @@
+import { applyMarkup } from "./markup";
+
 /**
  * SMSCode.gg client — aligned to OpenAPI 3.1
  * Base: https://api.smscode.gg
@@ -96,7 +98,6 @@ async function loadCountriesMap() {
       });
     }
   }
-  // Indonesia override
   if (!map.has(7)) map.set(7, { name: "Indonesia", prefix: "62", emoji: "🇮🇩", code: "ID" });
   countriesCache = { at: Date.now(), map };
   return map;
@@ -204,15 +205,6 @@ export type PriceRow = {
   operator_name?: string;
   score?: number;
 };
-
-function applyMarkup(costIdr: number, _pct?: number, countryId?: number, server?: string): number {
-  // Markup applied in handler via settings — pass-through cost for now; handler may re-apply
-  // Keep sell = cost here; store markup applied upstream if needed
-  void _pct;
-  void countryId;
-  void server;
-  return costIdr;
-}
 
 function tierScore(price: number, available: number): number {
   if (available <= 0 || price <= 0) return 0;
