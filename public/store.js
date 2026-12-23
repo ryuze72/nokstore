@@ -16,8 +16,17 @@
     s.setAttribute("data-nk-op-event", "1");
     document.head.appendChild(s);
   }
+  function loadBuyFix() {
+    if (document.querySelector("script[data-nk-buy-fix]")) return;
+    var s = document.createElement("script");
+    s.src = "/buy-fix.js";
+    s.defer = true;
+    s.setAttribute("data-nk-buy-fix", "1");
+    document.head.appendChild(s);
+  }
   loadBeli();
   loadOpEvent();
+  loadBuyFix();
 
   /** Maintenance: jangan bypass hanya karena username ryuze */
   function forceMaint() {
