@@ -17,6 +17,11 @@ import {
 } from "@/lib/orders";
 import { listDepositsByUser } from "@/lib/deposit-log";
 import { logOrder, logLedger } from "@/lib/riwayat-log";
+import {
+  consumeFreeNokosCredit,
+  getFreeNokosCredit,
+  isEventActive,
+} from "@/lib/event-free-nokos";
 
 function tokenOf(req: NextRequest, body: Record<string, unknown>) {
   return String(body.token || req.headers.get("x-auth-token") || "");
@@ -58,6 +63,7 @@ export async function postHandler(req: NextRequest) {
         if (sessionUser) {
           const fresh = await getUser(sessionUser.id);
           const bal = fresh?.balance ?? sessionUser.balance;
+          const freeNokos = await getFreeNokosCredit(sessionUser.id);
           result = {
             success: true,
             data: {
@@ -65,12 +71,14 @@ export async function postHandler(req: NextRequest) {
               wallet: bal,
               username: sessionUser.username,
               logged_in: true,
+              freeNokos,
+              eventFreeNokosActive: isEventActive(),
             },
           };
         } else {
           result = {
             success: true,
-            data: { balance: 0, wallet: 0, logged_in: false },
+            data: { balance: 0, wallet: 0, logged_in: false, freeNokos: 0 },
           };
         }
         break;
@@ -101,6 +109,10 @@ export async function postHandler(req: NextRequest) {
             prioForceClose: !!s.prioForceClose,
             prioFridayOpen: s.prioFridayOpen !== false,
             paidDepositTotal: 0,
+            eventFreeNokos: isEventActive(),
+            eventFreeNokosNote: isEventActive()
+              ? "Deposit min Rp10.000 = 1x nokos gratis (1x/akun, s.d. 3 Jan 2027)"
+              : undefined,
           },
         };
         break;
@@ -147,19 +159,22 @@ export async function postHandler(req: NextRequest) {
         const freshU = await getUser(sessionUser.id);
         const wallet = Number(freshU?.balance ?? sessionUser.balance ?? 0);
         const estimate = Number(body.estimate_price || body.price || 0);
-        if (estimate > 0 && wallet < estimate) {
-          result = {
-            success: false,
-            error: `Saldo deposit tidak cukup. Saldo kamu Rp${wallet.toLocaleString("id-ID")}, harga Rp${estimate.toLocaleString("id-ID")}. Top up dulu.`,
-          };
-          break;
-        }
-        if (wallet <= 0) {
-          result = {
-            success: false,
-            error: "Saldo deposit Rp0. Top up dulu sebelum beli nomor.",
-          };
-          break;
+        const freeLeftPre = await getFreeNokosCredit(sessionUser.id);
+        if (freeLeftPre <= 0) {
+          if (estimate > 0 && wallet < estimate) {
+            result = {
+              success: false,
+              error: `Saldo deposit tidak cukup. Saldo kamu Rp${wallet.toLocaleString("id-ID")}, harga Rp${estimate.toLocaleString("id-ID")}. Top up dulu.`,
+            };
+            break;
+          }
+          if (wallet <= 0) {
+            result = {
+              success: false,
+              error: "Saldo deposit Rp0. Top up dulu sebelum beli nomor.",
+            };
+            break;
+          }
         }
         const productId = body.product_id
           ? Number(body.product_id)
@@ -187,7 +202,7 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: mapNokosError(order.error) };
           break;
         }
-        const charge = Number(
+        let charge = Number(
           order.data?.sell_price || order.data?.price || estimate || 0
         );
         if (charge <= 0) {
@@ -201,39 +216,66 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: "Harga order tidak valid" };
           break;
         }
-        const deb = await debitUser(sessionUser.id, charge, "order");
-        if (!deb.success) {
-          try {
-            if (order.data?.activation_id) {
-              await supplier.supplierCancel(order.data.activation_id);
+        let usedFree = false;
+        const freeLeft = await getFreeNokosCredit(sessionUser.id);
+        if (freeLeft > 0) {
+          usedFree = await consumeFreeNokosCredit(sessionUser.id);
+          if (usedFree) charge = 0;
+        }
+        let deb: { success: boolean; balance?: number; error?: string } = {
+          success: true,
+          balance: wallet,
+        };
+        if (charge > 0) {
+          deb = await debitUser(sessionUser.id, charge, "order");
+          if (!deb.success) {
+            try {
+              if (order.data?.activation_id) {
+                await supplier.supplierCancel(order.data.activation_id);
+              }
+            } catch {
+              /* ignore */
             }
+            result = {
+              success: false,
+              error:
+                deb.error ||
+                `Saldo deposit tidak cukup (Rp${wallet.toLocaleString("id-ID")}).`,
+            };
+            break;
+          }
+          try {
+            await logLedger({
+              userId: sessionUser.id,
+              username: sessionUser.username,
+              type: "debit",
+              amount: charge,
+              balanceAfter: deb.balance ?? wallet,
+              reason: "order",
+            });
           } catch {
             /* ignore */
           }
-          result = {
-            success: false,
-            error:
-              deb.error ||
-              `Saldo deposit tidak cukup (Rp${wallet.toLocaleString("id-ID")}).`,
-          };
-          break;
-        }
-        try {
-          await logLedger({
-            userId: sessionUser.id,
-            username: sessionUser.username,
-            type: "debit",
-            amount: charge,
-            balanceAfter: deb.balance,
-            reason: "order",
-          });
-        } catch {
-          /* ignore */
+        } else if (usedFree) {
+          try {
+            await logLedger({
+              userId: sessionUser.id,
+              username: sessionUser.username,
+              type: "debit",
+              amount: 0,
+              balanceAfter: wallet,
+              reason: "order_free_event",
+            });
+          } catch {
+            /* ignore */
+          }
         }
         const phone = String(order.data?.phone || "").replace(/^\+/, "");
         const activationId = order.data?.activation_id
           ? String(order.data.activation_id)
-          : undefined;
+          : order.data?.id
+            ? String(order.data.id)
+            : undefined;
         let storeOrderId: string | undefined;
         try {
           const saved = await createOrder({
@@ -271,9 +313,10 @@ export async function postHandler(req: NextRequest) {
             phone,
             activation_id: activationId,
             sell_price: charge,
-            wallet: deb.balance,
+            wallet: deb.balance ?? wallet,
             order_id: storeOrderId,
             supplier: order.data?.supplier || "smscode",
+            free_event: usedFree || false,
           },
         };
         break;
@@ -338,7 +381,7 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       default: {
-        if (action === "getHistory") {
+        if (action === "getHistory" || action === "listMyOrders") {
           if (!sessionUser) {
             result = { success: false, error: "Login dulu" };
             break;
@@ -350,7 +393,7 @@ export async function postHandler(req: NextRequest) {
           result = { success: true, data: rows, total: rows.length };
           break;
         }
-        if (action === "getDeposits" || action === "listDeposits") {
+        if (action === "getDeposits" || action === "listDeposits" || action === "listMyDeposits") {
           if (!sessionUser) {
             result = { success: false, error: "Login dulu" };
             break;
