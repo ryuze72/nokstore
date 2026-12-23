@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import * as byfast from "@/lib/byfast";
-import * as nokos from "@/lib/nokos";
+import * as supplier from "@/lib/supplier";
 import { listUsers } from "@/lib/user-store";
 import { getSettings } from "@/lib/settings";
 import { hasFirebase } from "@/lib/firebase";
@@ -21,7 +21,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 /** Omzet hanya order yang OTP sukses */
 function isOmzetOrder(o: { status?: string; otp?: string }) {
   const st = String(o.status || "").toUpperCase();
-  if (st === "OTP_SUCCESS" || st === "STATUS_OK" || st === "OK") return true;
+  if (st === "OTP_SUCCESS" || st === "STATUS_OK" || st === "OK" || st === "OTP_RECEIVED" || st === "COMPLETED") return true;
   if (o.otp && String(o.otp).trim()) return true;
   return false;
 }
@@ -35,7 +35,7 @@ export async function GET() {
       withTimeout(listOrders(200).catch(() => []), 4000, []),
       withTimeout(listDeposits(100).catch(() => []), 4000, []),
       withTimeout(
-        nokos.getBalance().catch(() => ({ success: false as const, error: "timeout" })),
+        supplier.supplierBalance().catch(() => ({ success: false as const, error: "timeout" })),
         4000,
         { success: false as const, error: "timeout" }
       ),
@@ -43,8 +43,11 @@ export async function GET() {
 
     const totalUserBalance = users.reduce((s, u) => s + Number(u.balance || 0), 0);
 
+    // Field tetap nokosBalance agar UI admin (order/pending/kadaluarsa) tidak putus
     const nokosBalance =
-      nok.success && nok.data ? Number(nok.data.balance ?? 0) : null;
+      nok.success && (nok as { data?: { balance?: number } }).data
+        ? Number((nok as { data?: { balance?: number } }).data!.balance ?? 0)
+        : null;
 
     let byfastBalance: number | null = null;
     const kipayPaid = deposits.filter(
@@ -69,11 +72,9 @@ export async function GET() {
     const day7 = new Date(day0.getTime() - 7 * 86400000);
     const t0 = day0.getTime();
 
-    // Semua order (untuk hitungan order)
     const ordersToday = orders.filter((o) => new Date(o.createdAt).getTime() >= t0);
     const orders7 = orders.filter((o) => new Date(o.createdAt).getTime() >= day7.getTime());
 
-    // Omzet HANYA OTP sukses — batal/refund/wait tidak masuk
     const omzetAll = orders.filter(isOmzetOrder);
     const omzetToday = omzetAll.filter((o) => new Date(o.createdAt).getTime() >= t0);
     const omzet7 = omzetAll.filter((o) => new Date(o.createdAt).getTime() >= day7.getTime());
@@ -92,7 +93,6 @@ export async function GET() {
       ordersToday: ordersToday.length,
       orders7: orders7.length,
       orders30: orders.length,
-      /** Order OTP sukses saja */
       omzetOrdersToday: omzetToday.length,
       omzetOrders7: omzet7.length,
       revenueToday,
