@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as nokos from "@/lib/nokos";
+import * as supplier from "@/lib/supplier";
+import * as smscode from "@/lib/smscode";
 import * as kipay from "@/lib/kipay";
 import { requireAdminRequest } from "@/lib/admin-auth";
 import { totalUserBalances } from "@/lib/deposits";
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
   }
 
   const [nok, kip, userTotal] = await Promise.all([
-    nokos.getBalance().catch((e) => ({
+    supplier.supplierBalance().catch((e) => ({
       success: false as const,
       error: e instanceof Error ? e.message : "error",
     })),
@@ -26,7 +27,9 @@ export async function GET(req: NextRequest) {
   ]);
 
   const nokosBalance =
-    nok.success && nok.data ? Number(nok.data.balance || 0) : null;
+    nok.success && (nok as { data?: { balance?: number } }).data
+      ? Number((nok as { data?: { balance?: number } }).data!.balance || 0)
+      : null;
 
   const kipayBalance =
     kip.success && kip.balance != null && Number.isFinite(Number(kip.balance))
@@ -37,11 +40,14 @@ export async function GET(req: NextRequest) {
     success: true,
     data: {
       nokos: {
-        configured: Boolean(process.env.NOKOS_API_KEY),
+        configured: smscode.isConfigured(),
         balance: nokosBalance,
         currency: "IDR",
+        provider: smscode.isConfigured() ? "smscode.gg" : "nokos.co.id",
         error: nok.success ? undefined : (nok as { error?: string }).error,
-        note: "Saldo modal di nokos.co.id (bukan saldo user toko)",
+        note: smscode.isConfigured()
+          ? "Saldo modal di smscode.gg (bukan saldo user toko)"
+          : "Saldo modal provider (SMSCode token belum di-set)",
       },
       kipay: {
         ...kipay.publicConfig(),
