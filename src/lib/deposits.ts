@@ -11,6 +11,7 @@
 import { getRedis, hasRedis } from "./redis";
 import { listUsers, creditUser } from "./user-store";
 import { calcDepositBonus, getSettings } from "./settings";
+import { grantFreeNokosOnDeposit } from "./event-free-nokos";
 
 export type PendingDeposit = {
   trxId: string;
@@ -73,7 +74,6 @@ export async function bindDeposit(
       status: rec.status,
     });
     await r.sadd(INDEX, trxId);
-    // Jangan 24 jam — data penting, simpan lama
     await r.expire(KEY(trxId), BIND_TTL_SEC);
   }
 }
@@ -83,7 +83,6 @@ export async function getDeposit(trxId: string): Promise<PendingDeposit | null> 
     const r = getRedis()!;
     const data = await r.hgetall<Record<string, string>>(KEY(trxId));
     if (data && data.userId) {
-      // perpanjang TTL bila masih dibaca (paid / pending aktif)
       const st = String(data.status || "pending");
       try {
         await r.expire(KEY(trxId), st === "paid" ? PAID_TTL_SEC : BIND_TTL_SEC);
@@ -107,7 +106,6 @@ export async function markDepositPaid(trxId: string) {
     const r = getRedis()!;
     await r.hset(KEY(trxId), { status: "paid" });
     await r.srem(INDEX, trxId);
-    // Permanen relatif — jangan hilang setelah 1 hari
     await r.expire(KEY(trxId), PAID_TTL_SEC);
   }
   const m = mem.get(trxId);
@@ -146,6 +144,16 @@ export async function autoCreditIfPaid(
   const r = await creditUser(userId, total, "deposit", trxId);
   if (r.success) {
     await markDepositPaid(trxId);
+    if (!r.already) {
+      try {
+        await grantFreeNokosOnDeposit({
+          userId,
+          amount,
+        });
+      } catch (e) {
+        console.error("[deposit] free-nokos event", e);
+      }
+    }
     return {
       credited: r.already ? 0 : total,
       already: Boolean(r.already),
