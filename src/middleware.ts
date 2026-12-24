@@ -3,7 +3,7 @@ import { jwtVerify } from "jose";
 
 const COOKIE = "nok_admin_session";
 // Must match src/lib/admin-session.ts MIN_VALID_LOGIN_AT
-const MIN_VALID_LOGIN_AT = 1766200000000;
+const MIN_VALID_LOGIN_AT = 1798080000000;
 const SECRET_BASE = "/nkr-x7f3k9m2";
 const SESSION_MAX_MS = 1000 * 60 * 60 * 24 * 14;
 

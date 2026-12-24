@@ -1,10 +1,20 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getDb, getFirebaseInitError, hasFirebase } from "@/lib/firebase";
 import { col } from "@/lib/firebase";
+import { requireAdminRequest } from "@/lib/admin-auth";
+import { extractClientIp, isIpAllowed } from "@/lib/admin-ip";
 
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!(await isIpAllowed(extractClientIp(req.headers)))) {
+    return NextResponse.json({ success: false, error: "IP tidak diizinkan" }, { status: 403 });
+  }
+  const session = await requireAdminRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   const configured = hasFirebase();
   const initErr = getFirebaseInitError();
   const db = getDb();

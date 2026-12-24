@@ -71,24 +71,6 @@ export default function SystemStatusPage() {
       out.push({ name: "Provider Nokos", status: "unknown" });
     }
 
-    try {
-      const t1 = Date.now();
-      const r = await fetch("/api/admin/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "byfastPaid" }),
-      });
-      const j = await r.json();
-      out.push({
-        name: "Payment ByFast",
-        status: j.success ? "operational" : j.warning ? "degraded" : "outage",
-        latencyMs: Date.now() - t1,
-        detail: j.warning || (j.success ? `${(j.data || []).length} trx` : j.error),
-      });
-    } catch {
-      out.push({ name: "Payment ByFast", status: "unknown" });
-    }
-
     setChecks(out);
     setAt(new Date().toISOString());
     setBusy(false);

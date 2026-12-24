@@ -5,16 +5,17 @@
 import * as users from "./user-store";
 
 export function getMaintViewerUsername(): string {
-  return String(process.env.MAINT_VIEWER_USER || "ryuze").trim().toLowerCase();
+  return String(process.env.MAINT_VIEWER_USER || "").trim().toLowerCase();
 }
 
 export function getMaintViewerPassword(): string {
-  return String(process.env.MAINT_VIEWER_PASS || "hanyut");
+  return String(process.env.MAINT_VIEWER_PASS || "");
 }
 
 export function isMaintViewerUsername(username?: string | null): boolean {
-  if (!username) return false;
-  return String(username).trim().toLowerCase() === getMaintViewerUsername();
+  const expected = getMaintViewerUsername();
+  if (!username || !expected) return false;
+  return String(username).trim().toLowerCase() === expected;
 }
 
 /** Pastikan akun viewer ada (idempotent). */

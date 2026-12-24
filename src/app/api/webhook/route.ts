@@ -47,8 +47,9 @@ function verifyKipaySignature(
 
       // also try base64
       const expectedB64 = createHmac("sha256", key).update(msg).digest("base64");
-      const b2 = Buffer.from(given, "base64");
-      if (a.length === b2.length && timingSafeEqual(a, b2)) return true;
+      const a2 = Buffer.from(expectedB64);
+      const b2 = Buffer.from(given);
+      if (a2.length === b2.length && timingSafeEqual(a2, b2)) return true;
     } catch {
       /* continue */
     }
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     const deliveryId = req.headers.get("x-webhook-delivery") || "";
     const signature = req.headers.get("x-webhook-signature") || "";
 
-    if (secret && (timestamp || signature)) {
+    if (secret) {
       const ok = verifyKipaySignature(rawBody, timestamp, deliveryId, signature, secret);
       if (!ok) {
         console.warn("[webhook] signature mismatch", { timestamp, deliveryId });

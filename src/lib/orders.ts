@@ -188,12 +188,14 @@ export async function updateOrderByActivation(
       const next = { ...o, ...patch, updatedAt: now };
       await r.lset(LIST_KEY, i, JSON.stringify(next));
       try {
-        const urows = (await r.lrange(USER_KEY(o.userId), 0, 99)) as unknown[];
-        for (let j = 0; j < urows.length; j++) {
-          const uo = parseOrder(urows[j]);
-          if (uo && String(uo.activationId || "") === id) {
-            await r.lset(USER_KEY(o.userId), j, JSON.stringify(next));
-            break;
+        if (o.userId) {
+          const urows = (await r.lrange(USER_KEY(o.userId), 0, 99)) as unknown[];
+          for (let j = 0; j < urows.length; j++) {
+            const uo = parseOrder(urows[j]);
+            if (uo && String(uo.activationId || "") === id) {
+              await r.lset(USER_KEY(o.userId), j, JSON.stringify(next));
+              break;
+            }
           }
         }
       } catch {

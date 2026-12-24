@@ -93,6 +93,11 @@ export async function POST(req: NextRequest) {
       partial.prioForceClose = false;
     }
 
+    const stripHtml = (s: unknown) => String(s ?? "").replace(/<[^>]*>/g, "").trim();
+    if (partial.announcement !== undefined) partial.announcement = stripHtml(partial.announcement);
+    if (partial.siteName !== undefined) partial.siteName = stripHtml(partial.siteName);
+    if (partial.depositNote !== undefined) partial.depositNote = stripHtml(partial.depositNote);
+
     const next = await saveSettings(partial);
     await writeAudit({
       actor: "admin",

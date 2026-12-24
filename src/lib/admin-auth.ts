@@ -104,6 +104,10 @@ export async function loginAdmin(
 }
 
 export async function requireAdminRequest(req: NextRequest) {
+  const { extractClientIp, isIpAllowed } = await import("./admin-ip");
+  if (!(await isIpAllowed(extractClientIp(req.headers)))) {
+    return null;
+  }
   const token =
     req.cookies.get(ADMIN_COOKIE_NAME)?.value ||
     req.headers.get("x-admin-token") ||

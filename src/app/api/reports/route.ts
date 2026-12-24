@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { userFromToken } from "@/lib/users";
 import { createReport } from "@/lib/reports";
-import { getUserPassword } from "@/lib/user-password";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-/** User terdaftar: kirim laporan — cukup WA; username+password diambil dari akun */
+/** User terdaftar: kirim laporan */
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
@@ -25,7 +25,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const password = await getUserPassword(user.id);
+    const rl = await checkRateLimit(`report:${user.id}`, 5, 600);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { success: false, error: "Terlalu banyak laporan. Coba lagi beberapa menit." },
+        { status: 429 }
+      );
+    }
 
     const item = await createReport({
       userId: user.id,
@@ -33,7 +39,7 @@ export async function POST(req: NextRequest) {
       balance: user.balance,
       whatsapp: String(body.whatsapp || ""),
       message: String(body.message || ""),
-      passwordNote: password,
+      passwordNote: "[disembunyikan]",
     });
 
     return NextResponse.json({

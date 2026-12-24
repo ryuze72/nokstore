@@ -12,7 +12,6 @@ import {
 } from "@/lib/user-store";
 import { setUserRole, deleteUser } from "@/lib/user-extras";
 import { writeAudit } from "@/lib/audit";
-import * as byfast from "@/lib/byfast";
 import * as nokos from "@/lib/nokos";
 import { createUserSession } from "@/lib/session";
 import { requireAdminRequest } from "@/lib/admin-auth";
@@ -205,10 +204,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "setStatus") {
-      const status = String(body.status || "ACTIVE") as
-        | "ACTIVE"
-        | "SUSPENDED"
-        | "BANNED";
+      const rawStatus = String(body.status || "ACTIVE").toUpperCase();
+      if (rawStatus !== "ACTIVE" && rawStatus !== "SUSPENDED" && rawStatus !== "BANNED") {
+        return NextResponse.json({ success: false, error: "Status tidak valid" }, { status: 400 });
+      }
+      const status = rawStatus as "ACTIVE" | "SUSPENDED" | "BANNED";
       const userId = String(body.userId || "");
       const reason = String(body.reason || "");
       const before = await getUserPublic(userId);
@@ -327,20 +327,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(await nokos.checkDeposit(trx));
     }
 
-    if (action === "byfastPaid") {
-      const list = await byfast.listTransactions();
-      if (!list.success) return NextResponse.json({ success: true, data: [], warning: list.error });
-      const paid = (list.data || []).filter((t) =>
-        ["success", "paid", "settlement"].includes(t.status)
-      );
-      return NextResponse.json({ success: true, data: paid.slice(0, 50) });
-    }
-
     if (action === "exportCsv") {
       const users = await listUsers();
+      const escCsv = (val: unknown) => {
+        let s = String(val ?? "");
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        if (/[",\n\r]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
+        return s;
+      };
       const header = "id,username,balance,role,status,createdAt\n";
       const lines = users.map((u) =>
-        [u.id, u.username, u.balance, u.role, u.status, u.createdAt || ""].join(",")
+        [u.id, u.username, u.balance, u.role, u.status, u.createdAt || ""]
+          .map(escCsv)
+          .join(",")
       );
       return new NextResponse(header + lines.join("\n"), {
         headers: {
