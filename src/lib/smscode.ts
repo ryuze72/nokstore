@@ -424,9 +424,12 @@ export async function getNumber(opts: {
     success: true as const,
     data: {
       id: String(id),
+      activation_id: String(id),
       phone: String(phone),
       operator_name: order.operator_name ? String(order.operator_name) : undefined,
       price: Number(order.price ?? opts.estimatePrice ?? 0),
+      sell_price: Number(opts.estimatePrice ?? order.price ?? 0),
+      supplier: "smscode",
     },
   };
 }
@@ -442,7 +445,6 @@ export async function getStatus(id: string | number) {
       : d.sms
         ? String(d.sms)
         : undefined;
-  // Map SMSCode → status internal toko (order/pending/kadaluarsa tetap jalan)
   let status = raw;
   if (raw === "ACTIVE") status = "WAIT_CODE";
   else if (raw === "OTP_RECEIVED" || raw === "COMPLETED") status = otp ? "OK" : "WAIT_CODE";
