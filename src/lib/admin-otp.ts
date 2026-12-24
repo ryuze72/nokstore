@@ -5,7 +5,9 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { getRedis, hasRedis } from "./redis";
 
 const OTP_KEY = "admin:otp:code";
+const OTP_FAILS_KEY = "admin:otp:fails";
 const OTP_TTL = 300; // 5 menit
+const MAX_OTP_ATTEMPTS = 5;
 export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim();
 
 export function generateOtp(): string {
@@ -14,24 +16,37 @@ export function generateOtp(): string {
 
 export async function saveOtp(code: string) {
   if (!hasRedis()) throw new Error("Redis belum di-set");
+  const r = getRedis()!;
   // Prefix forces string storage in Upstash (pure digits become numbers on GET)
-  await getRedis()!.set(OTP_KEY, `otp:${String(code).trim()}`, { ex: OTP_TTL });
+  await r.set(OTP_KEY, `otp:${String(code).trim()}`, { ex: OTP_TTL });
+  await r.del(OTP_FAILS_KEY);
 }
 
 export async function verifyOtp(input: string): Promise<boolean> {
   if (!hasRedis()) return false;
-  const raw = await getRedis()!.get(OTP_KEY);
+  const r = getRedis()!;
+  const raw = await r.get(OTP_KEY);
   if (raw == null) return false;
 
   const stored = String(raw).trim().replace(/^otp:/, "");
   const got = String(input || "").trim();
 
-  if (!stored || !got) return false;
   const a = Buffer.from(stored);
   const b = Buffer.from(got);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+  const match = stored.length > 0 && got.length > 0 && a.length === b.length && timingSafeEqual(a, b);
 
-  await getRedis()!.del(OTP_KEY);
+  if (!match) {
+    const fails = Number(await r.incr(OTP_FAILS_KEY));
+    if (fails === 1) await r.expire(OTP_FAILS_KEY, OTP_TTL);
+    if (fails >= MAX_OTP_ATTEMPTS) {
+      await r.del(OTP_KEY);
+      await r.del(OTP_FAILS_KEY);
+    }
+    return false;
+  }
+
+  await r.del(OTP_KEY);
+  await r.del(OTP_FAILS_KEY);
   return true;
 }
 

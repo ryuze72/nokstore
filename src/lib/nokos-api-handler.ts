@@ -165,6 +165,12 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: "Toko sedang maintenance. Coba lagi nanti." };
           break;
         }
+        const { checkRateLimit } = await import("@/lib/rate-limit");
+        const rlOrder = await checkRateLimit(`order:${sessionUser.id}`, 15, 60);
+        if (!rlOrder.allowed) {
+          result = { success: false, error: "Terlalu banyak order dalam 1 menit. Tunggu sebentar." };
+          break;
+        }
         const freshU = await getUser(sessionUser.id);
         const wallet = Number(freshU?.balance ?? sessionUser.balance ?? 0);
         const estimate = Number(body.estimate_price || body.price || 0);
@@ -211,13 +217,16 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: mapNokosError(order.error) };
           break;
         }
+        const orderData = (order.data || {}) as Record<string, unknown>;
+        const rawActId = orderData.activation_id ?? orderData.id;
+        const activationId = rawActId != null ? String(rawActId) : undefined;
         let charge = Number(
-          order.data?.sell_price || order.data?.price || estimate || 0
+          orderData.sell_price || orderData.price || estimate || 0
         );
         if (charge <= 0) {
           try {
-            if (order.data?.activation_id) {
-              await supplier.supplierCancel(order.data.activation_id);
+            if (activationId) {
+              await supplier.supplierCancel(activationId);
             }
           } catch {
             /* ignore */
@@ -239,8 +248,8 @@ export async function postHandler(req: NextRequest) {
           deb = await debitUser(sessionUser.id, charge, "order");
           if (!deb.success) {
             try {
-              if (order.data?.activation_id) {
-                await supplier.supplierCancel(order.data.activation_id);
+              if (activationId) {
+                await supplier.supplierCancel(activationId);
               }
             } catch {
               /* ignore */
@@ -279,12 +288,7 @@ export async function postHandler(req: NextRequest) {
             /* ignore */
           }
         }
-        const phone = String(order.data?.phone || "").replace(/^\+/, "");
-        const activationId = order.data?.activation_id
-          ? String(order.data.activation_id)
-          : order.data?.id
-            ? String(order.data.id)
-            : undefined;
+        const phone = String(orderData.phone || "").replace(/^\+/, "");
         let storeOrderId: string | undefined;
         try {
           const saved = await createOrder({
@@ -296,8 +300,8 @@ export async function postHandler(req: NextRequest) {
             activationId,
             price: charge,
             status: "WAIT",
-          } as never);
-          storeOrderId = (saved as { id?: string })?.id;
+          });
+          storeOrderId = saved?.id;
         } catch (e) {
           console.error("[getNumber] save order", e);
         }
@@ -318,13 +322,13 @@ export async function postHandler(req: NextRequest) {
         result = {
           success: true,
           data: {
-            ...(order.data || {}),
+            ...orderData,
             phone,
             activation_id: activationId,
             sell_price: charge,
             wallet: deb.balance ?? wallet,
             order_id: storeOrderId,
-            supplier: order.data?.supplier || "smscode",
+            supplier: String(orderData.supplier || "smscode"),
             free_event: usedFree || false,
           },
         };
@@ -346,18 +350,19 @@ export async function postHandler(req: NextRequest) {
         }
         const st = await supplier.supplierGetStatus(body.id as string | number);
         if (st.success && st.data) {
-          const code = st.data.otp || st.data.code;
-          const stRaw = String(st.data.status || "").toUpperCase();
+          const stData = st.data as { otp?: string; code?: string; status?: string };
+          const code = stData.otp || stData.code;
+          const stRaw = String(stData.status || "").toUpperCase();
           try {
             if (code) {
               await updateOrderByActivation(String(body.id), {
                 status: "OK",
                 otp: String(code),
-              } as never);
+              });
             } else if (stRaw === "EXPIRED" || stRaw.includes("EXPIRE")) {
-              await updateOrderByActivation(String(body.id), { status: "EXPIRED" } as never);
+              await updateOrderByActivation(String(body.id), { status: "EXPIRED" });
             } else if (stRaw === "CANCEL" || stRaw === "CANCELLED" || stRaw === "CANCELED") {
-              await updateOrderByActivation(String(body.id), { status: "CANCEL" } as never);
+              await updateOrderByActivation(String(body.id), { status: "CANCEL" });
             }
           } catch {
             /* ignore */

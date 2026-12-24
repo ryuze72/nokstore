@@ -6,8 +6,8 @@ const COOKIE = "nok_admin_session";
 const SESSION_DAYS = 14;
 const SESSION_SEC = 60 * 60 * 24 * SESSION_DAYS;
 const IDLE_MS = 1000 * SESSION_SEC;
-// 2026-12-20 force logout ALL existing admin sessions
-const MIN_VALID_LOGIN_AT = 1766200000000;
+// 2026-12-24 force logout ALL existing admin sessions after security audit
+const MIN_VALID_LOGIN_AT = 1798080000000;
 
 function secretKey() {
   const s = process.env.ADMIN_SESSION_SECRET;

@@ -30,6 +30,7 @@ import {
   withMaintBypassFlag,
 } from "@/lib/maint-viewer";
 import { extractClientIp, isIpAllowed } from "@/lib/admin-ip";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -72,9 +73,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "adminRequestOtp") {
-      if (!checkLoginRateLimit(ip, 5, 60_000)) {
+      const rl = await checkRateLimit(`admin_otp_req:${ip}`, 5, 300);
+      if (!rl.allowed || !checkLoginRateLimit(ip, 5, 60_000)) {
         return NextResponse.json(
-          { success: false, error: "Terlalu banyak percobaan. Coba lagi 1 menit." },
+          { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit." },
           { status: 429 }
         );
       }
@@ -148,9 +150,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "adminVerifyOtp") {
-      if (!checkLoginRateLimit(ip, 8, 60_000)) {
+      const rl = await checkRateLimit(`admin_otp_ver:${ip}`, 8, 300);
+      if (!rl.allowed || !checkLoginRateLimit(ip, 8, 60_000)) {
         return NextResponse.json(
-          { success: false, error: "Terlalu banyak percobaan. Coba lagi 1 menit." },
+          { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit." },
           { status: 429 }
         );
       }
@@ -250,6 +253,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "register") {
+      const rlReg = await checkRateLimit(`user_reg:${ip}`, 5, 600);
+      if (!rlReg.allowed) {
+        return NextResponse.json(
+          { success: false, error: "Terlalu banyak pendaftaran dari IP ini. Coba lagi nanti." },
+          { status: 429 }
+        );
+      }
+
       const name = String(body.username || "").trim().toLowerCase();
       if (name === getAdminUsername()) {
         return NextResponse.json(
@@ -339,10 +350,19 @@ export async function POST(req: NextRequest) {
       const username = String(body.username || "").trim();
       const password = String(body.password || "");
       const u = username.toLowerCase();
+
+      const rlLogin = await checkRateLimit(`user_login:${ip}:${u.slice(0, 32)}`, 10, 300);
+      if (!rlLogin.allowed) {
+        return NextResponse.json(
+          { success: false, error: "Terlalu banyak percobaan login. Coba lagi 5 menit." },
+          { status: 429 }
+        );
+      }
+
       if (
         u === getAdminUsername() ||
         u === "arga" ||
-        u === ADMIN_EMAIL.toLowerCase() ||
+        (ADMIN_EMAIL && u === ADMIN_EMAIL.toLowerCase()) ||
         u === "admin" ||
         u === "faceid"
       ) {
