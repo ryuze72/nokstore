@@ -8,7 +8,14 @@ const OTP_KEY = "admin:otp:code";
 const OTP_FAILS_KEY = "admin:otp:fails";
 const OTP_TTL = 300; // 5 menit
 const MAX_OTP_ATTEMPTS = 5;
-export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim();
+/** Email admin tetap — env optional; fallback ke email pemilik toko */
+export const ADMIN_EMAIL = (
+  process.env.ADMIN_EMAIL ||
+  process.env.NEXT_PUBLIC_ADMIN_EMAIL ||
+  "akunwarnet62@gmail.com"
+)
+  .trim()
+  .toLowerCase();
 
 export function generateOtp(): string {
   return String(randomInt(100000, 1000000));
@@ -33,7 +40,11 @@ export async function verifyOtp(input: string): Promise<boolean> {
 
   const a = Buffer.from(stored);
   const b = Buffer.from(got);
-  const match = stored.length > 0 && got.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+  const match =
+    stored.length > 0 &&
+    got.length > 0 &&
+    a.length === b.length &&
+    timingSafeEqual(a, b);
 
   if (!match) {
     const fails = Number(await r.incr(OTP_FAILS_KEY));
@@ -60,6 +71,10 @@ export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?:
     process.env.RESEND_FROM_EMAIL ||
     "NokosReceh Admin <noreply@nokosreceh.my.id>";
 
+  if (!ADMIN_EMAIL) {
+    return { ok: false, error: "ADMIN_EMAIL belum di-set" };
+  }
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -76,7 +91,7 @@ export async function sendOtpEmail(code: string): Promise<{ ok: boolean; error?:
 
   if (!res.ok) {
     const t = await res.text().catch(() => "");
-    return { ok: false, error: `Gagal kirim email: ${t || res.status}` };
+    return { ok: false, error: `Gagal kirim email: ${res.status} ${t.slice(0, 200)}` };
   }
   return { ok: true };
 }
