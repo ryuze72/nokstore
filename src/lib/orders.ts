@@ -1,6 +1,7 @@
 /**
  * Store orders in Redis so history works across devices and admin can list them.
  * Firebase is optional/legacy — Redis is source of truth when available.
+ * Old nokos.co.id orders remain in the same list; SMSCode orders are appended (not replaced).
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -28,6 +29,25 @@ function rid() {
   return `o_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/** Upstash sering return object sudah di-parse, bukan string */
+function parseOrder(raw: unknown): StoreOrder | null {
+  try {
+    if (raw == null) return null;
+    if (typeof raw === "object") {
+      const o = raw as StoreOrder;
+      if (o && typeof o.id === "string") return o;
+      return null;
+    }
+    if (typeof raw === "string") {
+      const o = JSON.parse(raw) as StoreOrder;
+      if (o && typeof o.id === "string") return o;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 let memOrders: StoreOrder[] | null = null;
 function mem(): StoreOrder[] {
   if (!memOrders) memOrders = [];
@@ -40,14 +60,10 @@ export async function findOrderByActivation(activationId: string): Promise<Store
   try {
     if (hasRedis()) {
       const r = getRedis()!;
-      const rows = await r.lrange(LIST_KEY, 0, 499);
+      const rows = (await r.lrange(LIST_KEY, 0, 499)) as unknown[];
       for (const raw of rows) {
-        try {
-          const o = JSON.parse(raw) as StoreOrder;
-          if (o && String(o.activationId || "") === id) return o;
-        } catch {
-          /* skip */
-        }
+        const o = parseOrder(raw);
+        if (o && String(o.activationId || "") === id) return o;
       }
       return null;
     }
@@ -136,13 +152,17 @@ export async function createOrder(input: {
   };
 
   if (hasRedis()) {
-    const r = getRedis()!;
-    const raw = JSON.stringify(item);
-    await r.lpush(LIST_KEY, raw);
-    await r.ltrim(LIST_KEY, 0, MAX - 1);
-    await r.lpush(USER_KEY(item.userId), raw);
-    await r.ltrim(USER_KEY(item.userId), 0, 99);
-    return item;
+    try {
+      const r = getRedis()!;
+      const raw = JSON.stringify(item);
+      await r.lpush(LIST_KEY, raw);
+      await r.ltrim(LIST_KEY, 0, MAX - 1);
+      await r.lpush(USER_KEY(item.userId), raw);
+      await r.ltrim(USER_KEY(item.userId), 0, 99);
+      return item;
+    } catch (e) {
+      console.error("[orders.create] redis", e);
+    }
   }
 
   const arr = mem();
@@ -161,35 +181,27 @@ export async function updateOrderByActivation(
 
   if (hasRedis()) {
     const r = getRedis()!;
-    const rows = await r.lrange(LIST_KEY, 0, 499);
+    const rows = (await r.lrange(LIST_KEY, 0, 499)) as unknown[];
     for (let i = 0; i < rows.length; i++) {
+      const o = parseOrder(rows[i]);
+      if (!o || String(o.activationId || "") !== id) continue;
+      const next = { ...o, ...patch, updatedAt: now };
+      await r.lset(LIST_KEY, i, JSON.stringify(next));
       try {
-        const o = JSON.parse(rows[i]) as StoreOrder;
-        if (String(o.activationId || "") !== id) continue;
-        const next = { ...o, ...patch, updatedAt: now };
-        const serialized = JSON.stringify(next);
-        await r.lset(LIST_KEY, i, serialized);
-
-        // Juga perbarui riwayat per-user agar status/OTP tampil akurat di akun user
         if (o.userId) {
-          const uKey = USER_KEY(o.userId);
-          const uRows = await r.lrange(uKey, 0, 99);
-          for (let j = 0; j < uRows.length; j++) {
-            try {
-              const uo = JSON.parse(uRows[j]) as StoreOrder;
-              if (String(uo.activationId || "") === id) {
-                await r.lset(uKey, j, serialized);
-                break;
-              }
-            } catch {
-              /* skip */
+          const urows = (await r.lrange(USER_KEY(o.userId), 0, 99)) as unknown[];
+          for (let j = 0; j < urows.length; j++) {
+            const uo = parseOrder(urows[j]);
+            if (uo && String(uo.activationId || "") === id) {
+              await r.lset(USER_KEY(o.userId), j, JSON.stringify(next));
+              break;
             }
           }
         }
-        return next;
       } catch {
-        /* skip */
+        /* ignore */
       }
+      return next;
     }
     return null;
   }
@@ -205,14 +217,11 @@ export async function listOrders(limit = 100): Promise<StoreOrder[]> {
   const n = Math.min(Math.max(1, limit), 500);
   if (hasRedis()) {
     const r = getRedis()!;
-    const rows = await r.lrange(LIST_KEY, 0, n - 1);
+    const rows = (await r.lrange(LIST_KEY, 0, n - 1)) as unknown[];
     const out: StoreOrder[] = [];
     for (const raw of rows) {
-      try {
-        out.push(JSON.parse(raw) as StoreOrder);
-      } catch {
-        /* skip */
-      }
+      const o = parseOrder(raw);
+      if (o) out.push(o);
     }
     return out;
   }
@@ -225,14 +234,11 @@ export async function listOrdersByUser(userId: string, limit = 50): Promise<Stor
   if (!uid) return [];
   if (hasRedis()) {
     const r = getRedis()!;
-    const rows = await r.lrange(USER_KEY(uid), 0, n - 1);
+    const rows = (await r.lrange(USER_KEY(uid), 0, n - 1)) as unknown[];
     const out: StoreOrder[] = [];
     for (const raw of rows) {
-      try {
-        out.push(JSON.parse(raw) as StoreOrder);
-      } catch {
-        /* skip */
-      }
+      const o = parseOrder(raw);
+      if (o) out.push(o);
     }
     return out;
   }
