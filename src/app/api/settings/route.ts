@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  adminPassword,
   loadSettings,
   saveSettings,
   type BonusTier,
   type StoreSettings,
 } from "@/lib/settings";
-import { verifyAdminToken, ADMIN_COOKIE_NAME } from "@/lib/admin-session";
+import { requireAdminRequest } from "@/lib/admin-auth";
+import { extractClientIp, isIpAllowed } from "@/lib/admin-ip";
 
 export const runtime = "nodejs";
 
@@ -32,19 +32,22 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-
-    const cookieToken = req.cookies.get(ADMIN_COOKIE_NAME)?.value;
-    const session = await verifyAdminToken(cookieToken);
-    const password = String(body.password || "");
-    const passOk = password && password === adminPassword();
-
-    if (!session && !passOk) {
+    if (!(await isIpAllowed(extractClientIp(req.headers)))) {
       return NextResponse.json(
-        { success: false, error: "Password salah / sesi admin tidak valid" },
+        { success: false, error: "IP tidak diizinkan" },
+        { status: 403 }
+      );
+    }
+
+    const session = await requireAdminRequest(req);
+    if (!session) {
+      return NextResponse.json(
+        { success: false, error: "Sesi admin tidak valid" },
         { status: 401 }
       );
     }
+
+    const body = await req.json();
 
     let bonusTiers: BonusTier[] | undefined = undefined;
     if (body.bonusTiers !== undefined) {

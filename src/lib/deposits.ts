@@ -10,7 +10,7 @@
  */
 import { getRedis, hasRedis } from "./redis";
 import { listUsers, creditUser } from "./user-store";
-import { calcDepositBonus, getSettings } from "./settings";
+import { calcDepositBonus, loadSettings } from "./settings";
 import { grantFreeNokosOnDeposit } from "./event-free-nokos";
 
 export type PendingDeposit = {
@@ -138,7 +138,8 @@ export async function autoCreditIfPaid(
     };
   }
 
-  const bonus = calcDepositBonus(amount);
+  const settings = await loadSettings();
+  const bonus = calcDepositBonus(amount, settings.bonusTiers);
   const total = amount + bonus;
 
   const r = await creditUser(userId, total, "deposit", trxId);

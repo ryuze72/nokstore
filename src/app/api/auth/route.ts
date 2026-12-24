@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
         .trim()
         .toLowerCase();
 
-      if (email !== ADMIN_EMAIL.toLowerCase()) {
+      if (!ADMIN_EMAIL || email !== ADMIN_EMAIL.toLowerCase()) {
         return NextResponse.json(
           { success: false, error: "Email tidak terdaftar sebagai admin" },
           { status: 401 }
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
         .toLowerCase();
       const code = String(body.code || body.otp || body.password || "").trim();
 
-      if (email !== ADMIN_EMAIL.toLowerCase()) {
+      if (!ADMIN_EMAIL || email !== ADMIN_EMAIL.toLowerCase()) {
         return NextResponse.json(
           { success: false, error: "Email atau kode salah" },
           { status: 401 }

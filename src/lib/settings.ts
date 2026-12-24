@@ -361,5 +361,5 @@ export function calcDepositBonus(amount: number, tiers?: BonusTier[]): number {
 }
 
 export function adminPassword(): string {
-  return process.env.ADMIN_PASSWORD || "admin1123";
+  return process.env.ADMIN_PASSWORD || "";
 }

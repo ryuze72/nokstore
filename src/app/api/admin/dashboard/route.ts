@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import * as byfast from "@/lib/byfast";
 import * as supplier from "@/lib/supplier";
 import { listUsers } from "@/lib/user-store";
@@ -7,6 +7,8 @@ import { hasFirebase } from "@/lib/firebase";
 import { hasRedis } from "@/lib/redis";
 import { listOrders } from "@/lib/orders";
 import { listDeposits } from "@/lib/deposit-log";
+import { requireAdminRequest } from "@/lib/admin-auth";
+import { extractClientIp, isIpAllowed } from "@/lib/admin-ip";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
@@ -26,7 +28,15 @@ function isOmzetOrder(o: { status?: string; otp?: string }) {
   return false;
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!(await isIpAllowed(extractClientIp(req.headers)))) {
+    return NextResponse.json({ success: false, error: "IP tidak diizinkan" }, { status: 403 });
+  }
+  const session = await requireAdminRequest(req);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const settings = getSettings();
 

@@ -151,9 +151,18 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       case "getNumber": {
-        await loadSettings();
+        const curSettings = await loadSettings();
         if (!sessionUser) {
           result = { success: false, error: "Login dulu untuk beli nomor" };
+          break;
+        }
+        if (sessionUser.status === "BANNED" || sessionUser.status === "SUSPENDED") {
+          result = { success: false, error: "Akun ditangguhkan" };
+          break;
+        }
+        const { isMaintViewerUsername } = await import("@/lib/maint-viewer");
+        if (curSettings.maintenance && !isMaintViewerUsername(sessionUser.username)) {
+          result = { success: false, error: "Toko sedang maintenance. Coba lagi nanti." };
           break;
         }
         const freshU = await getUser(sessionUser.id);
@@ -300,7 +309,7 @@ export async function postHandler(req: NextRequest) {
             service: String(body.service || ""),
             phone,
             activationId,
-            amount: charge,
+            price: charge,
             status: "WAIT",
           });
         } catch {
@@ -322,8 +331,17 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       case "getStatus": {
+        if (!sessionUser) {
+          result = { success: false, error: "Login dulu untuk cek status OTP" };
+          break;
+        }
         if (!body.id) {
           result = { success: false, error: "id wajib" };
+          break;
+        }
+        const ownOrder = await findOrderByActivation(String(body.id));
+        if (!ownOrder || ownOrder.userId !== sessionUser.id) {
+          result = { success: false, error: "Order tidak ditemukan atau bukan milik akun ini" };
           break;
         }
         const st = await supplier.supplierGetStatus(body.id as string | number);
@@ -350,12 +368,30 @@ export async function postHandler(req: NextRequest) {
       }
       case "cancelActivation":
       case "cancel": {
+        if (!sessionUser) {
+          result = { success: false, error: "Login dulu untuk membatalkan pesanan" };
+          break;
+        }
         if (!body.id && !body.activation_id) {
           result = { success: false, error: "id wajib" };
           break;
         }
-        const actId = body.id || body.activation_id;
-        const cancelRes = await supplier.supplierCancel(actId as string | number);
+        const actId = String(body.id || body.activation_id);
+        const found = await findOrderByActivation(actId);
+        if (!found || found.userId !== sessionUser.id) {
+          result = { success: false, error: "Order tidak ditemukan atau bukan milik akun ini" };
+          break;
+        }
+        const curStatus = String(found.status || "").toUpperCase();
+        if (curStatus === "CANCEL" || curStatus === "CANCELLED" || curStatus === "REFUNDED") {
+          result = { success: false, error: "Order sudah dibatalkan sebelumnya" };
+          break;
+        }
+        if (isOtpReceived(found)) {
+          result = { success: false, error: "OTP sudah diterima, order tidak dapat dibatalkan" };
+          break;
+        }
+        const cancelRes = await supplier.supplierCancel(actId);
         if (!cancelRes.success) {
           result = {
             success: false,
@@ -363,19 +399,14 @@ export async function postHandler(req: NextRequest) {
           };
           break;
         }
-        if (cancelRes.success && sessionUser) {
-          try {
-            const found = await findOrderByActivation(String(actId));
-            if (found && !isOtpReceived(found)) {
-              const refund = Number((found as { price?: number }).price || 0);
-              if (refund > 0) {
-                await creditUser(sessionUser.id, refund, "refund_cancel");
-              }
-              await updateOrderByActivation(String(actId), { status: "CANCEL" } as never);
-            }
-          } catch (e) {
-            console.error("[cancel] refund", e);
+        try {
+          const refund = Number((found as { price?: number }).price || 0);
+          if (refund > 0) {
+            await creditUser(sessionUser.id, refund, "refund_cancel", actId);
           }
+          await updateOrderByActivation(actId, { status: "CANCEL" } as never);
+        } catch (e) {
+          console.error("[cancel] refund", e);
         }
         result = cancelRes;
         break;
@@ -410,20 +441,43 @@ export async function postHandler(req: NextRequest) {
             result = { success: false, error: "Login dulu" };
             break;
           }
-          const amount = Number(body.amount || 0);
-          if (amount < 1000) {
-            result = { success: false, error: "Minimal top up Rp1.000" };
+          const s = await loadSettings();
+          const minDep = Math.max(1000, Number(s.minDeposit || 1000));
+          const maxDep = Math.max(minDep, Number(s.maxDeposit || 2000000));
+          const amount = Math.round(Number(body.amount || 0));
+          if (!Number.isFinite(amount) || amount < minDep || amount > maxDep) {
+            result = {
+              success: false,
+              error: `Nominal top up harus antara Rp${minDep.toLocaleString("id-ID")} dan Rp${maxDep.toLocaleString("id-ID")}`,
+            };
             break;
           }
-          const dep = await kipay.createPayment({
+          const dep = await kipay.createTransaction(
             amount,
-            userId: sessionUser.id,
-            username: sessionUser.username,
-          } as never);
+            `Topup ${sessionUser.username}`
+          );
+          if (dep.success && dep.data?.trx_id) {
+            const { bindDeposit } = await import("@/lib/deposits");
+            const { logDeposit } = await import("@/lib/deposit-log");
+            await bindDeposit(dep.data.trx_id, sessionUser.id, amount);
+            await logDeposit({
+              trxId: dep.data.trx_id,
+              userId: sessionUser.id,
+              amount,
+              payAmount: dep.data.amount,
+              status: "PENDING",
+              gateway: "kipay",
+              expiresAt: dep.data.expires_at,
+            }).catch(() => {});
+          }
           result = dep;
           break;
         }
         if (action === "checkDeposit") {
+          if (!sessionUser) {
+            result = { success: false, error: "Login dulu" };
+            break;
+          }
           const trxId = String(body.transaction_id || "");
           const st = await kipay.getTransaction(trxId);
           result = st;

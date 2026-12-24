@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { userFromToken } from "@/lib/users";
 import { createReport } from "@/lib/reports";
-import { getUserPassword } from "@/lib/user-password";
 
 export const runtime = "nodejs";
 
@@ -25,15 +24,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const password = await getUserPassword(user.id);
-
     const item = await createReport({
       userId: user.id,
       username: user.username,
       balance: user.balance,
       whatsapp: String(body.whatsapp || ""),
       message: String(body.message || ""),
-      passwordNote: password,
+      passwordNote: "[disembunyikan]",
     });
 
     return NextResponse.json({

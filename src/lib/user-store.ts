@@ -2,6 +2,7 @@
  * Permanent user store — password polas + session Redis (Vercel-safe).
  */
 import { createHash } from "node:crypto";
+import bcrypt from "bcryptjs";
 import { FieldValue } from "firebase-admin/firestore";
 import { col, getDb, getFirebaseInitError, hasFirebase } from "./firebase";
 import { getRedis, hasRedis } from "./redis";
@@ -74,8 +75,21 @@ function memLedger() {
 function legacyHash(pw: string) {
   return createHash("sha256").update(`nok:${pw}`).digest("hex");
 }
-function passOk(stored: string, input: string) {
+function isBcryptHash(s: string) {
+  return /^\$2[aby]\$\d{2}\$/.test(s);
+}
+async function hashUserPassword(pw: string): Promise<string> {
+  return bcrypt.hash(pw, 10);
+}
+async function passOk(stored: string, input: string): Promise<boolean> {
   if (!stored) return false;
+  if (isBcryptHash(stored)) {
+    try {
+      return await bcrypt.compare(input, stored);
+    } catch {
+      return false;
+    }
+  }
   if (stored === input) return true;
   return stored === legacyHash(input);
 }
@@ -220,7 +234,10 @@ export async function userFromToken(token?: string | null): Promise<PublicUser |
   if (!token) return null;
   const uid = await resolveUserIdFromToken(token);
   if (!uid) return null;
-  return getUserPublic(uid);
+  const user = await getUserPublic(uid);
+  if (!user) return null;
+  if (user.status === "BANNED" || user.status === "SUSPENDED") return null;
+  return user;
 }
 
 export async function register(
@@ -234,6 +251,7 @@ export async function register(
   if (!/^[a-z0-9_]+$/.test(name))
     return { success: false, error: "Username hanya huruf, angka, underscore" };
   const id = name;
+  const hashedPw = await hashUserPassword(pw);
 
   if (hasRedis()) {
     try {
@@ -241,7 +259,7 @@ export async function register(
       const rec: StoredUser = {
         id,
         username: name,
-        password: pw,
+        password: hashedPw,
         balance: 0,
         role: "user",
         status: "ACTIVE",
@@ -261,7 +279,7 @@ export async function register(
       if ((await ref.get()).exists) return { success: false, error: "Username sudah dipakai" };
       await ref.set({
         username: name,
-        password: pw,
+        password: hashedPw,
         balance: 0,
         role: "user",
         status: "ACTIVE",
@@ -299,7 +317,7 @@ export async function register(
   const rec: StoredUser = {
     id,
     username: name,
-    password: pw,
+    password: hashedPw,
     balance: 0,
     role: "user",
     status: "ACTIVE",
@@ -319,12 +337,12 @@ export async function login(
   if (hasRedis()) {
     try {
       const rec = await redisGetUser(name);
-      if (!rec || !passOk(rec.password, pw))
+      if (!rec || !(await passOk(rec.password, pw)))
         return { success: false, error: "Username atau password salah" };
       if (rec.status === "BANNED" || rec.status === "SUSPENDED")
         return { success: false, error: "Akun ditangguhkan" };
-      if (rec.password !== pw) {
-        rec.password = pw;
+      if (!isBcryptHash(rec.password)) {
+        rec.password = await hashUserPassword(pw);
         await redisSaveUser(rec);
       }
       return { success: true, user: toPublic(rec), token: await createSession(rec.id) };
@@ -340,11 +358,12 @@ export async function login(
       if (!doc.exists) return { success: false, error: "Username atau password salah" };
       const data = doc.data()!;
       const stored = String(data.password || data.passwordHash || "");
-      if (!passOk(stored, pw)) return { success: false, error: "Username atau password salah" };
+      if (!(await passOk(stored, pw))) return { success: false, error: "Username atau password salah" };
       if (data.status === "BANNED" || data.status === "SUSPENDED")
         return { success: false, error: "Akun ditangguhkan" };
-      if (stored !== pw) {
-        await doc.ref.update({ password: pw, passwordHash: FieldValue.delete() }).catch(() => {});
+      if (!isBcryptHash(stored)) {
+        const nextHash = await hashUserPassword(pw);
+        await doc.ref.update({ password: nextHash, passwordHash: FieldValue.delete() }).catch(() => {});
       }
       return {
         success: true,
@@ -365,10 +384,14 @@ export async function login(
   }
 
   const rec = usersMap().get(name);
-  if (!rec || !passOk(rec.password, pw))
+  if (!rec || !(await passOk(rec.password, pw)))
     return { success: false, error: "Username atau password salah" };
   if (rec.status === "BANNED" || rec.status === "SUSPENDED")
     return { success: false, error: "Akun ditangguhkan" };
+  if (!isBcryptHash(rec.password)) {
+    rec.password = await hashUserPassword(pw);
+    usersMap().set(name, rec);
+  }
   return { success: true, user: toPublic(rec), token: await createSession(rec.id) };
 }
 
@@ -412,7 +435,7 @@ export async function listUsers(): Promise<PublicUser[]> {
         const slice = ids.slice(i, i + chunk);
         const rows = await Promise.all(slice.map((id) => redisGetUser(id)));
         for (const u of rows) {
-          if (u) out.push(toPublic(u, true));
+          if (u) out.push(toPublic(u, false));
         }
       }
       return out.sort((a, b) => a.username.localeCompare(b.username));
@@ -434,10 +457,9 @@ export async function listUsers(): Promise<PublicUser[]> {
               balance: Number(data.balance || 0),
               role: String(data.role || "user"),
               status: String(data.status || "ACTIVE"),
-              password: String(data.password || ""),
               whatsapp: String(data.whatsapp || data.phone || ""),
             },
-            true
+            false
           );
         })
         .sort((a, b) => a.username.localeCompare(b.username));
@@ -446,7 +468,7 @@ export async function listUsers(): Promise<PublicUser[]> {
     }
   }
   return [...usersMap().values()]
-    .map((u) => toPublic(u, true))
+    .map((u) => toPublic(u, false))
     .sort((a, b) => a.username.localeCompare(b.username));
 }
 
@@ -463,27 +485,30 @@ export async function creditUser(
     if (hasRedis()) {
       try {
         const r = getRedis()!;
+        const rec = await redisGetUser(userId);
+        if (!rec) return { success: false, error: "User tidak ditemukan" };
         if (refId) {
           const ledKey = RK.ledger(`${userId}:${reason}:${refId}`);
-          if (await r.get(ledKey)) {
+          // Atomic NX lock prevents duplicate credit across concurrent serverless instances
+          const acquired = await r.set(ledKey, "1", { nx: true });
+          if (!acquired) {
             const u = await redisGetUser(userId);
             return { success: true, balance: u?.balance ?? 0, already: true };
           }
         }
-        const rec = await redisGetUser(userId);
-        if (!rec) return { success: false, error: "User tidak ditemukan" };
-        rec.balance = Math.max(0, rec.balance + amt);
-        await redisSaveUser(rec);
-        if (refId) await r.set(RK.ledger(`${userId}:${reason}:${refId}`), "1");
+        const nextBal = Math.max(0, Number(await r.hincrby(RK.user(userId), "balance", amt)));
+        if (nextBal === 0 && amt < 0) {
+          await r.hset(RK.user(userId), { balance: "0" });
+        }
         await pushLedgerEvent(userId, {
           at: new Date().toISOString(),
           type: "credit",
           amount: amt,
-          balanceAfter: rec.balance,
+          balanceAfter: nextBal,
           reason,
           ref: refId,
         });
-        return { success: true, balance: rec.balance, already: false };
+        return { success: true, balance: nextBal, already: false };
       } catch (e) {
         return { success: false, error: e instanceof Error ? e.message : "Gagal kredit" };
       }
@@ -514,6 +539,13 @@ export async function creditUser(
     }
     const rec = usersMap().get(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
+    if (refId) {
+      const lk = `${userId}:${reason}:${refId}`;
+      if (credited().has(lk)) {
+        return { success: true, balance: rec.balance, already: true };
+      }
+      credited().add(lk);
+    }
     rec.balance = Math.max(0, rec.balance + amt);
     usersMap().set(userId, rec);
     await pushLedgerEvent(userId, {
@@ -528,6 +560,17 @@ export async function creditUser(
   });
 }
 
+const DEBIT_LUA = `
+local exists = redis.call('HEXISTS', KEYS[1], 'username')
+if exists == 0 then return -2 end
+local bal = tonumber(redis.call('HGET', KEYS[1], 'balance') or '0')
+local amt = tonumber(ARGV[1])
+if bal < amt then return -1 end
+local nextBal = bal - amt
+redis.call('HSET', KEYS[1], 'balance', tostring(nextBal))
+return nextBal
+`;
+
 export async function debitUser(
   userId: string,
   amount: number,
@@ -537,19 +580,18 @@ export async function debitUser(
   if (amt <= 0) return { success: false, error: "Nominal invalid" };
   return withUserLock(userId, async () => {
     if (hasRedis()) {
-      const rec = await redisGetUser(userId);
-      if (!rec) return { success: false, error: "User tidak ditemukan" };
-      if (rec.balance < amt) return { success: false, error: "Saldo user tidak cukup" };
-      rec.balance -= amt;
-      await redisSaveUser(rec);
+      const r = getRedis()!;
+      const res = Number(await r.eval(DEBIT_LUA, [RK.user(userId)], [String(amt)]));
+      if (res === -2) return { success: false, error: "User tidak ditemukan" };
+      if (res === -1) return { success: false, error: "Saldo user tidak cukup" };
       await pushLedgerEvent(userId, {
         at: new Date().toISOString(),
         type: "debit",
         amount: amt,
-        balanceAfter: rec.balance,
+        balanceAfter: res,
         reason,
       });
-      return { success: true, balance: rec.balance };
+      return { success: true, balance: res };
     }
     const db = getDb();
     if (db) {
@@ -664,10 +706,11 @@ export async function resetUserPassword(
 ): Promise<{ success: boolean; error?: string }> {
   const pw = String(newPassword || "");
   if (pw.length < 4) return { success: false, error: "Password min 4 karakter" };
+  const hashedPw = await hashUserPassword(pw);
   if (hasRedis()) {
     const rec = await redisGetUser(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
-    rec.password = pw;
+    rec.password = hashedPw;
     await redisSaveUser(rec);
     return { success: true };
   }
@@ -675,7 +718,7 @@ export async function resetUserPassword(
   if (db) {
     try {
       await db.collection(col.users).doc(userId).update({
-        password: pw,
+        password: hashedPw,
         passwordHash: FieldValue.delete(),
         updatedAt: FieldValue.serverTimestamp(),
       });
@@ -686,7 +729,7 @@ export async function resetUserPassword(
   }
   const rec = usersMap().get(userId);
   if (!rec) return { success: false, error: "User tidak ditemukan" };
-  rec.password = pw;
+  rec.password = hashedPw;
   usersMap().set(userId, rec);
   return { success: true };
 }

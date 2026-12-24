@@ -46,28 +46,30 @@ export async function resolveUserIdFromToken(
   token?: string | null
 ): Promise<string | null> {
   if (!token) return null;
-  const local = mem().get(token);
-  if (local) return local;
   if (hasRedis()) {
     try {
       const r = getRedis()!;
       const uid = await r.get<string>(key(token));
-      if (!uid) return null;
+      if (!uid) {
+        mem().delete(token);
+        return null;
+      }
       // Reject sessions created before the current epoch (force logout all)
       const meta = await r.get<string>(metaKey(token));
       const createdEpoch = Number(meta || 0);
       if (createdEpoch < SESSION_EPOCH) {
         await r.del(key(token));
         await r.del(metaKey(token));
+        mem().delete(token);
         return null;
       }
-      mem().set(token, String(uid));
       return String(uid);
     } catch (e) {
       console.error("[session.resolve redis]", e);
+      return null;
     }
   }
-  return null;
+  return mem().get(token) || null;
 }
 
 export async function destroyUserSession(token?: string | null) {

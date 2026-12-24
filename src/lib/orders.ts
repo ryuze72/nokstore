@@ -167,7 +167,25 @@ export async function updateOrderByActivation(
         const o = JSON.parse(rows[i]) as StoreOrder;
         if (String(o.activationId || "") !== id) continue;
         const next = { ...o, ...patch, updatedAt: now };
-        await r.lset(LIST_KEY, i, JSON.stringify(next));
+        const serialized = JSON.stringify(next);
+        await r.lset(LIST_KEY, i, serialized);
+
+        // Juga perbarui riwayat per-user agar status/OTP tampil akurat di akun user
+        if (o.userId) {
+          const uKey = USER_KEY(o.userId);
+          const uRows = await r.lrange(uKey, 0, 99);
+          for (let j = 0; j < uRows.length; j++) {
+            try {
+              const uo = JSON.parse(uRows[j]) as StoreOrder;
+              if (String(uo.activationId || "") === id) {
+                await r.lset(uKey, j, serialized);
+                break;
+              }
+            } catch {
+              /* skip */
+            }
+          }
+        }
         return next;
       } catch {
         /* skip */

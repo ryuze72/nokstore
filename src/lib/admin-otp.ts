@@ -1,15 +1,15 @@
 /**
  * Admin email OTP (2-step). Code stored in Redis, sent to fixed email.
  */
+import { randomInt, timingSafeEqual } from "node:crypto";
 import { getRedis, hasRedis } from "./redis";
 
 const OTP_KEY = "admin:otp:code";
 const OTP_TTL = 300; // 5 menit
-export const ADMIN_EMAIL = "akunwarnet62@gmail.com";
+export const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || "").trim();
 
 export function generateOtp(): string {
-  const n = Math.floor(100000 + Math.random() * 900000);
-  return String(n);
+  return String(randomInt(100000, 1000000));
 }
 
 export async function saveOtp(code: string) {
@@ -26,7 +26,10 @@ export async function verifyOtp(input: string): Promise<boolean> {
   const stored = String(raw).trim().replace(/^otp:/, "");
   const got = String(input || "").trim();
 
-  if (!stored || !got || stored !== got) return false;
+  if (!stored || !got) return false;
+  const a = Buffer.from(stored);
+  const b = Buffer.from(got);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
 
   await getRedis()!.del(OTP_KEY);
   return true;
