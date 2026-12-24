@@ -12,7 +12,6 @@ import {
 } from "@/lib/user-store";
 import { setUserRole, deleteUser } from "@/lib/user-extras";
 import { writeAudit } from "@/lib/audit";
-import * as byfast from "@/lib/byfast";
 import * as nokos from "@/lib/nokos";
 import { createUserSession } from "@/lib/session";
 import { requireAdminRequest } from "@/lib/admin-auth";
@@ -326,15 +325,6 @@ export async function POST(req: NextRequest) {
       if (!trx)
         return NextResponse.json({ success: false, error: "transaction_id wajib" }, { status: 400 });
       return NextResponse.json(await nokos.checkDeposit(trx));
-    }
-
-    if (action === "byfastPaid") {
-      const list = await byfast.listTransactions();
-      if (!list.success) return NextResponse.json({ success: true, data: [], warning: list.error });
-      const paid = (list.data || []).filter((t) =>
-        ["success", "paid", "settlement"].includes(t.status)
-      );
-      return NextResponse.json({ success: true, data: paid.slice(0, 50) });
     }
 
     if (action === "exportCsv") {

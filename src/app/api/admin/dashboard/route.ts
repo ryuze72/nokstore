@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as byfast from "@/lib/byfast";
 import * as supplier from "@/lib/supplier";
 import { listUsers } from "@/lib/user-store";
 import { getSettings } from "@/lib/settings";
@@ -59,23 +58,12 @@ export async function GET(req: NextRequest) {
         ? Number((nok as { data?: { balance?: number } }).data!.balance ?? 0)
         : null;
 
-    let byfastBalance: number | null = null;
     const kipayPaid = deposits.filter(
       (d) =>
         String(d.gateway || "").toLowerCase() === "kipay" &&
         /PAID|SUCCESS|MANUAL/i.test(String(d.status || ""))
     );
     const kipayPaidSum = kipayPaid.reduce((s, d) => s + Number(d.amount || 0), 0);
-    const txs = await withTimeout(
-      byfast.listTransactions().catch(() => ({ success: false as const, data: [] as never[] })),
-      3000,
-      { success: false as const, data: [] as never[] }
-    );
-    if (txs.success && Array.isArray(txs.data)) {
-      byfastBalance = txs.data
-        .filter((t) => ["success", "paid", "settlement"].includes(String(t.status)))
-        .reduce((s, t) => s + Number(t.amount || 0), 0);
-    }
 
     const day0 = new Date();
     day0.setHours(0, 0, 0, 0);
@@ -159,7 +147,6 @@ export async function GET(req: NextRequest) {
       data: {
         stats,
         nokosBalance,
-        byfastPaidSum: byfastBalance,
         kipayPaidSum,
         kipayPaidCount: kipayPaid.length,
         totalUserBalance,
