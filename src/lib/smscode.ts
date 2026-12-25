@@ -508,13 +508,47 @@ export async function getStatus(id: string | number) {
 }
 
 export async function cancelActivation(id: string | number) {
-  const r = await api(`/v1/orders/${id}/cancel`, { method: "POST", json: {} });
+  // OpenAPI: POST /v1/orders/cancel  body: { id: number }
+  const orderId = Number(id);
+  if (!Number.isFinite(orderId) || orderId <= 0) {
+    return { success: false as const, error: "ID order tidak valid" };
+  }
+  const r = await api(`/v1/orders/cancel`, {
+    method: "POST",
+    json: { id: orderId },
+  });
   if (!r.ok) {
     const msg = errMsg(r.json);
-    if (/too.?early|cancel.?too|5\s*min/i.test(msg)) {
+    const code = String(
+      (r.json?.error as { code?: string } | undefined)?.code ||
+        (r.json as { code?: string })?.code ||
+        ""
+    ).toUpperCase();
+    if (
+      code === "CANCEL_TOO_EARLY" ||
+      /too.?early|cancel.?too|5\s*min|minimum.?cancel/i.test(msg)
+    ) {
       return { success: false as const, error: "Tunggu 5 menit untuk membatalkan" };
     }
-    return { success: false as const, error: msg };
+    if (code === "CONFLICT" || /otp|already.?received|not.?cancelable/i.test(msg)) {
+      return {
+        success: false as const,
+        error: "Order tidak bisa dibatalkan (OTP sudah masuk atau status tidak aktif)",
+      };
+    }
+    if (code === "RATE_LIMIT_EXCEEDED" || /rate.?limit|daily.?cancel/i.test(msg)) {
+      return { success: false as const, error: "Batas batalkan harian tercapai, coba lagi nanti" };
+    }
+    if (code === "PROVIDER_ERROR" || /provider/i.test(msg)) {
+      return {
+        success: false as const,
+        error: "Provider gagal batalkan — coba lagi sebentar (order masih aktif)",
+      };
+    }
+    return {
+      success: false as const,
+      error: msg && msg !== "SMSCode error" ? msg : `Gagal batalkan (HTTP ${r.status})`,
+    };
   }
   return { success: true as const, data: r.json.data || {} };
 }
