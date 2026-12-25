@@ -16,9 +16,19 @@
 - [Nokos Instagram](https://nokosreceh.my.id/layanan/instagram): Nomor virtual OTP Instagram.
 - [Nokos Discord](https://nokosreceh.my.id/layanan/discord): Nomor virtual verifikasi Discord.
 - [Nokos Shopee](https://nokosreceh.my.id/layanan/shopee): Nomor virtual OTP Shopee.
+- [Nokos Facebook](https://nokosreceh.my.id/layanan/facebook): Nomor virtual OTP Facebook (FB).
+- [Nokos X / Twitter](https://nokosreceh.my.id/layanan/twitter-x): Nomor virtual OTP X (Twitter).
+- [Nokos LINE](https://nokosreceh.my.id/layanan/line): Nomor virtual OTP LINE.
+- [Nokos WeChat](https://nokosreceh.my.id/layanan/wechat): Nomor virtual OTP WeChat.
+- [Nokos Snapchat](https://nokosreceh.my.id/layanan/snapchat): Nomor virtual OTP Snapchat.
+- [Nokos Roblox](https://nokosreceh.my.id/layanan/roblox): Nomor virtual OTP Roblox.
 
 ## Panduan Edukasi
+- [Website Beli Nokos Murah & Terpercaya](https://nokosreceh.my.id/panduan/website-beli-nokos-murah-terpercaya): Keunggulan NokosReceh (nokosreceh.my.id) untuk beli nokos murah 24/7 via QRIS.
 - [Apa Itu Nokos?](https://nokosreceh.my.id/panduan/apa-itu-nokos): Pengertian, fungsi, dan cara kerja nomor virtual OTP.
 - [Cara Beli Nokos WhatsApp Murah](https://nokosreceh.my.id/panduan/cara-beli-nokos-whatsapp-murah): Panduan langkah demi langkah top up QRIS & order OTP.
 - [Tips Nokos Aman Anti-Ban](https://nokosreceh.my.id/panduan/tips-nokos-aman-anti-ban): Cara mengaktifkan 2FA dan menjaga akun tetap awet.
 - [Perbedaan Nokos vs Kartu SIM Pribadi](https://nokosreceh.my.id/panduan/perbedaan-nokos-dan-nomor-pribadi): Kapan sebaiknya memakai nokos atau nomor pribadi.
+- [Nokos Indonesia (+62) vs Luar Negeri](https://nokosreceh.my.id/panduan/nokos-indonesia-vs-luar-negeri): Perbandingan harga dan kecepatan OTP.
+- [Cara Top Up Nokos Pakai QRIS](https://nokosreceh.my.id/panduan/cara-top-up-nokos-pakai-qris): Top up via DANA, GoPay, OVO, ShopeePay, dan m-Banking.
+- [Solusi OTP Nokos Tidak Masuk & Auto-Refund](https://nokosreceh.my.id/panduan/solusi-otp-nokos-tidak-masuk): Cara batal order dan klaim auto-refund 100%.

@@ -292,6 +292,210 @@ export const SEO_SERVICES: ServiceLanding[] = [
       },
     ],
   },
+  {
+    slug: "facebook",
+    serviceName: "Facebook",
+    shortName: "Facebook",
+    headline: "Beli Nokos Facebook (FB) Murah — OTP Instan 24 Jam",
+    metaTitle: "Beli Nokos Facebook (FB) Murah via QRIS Otomatis | NokosReceh",
+    description:
+      "Beli nokos Facebook (FB) murah di NokosReceh untuk verifikasi akun FB baru atau halaman bisnis tanpa nomor pribadi. Top up QRIS 24/7 & garansi auto-refund 100%.",
+    keywords: [
+      "nokos facebook",
+      "nokos fb murah",
+      "beli nokos facebook",
+      "nomor virtual facebook",
+      "nokosreceh",
+    ],
+    startingPriceRp: 1500,
+    countriesSample: ["Indonesia (+62)", "Filipina (+63)", "Vietnam (+84)", "Malaysia (+60)", "Amerika Serikat (+1)"],
+    benefits: [
+      "Verifikasi akun Facebook personal, jualan, maupun akun iklan secara cepat.",
+      "Tersedia pilihan 180+ negara dengan harga mulai Rp1.500-an.",
+      "Auto-refund 100% otomatis apabila kode SMS Facebook tidak masuk.",
+    ],
+    steps: [
+      "Daftar akun gratis dan isi saldo QRIS di NokosReceh.",
+      "Pilih layanan Facebook dan negara yang tersedia.",
+      "Masukkan nomor virtual di Facebook lalu salin kode OTP yang muncul.",
+    ],
+    faqs: [
+      {
+        q: "Apakah akun Facebook yang diverifikasi dengan nokos bisa memakai email pemulihan?",
+        a: "Ya, sangat disarankan menautkan email aktif dan 2FA Authenticator setelah verifikasi SMS selesai.",
+      },
+    ],
+  },
+  {
+    slug: "twitter-x",
+    serviceName: "X (Twitter)",
+    shortName: "X / Twitter",
+    headline: "Beli Nokos X (Twitter) Murah — Nomor Virtual OTP Instan",
+    metaTitle: "Beli Nokos X / Twitter Murah Otomatis QRIS | NokosReceh",
+    description:
+      "Beli nokos X (Twitter) murah di NokosReceh untuk verifikasi nomor telepon akun X/Twitter instan 24/7 via QRIS dengan garansi auto-refund 100%.",
+    keywords: [
+      "nokos twitter",
+      "nokos x murah",
+      "nomor virtual twitter",
+      "otp twitter murah",
+      "nokosreceh",
+    ],
+    startingPriceRp: 1500,
+    countriesSample: ["Indonesia (+62)", "Amerika Serikat (+1)", "Inggris (+44)", "Filipina (+63)", "Jepang (+81)"],
+    benefits: [
+      "Cocok untuk verifikasi akun baru maupun membuka kunci keamanan nomor di X (Twitter).",
+      "Kode OTP masuk cepat langsung di dashboard NokosReceh.",
+      "Garansi auto-refund 100% jika SMS tidak diterima.",
+    ],
+    steps: [
+      "Top up saldo NokosReceh melalui QRIS otomatis 24 jam.",
+      "Pilih layanan X / Twitter dan negara tujuan.",
+      "Salin nomor virtual ke X (Twitter) lalu masukkan kode OTP.",
+    ],
+    faqs: [
+      {
+        q: "Apakah nokos X (Twitter) bisa menggunakan nomor Indonesia?",
+        a: "Bisa, Anda dapat memilih nomor Indonesia (+62) maupun negara lain sesuai ketersediaan stok real-time.",
+      },
+    ],
+  },
+  {
+    slug: "line",
+    serviceName: "LINE",
+    shortName: "LINE",
+    headline: "Beli Nokos LINE Murah — Nomor Virtual OTP Indonesia & Global",
+    metaTitle: "Beli Nokos LINE Murah Otomatis QRIS 24 Jam | NokosReceh",
+    description:
+      "Beli nokos LINE murah di NokosReceh untuk verifikasi akun LINE tanpa nomor HP pribadi. Mendukung Indonesia, Jepang, Thailand, dan 180+ negara via QRIS 24/7.",
+    keywords: [
+      "nokos line",
+      "beli nokos line murah",
+      "nomor virtual line",
+      "otp line instan",
+      "nokosreceh",
+    ],
+    startingPriceRp: 2000,
+    countriesSample: ["Indonesia (+62)", "Thailand (+66)", "Jepang (+81)", "Taiwan (+886)", "Malaysia (+60)"],
+    benefits: [
+      "Tersedia nomor Indonesia, Thailand, Jepang, dan negara Asia lainnya.",
+      "Proses instan otomatis 24 jam via QRIS mulai Rp1.000.",
+      "Auto-refund 100% jika OTP LINE tidak masuk.",
+    ],
+    steps: [
+      "Login ke NokosReceh dan isi saldo via QRIS.",
+      "Pilih layanan LINE dan negara tujuan.",
+      "Masukkan nomor virtual di aplikasi LINE lalu salin kode OTP yang masuk.",
+    ],
+    faqs: [
+      {
+        q: "Apakah bisa beli nokos LINE negara Thailand atau Jepang?",
+        a: "Ya, Anda dapat memilih berbagai negara sesuai stok yang tampil di menu Beli Nomor NokosReceh.",
+      },
+    ],
+  },
+  {
+    slug: "wechat",
+    serviceName: "WeChat",
+    shortName: "WeChat",
+    headline: "Beli Nokos WeChat Murah — Nomor Virtual OTP Instan",
+    metaTitle: "Beli Nokos WeChat Murah via QRIS 24/7 | NokosReceh",
+    description:
+      "Beli nokos WeChat murah di NokosReceh untuk menerima kode SMS verifikasi WeChat secara instan. QRIS otomatis 24 jam & garansi auto-refund 100%.",
+    keywords: [
+      "nokos wechat",
+      "beli nokos wechat murah",
+      "nomor virtual wechat",
+      "otp wechat",
+      "nokosreceh",
+    ],
+    startingPriceRp: 3000,
+    countriesSample: ["Indonesia (+62)", "Malaysia (+60)", "Singapura (+65)", "Hong Kong (+852)", "Amerika Serikat (+1)"],
+    benefits: [
+      "Dukungan pilihan negara Asia dan global untuk verifikasi SMS WeChat.",
+      "Saldo otomatis kembali 100% jika kode OTP tidak masuk.",
+      "Top up praktis via QRIS otomatis tanpa konfirmasi manual.",
+    ],
+    steps: [
+      "Daftar & isi saldo di NokosReceh via QRIS.",
+      "Pilih layanan WeChat dan negara yang tersedia.",
+      "Salin nomor virtual ke WeChat dan masukkan kode SMS OTP yang muncul.",
+    ],
+    faqs: [
+      {
+        q: "Jika WeChat meminta scan QR teman, apakah nokos tetap membantu?",
+        a: "Nokos berfungsi untuk menerima kode SMS OTP. Jika WeChat meminta verifikasi keamanan tambahan seperti QR teman, proses tersebut dilakukan langsung di aplikasi WeChat.",
+      },
+    ],
+  },
+  {
+    slug: "snapchat",
+    serviceName: "Snapchat",
+    shortName: "Snapchat",
+    headline: "Beli Nokos Snapchat Murah — Nomor Virtual OTP Instan",
+    metaTitle: "Beli Nokos Snapchat Murah via QRIS Otomatis | NokosReceh",
+    description:
+      "Beli nokos Snapchat murah di NokosReceh untuk verifikasi akun Snapchat tanpa nomor HP pribadi. Top up QRIS otomatis 24/7 & auto-refund 100%.",
+    keywords: [
+      "nokos snapchat",
+      "beli nokos snapchat murah",
+      "nomor virtual snapchat",
+      "otp snapchat",
+      "nokosreceh",
+    ],
+    startingPriceRp: 1500,
+    countriesSample: ["Indonesia (+62)", "Amerika Serikat (+1)", "Inggris (+44)", "Filipina (+63)", "Prancis (+33)"],
+    benefits: [
+      "Daftar dan verifikasi Snapchat secara privat tanpa nomor utama Anda.",
+      "Harga terjangkau dengan sistem otomatis 24/7.",
+      "Garansi auto-refund 100% jika OTP gagal masuk.",
+    ],
+    steps: [
+      "Isi saldo via QRIS di NokosReceh.",
+      "Pilih layanan Snapchat dan negara tujuan.",
+      "Masukkan nomor virtual di Snapchat dan salin kode OTP yang muncul.",
+    ],
+    faqs: [
+      {
+        q: "Apakah kode OTP Snapchat langsung masuk?",
+        a: "Ya, umumnya kode OTP masuk dalam 5–30 detik di halaman pesanan NokosReceh.",
+      },
+    ],
+  },
+  {
+    slug: "roblox",
+    serviceName: "Roblox",
+    shortName: "Roblox",
+    headline: "Beli Nokos Roblox Murah — Verifikasi Nomor Virtual OTP",
+    metaTitle: "Beli Nokos Roblox Murah Otomatis QRIS 24 Jam | NokosReceh",
+    description:
+      "Beli nokos Roblox murah di NokosReceh untuk verifikasi nomor telepon & fitur Voice Chat Roblox secara cepat. QRIS otomatis 24/7 & auto-refund 100%.",
+    keywords: [
+      "nokos roblox",
+      "beli nokos roblox murah",
+      "nomor virtual roblox",
+      "otp roblox voice chat",
+      "nokosreceh",
+    ],
+    startingPriceRp: 1500,
+    countriesSample: ["Indonesia (+62)", "Filipina (+63)", "Malaysia (+60)", "Amerika Serikat (+1)", "Inggris (+44)"],
+    benefits: [
+      "Praktis untuk verifikasi nomor telepon di akun Roblox tanpa nomor pribadi.",
+      "Harga receh mulai Rp1.500-an dengan top up QRIS otomatis 24 jam.",
+      "Saldo otomatis kembali 100% jika SMS tidak masuk.",
+    ],
+    steps: [
+      "Daftar akun dan top up QRIS di NokosReceh.",
+      "Pilih layanan Roblox dan negara tujuan.",
+      "Masukkan nomor virtual di pengaturan akun Roblox lalu ketik kode OTP yang diterima.",
+    ],
+    faqs: [
+      {
+        q: "Apakah nokos Roblox bisa untuk verifikasi nomor HP di pengaturan akun?",
+        a: "Ya, kode SMS verifikasi dari Roblox langsung tampil di layar pesanan NokosReceh.",
+      },
+    ],
+  },
 ];
 
 export function getServiceBySlug(slug: string): ServiceLanding | undefined {
