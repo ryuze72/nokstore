@@ -1,11 +1,13 @@
 User-agent: *
 Allow: /
+Allow: /panduan
+Allow: /panduan/
+Allow: /layanan
+Allow: /layanan/
+Allow: /llms.txt
 Disallow: /admin
 Disallow: /admin.html
-Disallow: /x7f3k9m2-console.html
-Disallow: /nkr-k9m2x7q1p4a8f3.html
 Disallow: /faceluid.html
-Disallow: /nkr-x7f3k9m2
 Disallow: /api/
 Disallow: /clear.html
 Disallow: /*console*

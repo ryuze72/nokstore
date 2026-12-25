@@ -1,0 +1,24 @@
+# NokosReceh (https://nokosreceh.my.id)
+
+> NokosReceh adalah platform web Indonesia untuk membeli nokos (nomor kosong / nomor virtual SMS OTP instan) dengan harga terjangkau, top up QRIS otomatis 24/7 mulai Rp1.000, dukungan 400+ layanan di 180+ negara, dan garansi auto-refund 100% jika kode OTP tidak masuk.
+
+## Halaman Utama
+- [Beranda NokosReceh](https://nokosreceh.my.id/): Beli nokos & nomor virtual OTP instan otomatis 24 jam via QRIS.
+- [Daftar Layanan Nokos](https://nokosreceh.my.id/layanan): Daftar aplikasi populer yang didukung.
+- [Panduan & Artikel Nokos](https://nokosreceh.my.id/panduan): Edukasi, tutorial pembelian, dan tips keamanan nokos.
+
+## Layanan Populer
+- [Nokos WhatsApp (WA)](https://nokosreceh.my.id/layanan/whatsapp): Nomor virtual OTP WhatsApp & WA Business.
+- [Nokos Telegram](https://nokosreceh.my.id/layanan/telegram): Nomor virtual OTP Telegram instan.
+- [Nokos Google & Gmail](https://nokosreceh.my.id/layanan/google-gmail): Nomor virtual verifikasi Google/Gmail.
+- [Nokos OpenAI & ChatGPT](https://nokosreceh.my.id/layanan/openai-chatgpt): Nomor virtual verifikasi OpenAI/ChatGPT.
+- [Nokos TikTok](https://nokosreceh.my.id/layanan/tiktok): Nomor virtual OTP TikTok.
+- [Nokos Instagram](https://nokosreceh.my.id/layanan/instagram): Nomor virtual OTP Instagram.
+- [Nokos Discord](https://nokosreceh.my.id/layanan/discord): Nomor virtual verifikasi Discord.
+- [Nokos Shopee](https://nokosreceh.my.id/layanan/shopee): Nomor virtual OTP Shopee.
+
+## Panduan Edukasi
+- [Apa Itu Nokos?](https://nokosreceh.my.id/panduan/apa-itu-nokos): Pengertian, fungsi, dan cara kerja nomor virtual OTP.
+- [Cara Beli Nokos WhatsApp Murah](https://nokosreceh.my.id/panduan/cara-beli-nokos-whatsapp-murah): Panduan langkah demi langkah top up QRIS & order OTP.
+- [Tips Nokos Aman Anti-Ban](https://nokosreceh.my.id/panduan/tips-nokos-aman-anti-ban): Cara mengaktifkan 2FA dan menjaga akun tetap awet.
+- [Perbedaan Nokos vs Kartu SIM Pribadi](https://nokosreceh.my.id/panduan/perbedaan-nokos-dan-nomor-pribadi): Kapan sebaiknya memakai nokos atau nomor pribadi.
