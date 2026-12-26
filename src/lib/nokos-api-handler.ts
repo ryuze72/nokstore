@@ -1,80 +1,107 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as supplier from "@/lib/supplier";
-import { getSessionUser } from "@/lib/session";
-import { debitUser, creditUser, getUser } from "@/lib/users";
+import * as kipay from "@/lib/kipay";
+import { getSettings, loadSettings } from "@/lib/settings";
+import {
+  creditUser,
+  debitUser,
+  userFromToken,
+  getUser,
+} from "@/lib/users";
 import {
   createOrder,
-  findOrderByActivation,
-  updateOrderByActivation,
   listOrdersByUser,
+  updateOrderByActivation,
+  findOrderByActivation,
   isOtpReceived,
-  logOrder,
 } from "@/lib/orders";
-import { createDeposit, listDepositsByUser, getDepositConfig } from "@/lib/deposits";
-import { createReport } from "@/lib/reports";
-import { loadSettings } from "@/lib/settings";
+import { listDepositsByUser } from "@/lib/deposit-log";
+import { logOrder, logLedger } from "@/lib/riwayat-log";
+import {
+  consumeFreeNokosCredit,
+  getFreeNokosCredit,
+  isEventActive,
+} from "@/lib/event-free-nokos";
+
+function tokenOf(req: NextRequest, body: Record<string, unknown>) {
+  return String(body.token || req.headers.get("x-auth-token") || "");
+}
 
 function mapNokosError(err?: string): string {
   const e = String(err || "");
   if (/CANCEL_TOO_EARLY|too early|tunggu 5 menit|minimum-cancel|cancel window|invalid json|deserialize|missing field/i.test(e)) {
     return "Tunggu 5 menit untuk membatalkan";
   }
+  if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
+    return `Saldo provider SMSCode/Nokos habis. Admin isi saldo provider dulu. (${e})`;
+  }
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network/i.test(e)) {
+    return "Koneksi ke supplier gagal. Coba lagi beberapa saat.";
+  }
   return e || "Gagal";
 }
 
-export async function handleNokosApi(req: NextRequest) {
+export async function postHandler(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = (await req.json()) as Record<string, unknown>;
     const action = String(body.action || "");
     if (!action) {
       return NextResponse.json({ success: false, error: "action wajib" }, { status: 400 });
     }
 
-    const sessionUser = await getSessionUser(req);
-    let result: Record<string, unknown> = { success: false, error: "Unknown action" };
+    const token = tokenOf(req, body);
+    const sessionUser = await userFromToken(token);
+    let result: unknown;
+    const rawServer = String(body.server || "s2").toLowerCase();
+    const server = (rawServer === "s1" || rawServer === "s3" ? rawServer : "s2") as
+      | "s1"
+      | "s2"
+      | "s3";
 
     switch (action) {
-      case "getServices": {
-        result = await supplier.supplierGetServices();
+      case "getBalance": {
+        if (sessionUser) {
+          const fresh = await getUser(sessionUser.id);
+          const bal = fresh?.balance ?? sessionUser.balance;
+          const freeNokos = await getFreeNokosCredit(sessionUser.id);
+          result = {
+            success: true,
+            data: {
+              balance: bal,
+              wallet: bal,
+              username: sessionUser.username,
+              logged_in: true,
+              freeNokos,
+              eventFreeNokosActive: isEventActive(),
+            },
+          };
+        } else {
+          result = {
+            success: true,
+            data: { balance: 0, wallet: 0, logged_in: false, freeNokos: 0 },
+          };
+        }
         break;
       }
-      case "getCountries": {
-        result = await supplier.supplierGetCountries();
+      case "getServices":
+        result = await supplier.supplierServices();
         break;
-      }
+      case "getCountries":
+        result = await supplier.supplierCountries();
+        break;
       case "getPrices": {
         await loadSettings();
         result = await supplier.supplierGetPrices(
-          body.service,
+          body.service as string | undefined,
           body.country != null ? Number(body.country) : undefined,
           body.max != null ? Number(body.max) : undefined,
-          body.server as "s1" | "s2" | undefined
+          server === "s3" ? "s2" : server
         );
-        break;
-      }
-      case "getBalance": {
-        if (!sessionUser) {
-          result = { success: false, error: "Login dulu" };
-          break;
-        }
-        const u = await getUser(sessionUser.id);
-        result = {
-          success: true,
-          data: {
-            balance: u?.balance ?? sessionUser.balance ?? 0,
-            username: sessionUser.username,
-            id: sessionUser.id,
-          },
-        };
         break;
       }
       case "getNumber": {
         if (!sessionUser) {
           result = { success: false, error: "Login dulu untuk membeli nomor" };
-          break;
-        }
-        if (sessionUser.status === "BANNED" || sessionUser.status === "SUSPENDED") {
-          result = { success: false, error: "Akun dibatasi" };
           break;
         }
         await loadSettings();
@@ -85,6 +112,25 @@ export async function handleNokosApi(req: NextRequest) {
           : undefined;
         const providerId = body.provider_id ? String(body.provider_id) : undefined;
 
+        let usedFree = false;
+        let charge = estimate;
+        const freeLeft = await getFreeNokosCredit(sessionUser.id);
+        if (freeLeft > 0 && charge > 0) {
+          const consumed = await consumeFreeNokosCredit(sessionUser.id);
+          if (consumed) {
+            usedFree = true;
+            charge = 0;
+          }
+        }
+
+        if (!usedFree && charge > 0) {
+          const deb = await debitUser(sessionUser.id, charge, "buy_number", "pending");
+          if (!deb.ok) {
+            result = { success: false, error: deb.error || "Saldo tidak cukup" };
+            break;
+          }
+        }
+
         const orderRes = await supplier.supplierGetNumber({
           service: String(body.service || "wa"),
           country: body.country != null ? Number(body.country) : undefined,
@@ -92,11 +138,18 @@ export async function handleNokosApi(req: NextRequest) {
           catalogProductId,
           productId,
           providerId,
-          server: body.server as "s1" | "s2" | undefined,
+          server: server === "s3" ? "s2" : server,
           idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
         });
 
         if (!orderRes.success) {
+          if (!usedFree && charge > 0) {
+            try {
+              await creditUser(sessionUser.id, charge, "refund_buy_fail", "buy_fail");
+            } catch {
+              /* ignore */
+            }
+          }
           result = {
             success: false,
             error: mapNokosError((orderRes as { error?: string }).error),
@@ -106,48 +159,22 @@ export async function handleNokosApi(req: NextRequest) {
 
         const orderData = (orderRes as { data: Record<string, unknown> }).data;
         const activationId = String(orderData.activation_id || orderData.id || "");
-        const charge = Number(
-          orderData.sell_price || orderData.price || estimate || 0
-        );
-
-        let usedFree = false;
-        let deb: { ok: boolean; balance?: number; error?: string } = { ok: false };
-        try {
-          // free credit path handled inside debit if available
-          deb = await debitUser(sessionUser.id, charge, "buy_number", activationId);
-        } catch (e) {
-          console.error("[getNumber] debit", e);
-          deb = { ok: false, error: "Gagal memotong saldo" };
-        }
-
-        if (!deb.ok) {
-          // best-effort cancel supplier order if debit fails
-          try {
-            if (activationId) await supplier.supplierCancel(activationId);
-          } catch {
-            /* ignore */
-          }
-          result = {
-            success: false,
-            error: deb.error || "Saldo tidak cukup",
-          };
-          break;
-        }
-
         const phone = String(orderData.phone || "").replace(/^\+/, "");
-        let storeOrderId: string | undefined;
+        const finalCharge = usedFree
+          ? 0
+          : Number(orderData.sell_price || orderData.price || charge || estimate || 0);
+
         try {
-          const saved = await createOrder({
+          await createOrder({
             userId: sessionUser.id,
             username: sessionUser.username,
             service: String(body.service || "wa"),
             country: body.country ? Number(body.country) : 7,
             phone,
             activationId,
-            price: charge,
+            price: finalCharge || estimate,
             status: "WAIT_CODE",
           });
-          storeOrderId = saved?.id;
         } catch (e) {
           console.error("[getNumber] save order", e);
         }
@@ -159,23 +186,24 @@ export async function handleNokosApi(req: NextRequest) {
             service: String(body.service || ""),
             phone,
             activationId,
-            price: charge,
+            price: finalCharge || estimate,
             status: "WAIT_CODE",
           });
         } catch {
           /* ignore */
         }
+
+        const fresh = await getUser(sessionUser.id);
         result = {
           success: true,
           data: {
             ...orderData,
             phone,
             activation_id: activationId,
-            sell_price: charge,
-            wallet: deb.balance ?? 0,
-            order_id: storeOrderId,
+            sell_price: finalCharge || estimate,
+            wallet: fresh?.balance ?? 0,
             supplier: String(orderData.supplier || "smscode"),
-            free_event: usedFree || false,
+            free_event: usedFree,
           },
         };
         break;
@@ -275,42 +303,16 @@ export async function handleNokosApi(req: NextRequest) {
         result = { success: true, data: rows, total: rows.length };
         break;
       }
-      case "getDepositConfig": {
-        result = await getDepositConfig();
-        break;
-      }
-      case "createDeposit": {
-        if (!sessionUser) {
-          result = { success: false, error: "Login dulu" };
-          break;
-        }
-        result = await createDeposit(sessionUser, Number(body.amount || 0));
-        break;
-      }
       case "listMyDeposits": {
         if (!sessionUser) {
           result = { success: false, error: "Login dulu" };
           break;
         }
-        result = await listDepositsByUser(sessionUser.id, body.limit ? Number(body.limit) : 50);
-        break;
-      }
-      case "checkDeposit": {
-        result = { success: false, error: "Gunakan webhook / polling deposit yang tersedia" };
-        break;
-      }
-      case "createReport": {
-        if (!sessionUser) {
-          result = { success: false, error: "Login dulu" };
-          break;
-        }
-        result = await createReport({
-          userId: sessionUser.id,
-          username: sessionUser.username,
-          whatsapp: String(body.whatsapp || body.phone || ""),
-          phone: String(body.phone || body.whatsapp || ""),
-          message: String(body.message || ""),
-        });
+        const deps = await listDepositsByUser(
+          sessionUser.id,
+          body.limit ? Number(body.limit) : 50
+        );
+        result = { success: true, data: deps };
         break;
       }
       default:
@@ -320,7 +322,7 @@ export async function handleNokosApi(req: NextRequest) {
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Server error";
-    console.error("[nokos-api]", err);
+    console.error("[nokos-api-handler]", message);
     return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }
