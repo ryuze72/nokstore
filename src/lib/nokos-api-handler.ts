@@ -91,7 +91,7 @@ export async function postHandler(req: NextRequest) {
         break;
       case "getPrices": {
         await loadSettings();
-        result = await supplier.supplierGetPrices(
+        result = await supplier.supplierPrices(
           body.service as string | undefined,
           body.country != null ? Number(body.country) : undefined,
           body.max != null ? Number(body.max) : undefined,
