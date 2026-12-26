@@ -48,6 +48,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      { source: "/nokos-whatsapp", destination: "/layanan/whatsapp", permanent: true },
+      { source: "/nokos-wa", destination: "/layanan/whatsapp", permanent: true },
+      { source: "/nokos-telegram", destination: "/layanan/telegram", permanent: true },
+      { source: "/nokos", destination: "/panduan/nokos", permanent: true },
+      { source: "/nokos-murah", destination: "/panduan/nokos-murah", permanent: true },
+      { source: "/nomor-virtual", destination: "/panduan/nomor-virtual", permanent: true },
+      { source: "/apa-itu-nokos", destination: "/panduan/apa-itu-nokos", permanent: true },
       { source: "/admin", destination: "/", permanent: false },
       { source: "/admin/:path*", destination: "/", permanent: false },
       {
