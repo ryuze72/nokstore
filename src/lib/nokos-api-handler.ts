@@ -15,8 +15,9 @@ import {
   findOrderByActivation,
   isOtpReceived,
 } from "@/lib/orders";
-import { listDepositsByUser } from "@/lib/deposit-log";
+import { listDepositsByUser, logDeposit, updateDepositLog } from "@/lib/deposit-log";
 import { logOrder, logLedger } from "@/lib/riwayat-log";
+import { bindDeposit, autoCreditIfPaid, getDeposit } from "@/lib/deposits";
 import {
   consumeFreeNokosCredit,
   getFreeNokosCredit,
@@ -178,20 +179,6 @@ export async function postHandler(req: NextRequest) {
         } catch (e) {
           console.error("[getNumber] save order", e);
         }
-        try {
-          await logOrder({
-            userId: sessionUser.id,
-            username: sessionUser.username,
-            action: "create",
-            service: String(body.service || ""),
-            phone,
-            activationId,
-            price: finalCharge || estimate,
-            status: "WAIT_CODE",
-          });
-        } catch {
-          /* ignore */
-        }
 
         const fresh = await getUser(sessionUser.id);
         result = {
@@ -313,6 +300,148 @@ export async function postHandler(req: NextRequest) {
           body.limit ? Number(body.limit) : 50
         );
         result = { success: true, data: deps };
+        break;
+      }
+      case "getDepositConfig": {
+        const s = await loadSettings();
+        result = {
+          success: true,
+          data: {
+            presets: (s as { presets?: number[] }).presets || [5000, 10000, 20000, 50000, 100000],
+            minDeposit: (s as { minDeposit?: number }).minDeposit ?? 1000,
+            maxDeposit: (s as { maxDeposit?: number }).maxDeposit ?? 5000000,
+            depositStep: (s as { depositStep?: number }).depositStep ?? 1000,
+            maintenance: Boolean((s as { maintenance?: boolean }).maintenance),
+            maintenanceMessage: (s as { maintenanceMessage?: string }).maintenanceMessage || "",
+          },
+        };
+        break;
+      }
+      case "createDeposit": {
+        if (!sessionUser) {
+          result = { success: false, error: "Login dulu untuk top up" };
+          break;
+        }
+        const amount = Math.round(Number(body.amount || 0));
+        if (!Number.isFinite(amount) || amount < 1000) {
+          result = { success: false, error: "Nominal minimal Rp1.000" };
+          break;
+        }
+        if (!kipay.isConfigured()) {
+          result = {
+            success: false,
+            error: "Gateway QRIS belum dikonfigurasi (KIPAY_PROJECT_KEY)",
+          };
+          break;
+        }
+        const note = `topup:${sessionUser.username || sessionUser.id}:${amount}`;
+        const tx = await kipay.createTransaction(amount, note);
+        if (!tx.success || !tx.data) {
+          result = { success: false, error: tx.error || "Gagal membuat QRIS" };
+          break;
+        }
+        const trxId = String(tx.data.trx_id);
+        const payAmount = Number(tx.data.amount || amount);
+        const expiresAt =
+          tx.data.expires_at || new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+        try {
+          await bindDeposit(trxId, sessionUser.id, amount);
+        } catch (e) {
+          console.error("[createDeposit] bind", e);
+        }
+        try {
+          await logDeposit({
+            trxId,
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            amount,
+            payAmount,
+            status: "PENDING",
+            gateway: "kipay",
+            expiresAt,
+          });
+        } catch (e) {
+          console.error("[createDeposit] log", e);
+        }
+        const qrImage = `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
+        result = {
+          success: true,
+          data: {
+            transaction_id: trxId,
+            trx_id: trxId,
+            amount: payAmount,
+            pay_amount: payAmount,
+            credit_amount: amount,
+            status: "pending",
+            expires_at: expiresAt,
+            expiresAt,
+            qr_image: qrImage,
+            qris_url: qrImage,
+            qr_url: tx.data.qr_url || qrImage,
+            qr_payload: tx.data.qr_payload || "",
+            unique_code: tx.data.unique_code || 0,
+            gateway: "kipay",
+          },
+        };
+        break;
+      }
+      case "checkDeposit": {
+        if (!sessionUser) {
+          result = { success: false, error: "Login dulu" };
+          break;
+        }
+        const trxId = String(body.transaction_id || body.trx_id || body.id || "");
+        if (!trxId) {
+          result = { success: false, error: "transaction_id wajib" };
+          break;
+        }
+        const pending = await getDeposit(trxId);
+        if (pending && pending.userId && pending.userId !== sessionUser.id) {
+          result = { success: false, error: "Deposit bukan milik akun ini" };
+          break;
+        }
+        let status = "pending";
+        if (kipay.isConfigured()) {
+          const st = await kipay.getTransaction(trxId);
+          if (st.success && st.data) {
+            status = String(st.data.status || "pending").toLowerCase();
+          }
+        }
+        if (status === "paid") {
+          const credited = await autoCreditIfPaid(
+            trxId,
+            body.credit_amount != null ? Number(body.credit_amount) : pending?.amount
+          );
+          try {
+            await updateDepositLog(trxId, {
+              status: "PAID",
+              paidAt: new Date().toISOString(),
+            });
+          } catch {
+            /* ignore */
+          }
+          result = {
+            success: true,
+            data: {
+              status: "paid",
+              credited: credited.credited,
+              already: credited.already,
+              balance: credited.balance,
+              transaction_id: trxId,
+            },
+          };
+        } else if (status === "expired" || status === "failed" || status === "canceled") {
+          result = { success: true, data: { status, transaction_id: trxId } };
+        } else {
+          result = {
+            success: true,
+            data: {
+              status: "pending",
+              transaction_id: trxId,
+              qr_image: `/api/qris-image?trx=${encodeURIComponent(trxId)}`,
+            },
+          };
+        }
         break;
       }
       default:
