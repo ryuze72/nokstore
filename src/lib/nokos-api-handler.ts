@@ -245,7 +245,7 @@ export async function postHandler(req: NextRequest) {
         const actId = String(body.id || body.activation_id);
         const found = await findOrderByActivation(actId);
         if (!found || found.userId !== sessionUser.id) {
-          result = { success: false, error: "Order tidak ditemukan atau bukan milik akun ini" };
+          result = { success: false, error: "Order sudah dibatalkan sebelumnya" };
           break;
         }
         const curStatus = String(found.status || "").toUpperCase();
@@ -363,7 +363,16 @@ export async function postHandler(req: NextRequest) {
         } catch (e) {
           console.error("[createDeposit] log", e);
         }
-        const qrImage = `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
+        const payload = String(tx.data.qr_payload || "").trim();
+        const remoteQr = String(tx.data.qr_url || "").trim();
+        const proxyQr = `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
+        let qrImage = proxyQr;
+        if (remoteQr && /^https?:\/\//i.test(remoteQr)) qrImage = remoteQr;
+        else if (payload) {
+          qrImage =
+            "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
+            encodeURIComponent(payload);
+        }
         result = {
           success: true,
           data: {
@@ -377,8 +386,8 @@ export async function postHandler(req: NextRequest) {
             expiresAt,
             qr_image: qrImage,
             qris_url: qrImage,
-            qr_url: tx.data.qr_url || qrImage,
-            qr_payload: tx.data.qr_payload || "",
+            qr_url: remoteQr || qrImage,
+            qr_payload: payload,
             unique_code: tx.data.unique_code || 0,
             gateway: "kipay",
           },
