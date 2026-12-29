@@ -44,6 +44,10 @@ async function isAdmin(req: NextRequest) {
 }
 
 async function checkIpLock(ip: string): Promise<boolean | null> {
+  // Emergency: set ADMIN_IP_LOCK_OFF=1 di Vercel untuk matikan IP lock total
+  if (process.env.ADMIN_IP_LOCK_OFF === "1" || process.env.ADMIN_IP_LOCK_OFF === "true") {
+    return null;
+  }
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
@@ -75,7 +79,8 @@ async function checkIpLock(ip: string): Promise<boolean | null> {
       ? membersJson.result.map((x) => String(x))
       : [];
     if (list.length === 0) return false;
-    return list.includes(ip);
+    const n = ip.replace(/^::ffff:/, "");
+    return list.includes(n) || list.includes(ip);
   } catch {
     return null;
   }
@@ -113,23 +118,27 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // Halaman login SELALU bisa dibuka (IP lock tidak blok login).
+  // IP lock hanya untuk console + API setelah login — IP auto-daftar saat OTP sukses.
   if (pathname === SECRET_BASE || pathname.startsWith(`${SECRET_BASE}/`)) {
+    const isLogin =
+      pathname === `${SECRET_BASE}/login` ||
+      pathname.startsWith(`${SECRET_BASE}/login/`);
+
+    if (isLogin) {
+      return NextResponse.next();
+    }
+
     const lock = await checkIpLock(ip);
     if (lock === false) {
       return forbiddenIp();
     }
 
-    const isLogin =
-      pathname === `${SECRET_BASE}/login` ||
-      pathname.startsWith(`${SECRET_BASE}/login/`);
-
-    if (!isLogin) {
-      if (!(await isAdmin(req))) {
-        const url = req.nextUrl.clone();
-        url.pathname = `${SECRET_BASE}/login`;
-        url.searchParams.set("next", pathname);
-        return NextResponse.redirect(url);
-      }
+    if (!(await isAdmin(req))) {
+      const url = req.nextUrl.clone();
+      url.pathname = `${SECRET_BASE}/login`;
+      url.searchParams.set("next", pathname);
+      return NextResponse.redirect(url);
     }
   }
 
@@ -137,13 +146,13 @@ export async function middleware(req: NextRequest) {
     pathname === "/x7f3k9m2-console.html" ||
     pathname === "/nkr-k9m2x7q1p4a8f3.html"
   ) {
-    const lock = await checkIpLock(ip);
-    if (lock === false) return forbiddenIp();
     if (!(await isAdmin(req))) {
       const url = req.nextUrl.clone();
       url.pathname = `${SECRET_BASE}/login`;
       return NextResponse.redirect(url);
     }
+    const lock = await checkIpLock(ip);
+    if (lock === false) return forbiddenIp();
   }
 
   if (pathname.startsWith("/api/admin")) {
