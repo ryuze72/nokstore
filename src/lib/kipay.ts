@@ -1,13 +1,16 @@
 /**
  * KiPay QRIS payment gateway (server-side only)
- * Docs: https://kipay.id/docs
+ * Docs: https://kipay.biz.id/docs
  * Base: KIPAY_BASE_URL (default https://api.kipay.biz.id)
- * Key:  KIPAY_PROJECT_KEY (apg_... or path key)
+ * Key:  KIPAY_PROJECT_KEY (apg_...)
+ * Optional: KIPAY_MCP_TOKEN for merchant MCP (kpmcp_...)
  */
 
 const BASE = (process.env.KIPAY_BASE_URL || "https://api.kipay.biz.id").replace(/\/$/, "");
 const KEY = process.env.KIPAY_PROJECT_KEY || process.env.KIPAY_API_KEY || "";
+const MCP_TOKEN = process.env.KIPAY_MCP_TOKEN || "";
 const MODE = (process.env.KIPAY_MODE || "production").toLowerCase();
+const MCP_PROJECT_ID = Number(process.env.KIPAY_PROJECT_ID || "210") || 210;
 
 export type KipayTx = {
   trx_id: string;
@@ -18,6 +21,7 @@ export type KipayTx = {
   status: "pending" | "paid" | "expired" | "failed" | "canceled";
   qr_payload?: string;
   qr_url?: string;
+  payment_url?: string;
   note?: string;
   created_at?: string;
   expires_at?: string;
@@ -77,6 +81,23 @@ async function kipayFetch(
   }
 }
 
+function pickPayload(d: Record<string, unknown>): string | undefined {
+  const v =
+    d.qr_payload ||
+    d.qr_string ||
+    d.qris_payload ||
+    d.qr_content ||
+    d.qr ||
+    d.qris ||
+    d.qrContent;
+  return v ? String(v).trim() : undefined;
+}
+
+function pickUrl(d: Record<string, unknown>): string | undefined {
+  const v = d.qr_url || d.qris_url || d.qr_image_url || d.image_url || d.qr_image;
+  return v ? String(v).trim() : undefined;
+}
+
 function mapTx(d: Record<string, unknown>, fallbackId?: string): KipayTx {
   const raw = String(d.status || "pending").toLowerCase();
   let status: KipayTx["status"] = "pending";
@@ -92,12 +113,9 @@ function mapTx(d: Record<string, unknown>, fallbackId?: string): KipayTx {
     amount: Number(d.amount ?? d.requested_amount ?? 0),
     fee_amount: Number(d.fee_amount ?? 0),
     status,
-    qr_payload: String(
-      d.qr_payload || d.qr_string || d.qris_payload || d.qr_content || d.qr || d.qris || ""
-    ) || undefined,
-    qr_url: String(
-      d.qr_url || d.qris_url || d.qr_image_url || d.image_url || d.qr_image || ""
-    ) || undefined,
+    qr_payload: pickPayload(d),
+    qr_url: pickUrl(d),
+    payment_url: d.payment_url ? String(d.payment_url) : undefined,
     note: d.note ? String(d.note) : undefined,
     created_at: d.created_at ? String(d.created_at) : undefined,
     expires_at: d.expires_at ? String(d.expires_at) : undefined,
@@ -110,49 +128,146 @@ export async function createTransaction(
   amount: number,
   note: string
 ): Promise<KipayResult> {
-  const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions`;
-  let lastErr = "Gagal membuat transaksi KiPay";
+  if (KEY) {
+    const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions`;
+    let lastErr = "Gagal membuat transaksi KiPay";
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await kipayFetch(path, {
-      method: "POST",
-      body: JSON.stringify({ amount: Math.round(amount), note }),
-      timeoutMs: 20000,
-    });
-    if (!res.json) {
-      lastErr = res.text?.slice(0, 120) || `HTTP ${res.status} (bukan JSON)`;
-      continue;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await kipayFetch(path, {
+        method: "POST",
+        body: JSON.stringify({ amount: Math.round(amount), note }),
+        timeoutMs: 20000,
+      });
+      if (!res.json) {
+        lastErr = res.text?.slice(0, 120) || `HTTP ${res.status} (bukan JSON)`;
+        continue;
+      }
+      if (!res.ok && res.json.success === false) {
+        lastErr = String(res.json.error || res.json.message || `HTTP ${res.status}`);
+        if (res.status >= 400 && res.status < 500) break;
+        continue;
+      }
+      const raw = (res.json.data || res.json.transaction || res.json) as Record<string, unknown>;
+      if (!raw || (!raw.trx_id && !raw.id)) {
+        lastErr = String(res.json.error || res.json.message || "Respons KiPay tanpa trx_id");
+        continue;
+      }
+      const tx = mapTx(raw);
+      if (!tx.qr_payload) {
+        const png = await getQrPng(tx.trx_id);
+        if (png.success && png.bytes && png.bytes.length > 100) {
+          tx.qr_url = `data:image/png;base64,${Buffer.from(png.bytes).toString("base64")}`;
+        }
+      }
+      return { success: true, data: tx };
     }
-    if (!res.ok && res.json.success === false) {
-      lastErr = String(res.json.error || res.json.message || `HTTP ${res.status}`);
-      if (res.status >= 400 && res.status < 500) break;
-      continue;
-    }
-    const raw = (res.json.data || res.json) as Record<string, unknown>;
-    if (!raw || (!raw.trx_id && !raw.id)) {
-      lastErr = String(res.json.error || res.json.message || "Respons KiPay tanpa trx_id");
-      continue;
-    }
-    return { success: true, data: mapTx(raw) };
+    console.error("[kipay] direct create failed", lastErr);
   }
-  return { success: false, error: lastErr };
+
+  if (MCP_TOKEN) {
+    return createViaMcp(amount, note);
+  }
+
+  return {
+    success: false,
+    error: KEY
+      ? "Gagal membuat transaksi KiPay (direct)"
+      : "KIPAY_PROJECT_KEY / KIPAY_MCP_TOKEN belum di-set di Vercel",
+  };
+}
+
+async function createViaMcp(amount: number, note: string): Promise<KipayResult> {
+  try {
+    const requestId = `ns_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const res = await fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${MCP_TOKEN}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: {
+          name: "create_transaction",
+          arguments: {
+            request_id: requestId,
+            project_id: MCP_PROJECT_ID,
+            mode: MODE === "sandbox" ? "sandbox" : "production",
+            amount: Math.round(amount),
+            note: note.slice(0, 160),
+          },
+        },
+      }),
+      cache: "no-store",
+    });
+    const json = (await res.json()) as {
+      result?: { content?: { type: string; text: string }[]; isError?: boolean };
+      error?: { message?: string };
+    };
+    if (json.error) {
+      return { success: false, error: json.error.message || "MCP error" };
+    }
+    const text = json.result?.content?.[0]?.text || "";
+    let data: Record<string, unknown> = {};
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      return { success: false, error: "MCP response bukan JSON" };
+    }
+    if (json.result?.isError) {
+      return { success: false, error: String(data.error || data.message || text).slice(0, 200) };
+    }
+    const tx = mapTx(data);
+    if (tx.payment_url) {
+      const dataUrl = await scrapeInvoiceQr(tx.payment_url);
+      if (dataUrl) tx.qr_url = dataUrl;
+    }
+    return { success: true, data: tx };
+  } catch (e) {
+    return {
+      success: false,
+      error: e instanceof Error ? e.message : "MCP create gagal",
+    };
+  }
+}
+
+/** Scrape data:image/png;base64 from KiPay invoice HTML */
+export async function scrapeInvoiceQr(paymentUrl: string): Promise<string | undefined> {
+  try {
+    const res = await fetch(paymentUrl, {
+      cache: "no-store",
+      headers: { Accept: "text/html" },
+    });
+    if (!res.ok) return undefined;
+    const html = await res.text();
+    const m = html.match(/src="(data:image\/png;base64,[A-Za-z0-9+/=]+)"/);
+    return m?.[1];
+  } catch {
+    return undefined;
+  }
 }
 
 /** GET /api/pay/{KEY}/transactions/{trx_id} */
 export async function getTransaction(trxId: string): Promise<KipayResult> {
-  const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions/${encodeURIComponent(trxId)}`;
-  const res = await kipayFetch(path, { method: "GET", timeoutMs: 15000 });
-  if (!res.json) {
-    return { success: false, error: res.text?.slice(0, 120) || `HTTP ${res.status}` };
+  if (KEY) {
+    const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions/${encodeURIComponent(trxId)}`;
+    const res = await kipayFetch(path, { method: "GET", timeoutMs: 15000 });
+    if (res.json) {
+      if (!(res.ok === false && res.json.success === false)) {
+        const raw = (res.json.data || res.json.transaction || res.json) as Record<
+          string,
+          unknown
+        >;
+        if (raw && (raw.trx_id || raw.id || trxId)) {
+          return { success: true, data: mapTx(raw, trxId) };
+        }
+      }
+    }
   }
-  if (!res.ok && res.json.success === false) {
-    return { success: false, error: String(res.json.error || res.json.message || `HTTP ${res.status}`) };
-  }
-  const raw = (res.json.data || res.json) as Record<string, unknown>;
-  if (!raw || (!raw.trx_id && !raw.id && !trxId)) {
-    return { success: false, error: String(res.json.error || "Transaksi tidak ditemukan") };
-  }
-  return { success: true, data: mapTx(raw, trxId) };
+  return { success: false, error: "Transaksi tidak ditemukan" };
 }
 
 export async function getBalance(): Promise<{
@@ -168,16 +283,13 @@ export async function getBalance(): Promise<{
   const paths = [
     `/api/pay/${encodeURIComponent(keyPath())}/balance`,
     `/api/pay/${encodeURIComponent(keyPath())}/wallet`,
-    `/api/pay/${encodeURIComponent(keyPath())}/account`,
-    `/api/pay/${encodeURIComponent(keyPath())}/me`,
   ];
   for (const path of paths) {
     const res = await kipayFetch(path, { method: "GET", timeoutMs: 8000 });
     if (!res.ok || !res.json) continue;
     const root = res.json as Record<string, unknown>;
     const d = (root.data || root) as Record<string, unknown>;
-    const candidates = [d.balance, d.available_balance, d.amount, root.balance];
-    for (const c of candidates) {
+    for (const c of [d.balance, d.available_balance, d.amount, root.balance]) {
       if (c != null && Number.isFinite(Number(c))) {
         return { success: true, balance: Number(c), rawPath: path };
       }
@@ -186,14 +298,16 @@ export async function getBalance(): Promise<{
   return {
     success: false,
     balance: null,
-    error: "API KiPay tidak mengembalikan saldo (cek dashboard kipay.id)",
+    error: "API KiPay tidak mengembalikan saldo",
   };
 }
 
 /** GET QR PNG bytes from KiPay */
-export async function getQrPng(trxId: string): Promise<{ success: boolean; error?: string; bytes?: Uint8Array }> {
-  const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions/${encodeURIComponent(trxId)}/qr.png`;
+export async function getQrPng(
+  trxId: string
+): Promise<{ success: boolean; error?: string; bytes?: Uint8Array }> {
   if (!KEY) return { success: false, error: "KIPAY_PROJECT_KEY belum di-set" };
+  const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions/${encodeURIComponent(trxId)}/qr.png`;
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
@@ -207,7 +321,6 @@ export async function getQrPng(trxId: string): Promise<{ success: boolean; error
   }
 }
 
-/** Sandbox only */
 export async function simulatePaid(trxId: string, provider = "shopeepay"): Promise<KipayResult> {
   if (MODE !== "sandbox") {
     return { success: false, error: "Simulate hanya di mode sandbox" };
@@ -218,14 +331,17 @@ export async function simulatePaid(trxId: string, provider = "shopeepay"): Promi
     body: JSON.stringify({ provider }),
   });
   if (!res.ok || !res.json) {
-    return { success: false, error: String(res.json?.error || res.json?.message || `HTTP ${res.status}`) };
+    return {
+      success: false,
+      error: String(res.json?.error || res.json?.message || `HTTP ${res.status}`),
+    };
   }
   const raw = (res.json.data || res.json) as Record<string, unknown>;
   return { success: true, data: mapTx(raw, trxId) };
 }
 
 export function isConfigured() {
-  return Boolean(KEY);
+  return Boolean(KEY || MCP_TOKEN);
 }
 
 export function publicConfig() {
@@ -234,5 +350,7 @@ export function publicConfig() {
     mode: MODE,
     configured: isConfigured(),
     base: BASE,
+    hasDirectKey: Boolean(KEY),
+    hasMcp: Boolean(MCP_TOKEN),
   };
 }
