@@ -317,7 +317,7 @@ export async function postHandler(req: NextRequest) {
               (s as { maintenanceMessage?: string }).maintenanceMessage ||
               (s as { maintenanceNote?: string }).maintenanceNote ||
               "",
-            qrisFix: "v4",
+            qrisFix: "v5-official",
           },
         };
         break;
@@ -368,20 +368,27 @@ export async function postHandler(req: NextRequest) {
         } catch (e) {
           console.error("[createDeposit] log", e);
         }
-        const payload = String(tx.data.qr_payload || "").trim();
-        // QR = URL publik KiPay (sama seperti halaman bayar resmi yang lu test)
-        const publicQr = kipay.publicQrUrl(trxId);
-        let qrImage = publicQr;
-        const remote = String(tx.data.qr_url || "").trim();
-        if (remote.startsWith("data:image/")) {
-          qrImage = remote;
-        } else if (remote.includes("/qr.png")) {
-          qrImage = remote;
-        } else if (payload) {
-          qrImage =
-            "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
-            encodeURIComponent(payload);
+        // Official KiPay flow:
+        // 1) create → simpan trx_id + qr_payload
+        // 2) browser hanya pakai route internal /api/qris-image (jangan expose API key)
+        // 3) jika ada qr_payload, frontend juga bisa render via qrserver
+        let payload = String(tx.data.qr_payload || "").trim();
+        if (!payload) {
+          try {
+            const st = await kipay.getTransaction(trxId);
+            if (st.success && st.data?.qr_payload) {
+              payload = String(st.data.qr_payload).trim();
+            }
+          } catch {
+            /* ignore */
+          }
         }
+        const proxyQr = `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
+        const payloadQr = payload
+          ? "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
+            encodeURIComponent(payload)
+          : "";
+        const qrImage = payloadQr || proxyQr;
         result = {
           success: true,
           data: {
@@ -395,12 +402,12 @@ export async function postHandler(req: NextRequest) {
             expiresAt,
             qr_image: qrImage,
             qris_url: qrImage,
-            qr_url: qrImage,
+            qr_url: proxyQr,
             qr_payload: payload,
             payment_url: tx.data.payment_url || kipay.publicPayPageUrl(trxId),
             unique_code: tx.data.unique_code || 0,
             gateway: "kipay",
-            qrisFix: "v4",
+            qrisFix: "v5-official",
           },
         };
         break;
@@ -458,7 +465,7 @@ export async function postHandler(req: NextRequest) {
             data: {
               status: "pending",
               transaction_id: trxId,
-              qr_image: kipay.publicQrUrl(trxId),
+              qr_image: `/api/qris-image?trx=${encodeURIComponent(trxId)}`,
             },
           };
         }
