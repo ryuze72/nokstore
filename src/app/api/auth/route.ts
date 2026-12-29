@@ -29,7 +29,7 @@ import {
   isMaintViewerUsername,
   withMaintBypassFlag,
 } from "@/lib/maint-viewer";
-import { extractClientIp, isIpAllowed } from "@/lib/admin-ip";
+import { extractClientIp } from "@/lib/admin-ip";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -61,16 +61,6 @@ export async function POST(req: NextRequest) {
     const { action } = body;
 
     const ip = extractClientIp(req.headers);
-
-    // When IP lock is active, foreign IPs cannot request/verify admin OTP
-    if (action === "adminRequestOtp" || action === "adminVerifyOtp") {
-      if (!(await isIpAllowed(ip))) {
-        return NextResponse.json(
-          { success: false, error: "IP tidak diizinkan mengakses admin" },
-          { status: 403 }
-        );
-      }
-    }
 
     if (action === "adminRequestOtp") {
       const rl = await checkRateLimit(`admin_otp_req:${ip}`, 5, 300);
@@ -201,6 +191,15 @@ export async function POST(req: NextRequest) {
           await setAdminCookie(token);
         } catch {
           /* response path below still sets cookie */
+        }
+        // Auto-daftar IP setelah OTP sukses (supaya tidak terkunci saat ganti jaringan)
+        try {
+          if (ip && ip !== "unknown") {
+            const { addAllowedIp } = await import("@/lib/admin-ip");
+            await addAllowedIp(ip);
+          }
+        } catch {
+          /* ignore */
         }
         try {
           await logAuth({
