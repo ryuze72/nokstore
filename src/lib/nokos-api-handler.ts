@@ -317,7 +317,7 @@ export async function postHandler(req: NextRequest) {
               (s as { maintenanceMessage?: string }).maintenanceMessage ||
               (s as { maintenanceNote?: string }).maintenanceNote ||
               "",
-            qrisFix: "v2",
+            qrisFix: "v3",
           },
         };
         break;
@@ -335,7 +335,7 @@ export async function postHandler(req: NextRequest) {
         if (!kipay.isConfigured()) {
           result = {
             success: false,
-            error: "Gateway QRIS belum dikonfigurasi (KIPAY_PROJECT_KEY)",
+            error: "Gateway QRIS belum dikonfigurasi (KIPAY_PROJECT_KEY atau KIPAY_MCP_TOKEN)",
           };
           break;
         }
@@ -369,13 +369,18 @@ export async function postHandler(req: NextRequest) {
           console.error("[createDeposit] log", e);
         }
         const payload = String(tx.data.qr_payload || "").trim();
-        // Jangan kirim qr_url KiPay ke frontend — URL-nya mengandung API key
         const proxyQr = `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
         let qrImage = proxyQr;
-        if (payload) {
+        const remote = String(tx.data.qr_url || "").trim();
+        if (remote.startsWith("data:image/")) {
+          qrImage = remote;
+        } else if (payload) {
           qrImage =
             "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
             encodeURIComponent(payload);
+        } else if (tx.data.payment_url) {
+          const scraped = await kipay.scrapeInvoiceQr(String(tx.data.payment_url));
+          if (scraped) qrImage = scraped;
         }
         result = {
           success: true,
@@ -392,9 +397,10 @@ export async function postHandler(req: NextRequest) {
             qris_url: qrImage,
             qr_url: qrImage,
             qr_payload: payload,
+            payment_url: tx.data.payment_url || "",
             unique_code: tx.data.unique_code || 0,
             gateway: "kipay",
-            qrisFix: "v2",
+            qrisFix: "v3",
           },
         };
         break;
