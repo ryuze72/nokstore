@@ -27,10 +27,11 @@ export async function supplierCountries() {
 export async function supplierPrices(
   service?: string,
   country?: number,
+  max?: number,
   server?: "s1" | "s2"
 ) {
   if (useSmscode()) {
-    const r = await smscode.getPrices(service, country, undefined, server);
+    const r = await smscode.getPrices(service, country, max, server);
     return { ...r, supplier: "smscode" as const };
   }
   return nokos.getPrices(service, country);
