@@ -1,13 +1,17 @@
 /**
  * KiPay QRIS payment gateway (server-side only)
  * Docs: https://kipay.biz.id/docs
- * Base: KIPAY_BASE_URL (default https://api.kipay.biz.id)
- * Key:  KIPAY_PROJECT_KEY (apg_...)
- * Optional: KIPAY_MCP_TOKEN for merchant MCP (kpmcp_...)
+ * Key project: KIPAY_PROJECT_KEY (apg_...) — create transaksi
+ * Key publik:  KIPAY_PUBLIC_KEY (qpg_pub_...) — tampilkan QR (aman di frontend)
  */
 
 const BASE = (process.env.KIPAY_BASE_URL || "https://api.kipay.biz.id").replace(/\/$/, "");
 const KEY = process.env.KIPAY_PROJECT_KEY || process.env.KIPAY_API_KEY || "";
+/** Public checkout key — aman di URL QR frontend */
+const PUBLIC_KEY =
+  process.env.KIPAY_PUBLIC_KEY ||
+  process.env.KIPAY_PUB_KEY ||
+  "qpg_pub_LirlVkeTigj4C4bYs2tJZQIp3RXghPSh";
 const MCP_TOKEN = process.env.KIPAY_MCP_TOKEN || "";
 const MODE = (process.env.KIPAY_MODE || "production").toLowerCase();
 const MCP_PROJECT_ID = Number(process.env.KIPAY_PROJECT_ID || "210") || 210;
@@ -123,6 +127,17 @@ function mapTx(d: Record<string, unknown>, fallbackId?: string): KipayTx {
   };
 }
 
+/** URL PNG QR aman di frontend (public key) */
+export function publicQrUrl(trxId: string): string {
+  const key = PUBLIC_KEY || KEY;
+  return `${BASE}/api/pay/${encodeURIComponent(key)}/transactions/${encodeURIComponent(trxId)}/qr.png`;
+}
+
+export function publicPayPageUrl(trxId: string): string {
+  const key = PUBLIC_KEY || KEY;
+  return `${BASE}/pay/${encodeURIComponent(key)}?trx=${encodeURIComponent(trxId)}`;
+}
+
 /** POST /api/pay/{KEY}/transactions */
 export async function createTransaction(
   amount: number,
@@ -153,10 +168,16 @@ export async function createTransaction(
         continue;
       }
       const tx = mapTx(raw);
-      if (!tx.qr_payload) {
-        const png = await getQrPng(tx.trx_id);
-        if (png.success && png.bytes && png.bytes.length > 100) {
-          tx.qr_url = `data:image/png;base64,${Buffer.from(png.bytes).toString("base64")}`;
+      if (tx.trx_id) {
+        tx.qr_url = publicQrUrl(tx.trx_id);
+        tx.payment_url = tx.payment_url || publicPayPageUrl(tx.trx_id);
+      }
+      if (!tx.qr_payload && tx.trx_id) {
+        try {
+          const st = await getTransaction(tx.trx_id);
+          if (st.success && st.data?.qr_payload) tx.qr_payload = st.data.qr_payload;
+        } catch {
+          /* ignore */
         }
       }
       return { success: true, data: tx };
@@ -221,9 +242,9 @@ async function createViaMcp(amount: number, note: string): Promise<KipayResult> 
       return { success: false, error: String(data.error || data.message || text).slice(0, 200) };
     }
     const tx = mapTx(data);
-    if (tx.payment_url) {
-      const dataUrl = await scrapeInvoiceQr(tx.payment_url);
-      if (dataUrl) tx.qr_url = dataUrl;
+    if (tx.trx_id) {
+      tx.qr_url = publicQrUrl(tx.trx_id);
+      tx.payment_url = tx.payment_url || publicPayPageUrl(tx.trx_id);
     }
     return { success: true, data: tx };
   } catch (e) {
@@ -234,7 +255,6 @@ async function createViaMcp(amount: number, note: string): Promise<KipayResult> 
   }
 }
 
-/** Scrape data:image/png;base64 from KiPay invoice HTML */
 export async function scrapeInvoiceQr(paymentUrl: string): Promise<string | undefined> {
   try {
     const res = await fetch(paymentUrl, {
@@ -250,21 +270,35 @@ export async function scrapeInvoiceQr(paymentUrl: string): Promise<string | unde
   }
 }
 
-/** GET /api/pay/{KEY}/transactions/{trx_id} */
 export async function getTransaction(trxId: string): Promise<KipayResult> {
-  if (KEY) {
-    const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions/${encodeURIComponent(trxId)}`;
-    const res = await kipayFetch(path, { method: "GET", timeoutMs: 15000 });
-    if (res.json) {
-      if (!(res.ok === false && res.json.success === false)) {
-        const raw = (res.json.data || res.json.transaction || res.json) as Record<
-          string,
-          unknown
-        >;
-        if (raw && (raw.trx_id || raw.id || trxId)) {
-          return { success: true, data: mapTx(raw, trxId) };
-        }
+  const keys = [PUBLIC_KEY, KEY].filter(Boolean);
+  for (const k of keys) {
+    try {
+      const path = `/api/pay/${encodeURIComponent(k)}/transactions/${encodeURIComponent(trxId)}`;
+      const res = await fetch(`${BASE}${path}`, {
+        method: "GET",
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      const text = await res.text();
+      let json: Record<string, unknown> | undefined;
+      try {
+        json = text ? (JSON.parse(text) as Record<string, unknown>) : undefined;
+      } catch {
+        json = undefined;
       }
+      if (!json) continue;
+      const raw = (json.data || json.transaction || json) as Record<string, unknown>;
+      if (raw && (raw.trx_id || raw.id || raw.qr_payload)) {
+        const tx = mapTx(raw, trxId);
+        if (tx.trx_id) {
+          tx.qr_url = publicQrUrl(tx.trx_id);
+          tx.payment_url = tx.payment_url || publicPayPageUrl(tx.trx_id);
+        }
+        return { success: true, data: tx };
+      }
+    } catch {
+      /* next */
     }
   }
   return { success: false, error: "Transaksi tidak ditemukan" };
@@ -302,23 +336,32 @@ export async function getBalance(): Promise<{
   };
 }
 
-/** GET QR PNG bytes from KiPay */
+/** GET QR PNG — coba public key dulu (sama seperti halaman bayar resmi) */
 export async function getQrPng(
   trxId: string
 ): Promise<{ success: boolean; error?: string; bytes?: Uint8Array }> {
-  if (!KEY) return { success: false, error: "KIPAY_PROJECT_KEY belum di-set" };
-  const path = `/api/pay/${encodeURIComponent(keyPath())}/transactions/${encodeURIComponent(trxId)}/qr.png`;
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
-    const res = await fetch(`${BASE}${path}`, { signal: ctrl.signal, cache: "no-store" });
-    clearTimeout(timer);
-    if (!res.ok) return { success: false, error: `QR HTTP ${res.status}` };
-    const buf = new Uint8Array(await res.arrayBuffer());
-    return { success: true, bytes: buf };
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : "Gagal ambil QR" };
+  const keys = [PUBLIC_KEY, KEY].filter(Boolean);
+  if (keys.length === 0) return { success: false, error: "KIPAY key belum di-set" };
+  let lastErr = "QR gagal";
+  for (const k of keys) {
+    const path = `/api/pay/${encodeURIComponent(k)}/transactions/${encodeURIComponent(trxId)}/qr.png`;
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const res = await fetch(`${BASE}${path}`, { signal: ctrl.signal, cache: "no-store" });
+      clearTimeout(timer);
+      if (!res.ok) {
+        lastErr = `QR HTTP ${res.status}`;
+        continue;
+      }
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.length > 100) return { success: true, bytes: buf };
+      lastErr = "QR kosong";
+    } catch (e) {
+      lastErr = e instanceof Error ? e.message : "Gagal ambil QR";
+    }
   }
+  return { success: false, error: lastErr };
 }
 
 export async function simulatePaid(trxId: string, provider = "shopeepay"): Promise<KipayResult> {
@@ -341,7 +384,7 @@ export async function simulatePaid(trxId: string, provider = "shopeepay"): Promi
 }
 
 export function isConfigured() {
-  return Boolean(KEY || MCP_TOKEN);
+  return Boolean(KEY || MCP_TOKEN || PUBLIC_KEY);
 }
 
 export function publicConfig() {
@@ -351,6 +394,7 @@ export function publicConfig() {
     configured: isConfigured(),
     base: BASE,
     hasDirectKey: Boolean(KEY),
+    hasPublicKey: Boolean(PUBLIC_KEY),
     hasMcp: Boolean(MCP_TOKEN),
   };
 }
