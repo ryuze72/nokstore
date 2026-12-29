@@ -92,8 +92,12 @@ function mapTx(d: Record<string, unknown>, fallbackId?: string): KipayTx {
     amount: Number(d.amount ?? d.requested_amount ?? 0),
     fee_amount: Number(d.fee_amount ?? 0),
     status,
-    qr_payload: d.qr_payload ? String(d.qr_payload) : undefined,
-    qr_url: d.qr_url ? String(d.qr_url) : undefined,
+    qr_payload: String(
+      d.qr_payload || d.qr_string || d.qris_payload || d.qr_content || d.qr || d.qris || ""
+    ) || undefined,
+    qr_url: String(
+      d.qr_url || d.qris_url || d.qr_image_url || d.image_url || d.qr_image || ""
+    ) || undefined,
     note: d.note ? String(d.note) : undefined,
     created_at: d.created_at ? String(d.created_at) : undefined,
     expires_at: d.expires_at ? String(d.expires_at) : undefined,
@@ -151,10 +155,6 @@ export async function getTransaction(trxId: string): Promise<KipayResult> {
   return { success: true, data: mapTx(raw, trxId) };
 }
 
-/**
- * Saldo wallet/settlement KiPay (jika endpoint tersedia di project key).
- * Mencoba beberapa path umum; null jika API tidak expose saldo.
- */
 export async function getBalance(): Promise<{
   success: boolean;
   balance: number | null;
@@ -176,24 +176,10 @@ export async function getBalance(): Promise<{
     if (!res.ok || !res.json) continue;
     const root = res.json as Record<string, unknown>;
     const d = (root.data || root) as Record<string, unknown>;
-    const candidates = [
-      d.balance,
-      d.wallet_balance,
-      d.available_balance,
-      d.settlement_balance,
-      d.saldo,
-      root.balance,
-    ];
+    const candidates = [d.balance, d.available_balance, d.amount, root.balance];
     for (const c of candidates) {
-      if (c == null || c === "") continue;
-      const n = Number(c);
-      if (Number.isFinite(n)) {
-        return {
-          success: true,
-          balance: n,
-          currency: String(d.currency || "IDR"),
-          rawPath: path,
-        };
+      if (c != null && Number.isFinite(Number(c))) {
+        return { success: true, balance: Number(c), rawPath: path };
       }
     }
   }
