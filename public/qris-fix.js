@@ -1,66 +1,37 @@
-/** QRIS display fix — paksa QR tampil dari proxy / payload / qrserver */
+/*! qris-fix v5 — official KiPay: payload first, then /api/qris-image proxy */
 (function () {
-  function payloadOf(q) {
-    if (!q) return "";
-    return String(q.qr_payload || q.qr_string || q.qris_payload || "").trim();
-  }
-  function trxOf(q) {
-    if (!q) return "";
-    return String(q.transaction_id || q.trx_id || q.id || "").trim();
-  }
-  function srcOf(q) {
-    if (!q) return "";
-    var direct = q.qr_image || q.qris_url || q.qr_url || "";
-    if (direct) return String(direct);
-    var payload = payloadOf(q);
+  function pickSrc(q) {
+    q = q || {};
+    var payload = String(q.qr_payload || "").trim();
+    var trx = String(q.transaction_id || q.trx_id || q.id || "").trim();
     if (payload) {
-      return (
-        "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
-        encodeURIComponent(payload)
-      );
+      return "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" + encodeURIComponent(payload);
     }
-    var trx = trxOf(q);
+    if (q.qr_image && String(q.qr_image).indexOf("data:image") === 0) return q.qr_image;
     if (trx) return "/api/qris-image?trx=" + encodeURIComponent(trx) + "&t=" + Date.now();
-    return "";
+    return q.qr_image || q.qris_url || q.qr_url || "";
   }
   function apply(q) {
     var img = document.getElementById("qImg");
     if (!img) return;
-    var src = srcOf(q);
+    var src = pickSrc(q);
     if (!src) return;
-    img.style.display = "block";
     img.style.opacity = "1";
-    img.style.background = "#fff";
     img.onerror = function () {
-      if (img.dataset.nkQ2) return;
-      img.dataset.nkQ2 = "1";
-      var payload = payloadOf(q);
-      var trx = trxOf(q);
-      if (payload) {
-        img.src =
-          "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
-          encodeURIComponent(payload);
-      } else if (trx) {
-        img.src = "/api/qris-image?trx=" + encodeURIComponent(trx) + "&t=" + Date.now();
-      }
+      if (img.dataset.qf === "1") return;
+      img.dataset.qf = "1";
+      var trx = String((q && (q.transaction_id || q.trx_id)) || "").trim();
+      if (trx) img.src = "/api/qris-image?trx=" + encodeURIComponent(trx) + "&t=" + Date.now();
     };
-    if (img.getAttribute("src") !== src) img.src = src;
+    img.dataset.qf = "";
+    img.src = src;
   }
-  var n = 0;
-  setInterval(function () {
-    n++;
+  function boot() {
     try {
       if (window.activeQris) apply(window.activeQris);
-      else if (window.state && window.state.dep && window.state.dep[0]) {
-        var d = window.state.dep[0];
-        if (d.status === "pending" || !d.status) {
-          apply({
-            transaction_id: d.id || d.trxId,
-            qr_payload: d.qr_payload,
-            qr_image: d.qr,
-          });
-        }
-      }
     } catch (e) {}
-  }, 800);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  setInterval(boot, 1500);
 })();
