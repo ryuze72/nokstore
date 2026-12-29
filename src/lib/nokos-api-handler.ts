@@ -125,8 +125,8 @@ export async function postHandler(req: NextRequest) {
         }
 
         if (!usedFree && charge > 0) {
-          const deb = await debitUser(sessionUser.id, charge, "buy_number", "pending");
-          if (!deb.ok) {
+          const deb = await debitUser(sessionUser.id, charge, "buy_number");
+          if (!deb.success) {
             result = { success: false, error: deb.error || "Saldo tidak cukup" };
             break;
           }
@@ -245,7 +245,7 @@ export async function postHandler(req: NextRequest) {
         const actId = String(body.id || body.activation_id);
         const found = await findOrderByActivation(actId);
         if (!found || found.userId !== sessionUser.id) {
-          result = { success: false, error: "Order sudah dibatalkan sebelumnya" };
+          result = { success: false, error: "Order tidak ditemukan atau bukan milik akun ini" };
           break;
         }
         const curStatus = String(found.status || "").toUpperCase();
@@ -307,12 +307,17 @@ export async function postHandler(req: NextRequest) {
         result = {
           success: true,
           data: {
-            presets: (s as { presets?: number[] }).presets || [5000, 10000, 20000, 50000, 100000],
+            ...s,
+            presets: (s as { presets?: number[] }).presets || [1000, 5000, 10000, 20000, 50000, 100000],
             minDeposit: (s as { minDeposit?: number }).minDeposit ?? 1000,
-            maxDeposit: (s as { maxDeposit?: number }).maxDeposit ?? 5000000,
+            maxDeposit: (s as { maxDeposit?: number }).maxDeposit ?? 2000000,
             depositStep: (s as { depositStep?: number }).depositStep ?? 1000,
             maintenance: Boolean((s as { maintenance?: boolean }).maintenance),
-            maintenanceMessage: (s as { maintenanceMessage?: string }).maintenanceMessage || "",
+            maintenanceMessage:
+              (s as { maintenanceMessage?: string }).maintenanceMessage ||
+              (s as { maintenanceNote?: string }).maintenanceNote ||
+              "",
+            qrisFix: "v2",
           },
         };
         break;
@@ -364,11 +369,10 @@ export async function postHandler(req: NextRequest) {
           console.error("[createDeposit] log", e);
         }
         const payload = String(tx.data.qr_payload || "").trim();
-        const remoteQr = String(tx.data.qr_url || "").trim();
+        // Jangan kirim qr_url KiPay ke frontend — URL-nya mengandung API key
         const proxyQr = `/api/qris-image?trx=${encodeURIComponent(trxId)}`;
         let qrImage = proxyQr;
-        if (remoteQr && /^https?:\/\//i.test(remoteQr)) qrImage = remoteQr;
-        else if (payload) {
+        if (payload) {
           qrImage =
             "https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=8&data=" +
             encodeURIComponent(payload);
@@ -386,10 +390,11 @@ export async function postHandler(req: NextRequest) {
             expiresAt,
             qr_image: qrImage,
             qris_url: qrImage,
-            qr_url: remoteQr || qrImage,
+            qr_url: qrImage,
             qr_payload: payload,
             unique_code: tx.data.unique_code || 0,
             gateway: "kipay",
+            qrisFix: "v2",
           },
         };
         break;
