@@ -1,4 +1,4 @@
-/*! qris-fix v5 — official KiPay QR display (intercept createDeposit) */
+/*! qris-fix v6 — only intercept createDeposit (never overwrite on getDepositConfig or paid checkDeposit) */
 (function () {
   function setImgFromData(d) {
     if (!d) return;
@@ -29,37 +29,39 @@
     };
     img.dataset.qf = "";
     img.src = src;
-    var box = document.getElementById("qBox");
-    if (box) box.hidden = false;
   }
 
   if (typeof window.fetch === "function" && !window.__qrisFetchPatched) {
     window.__qrisFetchPatched = true;
     var _fetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
+      var isCreateDeposit = false;
+      try {
+        var url = typeof input === "string" ? input : (input && input.url) || "";
+        var method = ((init && init.method) || "GET").toUpperCase();
+        if (method === "POST" && /\/api\/nokos/.test(String(url)) && init && typeof init.body === "string") {
+          var parsed = JSON.parse(init.body);
+          isCreateDeposit = parsed && parsed.action === "createDeposit";
+        }
+      } catch (e) {}
+
       return _fetch(input, init).then(function (res) {
+        if (!isCreateDeposit) return res;
         try {
-          var url = typeof input === "string" ? input : (input && input.url) || "";
-          var method = ((init && init.method) || "GET").toUpperCase();
-          if (method === "POST" && /\/api\/nokos/.test(String(url))) {
-            res
-              .clone()
-              .json()
-              .then(function (body) {
-                if (!body || !body.success || !body.data) return;
-                var d = body.data;
-                if (d.qr_payload || d.transaction_id || d.qrisFix || d.qr_image) {
-                  window.__lastQris = d;
-                  setTimeout(function () {
-                    setImgFromData(d);
-                  }, 200);
-                  setTimeout(function () {
-                    setImgFromData(d);
-                  }, 800);
-                }
-              })
-              .catch(function () {});
-          }
+          res
+            .clone()
+            .json()
+            .then(function (body) {
+              if (!body || !body.success || !body.data) return;
+              var d = body.data;
+              if (d.qr_payload || d.transaction_id || d.qr_image) {
+                window.__lastQris = d;
+                setTimeout(function () {
+                  setImgFromData(d);
+                }, 150);
+              }
+            })
+            .catch(function () {});
         } catch (e) {}
         return res;
       });
@@ -72,5 +74,5 @@
     if (!box || box.hidden || !img) return;
     if (img.naturalWidth > 0) return;
     if (window.__lastQris) setImgFromData(window.__lastQris);
-  }, 1200);
+  }, 1500);
 })();

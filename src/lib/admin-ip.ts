@@ -91,6 +91,9 @@ export async function removeAllowedIp(ip: string): Promise<void> {
  * - lock enabled + IP in list → allow
  */
 export async function isIpAllowed(ip: string): Promise<boolean> {
+  if (process.env.ADMIN_IP_LOCK_OFF === "1" || process.env.ADMIN_IP_LOCK_OFF === "true") {
+    return true;
+  }
   const enabled = await isIpLockEnabled();
   if (!enabled) return true;
   const list = await listAllowedIps();

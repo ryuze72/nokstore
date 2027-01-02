@@ -73,6 +73,12 @@ export async function POST(req: NextRequest) {
     }
 
     const partial: Partial<StoreSettings> = {
+      priceMode:
+        body.priceMode !== undefined
+          ? (String(body.priceMode).toLowerCase() === "api" ? "api" : "adjust")
+          : body.price_mode !== undefined
+            ? (String(body.price_mode).toLowerCase() === "api" ? "api" : "adjust")
+            : undefined,
       markupPct:
         body.markupPct !== undefined
           ? Number(body.markupPct)

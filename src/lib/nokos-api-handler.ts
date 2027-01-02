@@ -1,7 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import * as supplier from "@/lib/supplier";
 import * as kipay from "@/lib/kipay";
-import { getSettings, loadSettings } from "@/lib/settings";
+import { loadSettings } from "@/lib/settings";
 import {
   creditUser,
   debitUser,
@@ -14,15 +15,23 @@ import {
   updateOrderByActivation,
   findOrderByActivation,
   isOtpReceived,
+  isOrderAlreadyRefundedOrCanceled,
 } from "@/lib/orders";
+import { refundOrderOnce } from "@/lib/order-refund";
 import { listDepositsByUser, logDeposit, updateDepositLog } from "@/lib/deposit-log";
 import { logOrder, logLedger } from "@/lib/riwayat-log";
 import { bindDeposit, autoCreditIfPaid, getDeposit } from "@/lib/deposits";
 import {
   consumeFreeNokosCredit,
+  restoreFreeNokosCredit,
   getFreeNokosCredit,
   isEventActive,
 } from "@/lib/event-free-nokos";
+import { isMaintViewerUsername } from "@/lib/maint-viewer";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getPrioAccessForUser } from "@/lib/prio-access";
+import { getPaidDepositTotal } from "@/lib/prio-progress";
+import { createReport } from "@/lib/reports";
 
 function tokenOf(req: NextRequest, body: Record<string, unknown>) {
   return String(body.token || req.headers.get("x-auth-token") || "");
@@ -30,16 +39,25 @@ function tokenOf(req: NextRequest, body: Record<string, unknown>) {
 
 function mapNokosError(err?: string): string {
   const e = String(err || "");
-  if (/CANCEL_TOO_EARLY|too early|tunggu 5 menit|minimum-cancel|cancel window|invalid json|deserialize|missing field/i.test(e)) {
+  if (
+    /CANCEL_TOO_EARLY|too early|tunggu 5 menit|minimum-cancel|cancel window|invalid json|deserialize|missing field/i.test(
+      e
+    )
+  ) {
     return "Tunggu 5 menit untuk membatalkan";
   }
   if (/saldo tidak mencukupi|insufficient|balance/i.test(e)) {
     return `Saldo provider SMSCode/Nokos habis. Admin isi saldo provider dulu. (${e})`;
   }
-  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network/i.test(e)) {
-    return "Koneksi ke supplier gagal. Coba lagi beberapa saat.";
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|network|timeout/i.test(e)) {
+    return "Koneksi ke supplier gagal atau lambat. Coba lagi beberapa saat.";
   }
   return e || "Gagal";
+}
+
+function canBypassMaint(user: { username?: string; role?: string } | null): boolean {
+  if (!user) return false;
+  return user.role === "admin" || isMaintViewerUsername(user.username);
 }
 
 export async function postHandler(req: NextRequest) {
@@ -53,8 +71,8 @@ export async function postHandler(req: NextRequest) {
     const token = tokenOf(req, body);
     const sessionUser = await userFromToken(token);
     let result: unknown;
-    const rawServer = String(body.server || "s2").toLowerCase();
-    const server = (rawServer === "s1" || rawServer === "s3" ? rawServer : "s2") as
+    const rawServer = String(body.server || "s1").toLowerCase();
+    const server = (rawServer === "s2" || rawServer === "s3" ? rawServer : "s1") as
       | "s1"
       | "s2"
       | "s3";
@@ -68,9 +86,13 @@ export async function postHandler(req: NextRequest) {
           result = {
             success: true,
             data: {
+              id: sessionUser.id,
               balance: bal,
               wallet: bal,
               username: sessionUser.username,
+              phone: fresh?.phone || sessionUser.phone || "",
+              whatsapp: fresh?.whatsapp || sessionUser.whatsapp || "",
+              role: fresh?.role || sessionUser.role || "user",
               logged_in: true,
               freeNokos,
               eventFreeNokosActive: isEventActive(),
@@ -85,19 +107,54 @@ export async function postHandler(req: NextRequest) {
         break;
       }
       case "getServices":
-        result = await supplier.supplierServices();
+        result = await supplier.supplierServices(server);
         break;
       case "getCountries":
-        result = await supplier.supplierCountries();
+        result = await supplier.supplierCountries(
+          server,
+          body.service ? String(body.service) : undefined
+        );
         break;
       case "getPrices": {
         await loadSettings();
-        result = await supplier.supplierPrices(
-          body.service as string | undefined,
-          body.country != null ? Number(body.country) : undefined,
-          body.max != null ? Number(body.max) : undefined,
-          server === "s3" ? "s2" : server
+        const countryNum =
+          body.country != null && body.country !== "" && Number.isFinite(Number(body.country))
+            ? Number(body.country)
+            : undefined;
+        const maxNum =
+          body.max != null && body.max !== "" && Number.isFinite(Number(body.max))
+            ? Number(body.max)
+            : undefined;
+        const raw = await supplier.supplierPrices(
+          body.service ? String(body.service) : undefined,
+          countryNum,
+          maxNum,
+          server
         );
+        if (!raw.success || !raw.data) {
+          result = {
+            success: false,
+            error: (raw as { error?: string }).error || "Gagal memuat harga",
+          };
+        } else {
+          const rows = (raw.data.rows || []).map((r) => {
+            const rec = r as Record<string, unknown>;
+            return {
+              ...rec,
+              stock: rec.stock ?? rec.count ?? 0,
+            };
+          });
+          result = {
+            success: true,
+            data: {
+              ...raw.data,
+              rows,
+            },
+            rows,
+            markup: raw.data.markup,
+            supplier: (raw as { supplier?: string }).supplier,
+          };
+        }
         break;
       }
       case "getNumber": {
@@ -105,50 +162,146 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: "Login dulu untuk membeli nomor" };
           break;
         }
-        await loadSettings();
-        const estimate = Number(body.estimate_price || body.price || 0);
-        const productId = body.product_id ? Number(body.product_id) : undefined;
-        const catalogProductId = body.catalog_product_id
-          ? Number(body.catalog_product_id)
-          : undefined;
-        const providerId = body.provider_id ? String(body.provider_id) : undefined;
-
-        let usedFree = false;
-        let charge = estimate;
-        const freeLeft = await getFreeNokosCredit(sessionUser.id);
-        if (freeLeft > 0 && charge > 0) {
-          const consumed = await consumeFreeNokosCredit(sessionUser.id);
-          if (consumed) {
-            usedFree = true;
-            charge = 0;
-          }
+        if (sessionUser.status === "BANNED" || sessionUser.status === "SUSPENDED") {
+          result = { success: false, error: "Akun ditangguhkan" };
+          break;
         }
-
-        if (!usedFree && charge > 0) {
-          const deb = await debitUser(sessionUser.id, charge, "buy_number");
-          if (!deb.success) {
-            result = { success: false, error: deb.error || "Saldo tidak cukup" };
+        const curSettings = await loadSettings();
+        if (curSettings.maintenance && !canBypassMaint(sessionUser)) {
+          result = { success: false, error: "Toko sedang maintenance. Coba lagi nanti." };
+          break;
+        }
+        const rlOrder = await checkRateLimit(`order:${sessionUser.id}`, 15, 60);
+        if (!rlOrder.allowed) {
+          result = {
+            success: false,
+            error: "Terlalu banyak order dalam 1 menit. Tunggu sebentar.",
+          };
+          break;
+        }
+        if (server === "s3") {
+          const prio = await getPrioAccessForUser(sessionUser.id);
+          if (!prio.open) {
+            result = {
+              success: false,
+              error:
+                prio.reason === "force_close"
+                  ? "Provider Prioritas Noko ditutup sementara oleh admin."
+                  : `Provider Prioritas Noko terkunci. Deposit total Rp${prio.target.toLocaleString("id-ID")} dulu atau tunggu hari Jumat.`,
+            };
             break;
           }
         }
 
-        const orderRes = await supplier.supplierGetNumber({
-          service: String(body.service || "wa"),
-          country: body.country != null ? Number(body.country) : undefined,
-          estimatePrice: estimate || undefined,
-          catalogProductId,
+        const svcCode = String(body.service || "wa").trim() || "wa";
+        const reqCountry =
+          body.country != null && body.country !== "" && Number.isFinite(Number(body.country))
+            ? Number(body.country)
+            : undefined;
+        const productId =
+          body.product_id && Number(body.product_id) > 0 ? Number(body.product_id) : undefined;
+        const catalogProductId =
+          body.catalog_product_id && Number(body.catalog_product_id) > 0
+            ? Number(body.catalog_product_id)
+            : undefined;
+        const providerId = body.provider_id ? String(body.provider_id) : undefined;
+
+        // Resolve authoritative server-side price from supplier catalog before debiting
+        const quoteRes = await supplier.supplierQuote({
+          service: svcCode,
+          country: reqCountry,
+          server,
           productId,
+          catalogProductId,
           providerId,
-          server: server === "s3" ? "s2" : server,
-          idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
+        });
+
+        let authoritativePrice = 0;
+        let resolvedCountry = reqCountry ?? 7;
+        let resolvedCountryName: string | undefined = body.countryName
+          ? String(body.countryName)
+          : undefined;
+        let resolvedServiceName: string | undefined = body.serviceName
+          ? String(body.serviceName)
+          : undefined;
+        let resolvedProductId = productId;
+        let resolvedCatalogProductId = catalogProductId;
+
+        if (quoteRes.ok) {
+          authoritativePrice = Math.max(0, Math.round(Number(quoteRes.quote.sellPrice || 0)));
+          resolvedCountry = quoteRes.quote.countryId || resolvedCountry;
+          resolvedCountryName = quoteRes.quote.countryName || resolvedCountryName;
+          resolvedServiceName = quoteRes.quote.serviceName || resolvedServiceName;
+          resolvedProductId = quoteRes.quote.productId || resolvedProductId;
+          resolvedCatalogProductId = quoteRes.quote.catalogProductId || resolvedCatalogProductId;
+        } else if (quoteRes.error) {
+          result = { success: false, error: mapNokosError(quoteRes.error) };
+          break;
+        }
+
+        const freshPre = await getUser(sessionUser.id);
+        const walletPre = Number(freshPre?.balance ?? sessionUser.balance ?? 0);
+        const freeLeft = await getFreeNokosCredit(sessionUser.id);
+
+        if (freeLeft <= 0) {
+          if (authoritativePrice > 0 && walletPre < authoritativePrice) {
+            result = {
+              success: false,
+              error: `Saldo tidak cukup. Saldo kamu Rp${walletPre.toLocaleString("id-ID")}, harga Rp${authoritativePrice.toLocaleString("id-ID")}. Top up dulu.`,
+            };
+            break;
+          }
+          if (walletPre <= 0) {
+            result = {
+              success: false,
+              error: "Saldo Rp0. Top up dulu sebelum beli nomor.",
+            };
+            break;
+          }
+        }
+
+        const txRef = `buy_${Date.now().toString(36)}_${randomBytes(6).toString("hex")}`;
+        let usedFree = false;
+        let debitedAmount = 0;
+
+        if (freeLeft > 0) {
+          const consumed = await consumeFreeNokosCredit(sessionUser.id);
+          if (consumed) {
+            usedFree = true;
+          }
+        }
+
+        if (!usedFree && authoritativePrice > 0) {
+          const deb = await debitUser(sessionUser.id, authoritativePrice, "buy_number");
+          if (!deb.success) {
+            result = { success: false, error: deb.error || "Saldo tidak cukup" };
+            break;
+          }
+          debitedAmount = authoritativePrice;
+        }
+
+        const orderRes = await supplier.supplierGetNumber({
+          service: svcCode,
+          country: resolvedCountry,
+          operator: body.operator ? String(body.operator) : undefined,
+          estimatePrice: authoritativePrice || undefined,
+          maxPrice: quoteRes.ok ? quoteRes.quote.costIdr : undefined,
+          catalogProductId: resolvedCatalogProductId,
+          productId: resolvedProductId,
+          providerId,
+          server,
+          idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : txRef,
         });
 
         if (!orderRes.success) {
-          if (!usedFree && charge > 0) {
+          if (usedFree) {
+            await restoreFreeNokosCredit(sessionUser.id, txRef).catch(() => {});
+          } else if (debitedAmount > 0) {
             try {
-              await creditUser(sessionUser.id, charge, "refund_buy_fail", "buy_fail");
-            } catch {
-              /* ignore */
+              // Unique txRef per failed attempt so refund ALWAYS works (not blocked after 1st failure)
+              await creditUser(sessionUser.id, debitedAmount, "refund_buy_fail", txRef);
+            } catch (e) {
+              console.error("[getNumber] refund_buy_fail", e);
             }
           }
           result = {
@@ -161,36 +314,140 @@ export async function postHandler(req: NextRequest) {
         const orderData = (orderRes as { data: Record<string, unknown> }).data;
         const activationId = String(orderData.activation_id || orderData.id || "");
         const phone = String(orderData.phone || "").replace(/^\+/, "");
-        const finalCharge = usedFree
-          ? 0
-          : Number(orderData.sell_price || orderData.price || charge || estimate || 0);
+        const supplierSell = Math.max(
+          0,
+          Math.round(Number(orderData.sell_price || orderData.price || authoritativePrice || 0))
+        );
 
+        let finalCharge = 0;
+        if (usedFree) {
+          finalCharge = 0;
+        } else {
+          const targetCharge = supplierSell > 0 ? supplierSell : debitedAmount;
+          if (targetCharge <= 0) {
+            // Invalid zero price on paid order: cancel at supplier and refund any pre-debit
+            if (activationId) {
+              await supplier
+                .supplierCancel(activationId, String(orderData.supplier || ""))
+                .catch(() => {});
+            }
+            if (debitedAmount > 0) {
+              await creditUser(sessionUser.id, debitedAmount, "refund_buy_fail", txRef).catch(
+                () => {}
+              );
+            }
+            result = { success: false, error: "Harga order tidak valid" };
+            break;
+          }
+          if (debitedAmount === 0) {
+            // Fallback supplier without pre-quote: debit now; cancel if insufficient
+            const deb = await debitUser(sessionUser.id, targetCharge, "buy_number");
+            if (!deb.success) {
+              if (activationId) {
+                await supplier
+                  .supplierCancel(activationId, String(orderData.supplier || ""))
+                  .catch(() => {});
+              }
+              result = {
+                success: false,
+                error: deb.error || "Saldo tidak cukup untuk menyelesaikan pembelian.",
+              };
+              break;
+            }
+            finalCharge = targetCharge;
+          } else if (targetCharge < debitedAmount) {
+            // Refund any overpayment immediately
+            const diff = debitedAmount - targetCharge;
+            await creditUser(
+              sessionUser.id,
+              diff,
+              "refund_price_diff",
+              `${txRef}:diff`
+            ).catch(() => {});
+            finalCharge = targetCharge;
+          } else if (targetCharge > debitedAmount) {
+            const diff = targetCharge - debitedAmount;
+            const extra = await debitUser(sessionUser.id, diff, "buy_number_diff");
+            finalCharge = extra.success ? targetCharge : debitedAmount;
+          } else {
+            finalCharge = debitedAmount;
+          }
+        }
+
+        const expiresAt = String(
+          orderData.expires_at || new Date(Date.now() + 20 * 60 * 1000).toISOString()
+        );
+        const supName = String(orderData.supplier || (server === "s3" ? "nomerin" : "smscode"));
+
+        let savedOrderId: string | undefined;
         try {
-          await createOrder({
+          const saved = await createOrder({
             userId: sessionUser.id,
             username: sessionUser.username,
-            service: String(body.service || "wa"),
-            country: body.country ? Number(body.country) : 7,
+            service: svcCode,
+            serviceName: resolvedServiceName || svcCode,
+            country: resolvedCountry,
+            countryName: resolvedCountryName,
             phone,
             activationId,
-            price: finalCharge || estimate,
+            price: finalCharge,
+            freeEvent: usedFree,
+            supplier: supName,
+            expiresAt,
             status: "WAIT_CODE",
           });
+          savedOrderId = saved?.id;
         } catch (e) {
           console.error("[getNumber] save order", e);
         }
 
         const fresh = await getUser(sessionUser.id);
+        const nextBal = fresh?.balance ?? 0;
+        const nextFreeLeft = await getFreeNokosCredit(sessionUser.id);
+
+        try {
+          await logLedger({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            type: "debit",
+            amount: finalCharge,
+            balanceAfter: nextBal,
+            reason: usedFree ? "order_free_event" : "order",
+            ref: activationId,
+          });
+          await logOrder({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            action: "create",
+            orderId: savedOrderId,
+            activationId,
+            phone,
+            service: svcCode,
+            price: finalCharge,
+            status: "WAIT_CODE",
+          });
+        } catch {
+          /* ignore */
+        }
+
         result = {
           success: true,
           data: {
             ...orderData,
             phone,
             activation_id: activationId,
-            sell_price: finalCharge || estimate,
-            wallet: fresh?.balance ?? 0,
-            supplier: String(orderData.supplier || "smscode"),
+            order_id: savedOrderId,
+            price: finalCharge,
+            sell_price: finalCharge,
+            expires_at: expiresAt,
+            country: resolvedCountry,
+            countryName: resolvedCountryName,
+            serviceName: resolvedServiceName || svcCode,
+            wallet: nextBal,
+            wallet_balance: nextBal,
+            supplier: supName,
             free_event: usedFree,
+            freeNokos: nextFreeLeft,
           },
         };
         break;
@@ -204,29 +461,70 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: "id wajib" };
           break;
         }
-        const ownOrder = await findOrderByActivation(String(body.id));
+        const actId = String(body.id);
+        const ownOrder = await findOrderByActivation(actId);
         if (!ownOrder || ownOrder.userId !== sessionUser.id) {
           result = { success: false, error: "Order tidak ditemukan atau bukan milik akun ini" };
           break;
         }
-        const st = await supplier.supplierGetStatus(body.id as string | number);
+        const st = await supplier.supplierGetStatus(actId, ownOrder.supplier);
         if (st.success && st.data) {
           const stData = st.data as { otp?: string; code?: string; status?: string };
           const code = stData.otp || stData.code;
           const stRaw = String(stData.status || "").toUpperCase();
           try {
             if (code) {
-              await updateOrderByActivation(String(body.id), {
-                status: "OK",
+              const wasReceived = isOtpReceived(ownOrder);
+              await updateOrderByActivation(actId, {
+                status: "OTP_SUCCESS",
                 otp: String(code),
               });
-            } else if (stRaw === "EXPIRED" || stRaw.includes("EXPIRE")) {
-              await updateOrderByActivation(String(body.id), { status: "EXPIRED" });
-            } else if (stRaw === "CANCEL" || stRaw === "CANCELLED" || stRaw === "CANCELED") {
-              await updateOrderByActivation(String(body.id), { status: "CANCEL" });
+              if (!wasReceived) {
+                await logOrder({
+                  userId: sessionUser.id,
+                  username: sessionUser.username,
+                  action: "otp",
+                  orderId: ownOrder.id,
+                  activationId: actId,
+                  phone: ownOrder.phone,
+                  service: ownOrder.service,
+                  price: ownOrder.price,
+                  status: "OTP_SUCCESS",
+                  otp: String(code),
+                }).catch(() => {});
+              }
+            } else if (
+              stRaw === "EXPIRED" ||
+              stRaw.includes("EXPIRE") ||
+              stRaw === "CANCEL" ||
+              stRaw === "CANCELLED" ||
+              stRaw === "CANCELED" ||
+              stRaw === "STATUS_CANCEL"
+            ) {
+              const nextStatus = stRaw.includes("EXPIRE") ? "EXPIRED" : "CANCEL";
+              if (!isOtpReceived(ownOrder) && !isOrderAlreadyRefundedOrCanceled(ownOrder)) {
+                const ref = await refundOrderOnce(ownOrder, {
+                  nextStatus,
+                  actor: "auto_status",
+                });
+                result = {
+                  success: true,
+                  data: {
+                    ...stData,
+                    status: nextStatus,
+                    refunded: ref.refunded,
+                    free_restored: ref.freeRestored,
+                    wallet: ref.balance,
+                    wallet_balance: ref.balance,
+                  },
+                };
+                break;
+              } else {
+                await updateOrderByActivation(actId, { status: nextStatus });
+              }
             }
-          } catch {
-            /* ignore */
+          } catch (e) {
+            console.error("[getStatus] sync", e);
           }
         }
         result = st;
@@ -248,33 +546,79 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: "Order tidak ditemukan atau bukan milik akun ini" };
           break;
         }
-        const curStatus = String(found.status || "").toUpperCase();
-        if (curStatus === "CANCEL" || curStatus === "CANCELLED" || curStatus === "REFUNDED") {
-          result = { success: false, error: "Order sudah dibatalkan sebelumnya" };
+        if (isOrderAlreadyRefundedOrCanceled(found)) {
+          result = { success: false, error: "Order sudah dibatalkan/direfund sebelumnya" };
           break;
         }
         if (isOtpReceived(found)) {
           result = { success: false, error: "OTP sudah diterima, order tidak dapat dibatalkan" };
           break;
         }
-        const cancelRes = await supplier.supplierCancel(actId);
+
+        const cancelRes = await supplier.supplierCancel(actId, found.supplier);
+        let allowRefund = cancelRes.success;
+        let nextStatus: "CANCEL" | "EXPIRED" = "CANCEL";
+
         if (!cancelRes.success) {
+          // Re-check supplier status: if order already expired/canceled without OTP, still auto-refund!
+          const live = await supplier
+            .supplierGetStatus(actId, found.supplier)
+            .catch(() => ({ success: false as const, data: undefined }));
+          if (live.success && live.data) {
+            const ld = live.data as { otp?: string; code?: string; status?: string };
+            const liveOtp = ld.otp || ld.code;
+            const liveSt = String(ld.status || "").toUpperCase();
+            if (liveOtp) {
+              await updateOrderByActivation(actId, {
+                status: "OTP_SUCCESS",
+                otp: String(liveOtp),
+              }).catch(() => {});
+              result = {
+                success: false,
+                error: "OTP sudah diterima, order tidak dapat dibatalkan",
+                otp: String(liveOtp),
+              };
+              break;
+            }
+            if (
+              liveSt === "EXPIRED" ||
+              liveSt.includes("EXPIRE") ||
+              liveSt === "CANCEL" ||
+              liveSt === "CANCELLED" ||
+              liveSt === "CANCELED"
+            ) {
+              allowRefund = true;
+              nextStatus = liveSt.includes("EXPIRE") ? "EXPIRED" : "CANCEL";
+            }
+          }
+        }
+
+        if (!allowRefund) {
           result = {
             success: false,
             error: mapNokosError((cancelRes as { error?: string }).error),
           };
           break;
         }
-        try {
-          const refund = Number((found as { price?: number }).price || 0);
-          if (refund > 0) {
-            await creditUser(sessionUser.id, refund, "refund_cancel", actId);
-          }
-          await updateOrderByActivation(actId, { status: "CANCEL" } as never);
-        } catch (e) {
-          console.error("[cancel] refund", e);
-        }
-        result = cancelRes;
+
+        const ref = await refundOrderOnce(found, {
+          nextStatus,
+          actor: "user_cancel",
+        });
+        result = {
+          success: true,
+          refunded: ref.refunded,
+          free_restored: ref.freeRestored,
+          wallet: ref.balance,
+          wallet_balance: ref.balance,
+          data: {
+            status: nextStatus,
+            refunded: ref.refunded,
+            free_restored: ref.freeRestored,
+            wallet: ref.balance,
+            wallet_balance: ref.balance,
+          },
+        };
         break;
       }
       case "getHistory":
@@ -290,34 +634,58 @@ export async function postHandler(req: NextRequest) {
         result = { success: true, data: rows, total: rows.length };
         break;
       }
+      case "getDeposits":
+      case "listDeposits":
       case "listMyDeposits": {
         if (!sessionUser) {
           result = { success: false, error: "Login dulu" };
           break;
         }
-        const deps = await listDepositsByUser(
-          sessionUser.id,
-          body.limit ? Number(body.limit) : 50
-        );
-        result = { success: true, data: deps };
+        const [deps, paidProg] = await Promise.all([
+          listDepositsByUser(sessionUser.id, body.limit ? Number(body.limit) : 50),
+          getPaidDepositTotal(sessionUser.id).catch(() => ({ total: 0, count: 0 })),
+        ]);
+        result = {
+          success: true,
+          data: deps,
+          total: deps.length,
+          paidDepositTotal: paidProg.total,
+        };
         break;
       }
       case "getDepositConfig": {
         const s = await loadSettings();
+        let paidDepositTotal = 0;
+        if (sessionUser) {
+          const prog = await getPaidDepositTotal(sessionUser.id).catch(() => ({
+            total: 0,
+            count: 0,
+          }));
+          paidDepositTotal = prog.total;
+        }
         result = {
           success: true,
           data: {
-            ...s,
-            presets: (s as { presets?: number[] }).presets || [1000, 5000, 10000, 20000, 50000, 100000],
-            minDeposit: (s as { minDeposit?: number }).minDeposit ?? 1000,
-            maxDeposit: (s as { maxDeposit?: number }).maxDeposit ?? 2000000,
-            depositStep: (s as { depositStep?: number }).depositStep ?? 1000,
-            maintenance: Boolean((s as { maintenance?: boolean }).maintenance),
-            maintenanceMessage:
-              (s as { maintenanceMessage?: string }).maintenanceMessage ||
-              (s as { maintenanceNote?: string }).maintenanceNote ||
-              "",
-            qrisFix: "v5-official",
+            presets: s.presets || [1000, 5000, 10000, 20000, 50000, 100000],
+            minDeposit: s.minDeposit ?? 1000,
+            maxDeposit: s.maxDeposit ?? 2000000,
+            depositStep: s.depositStep ?? 1000,
+            waCs: s.waCs,
+            siteName: s.siteName,
+            announcement: s.announcement,
+            maintenance: Boolean(s.maintenance),
+            maintenanceNote: s.announcement || "",
+            maintenanceMessage: s.announcement || "",
+            depositNote: s.depositNote,
+            defaultServer: s.defaultServer,
+            prioForceOpen: Boolean(s.prioForceOpen),
+            prioForceClose: Boolean(s.prioForceClose),
+            prioFridayOpen: s.prioFridayOpen !== false,
+            paidDepositTotal,
+            eventFreeNokos: isEventActive(),
+            eventFreeNokosNote: isEventActive()
+              ? "Deposit min Rp10.000 = 1x nokos gratis (1x/akun, s.d. 3 Jan 2027)"
+              : undefined,
           },
         };
         break;
@@ -327,9 +695,19 @@ export async function postHandler(req: NextRequest) {
           result = { success: false, error: "Login dulu untuk top up" };
           break;
         }
+        const s = await loadSettings();
+        if (s.maintenance && !canBypassMaint(sessionUser)) {
+          result = { success: false, error: "Toko sedang maintenance. Top up sementara ditutup." };
+          break;
+        }
+        const minDep = Math.max(1000, Number(s.minDeposit || 1000));
+        const maxDep = Math.max(minDep, Number(s.maxDeposit || 2000000));
         const amount = Math.round(Number(body.amount || 0));
-        if (!Number.isFinite(amount) || amount < 1000) {
-          result = { success: false, error: "Nominal minimal Rp1.000" };
+        if (!Number.isFinite(amount) || amount < minDep || amount > maxDep) {
+          result = {
+            success: false,
+            error: `Nominal top up harus antara Rp${minDep.toLocaleString("id-ID")} dan Rp${maxDep.toLocaleString("id-ID")}`,
+          };
           break;
         }
         if (!kipay.isConfigured()) {
@@ -368,10 +746,6 @@ export async function postHandler(req: NextRequest) {
         } catch (e) {
           console.error("[createDeposit] log", e);
         }
-        // Official KiPay flow:
-        // 1) create → simpan trx_id + qr_payload
-        // 2) browser hanya pakai route internal /api/qris-image (jangan expose API key)
-        // 3) jika ada qr_payload, frontend juga bisa render via qrserver
         let payload = String(tx.data.qr_payload || "").trim();
         if (!payload) {
           try {
@@ -407,7 +781,6 @@ export async function postHandler(req: NextRequest) {
             payment_url: tx.data.payment_url || kipay.publicPayPageUrl(trxId),
             unique_code: tx.data.unique_code || 0,
             gateway: "kipay",
-            qrisFix: "v5-official",
           },
         };
         break;
@@ -428,17 +801,18 @@ export async function postHandler(req: NextRequest) {
           break;
         }
         let status = "pending";
+        let liveRequestedAmount = 0;
         if (kipay.isConfigured()) {
           const st = await kipay.getTransaction(trxId);
           if (st.success && st.data) {
             status = String(st.data.status || "pending").toLowerCase();
+            liveRequestedAmount = Number(st.data.requested_amount || st.data.amount || 0);
           }
         }
         if (status === "paid") {
-          const credited = await autoCreditIfPaid(
-            trxId,
-            body.credit_amount != null ? Number(body.credit_amount) : pending?.amount
-          );
+          // NEVER trust client body.credit_amount — only server-side pending record or KiPay amount
+          const trustedAmount = Number(pending?.amount || liveRequestedAmount || 0);
+          const credited = await autoCreditIfPaid(trxId, trustedAmount);
           try {
             await updateDepositLog(trxId, {
               status: "PAID",
@@ -454,10 +828,18 @@ export async function postHandler(req: NextRequest) {
               credited: credited.credited,
               already: credited.already,
               balance: credited.balance,
+              wallet: credited.balance,
               transaction_id: trxId,
             },
           };
         } else if (status === "expired" || status === "failed" || status === "canceled") {
+          try {
+            await updateDepositLog(trxId, {
+              status: status === "expired" ? "GAGAL_BAYAR" : status.toUpperCase(),
+            });
+          } catch {
+            /* ignore */
+          }
           result = { success: true, data: { status, transaction_id: trxId } };
         } else {
           result = {
@@ -467,6 +849,41 @@ export async function postHandler(req: NextRequest) {
               transaction_id: trxId,
               qr_image: `/api/qris-image?trx=${encodeURIComponent(trxId)}`,
             },
+          };
+        }
+        break;
+      }
+      case "createReport": {
+        if (!sessionUser) {
+          result = { success: false, error: "Login dulu untuk buat laporan" };
+          break;
+        }
+        const rlRep = await checkRateLimit(`report:${sessionUser.id}`, 5, 600);
+        if (!rlRep.allowed) {
+          result = {
+            success: false,
+            error: "Terlalu banyak laporan. Coba lagi beberapa menit.",
+          };
+          break;
+        }
+        try {
+          const item = await createReport({
+            userId: sessionUser.id,
+            username: sessionUser.username,
+            balance: sessionUser.balance,
+            whatsapp: String(body.whatsapp || body.phone || ""),
+            message: String(body.message || ""),
+            passwordNote: "[disembunyikan]",
+          });
+          result = {
+            success: true,
+            data: { id: item.id, createdAt: item.createdAt },
+            message: "Laporan terkirim. Admin akan menindaklanjuti.",
+          };
+        } catch (e) {
+          result = {
+            success: false,
+            error: e instanceof Error ? e.message : "Gagal kirim laporan",
           };
         }
         break;

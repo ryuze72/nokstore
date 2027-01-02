@@ -4,13 +4,14 @@ import { applyMarkup } from "./markup";
  * SMSCode.gg client — aligned to OpenAPI 3.1
  * Base: https://api.smscode.gg
  *
- * Flow (sama web smscode.gg):
- *   Layanan → Negara → Operator (default Any) → Produk (harga+stok)
+ * Server mapping (consistent across storefront & admin console):
+ *   s1 = Provider Hemat (semua tier berstok, mulai termurah)
+ *   s2 = Provider Express (prioritas tier di atas HEMAT_MAX_IDR / stok tinggi)
  *
  * Order:
  *   - Tier spesifik → product_id
  *   - Auto Any → catalog_product_id + max_price + policy:cheapest
- *   - Jika product_id kosong → auto-resolve produk termurah berstok dari katalog
+ *   - Jika product_id kosong → auto-resolve produk berstok dari katalog
  */
 
 const BASE = "https://api.smscode.gg";
@@ -41,9 +42,15 @@ function errMsg(j: Json | null): string {
   return "SMSCode error";
 }
 
-async function api(path: string, init?: RequestInit & { json?: unknown }) {
+async function api(path: string, init?: RequestInit & { json?: unknown; timeoutMs?: number }) {
   const t = token();
-  if (!t) return { ok: false as const, status: 0, json: { error: "SMSCODE_API_TOKEN belum di-set" } as Json };
+  if (!t) {
+    return {
+      ok: false as const,
+      status: 0,
+      json: { error: "SMSCODE_API_TOKEN belum di-set" } as Json,
+    };
+  }
   const headers: Record<string, string> = {
     Authorization: `Bearer ${t}`,
     Accept: "application/json",
@@ -53,35 +60,206 @@ async function api(path: string, init?: RequestInit & { json?: unknown }) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(init.json);
   }
-  const r = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
-    body: body ?? init?.body,
-  });
-  let json: Json = {};
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), init?.timeoutMs ?? 18_000);
   try {
-    json = (await r.json()) as Json;
-  } catch {
-    json = {};
+    const r = await fetch(`${BASE}${path}`, {
+      ...init,
+      signal: ctrl.signal,
+      cache: "no-store",
+      headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
+      body: body ?? init?.body,
+    });
+    let json: Json = {};
+    try {
+      json = (await r.json()) as Json;
+    } catch {
+      json = {};
+    }
+    return { ok: r.ok, status: r.status, json };
+  } catch (e) {
+    const msg =
+      e instanceof Error
+        ? e.name === "AbortError"
+          ? "Timeout koneksi ke supplier SMSCode"
+          : e.message
+        : "fetch failed";
+    return { ok: false as const, status: 0, json: { error: msg } as Json };
+  } finally {
+    clearTimeout(timer);
   }
-  return { ok: r.ok, status: r.status, json };
 }
 
-function platformId(service?: string): number {
-  const s = String(service || "wa").toLowerCase();
-  if (s === "wa" || s === "whatsapp") return 1;
-  if (s === "tg" || s === "telegram") return 2;
-  return 1;
+/** Static fallback IDs for the top SMSCode platforms in case /v1/catalog/services is unreachable. */
+const FALLBACK_PLATFORM_IDS: Record<string, number> = {
+  wa: 1,
+  whatsapp: 1,
+  tg: 2,
+  telegram: 2,
+  ig: 3,
+  instagram: 3,
+  "instagram-threads": 3,
+  fb: 4,
+  facebook: 4,
+  go: 5,
+  google: 5,
+  gmail: 5,
+  "google-youtube-gmail": 5,
+  tw: 6,
+  twitter: 6,
+  x: 6,
+  lf: 7,
+  tiktok: 7,
+  "tiktok-douyin": 7,
+  ds: 8,
+  discord: 8,
+  am: 9,
+  amazon: 9,
+  ms: 11,
+  microsoft: 11,
+  ap: 12,
+  apple: 12,
+  sn: 13,
+  snapchat: 13,
+  nf: 16,
+  netflix: 16,
+  oa: 20,
+  openai: 20,
+  chatgpt: 20,
+  sp: 207,
+  spotify: 207,
+};
+
+/** Short storefront codes → preferred SMSCode service code / search keyword */
+const SERVICE_ALIASES: Record<string, string[]> = {
+  wa: ["whatsapp"],
+  tg: ["telegram"],
+  go: ["google-youtube-gmail", "google", "gmail"],
+  gmail: ["google-youtube-gmail", "google"],
+  oa: ["openai", "chatgpt"],
+  chatgpt: ["openai"],
+  ig: ["instagram-threads", "instagram"],
+  lf: ["tiktok-douyin", "tiktok"],
+  tiktok: ["tiktok-douyin", "tiktok"],
+  sh: ["shopee"],
+  ds: ["discord"],
+  fb: ["facebook"],
+  nf: ["netflix"],
+  tw: ["twitter"],
+  x: ["twitter"],
+  tk: ["tokopedia"],
+  ms: ["microsoft"],
+  oi: ["tinder"],
+  ln: ["line", "line-messenger"],
+  wc: ["wechat"],
+  sn: ["snapchat"],
+  rb: ["roblox"],
+  gr: ["grab"],
+  gj: ["gojek"],
+  dn: ["dana"],
+  ov: ["ovo"],
+  lz: ["lazada"],
+  bl: ["blibli"],
+};
+
+export type SmscodeService = {
+  id: number;
+  code: string;
+  name: string;
+};
+
+let servicesCatalogCache: { at: number; list: SmscodeService[] } | null = null;
+
+async function loadServicesCatalog(): Promise<SmscodeService[]> {
+  if (servicesCatalogCache && Date.now() - servicesCatalogCache.at < 300_000) {
+    return servicesCatalogCache.list;
+  }
+  const r = await api("/v1/catalog/services");
+  if (!r.ok || !Array.isArray(r.json.data)) {
+    return servicesCatalogCache?.list || [];
+  }
+  const list: SmscodeService[] = [];
+  for (const s of r.json.data as Json[]) {
+    const id = Number(s.id ?? 0);
+    const code = String(s.code || s.id || "").trim();
+    const name = String(s.name || code).trim();
+    if (Number.isFinite(id) && id > 0 && code) {
+      list.push({ id, code, name });
+    }
+  }
+  if (list.length > 0) {
+    servicesCatalogCache = { at: Date.now(), list };
+  }
+  return list;
 }
 
-function serviceCode(service?: string): string {
-  const s = String(service || "wa").toLowerCase();
-  if (s === "whatsapp") return "wa";
-  if (s === "telegram") return "tg";
-  return s || "wa";
+function normSvcKey(v: string): string {
+  return String(v || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]/g, "");
 }
 
-let countriesCache: { at: number; map: Map<number, { name: string; prefix?: string; emoji?: string; code?: string }> } | null = null;
+/** Resolve any storefront code / SMSCode slug / service name / numeric id → { id, code, name } */
+export async function resolvePlatform(
+  service?: string
+): Promise<{ ok: true; id: number; code: string; name: string } | { ok: false; error: string }> {
+  const raw = String(service || "wa").trim().toLowerCase();
+  if (!raw) return { ok: true, id: 1, code: "whatsapp", name: "WhatsApp" };
+
+  if (/^\d+$/.test(raw)) {
+    const numId = Number(raw);
+    const list = await loadServicesCatalog();
+    const hit = list.find((s) => s.id === numId);
+    if (hit) return { ok: true, ...hit };
+    if (numId > 0) return { ok: true, id: numId, code: raw, name: raw };
+  }
+
+  const list = await loadServicesCatalog();
+  const candidates = [raw, ...(SERVICE_ALIASES[raw] || [])];
+
+  if (list.length > 0) {
+    // 1) Exact code match
+    for (const cand of candidates) {
+      const hit = list.find((s) => s.code.toLowerCase() === cand);
+      if (hit) return { ok: true, ...hit };
+    }
+    // 2) Normalized exact code or name match
+    for (const cand of candidates) {
+      const nk = normSvcKey(cand);
+      if (!nk) continue;
+      const hit = list.find((s) => normSvcKey(s.code) === nk || normSvcKey(s.name) === nk);
+      if (hit) return { ok: true, ...hit };
+    }
+    // 3) Token / prefix match (e.g. "shopee" matching "shopee-id" or "Shopee")
+    for (const cand of candidates) {
+      const nk = normSvcKey(cand);
+      if (nk.length < 3) continue;
+      const hit = list.find(
+        (s) =>
+          s.code.toLowerCase().split(/[-_\s/]+/).includes(cand) ||
+          s.name.toLowerCase().split(/[-_\s/()]+/).includes(cand) ||
+          normSvcKey(s.code).startsWith(nk) ||
+          normSvcKey(s.name).startsWith(nk)
+      );
+      if (hit) return { ok: true, ...hit };
+    }
+  }
+
+  if (FALLBACK_PLATFORM_IDS[raw]) {
+    return { ok: true, id: FALLBACK_PLATFORM_IDS[raw], code: raw, name: raw };
+  }
+
+  return {
+    ok: false,
+    error: `Layanan "${service}" tidak ditemukan di katalog supplier.`,
+  };
+}
+
+let countriesCache: {
+  at: number;
+  map: Map<number, { name: string; prefix?: string; emoji?: string; code?: string }>;
+} | null = null;
 
 async function loadCountriesMap() {
   if (countriesCache && Date.now() - countriesCache.at < 300_000) return countriesCache.map;
@@ -91,9 +269,11 @@ async function loadCountriesMap() {
     for (const c of r.json.data as Json[]) {
       const id = Number(c.id);
       if (!Number.isFinite(id)) continue;
+      const dialRaw = c.phone_code ?? c.dial_code ?? c.prefix ?? "";
+      const cleanDial = String(dialRaw || "").replace(/^\+/, "").trim();
       map.set(id, {
         name: String(c.name || `Country ${id}`),
-        prefix: c.phone_code != null ? String(c.phone_code) : undefined,
+        prefix: cleanDial || undefined,
         emoji: c.emoji ? String(c.emoji) : undefined,
         code: c.code ? String(c.code) : undefined,
       });
@@ -133,8 +313,9 @@ async function fetchAllProducts(platform: number, countryId?: number) {
 }
 
 export async function getOperators(countryId: number, service?: string) {
-  const plat = platformId(service);
-  const r = await api(`/v1/catalog/operators?country_id=${countryId}&platform_id=${plat}`);
+  const plat = await resolvePlatform(service);
+  if (!plat.ok) return { success: false as const, error: plat.error };
+  const r = await api(`/v1/catalog/operators?country_id=${countryId}&platform_id=${plat.id}`);
   if (!r.ok) return { success: false as const, error: errMsg(r.json) };
   const list = Array.isArray(r.json.data) ? (r.json.data as Json[]) : [];
   return {
@@ -160,15 +341,26 @@ export async function getBalance() {
 }
 
 export async function getServices() {
-  const r = await api("/v1/catalog/services");
-  if (!r.ok) return { success: false as const, error: errMsg(r.json) };
-  const list = Array.isArray(r.json.data) ? (r.json.data as Json[]) : [];
+  const list = await loadServicesCatalog();
+  if (!list.length) {
+    const r = await api("/v1/catalog/services");
+    if (!r.ok) return { success: false as const, error: errMsg(r.json) };
+    const raw = Array.isArray(r.json.data) ? (r.json.data as Json[]) : [];
+    return {
+      success: true as const,
+      data: raw.map((s) => ({
+        code: String(s.code || s.id || ""),
+        name: String(s.name || ""),
+        id: Number(s.id || 0) || undefined,
+      })),
+    };
+  }
   return {
     success: true as const,
     data: list.map((s) => ({
-      code: String(s.code || s.id || ""),
-      name: String(s.name || ""),
-      id: Number(s.id || 0) || undefined,
+      code: s.code,
+      name: s.name,
+      id: s.id,
     })),
   };
 }
@@ -180,6 +372,7 @@ export async function getCountries() {
     data: Array.from(map.entries()).map(([id, c]) => ({
       id,
       name: c.name,
+      prefix: c.prefix ? `+${c.prefix}` : "",
       dial: c.prefix ? `+${c.prefix}` : "",
       emoji: c.emoji || "",
       iso: c.code || "",
@@ -193,6 +386,7 @@ export type PriceRow = {
   service: string;
   costUsd: number;
   count: number;
+  stock: number;
   costIdr: number;
   priceIdr: number;
   provider_id?: string;
@@ -212,21 +406,44 @@ function tierScore(price: number, available: number): number {
   return available / Math.sqrt(price);
 }
 
+/**
+ * Filter country products according to storefront server choice:
+ * - s1 (Provider Hemat): all active in-stock products (cheapest first)
+ * - s2 (Provider Express): prefer premium tiers (cost > HEMAT_MAX_IDR); fallback to all in-stock
+ *   for countries that only have lower-cost products so no country disappears.
+ */
+function selectPoolForServer(products: Json[], isExpress: boolean): Json[] {
+  const inStock = products.filter((p) => {
+    if (p.active === false) return false;
+    const price = Number(p.price ?? 0);
+    const avail = Number(p.available ?? 0);
+    return Number.isFinite(price) && price > 0 && Number.isFinite(avail) && avail > 0;
+  });
+  if (!isExpress) return inStock;
+  const expressPool = inStock.filter((p) => Number(p.price ?? 0) > HEMAT_MAX_IDR);
+  return expressPool.length > 0 ? expressPool : inStock;
+}
+
+const MAX_TIERS_PER_COUNTRY = 12;
+
 export async function getPrices(
   service?: string,
   country?: number,
-  _max?: number,
+  max?: number,
   server?: "s1" | "s2"
 ) {
-  const plat = platformId(service);
-  const svc = serviceCode(service);
-  const isExpress = server === "s1";
-  const minCost = isExpress ? HEMAT_MAX_IDR + 1 : 1;
-  const maxCost = isExpress ? 0 : HEMAT_MAX_IDR;
+  const resolved = await resolvePlatform(service);
+  if (!resolved.ok) {
+    return { success: false as const, error: resolved.error };
+  }
+
+  const reqSvc = String(service || resolved.code || "wa").trim();
+  const markupServer: "s1" | "s2" = server === "s2" ? "s2" : "s1";
+  const isExpress = markupServer === "s2";
 
   const [cmap, fetched] = await Promise.all([
     loadCountriesMap(),
-    fetchAllProducts(plat, country),
+    fetchAllProducts(resolved.id, country),
   ]);
   if (!fetched.ok) return { success: false as const, error: fetched.error };
 
@@ -237,9 +454,8 @@ export async function getPrices(
     if (!Number.isFinite(cid)) continue;
     if (country != null && cid !== Number(country)) continue;
     const price = Number(p.price ?? 0);
-    if (!Number.isFinite(price) || price <= 0) continue;
-    if (price < minCost) continue;
-    if (maxCost > 0 && price > maxCost) continue;
+    const avail = Number(p.available ?? 0);
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(avail) || avail <= 0) continue;
     if (!byCountry.has(cid)) byCountry.set(cid, []);
     byCountry.get(cid)!.push(p);
   }
@@ -255,30 +471,21 @@ export async function getPrices(
     totalStock: number;
     tierCount: number;
     soldOut: boolean;
-    tiers: {
-      priceIdr: number;
-      costIdr: number;
-      count: number;
-      catalog_product_id?: number;
-      product_id?: number;
-      provider_id?: string;
-      operator_id?: number | null;
-      operator_name?: string;
-      score?: number;
-    }[];
   }[] = [];
 
-  for (const [cid, products] of byCountry) {
+  for (const [cid, allProducts] of byCountry) {
+    const pool = selectPoolForServer(allProducts, isExpress);
+    if (!pool.length) continue;
+
     const meta = cmap.get(cid);
     const countryName = meta?.name || `Country ${cid}`;
     const dial = meta?.prefix ? `+${meta.prefix}` : "";
     const emoji = meta?.emoji || "";
     const iso = meta?.code || "";
 
-    const pool = products;
-
-    const tierMap = new Map<
-      number,
+    // Deduplicate by sell price + operator, keeping highest available stock
+    const dedup = new Map<
+      string,
       {
         priceIdr: number;
         costIdr: number;
@@ -295,31 +502,40 @@ export async function getPrices(
     for (const p of pool) {
       const costIdr = Math.ceil(Number(p.price));
       const avail = Math.max(0, Number(p.available ?? 0));
-      const sell = applyMarkup(costIdr, undefined, cid, isExpress ? "s1" : "s2");
+      if (avail <= 0) continue;
+      const sell = applyMarkup(costIdr, undefined, cid, markupServer);
+      if (max && max > 0 && sell > max) continue;
       const pid = Number(p.id ?? 0);
+      const opId = p.operator_id == null ? null : Number(p.operator_id);
+      const key = `${sell}:${opId ?? "any"}`;
       const score = tierScore(costIdr, avail);
-      const prev = tierMap.get(pid || costIdr);
+      const prev = dedup.get(key);
       if (!prev || avail > prev.count) {
-        tierMap.set(pid || costIdr, {
+        dedup.set(key, {
           priceIdr: sell,
           costIdr,
           count: avail,
           catalog_product_id: Number(p.catalog_product_id ?? 0) || undefined,
           product_id: pid || undefined,
-          provider_id: String(p.id ?? ""),
-          operator_id: p.operator_id == null ? null : Number(p.operator_id),
+          provider_id: pid ? String(pid) : "",
+          operator_id: opId,
           operator_name: p.operator_name ? String(p.operator_name) : undefined,
           score,
         });
       }
     }
 
-    const tiersByPrice = Array.from(tierMap.values()).sort((a, b) => a.costIdr - b.costIdr);
-    const totalStock = tiersByPrice.reduce((s, t) => s + t.count, 0);
-    const inStock = tiersByPrice.filter((t) => t.count > 0);
-    const minPriceIdr = inStock.length
-      ? Math.min(...inStock.map((t) => t.priceIdr))
-      : tiersByPrice[0]?.priceIdr || 0;
+    const sortedTiers = Array.from(dedup.values()).sort((a, b) =>
+      isExpress ? b.score - a.score || a.priceIdr - b.priceIdr : a.priceIdr - b.priceIdr || b.count - a.count
+    );
+    if (!sortedTiers.length) continue;
+
+    const pickedTiers = sortedTiers
+      .slice(0, MAX_TIERS_PER_COUNTRY)
+      .sort((a, b) => a.priceIdr - b.priceIdr);
+
+    const totalStock = sortedTiers.reduce((s, t) => s + t.count, 0);
+    const minPriceIdr = pickedTiers[0]?.priceIdr || 0;
 
     countries.push({
       countryId: cid,
@@ -329,18 +545,18 @@ export async function getPrices(
       iso,
       minPriceIdr,
       totalStock,
-      tierCount: tiersByPrice.length,
+      tierCount: pickedTiers.length,
       soldOut: totalStock <= 0,
-      tiers: tiersByPrice,
     });
 
-    for (const t of tiersByPrice) {
+    for (const t of pickedTiers) {
       rows.push({
         countryId: cid,
         countryName,
-        service: svc,
+        service: reqSvc,
         costUsd: 0,
         count: t.count,
+        stock: t.count,
         costIdr: t.costIdr,
         priceIdr: t.priceIdr,
         provider_id: t.provider_id,
@@ -373,6 +589,117 @@ export async function getPrices(
       store_markup_pct: 0,
       usd_idr_rate: 0,
       operator_mode: "all",
+      platform_id: resolved.id,
+      service_name: resolved.name,
+    },
+  };
+}
+
+export type ResolvedQuote = {
+  platformId: number;
+  serviceName: string;
+  countryId: number;
+  countryName: string;
+  productId?: number;
+  catalogProductId?: number;
+  costIdr: number;
+  sellPrice: number;
+};
+
+/**
+ * Resolve authoritative product & sell price from SMSCode catalog BEFORE debiting/ordering.
+ * Prevents client-side price tampering (e.g. estimate_price: 0) and guarantees exact tier purchase.
+ */
+export async function resolveProductQuote(opts: {
+  service: string;
+  country?: number;
+  productId?: number;
+  catalogProductId?: number;
+  providerId?: string;
+  server?: "s1" | "s2";
+}): Promise<{ ok: true; quote: ResolvedQuote } | { ok: false; error: string }> {
+  const resolved = await resolvePlatform(opts.service);
+  if (!resolved.ok) return { ok: false, error: resolved.error };
+
+  const cid = Number(opts.country || 7);
+  if (!Number.isFinite(cid) || cid <= 0) {
+    return { ok: false, error: "Negara tidak valid" };
+  }
+
+  const markupServer: "s1" | "s2" = opts.server === "s2" ? "s2" : "s1";
+  const isExpress = markupServer === "s2";
+
+  let wantPid = opts.productId && opts.productId > 0 ? Number(opts.productId) : undefined;
+  if (!wantPid && opts.providerId && /^\d+$/.test(String(opts.providerId))) {
+    wantPid = Number(opts.providerId);
+  }
+  const wantCpid =
+    opts.catalogProductId && opts.catalogProductId > 0 ? Number(opts.catalogProductId) : undefined;
+
+  const [cmap, fetched] = await Promise.all([
+    loadCountriesMap(),
+    fetchAllProducts(resolved.id, cid),
+  ]);
+  if (!fetched.ok) return { ok: false, error: fetched.error };
+
+  const countryName = cmap.get(cid)?.name || `Country ${cid}`;
+  const activeProducts = fetched.products.filter((p) => {
+    if (p.active === false) return false;
+    const price = Number(p.price ?? 0);
+    return Number.isFinite(price) && price > 0;
+  });
+
+  let pick: Json | undefined;
+  if (wantPid) {
+    pick = activeProducts.find((p) => Number(p.id) === wantPid);
+    if (pick && Number(pick.available ?? 0) <= 0) {
+      return {
+        ok: false,
+        error: "Stok tier harga ini baru saja habis. Pilih tier atau negara lain.",
+      };
+    }
+  }
+  if (!pick && wantCpid) {
+    const cands = activeProducts
+      .filter((p) => Number(p.catalog_product_id) === wantCpid && Number(p.available ?? 0) > 0)
+      .sort((a, b) => Number(a.price) - Number(b.price));
+    pick = cands[0];
+  }
+  if (!pick) {
+    const pool = selectPoolForServer(activeProducts, isExpress);
+    pool.sort((a, b) =>
+      isExpress
+        ? tierScore(Number(b.price), Number(b.available)) -
+            tierScore(Number(a.price), Number(a.available))
+        : Number(a.price) - Number(b.price)
+    );
+    pick = pool[0];
+  }
+
+  if (!pick) {
+    return {
+      ok: false,
+      error: "Stok nomor sedang habis untuk layanan & negara ini. Coba negara lain.",
+    };
+  }
+
+  const costIdr = Math.ceil(Number(pick.price));
+  const sellPrice = applyMarkup(costIdr, undefined, cid, markupServer);
+  if (sellPrice <= 0) {
+    return { ok: false, error: "Harga produk tidak valid" };
+  }
+
+  return {
+    ok: true,
+    quote: {
+      platformId: resolved.id,
+      serviceName: resolved.name,
+      countryId: cid,
+      countryName,
+      productId: Number(pick.id || 0) || wantPid,
+      catalogProductId: Number(pick.catalog_product_id || 0) || wantCpid,
+      costIdr,
+      sellPrice,
     },
   };
 }
@@ -388,48 +715,31 @@ export async function getNumber(opts: {
   providerId?: string;
   server?: "s1" | "s2";
 }) {
-  let productId = opts.productId;
-  let catalogProductId = opts.catalogProductId;
-  const maxPrice = opts.maxPrice || opts.estimatePrice;
+  const markupServer: "s1" | "s2" = opts.server === "s2" ? "s2" : "s1";
+  const cid = Number(opts.country || 7);
+
+  let productId = opts.productId && opts.productId > 0 ? Number(opts.productId) : undefined;
+  let catalogProductId =
+    opts.catalogProductId && opts.catalogProductId > 0 ? Number(opts.catalogProductId) : undefined;
 
   if (!productId && opts.providerId && /^\d+$/.test(String(opts.providerId))) {
     productId = Number(opts.providerId);
   }
 
-  // Auto-resolve: frontend kadang tidak kirim product_id → ambil produk termurah berstok
+  let resolvedQuote: ResolvedQuote | undefined;
   if (!productId && !catalogProductId) {
-    const cid = Number(opts.country || 0);
-    const plat = platformId(opts.service);
-    if (Number.isFinite(cid) && cid > 0) {
-      try {
-        const fetched = await fetchAllProducts(plat, cid);
-        if (fetched.ok && fetched.products.length) {
-          const isExpress = opts.server === "s1";
-          const minCost = isExpress ? HEMAT_MAX_IDR + 1 : 1;
-          const maxCost = isExpress ? 0 : HEMAT_MAX_IDR;
-          const candidates = fetched.products
-            .filter((p) => {
-              if (p.active === false) return false;
-              const price = Number(p.price ?? 0);
-              const avail = Number(p.available ?? 0);
-              if (!Number.isFinite(price) || price <= 0 || avail <= 0) return false;
-              if (price < minCost) return false;
-              if (maxCost > 0 && price > maxCost) return false;
-              return true;
-            })
-            .sort((a, b) => Number(a.price) - Number(b.price));
-          const pick = candidates[0];
-          if (pick) {
-            const pid = Number(pick.id ?? 0);
-            const cpid = Number(pick.catalog_product_id ?? 0);
-            if (pid > 0) productId = pid;
-            else if (cpid > 0) catalogProductId = cpid;
-          }
-        }
-      } catch (e) {
-        console.error("[smscode.getNumber] auto-resolve", e);
-      }
-    }
+    const q = await resolveProductQuote({
+      service: opts.service,
+      country: cid,
+      productId,
+      catalogProductId,
+      providerId: opts.providerId,
+      server: markupServer,
+    });
+    if (!q.ok) return { success: false as const, error: q.error };
+    resolvedQuote = q.quote;
+    productId = q.quote.productId;
+    catalogProductId = q.quote.catalogProductId;
   }
 
   const body: Json = { quantity: 1 };
@@ -437,12 +747,13 @@ export async function getNumber(opts: {
     body.product_id = productId;
   } else if (catalogProductId) {
     body.catalog_product_id = catalogProductId;
-    if (maxPrice) body.max_price = String(Math.ceil(maxPrice));
+    const maxCost = resolvedQuote?.costIdr || opts.maxPrice || opts.estimatePrice;
+    if (maxCost && maxCost > 0) body.max_price = String(Math.ceil(maxCost));
     body.policy = "cheapest";
   } else {
     return {
       success: false as const,
-      error: "Produk tidak tersedia untuk negara ini. Coba operator/harga lain.",
+      error: "Produk tidak tersedia untuk negara ini. Coba negara/tier lain.",
     };
   }
 
@@ -464,6 +775,19 @@ export async function getNumber(opts: {
   if (!id || !phone) {
     return { success: false as const, error: "Respon SMSCode tidak lengkap (phone/id kosong)" };
   }
+
+  const rawCost = Number(order.price ?? resolvedQuote?.costIdr ?? 0);
+  const costIdr = Number.isFinite(rawCost) && rawCost > 0 ? Math.ceil(rawCost) : 0;
+  const sellPrice =
+    costIdr > 0
+      ? applyMarkup(costIdr, undefined, cid, markupServer)
+      : Number(resolvedQuote?.sellPrice || 0);
+  const expiresAt = String(
+    order.expires_at ||
+      order.expired_at ||
+      new Date(Date.now() + 20 * 60 * 1000).toISOString()
+  );
+
   return {
     success: true as const,
     data: {
@@ -471,8 +795,10 @@ export async function getNumber(opts: {
       activation_id: String(id),
       phone: String(phone),
       operator_name: order.operator_name ? String(order.operator_name) : undefined,
-      price: Number(order.price ?? opts.estimatePrice ?? 0),
-      sell_price: Number(opts.estimatePrice ?? order.price ?? 0),
+      cost_price: costIdr,
+      price: sellPrice,
+      sell_price: sellPrice,
+      expires_at: expiresAt,
       supplier: "smscode",
     },
   };
@@ -502,6 +828,7 @@ export async function getStatus(id: string | number) {
       status,
       raw_status: raw,
       otp,
+      code: otp,
       phone: d.phone_number ? String(d.phone_number) : undefined,
     },
   };

@@ -1136,7 +1136,7 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       ks.sort(function (a, b) { var ida = a.split(":")[0], idb = b.split(":")[0]; return String((cmap[ida] || {}).name || ida).localeCompare(String((cmap[idb] || {}).name || idb)); });
       $("ctyOverrideTable").innerHTML = table(["Negara", "ID", "Harga", ""], ks.map(function (k) { var id = k.split(":")[0], c = cmap[id] || { name: "ID " + id }; return "<tr><td><b>" + esc(c.name) + "</b> " + esc(c.prefix || "") + '</td><td class="mono">' + esc(id) + '</td><td class="num"><b style="color:var(--ok)">' + adjTxt(cadj[k]) + '</b></td><td><button type="button" class="btn s bad" data-rm="' + esc(k) + '">Hapus</button></td></tr>'; }).join(""), 4);
       labelize($("ctyOverrideTable"));
-      $("ctyOverrideTable").querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { delete cadj[b.dataset.rm]; saveCty(); }; });
+      $("ctyOverrideTable").querySelectorAll("[data-rm]").forEach(function (b) { b.onclick = function () { var rk = b.dataset.rm; delete cadj[rk]; saveCty([rk]); }; });
     }
     function lst(f) {
       f = (f || "").trim().toLowerCase();
@@ -1144,10 +1144,11 @@ window.NxMascot={svg:svg,mood:mood,helper:helper}})();
       if (!all.length) { $("ctyListBox").innerHTML = emptyBox(Object.keys(cmap).length ? "Tidak ketemu" : "Belum ada data negara. Klik Muat negara.", "search"); return; }
       $("ctyListBox").innerHTML = table(["Negara", "ID", "Harga Asli", "Harga Normal", "Harga Baru", ""], all.slice(0, 80).map(function (c) { var id = String(c.id), pc = (priceCache[currentProv] || {})[id] || {}, asli = pc.asli ? adjTxt(pc.asli) : "-", normal = pc.normal ? adjTxt(pc.normal) : "-", ov = getOverride(id); return "<tr><td><b>" + esc(c.name) + "</b> " + esc(c.prefix || "") + '</td><td class="mono">' + esc(id) + '</td><td class="num muted">' + asli + '</td><td class="num"><b>' + normal + '</b></td><td><input type="text" inputmode="numeric" pattern="[0-9]*" data-adj="' + esc(id) + '" value="' + (ov || "") + '" placeholder="0" style="width:110px;min-height:38px;padding:6px 10px"/></td><td><button type="button" class="btn s p" data-set="' + esc(id) + '">Set</button></td></tr>'; }).join(""), 6);
       labelize($("ctyListBox"));
-      $("ctyListBox").querySelectorAll("[data-set]").forEach(function (b) { b.onclick = function () { var id = b.dataset.set, i = $("ctyListBox").querySelector('[data-adj="' + id + '"]'), v = Number(i && i.value !== "" ? i.value : 0), k = keyFor(id); if (v === 0) delete cadj[k]; else cadj[k] = v; saveCty(); }; });
+      $("ctyListBox").querySelectorAll("[data-set]").forEach(function (b) { b.onclick = function () { var id = b.dataset.set, i = $("ctyListBox").querySelector('[data-adj="' + id + '"]'), v = Number(i && i.value !== "" ? i.value : 0), k = keyFor(id); if (v === 0) { delete cadj[k]; saveCty([k]); } else { cadj[k] = v; saveCty(); } }; });
     }
-    async function saveCty() {
+    async function saveCty(removedKeys) {
       var pl = {}; Object.keys(cadj).forEach(function (k) { var n = Number(cadj[k]); if (n && !isNaN(n)) pl[k] = n; }); cadj = Object.assign({}, pl);
+      if (Array.isArray(removedKeys)) removedKeys.forEach(function (rk) { if (rk) pl[rk] = 0; });
       var r = await post("/api/admin/settings", { countryPriceAdjust: pl, markupPct: 0 });
       if (!r.success) { setMsg("", r.error || "Gagal simpan override negara"); return toast("Gagal"); }
       setMsg("Override harga per negara disimpan", ""); toast("Override disimpan"); ovr(); lst($("ctySearch").value);

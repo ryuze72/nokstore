@@ -13,6 +13,7 @@ import {
 import { setUserRole, deleteUser } from "@/lib/user-extras";
 import { writeAudit } from "@/lib/audit";
 import * as nokos from "@/lib/nokos";
+import * as supplier from "@/lib/supplier";
 import { createUserSession } from "@/lib/session";
 import { requireAdminRequest } from "@/lib/admin-auth";
 
@@ -300,7 +301,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "nokosBalance") {
-      return NextResponse.json(await nokos.getBalance());
+      return NextResponse.json(await supplier.supplierBalance());
     }
 
     if (action === "createNokosDeposit") {
