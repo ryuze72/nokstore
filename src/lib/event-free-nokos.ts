@@ -56,6 +56,29 @@ export async function consumeFreeNokosCredit(userId: string): Promise<boolean> {
   }
 }
 
+/** Kembalikan 1 kredit gratis jika order gagal/dibatalkan sebelum OTP (idempotent jika refId diisi). */
+export async function restoreFreeNokosCredit(
+  userId: string,
+  refId?: string
+): Promise<boolean> {
+  const id = String(userId || "");
+  if (!id || !hasRedis()) return false;
+  try {
+    const r = getRedis()!;
+    if (refId) {
+      const guardKey = `event:free_nokos_restore:${id}:${refId}`;
+      const acquired = await r.set(guardKey, "1", { nx: true, ex: 90 * 86400 });
+      if (!acquired) return false;
+    }
+    const cur = await getFreeNokosCredit(id);
+    if (cur >= 1) return false;
+    await r.incr(CREDIT_KEY(id));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Setelah deposit sukses >= 10k (event aktif, belum pernah klaim):
  * - beri 1 kredit nokos gratis

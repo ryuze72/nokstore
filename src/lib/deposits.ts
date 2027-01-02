@@ -12,6 +12,7 @@ import { getRedis, hasRedis } from "./redis";
 import { listUsers, creditUser } from "./user-store";
 import { calcDepositBonus, loadSettings } from "./settings";
 import { grantFreeNokosOnDeposit } from "./event-free-nokos";
+import { updateDepositLog } from "./deposit-log";
 
 export type PendingDeposit = {
   trxId: string;
@@ -145,6 +146,16 @@ export async function autoCreditIfPaid(
   const r = await creditUser(userId, total, "deposit", trxId);
   if (r.success) {
     await markDepositPaid(trxId);
+    try {
+      await updateDepositLog(trxId, {
+        status: "PAID",
+        paidAt: new Date().toISOString(),
+        userId,
+        amount,
+      });
+    } catch {
+      /* ignore */
+    }
     if (!r.already) {
       try {
         await grantFreeNokosOnDeposit({
@@ -153,6 +164,24 @@ export async function autoCreditIfPaid(
         });
       } catch (e) {
         console.error("[deposit] free-nokos event", e);
+      }
+      // Referral deposit commission to inviter (idempotent via trxId)
+      if (settings.referralEnabled && settings.referralBonusPct > 0 && hasRedis()) {
+        try {
+          const redis = getRedis()!;
+          const inviterId = await redis.hget<string>(`user:${userId}`, "referredBy");
+          const commission = Math.floor((amount * settings.referralBonusPct) / 100);
+          if (inviterId && inviterId !== userId && commission > 0) {
+            await creditUser(
+              String(inviterId),
+              commission,
+              "referral_deposit_bonus",
+              trxId
+            );
+          }
+        } catch (e) {
+          console.error("[deposit] referral bonus", e);
+        }
       }
     }
     return {

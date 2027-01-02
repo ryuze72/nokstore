@@ -2933,8 +2933,10 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     prioFridayOpen: true,
     prioForceOpen: false,
     prioForceClose: false,
-    prioServer: 0
+    prioServer: 0,
+    freeNokos: 0
   };
+  window.state = state;
 
   const favCountries = store.get("nokstore_favs_v1", {});
   const favServices = store.get("nokstore_sfavs_v1", {});
@@ -3388,8 +3390,11 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     balBusy = true;
     const res = await apiNokos("getBalance");
     balBusy = false;
-    if (res.success && res.data && res.data.balance != null && +res.data.balance !== state.bal) {
-      setBalance(res.data.balance);
+    if (res.success && res.data) {
+      if (res.data.freeNokos != null) state.freeNokos = Math.max(0, Math.floor(+res.data.freeNokos || 0));
+      if (res.data.balance != null && +res.data.balance !== state.bal) {
+        setBalance(res.data.balance);
+      }
     }
   }
 
@@ -3402,7 +3407,10 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     const locked = !!state.shopMaint && !state.maintBypass;
     document.body.classList.toggle("mnt-on", locked);
     const mntEl = $("#mnt");
-    if (mntEl) mntEl.classList.toggle("on", locked);
+    if (mntEl) {
+      mntEl.classList.toggle("on", locked);
+      if (!locked) mntEl.style.display = "";
+    }
     if (cfg.maintenanceNote && $("#mntNote")) $("#mntNote").textContent = cfg.maintenanceNote;
 
     const annBar = $("#annBar");
@@ -3438,7 +3446,8 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     state.uid = u.id || u.user_id || u.userId || u._id || "";
     state.role = u.role || "user";
     state.ref = u.referralCode || state.ref || "";
-    state.maintBypass = !!(u.maintBypass || u.role === "maint_viewer" || String(u.username || "").toLowerCase() === "ryuze");
+    state.maintBypass = !!(u.maintBypass === true || u.role === "maint_viewer" || u.role === "admin");
+    if (u.freeNokos != null) state.freeNokos = Math.max(0, Math.floor(+u.freeNokos || 0));
     setBalance(u.balance);
     renderPrioProgress();
 
@@ -3631,8 +3640,24 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     try { await apiAuth("logout"); } catch {}
     setToken("");
-    try { localStorage.removeItem("nokstore_active_v1"); } catch {}
+    try {
+      localStorage.removeItem("nokstore_active_v1");
+      localStorage.removeItem("nokstore_orders_v1");
+      localStorage.removeItem("nokstore_deposits_v1");
+      localStorage.removeItem(FIN_KEY);
+    } catch {}
     state.hist = [];
+    state.dep = [];
+    finishedIds = [];
+    state.bal = 0;
+    state.freeNokos = 0;
+    state.prioServer = 0;
+    state.user = "";
+    state.uid = "";
+    state.ref = "";
+    state.wa = "";
+    state.role = "user";
+    state.maintBypass = false;
     closeSheet("sOut");
     showAuthView();
     toast("Berhasil keluar dari akun");
@@ -3683,7 +3708,8 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     if (countries.success && Array.isArray(countries.data)) {
       countries.data.forEach(c => {
         state.cn[c.id] = c.name;
-        if (c.prefix) state.pref[c.id] = String(c.prefix).startsWith("+") ? c.prefix : "+" + c.prefix;
+        const p = c.prefix || c.dial;
+        if (p) state.pref[c.id] = String(p).startsWith("+") ? p : "+" + p;
       });
     }
     if (cfg.success && cfg.data) {
@@ -3951,8 +3977,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
   }
 
   function getFilteredOffers() {
-    const svc = state.svc;
-    let list = state.rows.filter(r => +r.count > 0 && (!r.service || r.service === svc.code));
+    let list = state.rows.filter(r => +r.count > 0 && +r.priceIdr > 0);
     if (state.reg && state.reg !== "all") {
       list = list.filter(r => getCountryRegion(r.countryId, getCountryName(r.countryId, r.countryName)) === state.reg);
     }
@@ -4027,7 +4052,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
           ${many ? "" : buyBtn(r)}
         </div>
         ${many ? `<button type="button" class="nk-more" data-open="${esc(g.key)}" aria-expanded="${open}">${open ? "Tutup pilihan ▴" : `Lihat ${g.rows.length} pilihan harga ▾`}</button>` : ""}
-        ${open ? `<div class="nk-opts">${g.rows.map(x => `<div class="nk-opt"><div><b>${rpFmt(x.priceIdr)}</b><small>Stok ${Number(x.count).toLocaleString("id-ID")}</small></div>${buyBtn(x)}</div>`).join("")}</div>` : ""}
+        ${open ? `<div class="nk-opts">${g.rows.map(x => `<div class="nk-opt"><div><b>${rpFmt(x.priceIdr)}</b><small>Stok ${Number(x.count).toLocaleString("id-ID")}${x.operator_name ? " · " + esc(x.operator_name) : ""}</small></div>${buyBtn(x)}</div>`).join("")}</div>` : ""}
       </div>`;
     }).join("") + (list.length > lim ? `<button class="btn blk" style="grid-column:1/-1" data-more>Tampilkan lebih banyak (${list.length - lim})</button>` : "");
   }
@@ -4044,16 +4069,32 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     const price = +row.priceIdr;
     const nm = getCountryName(row.countryId, row.countryName);
     const dl = getDialPrefix(row.countryId, nm);
-    const shortBy = Math.max(0, price - state.bal);
+    const hasFree = (state.freeNokos || 0) > 0;
+    const effectivePrice = hasFree ? 0 : price;
+    const shortBy = Math.max(0, effectivePrice - state.bal);
 
-    state.pend = { id: row.countryId, price, name: nm };
+    const pid =
+      row.product_id && +row.product_id > 0
+        ? +row.product_id
+        : row.provider_id && /^\d+$/.test(String(row.provider_id))
+          ? +row.provider_id
+          : undefined;
+    state.pend = {
+      id: row.countryId,
+      price,
+      name: nm,
+      product_id: pid,
+      catalog_product_id: row.catalog_product_id && +row.catalog_product_id > 0 ? +row.catalog_product_id : undefined,
+      provider_id: row.provider_id ? String(row.provider_id) : pid ? String(pid) : undefined,
+      costIdr: row.costIdr || row.quoted_price || undefined
+    };
     const details = [
       ["Layanan", state.svc.name],
       ["Negara", nm + (dl ? ` (${dl})` : "")],
       ["Provider", { s1: "Provider Hemat", s2: "Provider Express", s3: "Provider Prioritas Noko" }[state.server] || state.server],
-      ["Harga", rpFmt(price)],
+      ["Harga", hasFree ? `GRATIS (Bonus Event 1× · normal ${rpFmt(price)})` : rpFmt(price)],
       ["Saldo sekarang", rpFmt(state.bal)],
-      [shortBy > 0 ? "Kekurangan saldo" : "Sisa setelah beli", shortBy > 0 ? rpFmt(shortBy) : rpFmt(state.bal - price)]
+      [shortBy > 0 ? "Kekurangan saldo" : "Sisa setelah beli", shortBy > 0 ? rpFmt(shortBy) : rpFmt(state.bal - effectivePrice)]
     ];
 
     let html = details.map(d => `<div class="cr"><span>${d[0]}</span><b>${esc(d[1])}</b></div>`).join("");
@@ -4065,6 +4106,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     $("#bGo").disabled = shortBy > 0;
     openSheet("sBuy");
   }
+  window.openBuyConfirm = openBuyConfirm;
 
   document.addEventListener("click", ev => {
     const ex = ev.target.closest("[data-exact-topup]");
@@ -4093,7 +4135,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     }
     const candidates = list.filter(r => +r.count >= 15);
     const pool = candidates.length ? candidates : list;
-    const affordable = pool.filter(r => +r.priceIdr <= state.bal);
+    const affordable = pool.filter(r => +r.priceIdr <= state.bal || (state.freeNokos || 0) > 0);
     const best = (affordable.length ? affordable : pool).slice().sort((a, b) => a.priceIdr - b.priceIdr || b.count - a.count)[0];
     state.pickedId = best.countryId;
     renderCountryOffers();
@@ -4130,13 +4172,20 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     const stepT1 = setTimeout(() => setProcHud(true, pend.name, pend.id, 2), 320);
     const stepT2 = setTimeout(() => setProcHud(true, pend.name, pend.id, 3), 680);
 
-    const res = await apiNokos("getNumber", {
+    const payload = {
       service: state.svc.code,
+      serviceName: state.svc.name,
       country: pend.id,
+      countryName: pend.name,
       server: state.server,
       estimate_price: pend.price,
       idempotencyKey: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    });
+    };
+    if (pend.product_id) payload.product_id = pend.product_id;
+    if (pend.catalog_product_id) payload.catalog_product_id = pend.catalog_product_id;
+    if (pend.provider_id) payload.provider_id = pend.provider_id;
+
+    const res = await apiNokos("getNumber", payload);
 
     clearTimeout(stepT1);
     clearTimeout(stepT2);
@@ -4146,18 +4195,23 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
     if (!res.success) {
       toast(res.error || "Gagal membeli nomor", true);
+      refreshBalance();
       return;
     }
     const d = res.data;
     const phone = String(d.phone || d.number || d.phoneNumber || d.msisdn || "").replace(/\D/g, "");
+    const paidPrice = d.free_event
+      ? 0
+      : (d.sell_price != null ? +d.sell_price : (d.price != null ? +d.price : pend.price));
     const ord = {
       activation_id: d.activation_id,
       phone,
-      price: d.price || pend.price,
+      price: paidPrice,
+      free_event: !!d.free_event,
       service: state.svc.code,
-      serviceName: state.svc.name,
-      countryId: pend.id,
-      countryName: pend.name,
+      serviceName: d.serviceName || state.svc.name,
+      countryId: d.country || pend.id,
+      countryName: d.countryName || pend.name,
       status: "STATUS_WAIT_CODE",
       code: "",
       at: Date.now(),
@@ -4165,12 +4219,15 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     };
     state.hist = [ord].concat(state.hist.filter(x => String(x.activation_id) !== String(ord.activation_id))).slice(0, 50);
     store.set("nokstore_orders_v1", state.hist);
-    if (d.wallet_balance != null) setBalance(d.wallet_balance);
+    if (d.freeNokos != null) state.freeNokos = Math.max(0, Math.floor(+d.freeNokos || 0));
+    else if (d.free_event) state.freeNokos = Math.max(0, (state.freeNokos || 1) - 1);
+    const nextW = d.wallet_balance != null ? d.wallet_balance : d.wallet;
+    if (nextW != null) setBalance(nextW);
     else refreshBalance();
     state.pend = null;
     renderOtpTab();
     switchTab("otp");
-    toast("Nomor didapat: +" + phone);
+    toast(d.free_event ? "Nomor gratis didapat: +" + phone : "Nomor didapat: +" + phone);
     pollOtpStatus();
   };
 
@@ -4395,8 +4452,17 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
       if (/CANCEL|EXPIRED/i.test(st)) {
         updateOrderState(ord.activation_id, "STATUS_CANCEL");
         changed = true;
-        refreshBalance();
-        toast(`Pesanan ${ord.serviceName || ""} dibatalkan / kedaluwarsa`, true);
+        const w = d.wallet_balance != null ? d.wallet_balance : d.wallet;
+        if (w != null) setBalance(w);
+        else refreshBalance();
+        if (d.free_restored) {
+          state.freeNokos = Math.max(1, (state.freeNokos || 0) + 1);
+          toast(`Pesanan ${ord.serviceName || ""} kedaluwarsa — Bonus Nokos Gratis dikembalikan`);
+        } else if (+d.refunded > 0) {
+          toast(`Pesanan ${ord.serviceName || ""} kedaluwarsa — Auto-Refund +${rpFmt(d.refunded)}`);
+        } else {
+          toast(`Pesanan ${ord.serviceName || ""} dibatalkan / kedaluwarsa`, true);
+        }
         continue;
       }
       const match = String(d.code || d.otp || d.sms_code || d.sms || "").match(/\d{3,8}/);
@@ -4443,22 +4509,38 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
       : `${waiting.length} nomor aktif` + (minRem > 0 ? ` · sisa ${fmtMmSs(minRem)}` : " · waktu habis");
   }
 
+  function normalizeServerOrderStatus(rawStatus, hasCode) {
+    if (hasCode) return "STATUS_OK";
+    const s = String(rawStatus || "").toUpperCase();
+    if (/^(OTP_SUCCESS|STATUS_OK|OK|DONE|SUCCESS|OTP_RECEIVED|COMPLETED)$/.test(s)) return "STATUS_OK";
+    if (/^(WAIT|WAIT_CODE|STATUS_WAIT_CODE|STATUS_WAIT|ACTIVE|PENDING)$/.test(s) || !s) return "STATUS_WAIT_CODE";
+    if (/CANCEL|EXPIRE|TIMEOUT|REFUND/.test(s)) return "STATUS_CANCEL";
+    return s;
+  }
+
   async function fetchMyOrders() {
     const res = await apiNokos("listMyOrders", { limit: 50 });
     if (res.success && Array.isArray(res.data)) {
-      state.hist = res.data.map(o => ({
-        activation_id: o.activationId || o.id,
-        phone: o.phone || "",
-        service: o.service || "",
-        serviceName: o.serviceName || o.service || "",
-        price: +o.price || 0,
-        status: o.status === "OTP_SUCCESS" || o.otp ? "STATUS_OK" : o.status === "WAIT_CODE" ? "STATUS_WAIT_CODE" : (o.status || ""),
-        code: o.otp || o.code || "",
-        countryId: o.countryId,
-        countryName: o.countryName,
-        at: o.createdAt || Date.now(),
-        exp: o.expiresAt || (o.createdAt || Date.now()) + 1200000
-      }));
+      state.hist = res.data.map(o => {
+        const cid = o.countryId != null ? o.countryId : o.country;
+        const atTs = toTs(o.createdAt) || Date.now();
+        const expTs = toTs(o.expiresAt) || (atTs + 1200000);
+        const code = o.otp || o.code || "";
+        return {
+          activation_id: o.activationId || o.id,
+          phone: o.phone || "",
+          service: o.service || "",
+          serviceName: o.serviceName || o.service || "",
+          price: +o.price || 0,
+          free_event: !!o.freeEvent,
+          status: normalizeServerOrderStatus(o.status, !!code),
+          code,
+          countryId: cid,
+          countryName: o.countryName || (cid != null ? state.cn[cid] : "") || "",
+          at: atTs,
+          exp: expTs
+        };
+      });
       store.set("nokstore_orders_v1", state.hist);
       renderOtpTab();
       if (state.tab === "riw") { renderHistoryTab(); renderAnalytics(); }
@@ -4499,15 +4581,23 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     if (act === "cancel" || act === "switch") {
       const p = +ord.price || 0;
       btn.disabled = true;
-      const res = await apiNokos("cancelActivation", { id: ord.activation_id, price: p, refund: p });
+      const res = await apiNokos("cancelActivation", { id: ord.activation_id });
       btn.disabled = false;
       if (!res.success) { toast(res.error || "Gagal membatalkan pesanan", true); return; }
       updateOrderState(ord.activation_id, "STATUS_CANCEL");
-      toast(res.refunded === false ? "Dibatalkan (refund menunggu)" : `Refund +${rpFmt(p)}`);
-      const w = (res.data && res.data.wallet_balance) ?? res.wallet_balance ?? res.wallet;
+      const refAmt = (res.data && res.data.refunded != null) ? +res.data.refunded : (res.refunded != null ? +res.refunded : p);
+      const freeRest = !!(res.free_restored || (res.data && res.data.free_restored));
+      if (freeRest) {
+        state.freeNokos = Math.max(1, (state.freeNokos || 0) + 1);
+        toast("Dibatalkan · Bonus Nokos Gratis dikembalikan!");
+      } else if (refAmt > 0) {
+        toast(`Dibatalkan · Refund +${rpFmt(refAmt)}`);
+      } else {
+        toast("Pesanan dibatalkan");
+      }
+      const w = (res.data && (res.data.wallet_balance ?? res.data.wallet)) ?? res.wallet_balance ?? res.wallet;
       if (w != null) setBalance(w);
-      else if (p) setBalance(state.bal + p);
-      refreshBalance();
+      else refreshBalance();
       renderOtpTab();
       if (state.tab === "riw") { renderHistoryTab(); renderAnalytics(); }
       if (act === "switch") {
@@ -4799,7 +4889,8 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
         d.paidAt = Date.now();
         delete d.qr;
         changed = true;
-        if (res.data.wallet != null) setBalance(res.data.wallet); else refreshBalance();
+        const w = res.data.wallet != null ? res.data.wallet : res.data.balance;
+        if (w != null) setBalance(w); else refreshBalance();
         toast(`Top up ${rpFmt(d.credited)} berhasil!`);
         addPrioDeposit(d.credited);
       } else if (st === "expired" || (d.exp && d.exp < Date.now())) {
@@ -4846,10 +4937,11 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     $("#qImg").src = activeQris.qr_image || activeQris.qris_url || "";
     $("#qH").textContent = "Scan QRIS · menunggu pembayaran…";
 
+    const totalDur = Math.max(60000, activeQris.dur || (activeQris.exp - Date.now()) || 900000);
     const tick = () => {
       const rem = activeQris ? activeQris.exp - Date.now() : 0;
       $("#qT").textContent = fmtCountdown(rem);
-      $("#qBar").style.width = Math.max(0, Math.min(100, (rem / 900000) * 100)) + "%";
+      $("#qBar").style.width = Math.max(0, Math.min(100, (rem / totalDur) * 100)) + "%";
       if (activeQris && rem <= 0) {
         const rec = findDep(activeQris.transaction_id);
         if (rec) { rec.status = "expired"; delete rec.qr; saveDeposits(); if (state.tab === "riw" && state.hs === "dep") renderHistoryTab(); }
@@ -4872,7 +4964,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     const cur = activeQris;
     if (!cur) return;
     (async () => {
-      const res = await apiNokos("checkDeposit", { transaction_id: cur.transaction_id, credit_amount: cur.credit_amount || state.amt });
+      const res = await apiNokos("checkDeposit", { transaction_id: cur.transaction_id });
       if (activeQris !== cur) return;
       const rec = findDep(cur.transaction_id);
       if (res.success && res.data && res.data.status === "paid") {
@@ -4882,13 +4974,14 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
         if (state.tab === "riw" && state.hs === "dep") renderHistoryTab();
         toast("Top up +" + rpFmt(cr) + " berhasil!");
         addPrioDeposit(cr);
-        if (res.data.wallet != null) setBalance(res.data.wallet); else refreshBalance();
+        const w = res.data.wallet != null ? res.data.wallet : res.data.balance;
+        if (w != null) setBalance(w); else refreshBalance();
         activeQris = null;
         closeSheet("sDep");
         if (rec) setTimeout(() => openReceipt(rec), 360);
         return;
       }
-      if (res.data && res.data.status === "expired") {
+      if (res.data && (res.data.status === "expired" || res.data.status === "failed" || res.data.status === "canceled")) {
         if (rec) { rec.status = "expired"; delete rec.qr; saveDeposits(); if (state.tab === "riw" && state.hs === "dep") renderHistoryTab(); }
         activeQris = null;
         stopQrisTimers();
@@ -4921,6 +5014,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     activeQris = res.data;
     const expTs = new Date(activeQris.expires_at || activeQris.expiresAt || 0).getTime();
     activeQris.exp = expTs > Date.now() ? expTs : Date.now() + 900000;
+    activeQris.dur = Math.max(60000, activeQris.exp - Date.now());
     const rec = {
       id: String(activeQris.transaction_id || Date.now()),
       amount: state.amt,
@@ -5200,7 +5294,7 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
     if (!msg) { toast("Tuliskan detail kendala / pesan laporan", true); $("#rMsg").focus(); return; }
     const btn = $("#bRepGo");
     btn.disabled = true;
-    const res = await apiNokos("createReport", { whatsapp: waClean, phone: waClean, message: msg, username: state.user });
+    const res = await requestApi("/api/reports", { whatsapp: waClean, phone: waClean, message: msg, username: state.user }, false);
     btn.disabled = false;
     if (res && res.success) {
       closeSheet("sRep");
@@ -5727,8 +5821,9 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
 
     /* Verify active token with backend */
     const me = await apiAuth("me");
-    if (me && me.success && me.user) {
-      hydrateUser(me.user);
+    const meUser = me && me.success && (me.user || me.data);
+    if (meUser && (meUser.id || meUser.username)) {
+      hydrateUser(meUser);
       enterApp();
       loadBackendCatalog();
       ensureWaRegistered();
@@ -5736,17 +5831,20 @@ html.dark .toast { background: rgba(241, 245, 249, 0.95); color: #070b14; }
       return;
     }
 
-    /* Fallback check via getBalance if backend uses /api/nokos for session check */
+    /* Fallback check via getBalance ONLY when backend explicitly confirms logged_in: true */
     const balRes = await apiNokos("getBalance");
-    if (balRes && balRes.success && balRes.data) {
+    if (balRes && balRes.success && balRes.data && balRes.data.logged_in === true && balRes.data.username) {
       hydrateUser({
-        username: balRes.data.username || localStorage.getItem("nok_last_user") || "Member",
-        id: balRes.data.id || "",
+        username: balRes.data.username,
+        id: balRes.data.id || balRes.data.username,
         balance: balRes.data.balance || 0,
-        phone: balRes.data.phone || ""
+        phone: balRes.data.phone || balRes.data.whatsapp || "",
+        role: balRes.data.role || "user",
+        freeNokos: balRes.data.freeNokos || 0
       });
       enterApp();
       loadBackendCatalog();
+      ensureWaRegistered();
       setTimeout(() => checkPendingDeposits(true), 2000);
       return;
     }

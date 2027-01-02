@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import * as nokos from "@/lib/nokos";
-import { creditUser } from "@/lib/user-store";
+import * as supplier from "@/lib/supplier";
 import { writeAudit } from "@/lib/audit";
 import {
   listOrders,
   updateOrderByActivation,
   findOrderByActivation,
   isOtpReceived,
+  isOrderAlreadyRefundedOrCanceled,
   statusLabel,
 } from "@/lib/orders";
+import { refundOrderOnce } from "@/lib/order-refund";
 import { requireAdminRequest } from "@/lib/admin-auth";
 
 export const runtime = "nodejs";
@@ -32,6 +33,13 @@ function isExpiredOrder(o: { createdAt?: string; status?: string; otp?: string }
   return Number.isFinite(created) && created > 0 && Date.now() - created > OTP_TTL;
 }
 
+function escCsv(val: unknown): string {
+  let s = String(val ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/[",\n\r]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
 export async function GET(req: NextRequest) {
   const session = await requireAdminRequest(req);
   if (!session) {
@@ -43,7 +51,7 @@ export async function GET(req: NextRequest) {
   const q = (sp.get("q") || "").toLowerCase();
 
   try {
-    let rows = await listOrders(200);
+    const rows = await listOrders(200);
     const now = Date.now();
     for (const x of rows) {
       const st = String(x.status || "").toUpperCase();
@@ -53,22 +61,39 @@ export async function GET(req: NextRequest) {
       const expired = created > 0 && now - created > OTP_TTL;
       if (x.activationId && !expired) {
         try {
-          const live = await nokos.getStatus(x.activationId);
+          const live = await supplier.supplierGetStatus(x.activationId, x.supplier);
           const d = (live && live.success ? live.data : null) as StatusData | null;
           const code = d && (d.code || d.otp || d.sms_code);
           if (code) {
-            await updateOrderByActivation(x.activationId, { status: "OTP_SUCCESS", otp: String(code) });
+            await updateOrderByActivation(x.activationId, {
+              status: "OTP_SUCCESS",
+              otp: String(code),
+            });
             x.status = "OTP_SUCCESS";
             x.otp = String(code);
-          } else if (d && /EXPIRE|TIMEOUT|CANCEL|NO_CODE/.test(String(d.status || "").toUpperCase())) {
-            await updateOrderByActivation(x.activationId, { status: "EXPIRED" });
-            x.status = "EXPIRED";
+          } else if (
+            d &&
+            /EXPIRE|TIMEOUT|CANCEL|NO_CODE/.test(String(d.status || "").toUpperCase())
+          ) {
+            const nextSt = /CANCEL/.test(String(d.status || "").toUpperCase())
+              ? "CANCEL"
+              : "EXPIRED";
+            await refundOrderOnce(x, { nextStatus: nextSt, actor: "admin_sync" });
+            x.status = nextSt;
+            x.refunded = true;
           }
-        } catch { /* skip */ }
+        } catch {
+          /* skip */
+        }
       }
       if (expired && !hasOtp && !/OTP_SUCCESS|DONE/.test(st)) {
-        try { await updateOrderByActivation(x.activationId || x.id, { status: "EXPIRED" }); } catch {}
+        try {
+          await refundOrderOnce(x, { nextStatus: "EXPIRED", actor: "admin_sync_expired" });
+        } catch {
+          /* ignore */
+        }
         x.status = "EXPIRED";
+        x.refunded = true;
       }
     }
 
@@ -87,12 +112,11 @@ export async function GET(req: NextRequest) {
         price: x.price,
         userId: x.userId,
         createdAt: x.createdAt,
-        expiresAt: x.createdAt ? new Date(new Date(x.createdAt).getTime() + OTP_TTL).toISOString() : null,
+        expiresAt:
+          x.expiresAt ||
+          (x.createdAt ? new Date(new Date(x.createdAt).getTime() + OTP_TTL).toISOString() : null),
         otp: x.otp,
-        canRefund:
-          !isOtpReceived(x) &&
-          !expired &&
-          String(x.status || "").toUpperCase() !== "REFUNDED",
+        canRefund: !isOtpReceived(x) && !expired && !isOrderAlreadyRefundedOrCanceled(x),
         user: x.username ? { username: x.username } : null,
       };
     });
@@ -172,34 +196,26 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const st = String(stored.status || "").toUpperCase();
-      if (st === "REFUNDED") {
-        return NextResponse.json(
-          { success: false, error: "Order sudah di-refund sebelumnya.", already: true },
-          { status: 400 }
-        );
-      }
-
-      if (isExpiredOrder(stored)) {
-        try {
-          await updateOrderByActivation(activationId, { status: "EXPIRED" });
-        } catch { /* ignore */ }
+      if (isOrderAlreadyRefundedOrCanceled(stored)) {
         return NextResponse.json(
           {
             success: false,
-            error: "Waktu order sudah habis. Refund tidak tersedia.",
-            status: "EXPIRED",
+            error: "Order sudah dibatalkan/di-refund sebelumnya.",
+            already: true,
           },
           { status: 400 }
         );
       }
 
       try {
-        const live = await nokos.getStatus(activationId);
+        const live = await supplier.supplierGetStatus(
+          stored.activationId || activationId,
+          stored.supplier
+        );
         const d = (live && live.success ? live.data : null) as StatusData | null;
         const code = d && (d.code || d.otp || d.sms_code);
         if (code) {
-          await updateOrderByActivation(activationId, {
+          await updateOrderByActivation(stored.activationId || activationId, {
             status: "OTP_SUCCESS",
             otp: String(code),
           });
@@ -217,31 +233,40 @@ export async function POST(req: NextRequest) {
         /* lanjut */
       }
 
-      if (activationId) {
+      if (stored.activationId || activationId) {
         try {
-          await nokos.cancelActivation(activationId);
+          await supplier.supplierCancel(stored.activationId || activationId, stored.supplier);
         } catch {
-          /* continue — tetap coba tandai REFUNDED hanya jika cancel ok di bawah */
+          /* lanjutkan refund idempotent */
         }
       }
 
-      // Harga HANYA dari order tersimpan — jangan percaya body.price
-      const price = Math.max(0, Math.round(Number(stored.price) || 0));
-      const userId = String(stored.userId || body.userId || "");
-      if (price > 0 && userId) {
-        await creditUser(userId, price, "order_refund", `refund:${activationId}`, "admin");
-      }
-
-      await updateOrderByActivation(activationId, { status: "REFUNDED" });
+      const ref = await refundOrderOnce(stored, {
+        nextStatus: "REFUNDED",
+        actor: "admin",
+        adminId: "admin",
+      });
 
       await writeAudit({
         actor: "admin",
         action: "order.refund",
         target: id || activationId,
-        after: { status: "REFUNDED", price, userId },
+        after: {
+          status: "REFUNDED",
+          price: ref.refunded,
+          freeRestored: ref.freeRestored,
+          already: ref.already,
+          userId: stored.userId,
+        },
       });
 
-      return NextResponse.json({ success: true, refunded: price, userId });
+      return NextResponse.json({
+        success: true,
+        refunded: ref.refunded,
+        freeRestored: ref.freeRestored,
+        already: ref.already,
+        userId: stored.userId,
+      });
     }
 
     if (action === "checkStatus" || action === "checkOtp") {
@@ -255,19 +280,23 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const live = await nokos.getStatus(activationId);
+      const stored = await findOrderByActivation(activationId);
+      const live = await supplier.supplierGetStatus(
+        stored?.activationId || activationId,
+        stored?.supplier
+      );
       if (!live.success) {
         const errMsg =
           typeof (live as { error?: unknown }).error === "string"
             ? String((live as { error?: string }).error)
-            : "Gagal cek status Nokos";
+            : "Gagal cek status supplier";
         return NextResponse.json({ success: false, error: errMsg });
       }
 
       const d = (live.data || {}) as StatusData;
       const code = d.code || d.otp || d.sms_code;
       if (code) {
-        await updateOrderByActivation(activationId, {
+        await updateOrderByActivation(stored?.activationId || activationId, {
           status: "OTP_SUCCESS",
           otp: String(code),
         });
@@ -347,7 +376,9 @@ export async function POST(req: NextRequest) {
           statusLabel(r.status, r.otp),
           r.otp || "",
           r.createdAt || "",
-        ].join(",")
+        ]
+          .map(escCsv)
+          .join(",")
       );
       return new NextResponse(header + lines.join("\n"), {
         headers: {

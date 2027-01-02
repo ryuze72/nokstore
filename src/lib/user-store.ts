@@ -171,11 +171,19 @@ export async function listUserLedger(userId: string, limit = 50): Promise<Ledger
   if (hasRedis()) {
     try {
       const r = getRedis()!;
-      const raw = (await r.lrange(RK.events(userId), 0, limit - 1)) as string[];
+      const raw = (await r.lrange(RK.events(userId), 0, limit - 1)) as unknown[];
       return (raw || [])
         .map((s) => {
           try {
-            return JSON.parse(typeof s === "string" ? s : String(s)) as LedgerEntry;
+            if (s == null) return null;
+            if (typeof s === "object") {
+              const obj = s as LedgerEntry;
+              return obj && typeof obj.amount === "number" ? obj : null;
+            }
+            if (typeof s === "string") {
+              return JSON.parse(s) as LedgerEntry;
+            }
+            return null;
           } catch {
             return null;
           }
@@ -220,6 +228,13 @@ async function redisSaveUser(u: StoredUser) {
     phone: String(u.whatsapp || ""),
   });
   await r.sadd(RK.index, u.id);
+}
+
+/** Update ONLY non-balance fields so concurrent balance credits/debits are never clobbered. */
+async function redisPatchUser(id: string, fields: Record<string, string>) {
+  const r = getRedis();
+  if (!r) return;
+  await r.hset(RK.user(id), fields);
 }
 
 async function createSession(userId: string) {
@@ -343,7 +358,7 @@ export async function login(
         return { success: false, error: "Akun ditangguhkan" };
       if (!isBcryptHash(rec.password)) {
         rec.password = await hashUserPassword(pw);
-        await redisSaveUser(rec);
+        await redisPatchUser(rec.id, { password: rec.password, passwordHash: "" });
       }
       return { success: true, user: toPublic(rec), token: await createSession(rec.id) };
     } catch (e) {
@@ -651,7 +666,7 @@ export async function updateUserWhatsApp(
     const rec = await redisGetUser(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
     rec.whatsapp = norm;
-    await redisSaveUser(rec);
+    await redisPatchUser(userId, { whatsapp: norm, phone: norm });
     return { success: true, user: toPublic(rec) };
   }
   const db = getDb();
@@ -682,7 +697,7 @@ export async function setUserStatus(userId: string, status: "ACTIVE" | "SUSPENDE
     const rec = await redisGetUser(userId);
     if (!rec) return null;
     rec.status = status;
-    await redisSaveUser(rec);
+    await redisPatchUser(userId, { status });
     return toPublic(rec);
   }
   const db = getDb();
@@ -711,7 +726,7 @@ export async function resetUserPassword(
     const rec = await redisGetUser(userId);
     if (!rec) return { success: false, error: "User tidak ditemukan" };
     rec.password = hashedPw;
-    await redisSaveUser(rec);
+    await redisPatchUser(userId, { password: hashedPw, passwordHash: "" });
     return { success: true };
   }
   const db = getDb();

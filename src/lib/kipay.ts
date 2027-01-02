@@ -384,7 +384,7 @@ export async function simulatePaid(trxId: string, provider = "shopeepay"): Promi
 }
 
 export function isConfigured() {
-  return Boolean(KEY || MCP_TOKEN || PUBLIC_KEY);
+  return Boolean(KEY || MCP_TOKEN);
 }
 
 export function publicConfig() {

@@ -1,4 +1,4 @@
-/* Bootstrap + maintenance + QRIS fix */
+/* Bootstrap + maintenance sync + helper loaders */
 (function () {
   function load(src, attr) {
     try {
@@ -20,25 +20,29 @@
     try {
       var S = window.state;
       if (!S) return;
-      var u = S.user || {};
-      var bypass = !!(
-        u.maintBypass === true ||
-        u.role === "maint_viewer" ||
-        u.role === "admin"
-      );
-      if (String(u.username || "").toLowerCase() === "ryuze" && u.role !== "admin") {
+      var role = String(S.role || (S.user && S.user.role) || "").toLowerCase();
+      var uname = String(
+        typeof S.user === "string" ? S.user : (S.user && S.user.username) || ""
+      ).toLowerCase();
+      var bypass = !!(S.maintBypass === true || role === "maint_viewer" || role === "admin");
+      if (uname === "ryuze" && role !== "admin" && role !== "maint_viewer") {
         bypass = false;
       }
       S.maintBypass = bypass;
+      var mnt = document.getElementById("mnt");
       if (S.shopMaint && !bypass) {
         document.body.classList.add("mnt-on");
-        var mnt = document.getElementById("mnt");
         if (mnt) {
           mnt.hidden = false;
-          mnt.style.display = "flex";
+          mnt.classList.add("on");
+          mnt.style.display = "";
         }
-      } else if (!S.shopMaint) {
+      } else {
         document.body.classList.remove("mnt-on");
+        if (mnt) {
+          mnt.classList.remove("on");
+          mnt.style.display = "";
+        }
       }
     } catch (e) {}
   }
@@ -48,13 +52,13 @@
       var r = await fetch("/api/settings", { cache: "no-store" });
       var j = await r.json();
       if (!j || !j.success || !j.data) return;
-      window.state = window.state || {};
+      if (!window.state) window.state = {};
       window.state.shopMaint = !!j.data.maintenance;
       forceMaint();
     } catch (e) {}
   }
 
-  setInterval(forceMaint, 800);
+  setInterval(forceMaint, 1000);
   setInterval(syncMaintFromSettings, 15000);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {

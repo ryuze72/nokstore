@@ -318,8 +318,35 @@ export async function POST(req: NextRequest) {
       const ownCode = await assignOwnReferralCode(r.user.id);
       let referrer: string | undefined;
       if (refCode) {
+        const refObj = await resolveReferrer(refCode);
         const att = await attachReferral(r.user.id, refCode);
-        if (att.ok) referrer = att.referrer;
+        if (att.ok) {
+          referrer = att.referrer;
+          try {
+            const { loadSettings } = await import("@/lib/settings");
+            const st = await loadSettings();
+            if (st.referralEnabled) {
+              if (st.referralSignupBonus > 0) {
+                await users.creditUser(
+                  r.user.id,
+                  st.referralSignupBonus,
+                  "referral_signup_bonus",
+                  `signup:${r.user.id}`
+                );
+              }
+              if (st.referralInviterBonus > 0 && refObj && refObj.id !== r.user.id) {
+                await users.creditUser(
+                  refObj.id,
+                  st.referralInviterBonus,
+                  "referral_inviter_bonus",
+                  `invite:${r.user.id}`
+                );
+              }
+            }
+          } catch (e) {
+            console.error("[register] referral bonus", e);
+          }
+        }
       }
 
       try {
@@ -410,7 +437,8 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "logout") {
-      await users.logout(String(body.token || ""));
+      const tok = String(body.token || req.headers.get("x-auth-token") || "");
+      await users.logout(tok);
       return NextResponse.json({ success: true });
     }
 
@@ -431,6 +459,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         data,
+        user: data,
         maintBypass: data.maintBypass,
       });
     }

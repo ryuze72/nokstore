@@ -1,7 +1,7 @@
 /**
  * Store orders in Redis so history works across devices and admin can list them.
- * Firebase is optional/legacy — Redis is source of truth when available.
- * Old nokos.co.id orders remain in the same list; SMSCode orders are appended (not replaced).
+ * Canonical per-order key `order:act:{activationId}` eliminates lrange+lset race conditions
+ * where concurrent lpush calls previously shifted list indices and overwrote other users' orders.
  */
 import { getRedis, hasRedis } from "./redis";
 
@@ -12,18 +12,25 @@ export type StoreOrder = {
   service: string;
   serviceName?: string;
   country?: number;
+  countryName?: string;
   phone?: string;
   activationId?: string;
   price: number;
   status: string;
   otp?: string;
+  freeEvent?: boolean;
+  supplier?: string;
+  expiresAt?: string;
+  refunded?: boolean;
   createdAt: string;
   updatedAt: string;
 };
 
 const LIST_KEY = "orders:list";
 const USER_KEY = (uid: string) => `orders:user:${uid}`;
+const ACT_KEY = (actId: string) => `order:act:${actId}`;
 const MAX = 2000;
+const ORDER_TTL_SEC = 180 * 86400; // 180 hari
 
 function rid() {
   return `o_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
@@ -54,20 +61,65 @@ function mem(): StoreOrder[] {
   return memOrders;
 }
 
+/** Overlay list items with latest canonical per-activationId snapshots in one batched mget. */
+async function hydrateFromCanonical(items: StoreOrder[]): Promise<StoreOrder[]> {
+  if (!items.length || !hasRedis()) return items;
+  try {
+    const r = getRedis()!;
+    const keys: string[] = [];
+    const idxMap: number[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const act = items[i]?.activationId;
+      if (act) {
+        keys.push(ACT_KEY(String(act)));
+        idxMap.push(i);
+      }
+    }
+    if (!keys.length) return items;
+    const latest = (await r.mget(...keys)) as unknown[];
+    const out = items.slice();
+    for (let k = 0; k < idxMap.length; k++) {
+      const parsed = parseOrder(latest?.[k]);
+      if (parsed) {
+        const origIdx = idxMap[k]!;
+        out[origIdx] = { ...out[origIdx]!, ...parsed };
+      }
+    }
+    return out;
+  } catch {
+    return items;
+  }
+}
+
 export async function findOrderByActivation(activationId: string): Promise<StoreOrder | null> {
-  const id = String(activationId || "");
+  const id = String(activationId || "").trim();
   if (!id) return null;
   try {
     if (hasRedis()) {
       const r = getRedis()!;
-      const rows = (await r.lrange(LIST_KEY, 0, 499)) as unknown[];
+      // 1) O(1) direct lookup in canonical key (works even beyond 500 recent orders)
+      const direct = parseOrder(await r.get(ACT_KEY(id)));
+      if (direct) return direct;
+
+      // 2) Fallback scan legacy list for older orders created prior to canonical key
+      const rows = (await r.lrange(LIST_KEY, 0, 999)) as unknown[];
       for (const raw of rows) {
         const o = parseOrder(raw);
-        if (o && String(o.activationId || "") === id) return o;
+        if (o && (String(o.activationId || "") === id || String(o.id) === id)) {
+          // Backfill canonical key for fast future lookups
+          try {
+            await r.set(ACT_KEY(String(o.activationId || o.id)), JSON.stringify(o), {
+              ex: ORDER_TTL_SEC,
+            });
+          } catch {
+            /* ignore */
+          }
+          return o;
+        }
       }
       return null;
     }
-    const o = mem().find((x) => String(x.activationId || "") === id);
+    const o = mem().find((x) => String(x.activationId || "") === id || String(x.id) === id);
     return o && typeof o.id === "string" ? o : null;
   } catch {
     return null;
@@ -88,6 +140,22 @@ export function isOtpReceived(o: { status?: string; otp?: string } | null | unde
     s === "OTP_RECEIVED" ||
     s === "COMPLETED" ||
     s.includes("OTP_SUCCESS")
+  );
+}
+
+/** Order sudah dibatalkan atau direfund sebelumnya */
+export function isOrderAlreadyRefundedOrCanceled(
+  o: { status?: string; refunded?: boolean } | null | undefined
+): boolean {
+  if (!o) return false;
+  if (o.refunded) return true;
+  const s = String(o.status || "").toUpperCase();
+  return (
+    s === "CANCEL" ||
+    s === "CANCELLED" ||
+    s === "CANCELED" ||
+    s === "STATUS_CANCEL" ||
+    s === "REFUNDED"
   );
 }
 
@@ -130,23 +198,31 @@ export async function createOrder(input: {
   service: string;
   serviceName?: string;
   country?: number;
+  countryName?: string;
   phone?: string;
   activationId?: string;
   price: number;
   status?: string;
+  freeEvent?: boolean;
+  supplier?: string;
+  expiresAt?: string;
 }): Promise<StoreOrder> {
   const now = new Date().toISOString();
   const item: StoreOrder = {
     id: rid(),
     userId: String(input.userId).slice(0, 80),
     username: String(input.username || "").slice(0, 80),
-    service: String(input.service || "").slice(0, 40),
+    service: String(input.service || "").slice(0, 60),
     serviceName: input.serviceName ? String(input.serviceName).slice(0, 80) : undefined,
-    country: input.country ? Number(input.country) : undefined,
+    country: input.country != null ? Number(input.country) : undefined,
+    countryName: input.countryName ? String(input.countryName).slice(0, 80) : undefined,
     phone: input.phone ? String(input.phone).slice(0, 32) : undefined,
     activationId: input.activationId ? String(input.activationId).slice(0, 64) : undefined,
     price: Math.max(0, Math.round(Number(input.price) || 0)),
     status: String(input.status || "WAIT_CODE"),
+    freeEvent: Boolean(input.freeEvent) || undefined,
+    supplier: input.supplier ? String(input.supplier).slice(0, 32) : undefined,
+    expiresAt: input.expiresAt ? String(input.expiresAt).slice(0, 40) : undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -155,6 +231,9 @@ export async function createOrder(input: {
     try {
       const r = getRedis()!;
       const raw = JSON.stringify(item);
+      if (item.activationId) {
+        await r.set(ACT_KEY(item.activationId), raw, { ex: ORDER_TTL_SEC });
+      }
       await r.lpush(LIST_KEY, raw);
       await r.ltrim(LIST_KEY, 0, MAX - 1);
       await r.lpush(USER_KEY(item.userId), raw);
@@ -175,46 +254,30 @@ export async function updateOrderByActivation(
   activationId: string,
   patch: Partial<StoreOrder>
 ): Promise<StoreOrder | null> {
-  const id = String(activationId || "");
+  const id = String(activationId || "").trim();
   if (!id) return null;
   const now = new Date().toISOString();
 
   if (hasRedis()) {
     const r = getRedis()!;
-    const rows = (await r.lrange(LIST_KEY, 0, 499)) as unknown[];
-    for (let i = 0; i < rows.length; i++) {
-      const o = parseOrder(rows[i]);
-      if (!o || String(o.activationId || "") !== id) continue;
-      const next = { ...o, ...patch, updatedAt: now };
-      await r.lset(LIST_KEY, i, JSON.stringify(next));
-      try {
-        if (o.userId) {
-          const urows = (await r.lrange(USER_KEY(o.userId), 0, 99)) as unknown[];
-          for (let j = 0; j < urows.length; j++) {
-            const uo = parseOrder(urows[j]);
-            if (uo && String(uo.activationId || "") === id) {
-              await r.lset(USER_KEY(o.userId), j, JSON.stringify(next));
-              break;
-            }
-          }
-        }
-      } catch {
-        /* ignore */
-      }
-      return next;
-    }
-    return null;
+    const existing = await findOrderByActivation(id);
+    if (!existing) return null;
+    const next: StoreOrder = { ...existing, ...patch, updatedAt: now };
+    const canonicalId = String(next.activationId || id);
+    // Atomic key write — immune to lpush index shifting in LIST_KEY / USER_KEY
+    await r.set(ACT_KEY(canonicalId), JSON.stringify(next), { ex: ORDER_TTL_SEC });
+    return next;
   }
 
   const arr = mem();
-  const idx = arr.findIndex((x) => String(x.activationId || "") === id);
+  const idx = arr.findIndex((x) => String(x.activationId || "") === id || String(x.id) === id);
   if (idx < 0) return null;
-  arr[idx] = { ...arr[idx], ...patch, updatedAt: now };
-  return arr[idx];
+  arr[idx] = { ...arr[idx]!, ...patch, updatedAt: now };
+  return arr[idx]!;
 }
 
 export async function listOrders(limit = 100): Promise<StoreOrder[]> {
-  const n = Math.min(Math.max(1, limit), 500);
+  const n = Math.min(Math.max(1, limit), 1000);
   if (hasRedis()) {
     const r = getRedis()!;
     const rows = (await r.lrange(LIST_KEY, 0, n - 1)) as unknown[];
@@ -223,7 +286,7 @@ export async function listOrders(limit = 100): Promise<StoreOrder[]> {
       const o = parseOrder(raw);
       if (o) out.push(o);
     }
-    return out;
+    return hydrateFromCanonical(out);
   }
   return mem().slice(0, n);
 }
@@ -240,7 +303,7 @@ export async function listOrdersByUser(userId: string, limit = 50): Promise<Stor
       const o = parseOrder(raw);
       if (o) out.push(o);
     }
-    return out;
+    return hydrateFromCanonical(out);
   }
   return mem().filter((o) => o.userId === uid).slice(0, n);
 }

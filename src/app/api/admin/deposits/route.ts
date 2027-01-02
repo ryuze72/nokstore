@@ -17,8 +17,12 @@ export const maxDuration = 30;
 
 function noteUserId(note: string | undefined): string {
   if (!note) return "";
-  const m = String(note).match(/nokstore:([^:]+):/i);
-  return m && m[1] ? String(m[1]) : "";
+  const s = String(note).trim();
+  const m1 = s.match(/(?:nokstore|topup):([^:]+):/i);
+  if (m1 && m1[1]) return String(m1[1]).trim().toLowerCase();
+  const m2 = s.match(/^topup\s+([a-z0-9_]+)/i);
+  if (m2 && m2[1]) return String(m2[1]).trim().toLowerCase();
+  return "";
 }
 
 function safeUsername(row: DepositLog | null): string | undefined {
